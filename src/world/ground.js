@@ -29,7 +29,7 @@ export function createGround() {
 
   const base = new THREE.Mesh(
     new THREE.PlaneGeometry(WORLD.size, WORLD.size).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: VIEW.grout }),
+    new THREE.MeshStandardMaterial({ color: VIEW.grout, roughness: 1 }),
   );
   base.position.y = -0.01;
   ground.add(base);

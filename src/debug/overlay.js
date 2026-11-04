@@ -31,10 +31,13 @@ export function createDebugOverlay(scene) {
       root.visible = !root.visible;
       label.hidden = !root.visible;
     },
-    update(state, clock) {
+    update(state, clock, sun) {
       if (!root.visible) return;
       root.position.set(state.x, 0.05, state.y);
-      label.textContent = `${COPY.debug.title}\nx: ${state.x.toFixed(2)}  y: ${state.y.toFixed(2)}\n${COPY.debug.radius}: ${PLAYER.radius} · ${COPY.debug.samples}\n${COPY.debug.time}: ${formatClock(clock.hour)}\n${COPY.debug.lighting}\n${COPY.debug.shadows}\n${COPY.debug.contact}`;
+      const sunDescription = sun.isDaytime
+        ? `${COPY.debug.sun}: ${(sun.azimuth * 180 / Math.PI).toFixed(1)}° / ${(sun.elevation * 180 / Math.PI).toFixed(1)}°`
+        : COPY.debug.night;
+      label.textContent = `${COPY.debug.title}\nx: ${state.x.toFixed(2)}  y: ${state.y.toFixed(2)}\n${COPY.debug.radius}: ${PLAYER.radius} · ${COPY.debug.samples}\n${COPY.debug.time}: ${formatClock(clock.hour)}\n${COPY.debug.lighting}\n${sunDescription}\n${COPY.debug.shadows}\n${COPY.debug.contact}`;
     },
     dispose() {
       label.remove();

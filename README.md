@@ -14,7 +14,9 @@ The creature has a fixed oval contact shadow that follows its ground position wi
 
 The top-center clock starts at **06:00**. Holding **left Shift** immobilizes the creature and advances time at one in-game hour per second; releasing it freezes the clock immediately. The sun and moon orbit opposite each other on the dial, with the sun rising at 06:00 and the moon rising at 18:00. Time wraps from 24:00 to 00:00 and continues through repeated days. R resets the yard and clock to 06:00. Start time and clock speed are configurable in `src/config.js`.
 
-The clock currently affects only the interface. Time-dependent world lighting, the controllable world sun, analytical shadows, obstacle collisions, death, and levels **are not implemented yet**. The oval contact shadow and splashes are cosmetic and do not define safe areas. Their presentation is independent of the world clock.
+The clock also drives the world lighting: warm dawn at 06:00, brighter daylight, warm dusk at 18:00, and a dimmer night with ambient light. Sun direction, direct and ambient light colors and intensities, and the background come from the current hour. Lighting freezes with the clock and returns to dawn on R. The daytime sun moves from east to west, peaks at 65° at noon, and stays at least 8° above the horizon during daylight for future analytical projections. `SUN` and `DAYLIGHT` in `src/config.js` hold the adjustable model and temporary lighting palette; final visual tuning remains pending. The night uses ambient light only, without choosing a moonlight or streetlight mechanic.
+
+Analytical shadows, obstacle collisions, death, and levels **are not implemented yet**. The oval contact shadow and splashes are cosmetic and do not define safe areas. Their presentation is independent of the world clock.
 
 The visual direction is an original, cheerful, cozy world with extremely simple low-poly models, predominantly warm colors, and subtle PS1 and CRT effects. This prototype uses a temporary warm palette; final art, retro filters, and the final camera still await validation, as described in PRD section 9.
 
@@ -29,7 +31,7 @@ The visual direction is an original, cheerful, cozy world with extremely simple 
 | Zoom the camera in / out | Mouse wheel |
 | Show center, radius, and reference samples | F1, development only |
 
-Keyboard state clears when the window loses focus or the tab is hidden, preventing stuck movement or clock advancement. The overlay shows the current time and explicitly states that time-dependent lighting and analytical shadows are not implemented yet. The displayed samples are references for the future danger mechanic; no safety queries run at this stage.
+Keyboard state clears when the window loses focus or the tab is hidden, preventing stuck movement or clock advancement. The overlay shows the current time, active lighting, and daytime sun azimuth/elevation or the ambient-only night state. It explicitly states that analytical shadows are not implemented yet. The displayed samples are references for the future danger mechanic; no safety queries run at this stage.
 
 ## Prerequisites
 
@@ -65,7 +67,9 @@ npm run test:watch
 
 The suite in `tests/movement.test.js` protects diagonal speed, frame-rate independence, immobilization with either Shift key, stopping when keys are released, equivalent and opposing key combinations, camera-relative movement, floor boundaries, and initial-state recreation. The scripts require a nonempty suite. Tests run in Node.js, without a browser or WebGL.
 
-The suite in `tests/clock.test.js` protects the 06:00 initial state and reset, left-Shift-only advancement, freezing on release, constant speed regardless of other keys, nonpositive frame durations, progression into night, midnight wrapping, and deterministic results across frame rates. The model, clock dial, and their animations have no appearance tests; they require visual evaluation by playing. Other mechanics do not have implementations or coverage yet.
+The suite in `tests/clock.test.js` protects the 06:00 initial state and reset, left-Shift-only advancement, freezing on release, constant speed regardless of other keys, nonpositive frame durations, progression into night, midnight wrapping, and deterministic results across frame rates. `tests/sun.test.js` protects the pure sun model: daylight boundaries, east-to-west travel, noon elevation, the minimum daytime elevation, unit direction coordinates, azimuth offsets, and repeatability across days and queries. These rules will also support future shadow geometry.
+
+The model, clock dial, lighting colors and transitions, and animations have no appearance tests; they require visual evaluation by playing. Other mechanics do not have implementations or coverage yet.
 
 Tests are required for essential rules that must not regress: shadow geometry and queries, clock limits, determinism, collisions, death, and level completion, as each mechanic is introduced. Evaluate the need and existing coverage before adding tests. Never test appearance, rendering, layout, or animations.
 
@@ -101,10 +105,12 @@ half-past-shade/
     config.js         # Yard, movement, and presentation parameters
     input/keyboard.js # Keyboard input and focus-loss cleanup
     time/clock.js     # Pure player-controlled 24-hour clock
+    time/sun.js       # Pure clock-driven sun direction and elevation
     player/
       movement.js     # Pure state and movement, without Three.js or DOM
       model.js        # Procedural 3D model and decorative animations
     world/ground.js   # Instanced checkered floor
+    world/daylight.js # Clock-driven sun, ambient lighting, and background
     fx/splashes.js    # Continuous world-space goo splashes
     ui/
       copy.js         # Player-facing text
@@ -115,6 +121,7 @@ half-past-shade/
   tests/
     movement.test.js  # Essential movement rules
     clock.test.js     # Essential clock rules
+    sun.test.js       # Essential sun geometry and determinism rules
 ```
 
 Simulation modules and analytical geometry must remain independent of Three.js and the DOM. As the game evolves, follow the module structure suggested in PRD section 6, keeping levels in JSON and tunable parameters separate from presentation.

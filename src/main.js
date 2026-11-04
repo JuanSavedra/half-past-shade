@@ -5,6 +5,7 @@ import { createClock, readClockInput, stepClock } from './time/clock.js';
 import { createPlayer, readMovement, stepPlayer } from './player/movement.js';
 import { createCreatureModel } from './player/model.js';
 import { createGround } from './world/ground.js';
+import { createDaylight } from './world/daylight.js';
 import { createSplashEffects } from './fx/splashes.js';
 import { createHud } from './ui/hud.js';
 import { COPY } from './ui/copy.js';
@@ -22,7 +23,6 @@ try {
   document.body.append(message);
   throw error;
 }
-renderer.setClearColor(VIEW.background);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1;
 
@@ -36,10 +36,7 @@ let cameraSpan = VIEW.cameraSpan;
 camera.position.copy(cameraTarget).add(cameraOffset);
 camera.lookAt(cameraTarget);
 
-scene.add(new THREE.HemisphereLight(VIEW.ambientColor, 0x85708a, VIEW.ambientIntensity));
-const sunlight = new THREE.DirectionalLight(VIEW.sunlightColor, VIEW.sunlightIntensity);
-sunlight.position.set(-8, 14, 9);
-scene.add(sunlight);
+const daylight = createDaylight(scene, renderer);
 scene.add(createGround());
 
 const creature = createCreatureModel();
@@ -48,6 +45,7 @@ const splashEffects = createSplashEffects();
 scene.add(splashEffects.root);
 let state = createPlayer();
 let clock = createClock();
+daylight.update(clock.hour);
 const hud = createHud(canvas);
 const debug = import.meta.env.DEV ? createDebugOverlay(scene) : null;
 const keyboard = createKeyboard((code) => {
@@ -96,6 +94,7 @@ renderer.setAnimationLoop((time) => {
   elapsedSeconds += deltaSeconds;
   const advancingTime = readClockInput(keyboard.keys);
   clock = stepClock(clock, advancingTime, deltaSeconds);
+  const sun = daylight.update(clock.hour);
   state = stepPlayer(state, readMovement(keyboard.keys, cameraYaw), deltaSeconds);
   creature.update(state, elapsedSeconds, deltaSeconds);
   splashEffects.update(state, deltaSeconds);
@@ -104,7 +103,7 @@ renderer.setAnimationLoop((time) => {
   camera.position.copy(cameraTarget).add(cameraOffset);
   camera.lookAt(cameraTarget);
   hud.update(state, clock, advancingTime);
-  debug?.update(state, clock);
+  debug?.update(state, clock, sun);
   renderer.render(scene, camera);
 });
 
@@ -116,6 +115,7 @@ if (import.meta.hot) {
     keyboard.dispose();
     hud.dispose();
     debug?.dispose();
+    daylight.dispose();
     const geometries = new Set();
     const materials = new Set();
     scene.traverse((object) => {
