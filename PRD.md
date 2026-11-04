@@ -1,7 +1,7 @@
 # PRD — Half Past Shade (Game Off 2026)
 
 > Product requirements document for guiding development in Claude Code.
-> Status: draft v5 — November 4, 2026. **Castle setting and cartoon low-poly PS1 direction defined; forest entrance tutorial and fixed camera implemented; courtyard preserved; castle campaign pending** (see sections 2 and 9). All project content uses **US English (en-US)**.
+> Status: draft v6 — November 4, 2026. **Castle setting and cartoon low-poly PS1 direction defined; two floating tutorial islands, flag-driven ascent, and earlier-island scenery implemented; courtyard preserved; remaining campaign pending** (see sections 2 and 9). All project content uses **US English (en-US)**.
 
 ---
 
@@ -42,7 +42,7 @@ The jam page suggests night-shift horror and games about moving between worlds a
 
 **Tone and world identity:** cheerful, engaging, and cozy, with the feel of an old puzzle game. The setting is an original world whose shapes and rules serve the intended experience. Proportions, architecture, and colors can be invented; realism is not a goal.
 
-**Castle story (user decision, November 4):** the shadow climbs through stages of a castle to reach a friendly little sun at the summit. Joining the sun ends the shadow's vulnerability to sunlight. The opening is a forest approach: leave a sheltered cave and follow tree shadows toward the castle. The earlier warm courtyard is preserved for future reuse. The summit character, stage transitions, ending, and eventual sunlight immunity remain planned, not implemented.
+**Castle story (user decisions, November 4):** the shadow ascends an unconventional castle whose sections occupy separate floating islands, eventually reaching a friendly little sun at the summit. Joining the sun ends the shadow's vulnerability to sunlight. Island one is a simple grass field with one central tree and a fallen flag; touching the flag ascends to island two, the existing cave/forest entrance. Each later stage shows earlier islands below and behind it, so the world accumulates along the journey. The first-to-second transition and earlier-island presentation are implemented. The warm courtyard remains preserved for future reuse; the remaining campaign, summit character, ending, and sunlight immunity remain planned.
 
 **Design pillars**
 
@@ -111,8 +111,8 @@ The jam page suggests night-shift horror and games about moving between worlds a
 - Four edge samples (at about 0.6 times the radius) control a visual and audio **warning**, such as smoke and sizzling, when the edge touches light.
 - An optional tolerance of about 0.1 seconds before death can compensate for edge imprecision. This is tunable.
 - **Implemented prototype (requested November 4):** immediately begin death when the center is outside every analytical shadow during daytime, without automatically blocking movement at shadow boundaries. Edge probes do not cause death. The user requested a very quick crumbling animation: small procedural fragments replace the model for a configurable **0.28 seconds**, followed by an automatic restart. Movement and clock input freeze during this interval. The original melting/smoke presentation is superseded by crumbling for this prototype; smoke and edge danger feedback remain unimplemented. No exposure tolerance is currently applied.
-- Each scene defines its `start`: the default forest uses the cave at (9.2, -10), and the preserved courtyard uses the west cloister at (-8, -8). Both begin beneath a roof and in analytical shadow at 06:00. Side walls protect the spawn from the low sun; a roof footprint alone is not treated as a safety exemption. Unit tests verify the actual start is covered, collision-free, and shadowed, and remains sheltered through a clock cycle.
-- Automatic reset and R use the same logical reset path: restore the sheltered position, heading, traveled distance/movement state, 06:00 clock, sun, shadows, and alive state. Presentation clears fragments/splashes and restores character animation. The forest camera remains fixed; only the preserved courtyard restores camera follow. R also works during death. The state lifecycle and timer live in `game/session.js`, without Three.js or the DOM, with essential-rule tests; appearance has no automated tests.
+- Each scene defines its `start`: the default grass island starts at (-20, 2.5) in the central tree's actual projected 06:00 shade; island two starts in its cave at (9.2, -10); the preserved courtyard starts in its west cloister at (-8, -8). All starts are collision-free and analytically shaded at dawn. The cave and cloister also have full-cycle protection, verified by tests. The grass island deliberately has only its tree: advancing time can expose the start. Do not add an invisible shelter or exempt it from normal sun death.
+- Automatic reset and R use the same logical reset path: restore the sheltered position, heading, traveled distance/movement state, 06:00 clock, sun, shadows, and alive state. Presentation clears fragments/splashes and restores character animation. Both campaign cameras remain fixed; only the preserved courtyard restores camera follow. R also works during death. The state lifecycle and timer live in `game/session.js`, without Three.js or the DOM, with essential-rule tests; appearance has no automated tests.
 - Without the sun there is no solar exposure death. This does not implement lamp safety or decide the stretch-goal nighttime mechanics.
 
 ### 4.6 Controls
@@ -129,13 +129,19 @@ The jam page suggests night-shift horror and games about moving between worlds a
 
 **Accessibility:** an option to toggle Shift instead of holding it; adjustable time-scrubbing speed.
 
-### 4.7 Opening tutorial (implemented November 4)
+### 4.7 Opening islands and ascent (implemented November 4)
 
-`levels/forest-entrance.json` is the default opening. The creature leaves a sheltered cave, traverses a forest clearing, and reaches a stone passage toward the distant castle. A fixed orthographic camera shows the whole playable area; player movement, death, reset, and wheel input do not change its position or scale. Viewport resizing preserves the overview.
+The default campaign starts with `levels/first-shade.json`: a flat grass island, one central low-poly tree, and a fallen banner. The creature begins in the tree's real dawn shadow. The flag is a nonblocking objective: the creature's circular footprint touching its trigger radius completes the island. Sunlight death takes priority over flag contact. The first island has a short, tested dawn route that needs only movement.
 
-Contextual cards progress through movement, sunlight danger, left Shift time control, and the castle approach. The renderer-independent tutorial state counts actual traveled distance and clock advancement, retains learning across automatic death resets, and restarts on R. Death also reveals the time-control lesson. There are no forced pauses or extra abilities.
+Completion freezes movement/time, briefly fades the view, then enters the existing `levels/forest-entrance.json` as island two. Arrival creates a fresh 06:00 session in the cave, clears held keys and cosmetic effects, resets character animation, and starts the forest tutorial. R resets only the active stage and can cancel the flag fade before ascent. Death never advances the campaign.
 
-The optional exit rectangle completes the introduction when the creature's center enters safely. Sun death takes priority over completion. Completion freezes movement/time and displays a short message until R; it does not yet load the courtyard or save progress. Pure tests cover learning, midnight wrap, reset handling, completion, exposed-exit failure, and a complete simulated shadow traversal of the actual forest at 16:00. Both scene starts remain safe through a full clock cycle. No visual tests are used.
+Both islands have fixed orthographic overviews and faceted rocky undersides, surrounded by cosmetic clouds. Player movement, death, reset, and wheel input do not move or zoom the camera. Stage entry selects its fixed framing; viewport resizing keeps the playable overview.
+
+The forest backdrop displays an actual smaller copy of island one, lower and farther away: the same island surface, central tree, fallen flag, and analytical shadows, without a player. The ordered campaign list supplies earlier-stage scenery; it is not an unrelated decorative landscape. Earlier islands have no gameplay colliders or safety queries in the active stage. Geometry remains deterministic and the current island uses local ground height; this does not add stairs, falling, or traversable vertical terrain.
+
+Contextual cards teach movement, shade, left Shift, and each destination. Renderer-independent learning tracks traveled distance and clock changes, survives automatic death resets, and restarts on R. The forest's rectangular gate still completes when the creature's center safely enters. Its completion ends the currently available two-stage sequence until R; the courtyard is preserved separately, not automatically selected as stage three. Saved progress and the remaining castle stages are pending.
+
+Essential tests cover actual dawn spawn safety and traversal to the flag, footprint contact, exposed-goal failure, guarded advancement, fresh forest arrival, active-stage reset, canceling pending advancement, and ordered earlier-stage history. Existing full-cycle cave safety and forest traversal coverage remain. No visual tests are used.
 
 ---
 
@@ -158,7 +164,9 @@ The castle replaces the former playground and the earlier urban setting. Main-st
 
 The courtyard player starts inside the west cloister at (-8, -8). Unit tests verify that the actual spawn is beneath a roof, clear of solid footprints, and protected through a full clock cycle. The modeled stairway and distant towers are scenic at this stage; traversable elevation and castle-stage progression remain future work.
 
-**Current forest:** `levels/forest-entrance.json` supplies cave and gate structures, trunk/branch/canopy dimensions, rocks, a paved route, a sheltered start, and an exit rectangle. `forest-layout.js` reuses the castle compiler and generates pure faceted branch/ellipsoid vertices. The same convex volumes build rendered trees/rocks and analytical shadows. Trunks and grounded rocks have conservative solid rectangular footprints; branches, floating cave cover, and elevated canopies remain passable underneath. Cosmetic grass, flowers, ivy, banners, lanterns, and distant scenery never establish safety. The shared castle kit and preserved courtyard remain reusable.
+**Current grass island:** `levels/first-shade.json` defines the first floating surface, one central tree, initial shade, and fallen flag. Its natural volumes use the same pure tree compiler as the forest, without adding rocks, a roof, or castle architecture. The flag is an objective, not a sun shelter.
+
+**Second island:** `levels/forest-entrance.json` supplies cave and gate structures, trunk/branch/canopy dimensions, rocks, a paved route, a sheltered start, and an exit rectangle. `forest-layout.js` reuses the castle compiler and generates pure faceted branch/ellipsoid vertices. The same convex volumes build rendered trees/rocks and analytical shadows. Trunks and grounded rocks have conservative solid rectangular footprints; branches, floating cave cover, and elevated canopies remain passable underneath. Cosmetic grass, flowers, ivy, banners, lanterns, and distant scenery never establish safety. The shared castle kit and preserved courtyard remain reusable.
 
 ### 5.1 Nighttime levels (stretch goal, only if time permits)
 
@@ -212,14 +220,14 @@ When z0 = 0, this joins the footprint with its offset copy.
 
 ### 6.3 Camera
 
-- **Forest entrance, user decision November 4:** a fixed angled orthographic overview frames the complete playable clearing. No player following, movement-induced camera animation, or wheel zoom. Resize changes framing only to retain the overview. Cave and tree canopy cutaways keep the creature visible without affecting geometry or safety.
+- **Opening islands, user decision November 4:** fixed angled orthographic overviews frame the current playable island and its rocky underside. No player following, movement/reset camera animation, or wheel zoom. Stage entry selects the island's framing; resize retains the overview. Cave and canopy cutaways reveal the creature without affecting geometry or safety. Earlier islands are smaller and lower in the forest backdrop.
 - The archived courtyard retains its angled orthographic overview, restrained follow, and wheel zoom. The campaign-wide final camera remains open.
 - Architecture uses low foreground parapets, open arcades, and a roof cutaway when the player is underneath. Cutaway opacity is presentation only and never changes collision or safety.
 - Preserve the ability to locate the character in shadow and keep readable ground boundaries. Avoid realism-driven proportions that compromise puzzles.
 
 ### 6.4 Level format (JSON)
 
-The default scene is `levels/forest-entrance.json`; `?scene=castle-courtyard` selects the preserved courtyard. Both use Vite reload support. The courtyard format remains:
+The default stage is `levels/first-shade.json`; its flag ascends automatically to `levels/forest-entrance.json`. `?scene=forest-entrance` previews island two directly, including island one's backdrop. `?scene=castle-courtyard` selects the preserved prototype outside the campaign. All use Vite reload support. The courtyard format remains:
 
 ```json
 {
@@ -237,7 +245,7 @@ The default scene is `levels/forest-entrance.json`; `?scene=castle-courtyard` se
 }
 ```
 
-The compiler also supports walls, decorative stairs, roofs, towers, tables, barrels, and planters. Rectangular bounds constrain the full player circle and clip shadows. The forest adds `exit`, `path`, `trees`, and `rocks`, with a pure completion state for its exit. Scene selection uses a query parameter, not an automatic campaign loader. Per-stage time limits, stage transitions, level selection, and saved progress remain pending.
+The compiler also supports walls, decorative stairs, roofs, towers, tables, barrels, and planters. Rectangular bounds constrain the full player circle and clip shadows. The forest adds `exit`, `path`, `trees`, and `rocks`. Campaign islands also define their surface radii, cliff depth, and deterministic seed. A flag exit uses `kind: 'flag'`, ground coordinates, and a contact radius; forest gate rectangles retain center-entry semantics. `game/campaign.js` owns the ordered two-stage sequence and safe advancement, while `world/level.js` compiles pure gameplay worlds. Direct preview selection uses a query parameter. Per-stage time limits, the remaining stage transitions, menus, and saved progress remain pending.
 
 ### 6.5 Suggested repository structure
 
@@ -276,18 +284,18 @@ A few dozen occluders, recalculated only when the time changes. Processing cost 
 
 ## 7. Castle progression (12 main stages targeted)
 
-The story opens outside the castle: the implemented forest entrance teaches movement, sunlight danger, and time control on the way from a cave to the stone passage. The courtyard remains preserved as a separate prototype. The story then advances through the castle toward its summit. The previous urban level list is superseded. The following working outline proposes pacing; individual puzzles, names, transitions, and the ending still need design and implementation.
+The story climbs a chain of floating islands. The implemented opening is the grass island and fallen flag, followed by the cave/forest island. Each earlier island appears below and behind later stages. The courtyard remains preserved as a separate prototype. Later islands carry the castle sections on the way to the summit. The previous urban level list is superseded. The following working outline proposes pacing; individual puzzles, names, transitions, and the ending still need design and implementation.
 
 | Stage group | Setting | Intended teaching |
 |---|---|---|
-| 1–2 | Gatehouse and lower courtyards | Movement, sunlight danger, then clock control |
+| 1–2 | Floating grass island, then cave/forest entrance | Movement, flag ascent, sunlight danger, then clock control |
 | 3–4 | Arcaded galleries | The player's own shadow moves; advance time in stages |
 | 5–6 | Gardens and terraces | Connect narrow and broad shadows; plan a return route |
 | 7–8 | Covered walks and upper courts | Elevated roofs and detached shadows |
 | 9–10 | Ramparts and towers | Combine the established rules in tighter spaces |
 | 11–12 | Summit approach and reunion | Final combined puzzle, then reach the friendly sun |
 
-No stairs/elevation mechanic, moving gate, carriage, or additional ability is selected by this outline. Only the forest introduction has a completion region; these castle stages and automatic transitions are not implemented.
+No stairs/elevation mechanic, moving gate, carriage, or additional ability is selected by this outline. The first flag automatically advances to island two. The forest gate completes the currently available sequence; further castle stages and transitions are not implemented.
 
 **Level quality criterion:** each stage has one central idea. A player who understands it can solve it in under two minutes, and the first failed attempt teaches something useful. Preserve the original scope-cut rule: ship 10 stages if week 3 falls behind.
 
@@ -297,7 +305,7 @@ No stairs/elevation mechanic, moving gate, carriage, or additional ability is se
 
 - A **clock** is always visible, with an arc showing the sun in the sky (or the moon at night).
 - **Implemented castle UI prototype:** parchment clock with an ornamental outline, botanical motifs and heraldic ribbon; serif location heading; framed keyboard controls and a compact status indicator. These are SVG/CSS, responsive to smaller viewports, with en-US copy separate from logic.
-- **Implemented opening tutorial UI:** contextual parchment cards for movement, shade, time, the gate, and completion. The fixed forest overview omits the courtyard's wheel-zoom hint. Copy remains en-US and separate from simulation.
+- **Implemented opening tutorial UI:** stage-specific parchment cards for movement, shade, time, the fallen flag, gate, and completion. Island I/II headings and a short ascent fade communicate progression. Fixed island overviews omit the courtyard's wheel-zoom hint. Copy remains en-US and separate from simulation.
 - **While holding Shift:** highlight time mode visually and audibly, through a vignette, clock sound, or time-wind sound.
 - A **danger warning** appears on the creature when its edge touches light.
 - A **short victory screen**, followed by the next level. Unlocked levels can be selected from the menu.
@@ -335,11 +343,11 @@ Retained constraints:
 
 The retro treatment should reinforce the cozy mood. The combination of effects and their intensities will be validated by playing; reproducing every PS1 hardware limitation has not been decided. Filters belong to presentation and do not change the analytical geometry used by gameplay.
 
-The forest entrance uses the fixed overview explicitly requested by the user. The campaign-wide camera remains open; the preserved courtyard overview is still a modeling prototype. The reference image guides composition, warm colors, and UI craftsmanship; the user's explicit follow-up retains the original cartoon low-poly PS1 style instead of literal or realistic model replication. All models are authored procedurally in code; the image is not a texture or backdrop. No CRT or hardware-specific PS1 postprocessing is claimed as implemented.
+Both opening islands use fixed overviews, preserving the user's forest-camera requirement. The campaign-wide camera remains open; the preserved courtyard overview is still a modeling prototype. The reference image guides composition, warm colors, and UI craftsmanship; the user's explicit follow-up retains the original cartoon low-poly PS1 style instead of literal or realistic model replication. All models are authored procedurally in code; the image is not a texture or backdrop. No CRT or hardware-specific PS1 postprocessing is claimed as implemented.
 
 ### 9.3 Visual validation (end of week 1)
 
-1. Play the implemented forest tutorial and build the next short castle puzzle using the preserved courtyard and working mechanics.
+1. Play both opening islands and the flag transition, then build the next short castle-island puzzle using the preserved courtyard and working mechanics.
 2. Render **the same level** in two or three variations within the defined direction, adjusting palette, materials, lighting, and filter intensity through configuration.
 3. Capture a five-second GIF of each, scrubbing from noon to late afternoon.
 4. Show them to outside players and ask: "Where can the creature walk?" Prioritize fast, correct readability, then evaluate whether the result conveys cheerfulness, coziness, and the feel of an old puzzle game.
@@ -450,6 +458,7 @@ Expressions and animations should fit the cheerful, cozy tone, keeping the form 
 | November 4 | Added user-requested sun death and a very short crumbling/reset cycle. The level JSON now defines a spawn inside the covered passage, beneath its roof and protected from the 06:00 sun by analytical wall shadows. A renderer-independent session module evaluates the creature's center against the existing shadow polygons after movement/time input; edges do not kill, and light does not block movement. Death freezes movement/clock, shows a bounded procedural fragment burst for 0.28 seconds, then restores the initial sheltered player state and 06:00 environment. R uses the same reset path and can interrupt death. Effects, animation state, and camera follow restore on reset. Tests protect actual spawn safety through a full clock cycle, center/edge rules, time-change exposure, death locking, automatic/manual reset, and timer behavior across frame rates. Night has no solar death; point-light/nighttime gameplay and edge danger feedback remain pending. No visual tests were added. |
 | November 4 | Replaced the playground with the user-requested castle environment and parchment UI modeling prototype. The user defined the story: the shadow climbs castle stages to meet a friendly sun at the summit and stop being harmed by sunlight. The follow-up explicitly preserves cartoon low-poly PS1 styling; the image is atmospheric/UI reference, not literal models or an asset. Added procedural paving, masonry, real open stone arches, pitched terracotta roofs, crenellations, a faceted tower, decorative stairs, banners, gardens, props, and distant scenery. Removed the old playground layout and renderer. Analytical vertex projection supports arch wedges and roof ridges; rectangular stage bounds constrain movement. Translucent stencil-masked polygons preserve stone detail without overlap darkening, while death still queries the same geometry. Updated safe-start coverage for the actual castle and added essential arch/furniture/bounds/projection tests; no visual tests. Manually inspected local browser previews and exercised movement, death, and sheltered respawn. Final art/filter validation, traversable elevation, exits, stage progression, summit character, reunion, and immunity remain pending. |
 | November 4 | Preserved the courtyard and its procedural assets at `?scene=castle-courtyard`, and made the user-requested forest entrance the default opening. Added a cave, faceted oak trees, rocks, grass and flowers, stone approach, castle passage, and distant castle scenery using the shared castle kit. The reference guides composition while modeling remains cartoon low-poly and procedural. The forest camera is fixed with no player follow or wheel zoom and fits the playable area on resize. Cave/canopy cutaways are cosmetic. Pure tree/rock vertices supply both rendering and analytical shadows; trunks/grounded rocks collide while elevated canopies and branches do not. Contextual tutorial learning survives death resets; R restarts it. Safe center entry into the gate completes the introduction and freezes input until R; death takes priority. Tests protect a full-cycle safe cave spawn, trunk/passage collisions, tutorial state, exit rules, and an actual shadow-route traversal at 16:00. Browser previews were manually reviewed for scene framing, cave visibility, smaller-screen UI, and courtyard preservation. No visual tests or dependencies were added. Automatic stage loading, saved progress, remaining campaign stages, summit reunion, immunity, audio, and final retro filters remain pending. |
+| November 4 | The user redefined the castle as an ascending chain of floating islands. Added the default first grass island with one central tree and a fallen banner; the existing forest is now island two. Both have procedural faceted undersides, fixed cameras, and cosmetic clouds. The first spawn uses real dawn tree shade, with no hidden roof or full-cycle safety exemption. Footprint contact with the flag completes the stage, then a short fade loads the forest with fresh 06:00 state, safe cave spawn, cleared keys/effects, and a fresh tutorial. R resets the active island and can cancel pending advancement; death takes priority and cannot advance. A pure ordered campaign supplies both progression and earlier-island history. The forest replaces its old distant castle/valley with an actual smaller, lower copy of island one, including the same tree, flag, grass, cliff, and clock-driven shadows. Reused convex mesh batching; isolated stage disposal avoids leaving old scene resources behind. Tests protect actual dawn traversal/contact, exposed-goal failure, guarded advancement, safe arrival, reset, and history; browser input exercised flag ascent and manually reviewed both islands and smaller-screen UI. No visual tests or dependencies were added. The courtyard remains separately accessible. The forest gate ends the available sequence; further islands, saved progress, vertical traversal, summit reunion, and immunity remain pending. |
 | — | Campaign-wide final camera: **pending**; the forest entrance has a user-selected fixed overview, while the archived courtyard retains follow and zoom. |
 | — | Nighttime Shift behavior: **pending**. |
 

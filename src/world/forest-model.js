@@ -1,9 +1,8 @@
 import * as THREE from 'three';
-import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CASTLE as C, FOREST as F, PLAYER } from '../config.js';
 import { createCastleModels } from './castle-model.js';
 import { createCastleKit, variation } from './castle-kit.js';
+import { createNaturalMeshes } from './natural-meshes.js';
 
 export function createForestModels(layout) {
   const root = new THREE.Group();
@@ -11,36 +10,21 @@ export function createForestModels(layout) {
   const stonework = createCastleModels({ ...layout, parts: layout.parts.filter((part) => !isCaveArch(part)) });
   root.add(stonework.root);
   const kit = createCastleKit(root);
-  const batches = new Map();
-  const naturalMaterials = new Map();
-
   for (const part of layout.parts) {
-    if (part.appearance === 'cave-wall' || part.appearance === 'cave-roof' || part.appearance === 'forest-vault') {
-      if (part.role === 'merlon' && part.structureId.startsWith('cave')) continue;
-      const cover = part.appearance === 'cave-roof' ? 'cover:cave-shelter' : 'stone';
-      kit.box(part.x, (part.z0 + part.z1) / 2, part.y, part.w, part.z1 - part.z0, part.d,
-        part.appearance === 'cave-wall' ? F.rock[0] : F.rock[2], cover);
-      continue;
-    }
-    if (!['bark', 'foliage', 'rock'].includes(part.appearance) && !isCaveArch(part)) continue;
-    const palette = part.appearance === 'bark' ? F.bark : part.appearance === 'foliage' ? F.foliage
-      : isCaveArch(part) ? C.stone : F.rock;
-    const tint = palette[Math.abs(part.seed ?? batches.size) % palette.length];
-    const key = `${part.appearance}:${part.structureId}:${tint}`;
-    if (!batches.has(key)) batches.set(key, { geometries: [], tint, part });
-    batches.get(key).geometries.push(new ConvexGeometry(part.vertices.map((p) => new THREE.Vector3(p.x, p.z, p.y))));
+    if (part.appearance !== 'cave-wall' && part.appearance !== 'cave-roof' && part.appearance !== 'forest-vault') continue;
+    if (part.role === 'merlon' && part.structureId.startsWith('cave')) continue;
+    const cover = part.appearance === 'cave-roof' ? 'cover:cave-shelter' : 'stone';
+    kit.box(part.x, (part.z0 + part.z1) / 2, part.y, part.w, part.z1 - part.z0, part.d,
+      part.appearance === 'cave-wall' ? F.rock[0] : F.rock[2], cover);
   }
-  for (const [key, batch] of batches) {
-    const material = new THREE.MeshStandardMaterial({
-      color: batch.tint, roughness: 1, flatShading: true,
-      transparent: batch.part.appearance === 'foliage' || batch.part.structureId.startsWith('cave'),
-    });
-    const geometry = mergeGeometries(batch.geometries);
-    for (const source of batch.geometries) source.dispose();
-    const mesh = new THREE.Mesh(geometry, material);
-    root.add(mesh);
-    naturalMaterials.set(key, { material, part: batch.part });
-  }
+  const nature = createNaturalMeshes(layout.parts, (part) => {
+    if (part.appearance === 'bark') return F.bark;
+    if (part.appearance === 'foliage') return F.foliage;
+    if (part.appearance === 'rock') return F.rock;
+    return isCaveArch(part) ? C.stone : null;
+  }, (part) => part.appearance === 'foliage' || part.structureId.startsWith('cave'));
+  root.add(nature.root);
+  const naturalMaterials = nature.materials;
 
   // The dark back wall gives the opening depth without substituting a flat image for the cave.
   const cave = layout.level.structures.find((structure) => structure.id === 'cave-shelter');

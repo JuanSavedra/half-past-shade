@@ -35,6 +35,7 @@ export function createKeyboard(onAction) {
 
   return {
     keys,
+    clear,
     dispose() {
       window.removeEventListener('keydown', keydown);
       window.removeEventListener('keyup', keyup);

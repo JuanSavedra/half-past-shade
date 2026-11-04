@@ -1,6 +1,7 @@
 {
   "id": "forest-entrance",
   "name": "Forest Entrance",
+  "island": { "radiusX": 25, "radiusY": 19, "depth": 13, "seed": 3 },
   "bounds": { "minX": -17, "maxX": 17, "minY": -12, "maxY": 13 },
   "start": { "x": 9.2, "y": -10 },
   "exit": { "x": -14, "y": 5.5, "w": 2, "d": 2 },

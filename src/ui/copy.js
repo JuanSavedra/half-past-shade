@@ -20,9 +20,25 @@ export const COPY = {
   },
   canvas: 'A low-poly castle courtyard with stone arcades, gardens, and a shadow creature. Use WASD or arrow keys to move. Hold left Shift to advance time.',
   complete: 'The castle path is open',
+  ascending: 'ASCENDING TO THE NEXT ISLAND',
   scenes: {
+    'first-shade': {
+      subtitle: 'The First Shade', chapter: 'ISLAND I · THE BEGINNING', reset: 'Reset island',
+      area: 'Reach the fallen banner. Stay in the tree\'s shadow.',
+      complete: 'The next island is calling',
+      canvas: 'A floating grass island with one central tree and a fallen banner. Stay in shadow and touch the banner to reach the forest island. Use WASD or arrow keys to move. The camera is fixed.',
+      tutorial: {
+        label: 'First steps',
+        move: { number: '01', title: 'A banner in the grass', text: 'Use WASD or the arrow keys to reach the fallen banner.' },
+        shade: { number: '02', title: 'Your first shelter', text: 'The tree\'s shadow keeps you safe. Touch the banner to climb to the next island.' },
+        time: { number: '03', title: 'Shadows follow the sun', text: 'Hold Left Shift to turn the day. Sunlight makes you crumble.' },
+        gate: { number: '04', title: 'Reach the banner', text: 'Touch the fallen banner in the grass to ascend.' },
+        complete: { number: '✦', title: 'Up to the forest', text: 'The next island is waiting.' },
+      },
+    },
     'forest-entrance': {
-      subtitle: 'Forest Entrance', chapter: 'THE PATH TO THE CASTLE', reset: 'Return to cave',
+      subtitle: 'Forest Entrance', chapter: 'ISLAND II · THE PATH TO THE CASTLE', reset: 'Return to cave',
+      area: 'Stay in shadow. Your first island is below.',
       canvas: 'A low-poly forest clearing. Leave the cave and follow tree shadows toward the castle gateway. Use WASD or arrow keys to move and hold left Shift to advance time. The camera is fixed.',
     },
   },

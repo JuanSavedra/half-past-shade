@@ -1,0 +1,16 @@
+{
+  "id": "first-shade",
+  "name": "The First Shade",
+  "bounds": { "minX": -23, "maxX": 23, "minY": -7, "maxY": 7 },
+  "start": { "x": -20, "y": 2.5 },
+  "exit": { "kind": "flag", "x": -19.5, "y": -1, "radius": 0.65 },
+  "island": { "radiusX": 26, "radiusY": 18, "depth": 10, "seed": 7 },
+  "structures": [],
+  "trees": [
+    { "id": "first-tree", "x": 0, "y": 0, "height": 5.8, "radius": 4.5, "seed": 5 }
+  ],
+  "rocks": [],
+  "banners": [],
+  "lanterns": [],
+  "ivy": []
+}

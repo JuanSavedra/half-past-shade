@@ -3,6 +3,7 @@ import { createPlayer, stepPlayer } from '../player/movement.js';
 import { createClock, stepClock } from '../time/clock.js';
 import { getSunState } from '../time/sun.js';
 import { isPointInShadow } from '../shadow/query.js';
+import { hasReachedExit } from './objectives.js';
 
 export function createSession(world) {
   const clock = createClock();
@@ -36,9 +37,7 @@ export function stepSession(session, input, deltaSeconds, world) {
   const shadows = sun === session.sun ? session.shadows : world.shadowField.update(sun);
   let player = stepPlayer(session.player, input.movement, delta, world.colliders, world.bounds);
   const died = sun.isDaytime && !isPointInShadow(player, shadows);
-  const complete = !died && world.exit
-    && Math.abs(player.x - world.exit.x) <= world.exit.w / 2
-    && Math.abs(player.y - world.exit.y) <= world.exit.d / 2;
+  const complete = !died && hasReachedExit(player, world.exit);
   if (died || complete) player = { ...player, moving: false, timeMode: false };
 
   return {

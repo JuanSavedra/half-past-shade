@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { SHADOW_VIEW } from '../config.js';
 
-export function createShadowRenderer() {
+export function createShadowRenderer({ stencilRef = 1 } = {}) {
   const geometry = new THREE.BufferGeometry();
   const material = new THREE.MeshBasicMaterial({
     color: SHADOW_VIEW.color,
@@ -11,7 +11,7 @@ export function createShadowRenderer() {
     opacity: SHADOW_VIEW.opacity,
     stencilWrite: true,
     stencilFunc: THREE.NotEqualStencilFunc,
-    stencilRef: 1,
+    stencilRef,
     stencilFail: THREE.KeepStencilOp,
     stencilZFail: THREE.KeepStencilOp,
     stencilZPass: THREE.ReplaceStencilOp,
