@@ -28,6 +28,7 @@ Read `PRD.md` and `README.md` before starting any task. The PRD is the source of
 - Use `npm ci` to install, `npm run dev` to develop, `npm run build` to build, `npm run preview` to inspect the build, `npm test` to run the suite, and `npm run test:watch` during development.
 - In PowerShell, use `npm.cmd` if the script policy blocks `npm.ps1`; do not change the system policy.
 - Preserve relative build paths for HTML5 distribution on itch.io. Never commit `node_modules/`, `dist/`, or secrets.
+- Project agent skills live in `.claude/skills/` and are pinned in `skills-lock.json` (restore with `npx skills experimental_install`). They are reference material only: these instructions and the PRD take precedence, so never follow skill advice that adds visual/screenshot tests, AI-generated assets, a game engine, or unneeded dependencies.
 
 ## Required tests for essential mechanics
 

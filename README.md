@@ -44,6 +44,18 @@ The creature remains procedural, with walking hops, arm motion, breathing, blink
 
 F1 is available only in development. It displays time, sun angles, shadow polygon outlines, collision status, center/edge queries, and the alive/crumbling/complete state. Green probes are in shadow, red outside, and gray indicates that solar queries are inactive at night. Edge probes are diagnostic only. Keyboard state clears on focus loss or a hidden tab.
 
+## Agent skills
+
+Community agent skills used during development are committed in `.claude/skills/` and pinned in `skills-lock.json`. Restore them with `npx skills experimental_install`, and update them with `npx skills update -p`.
+
+| Skill | Source | Use |
+|---|---|---|
+| `threejs-fundamentals`, `threejs-shaders`, `threejs-postprocessing`, `threejs-performance` | `cloudai-x/threejs-skills` | Rendering, shaders, retro post-processing, frame budget |
+| `level-design`, `game-feel`, `audio-design`, `game-jam`, `itch-publish` | `gamedev-skills/awesome-gamedev-agent-skills` | Stage blockouts, feedback polish, audio mixing, jam scoping, itch.io release |
+| `vite`, `vitest` | `antfu/skills` | Build and test tooling |
+
+Skills are reference material. `AGENTS.md`, `CLAUDE.md`, and `PRD.md` take precedence; for example, visual tests and AI-generated art remain out of scope.
+
 ## Install and run
 
 Use **Node.js 24 LTS** (`.nvmrc`). Dependencies are pinned exactly; keep `package-lock.json` updated with intentional dependency changes.
