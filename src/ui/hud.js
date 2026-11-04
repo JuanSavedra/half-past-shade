@@ -1,4 +1,5 @@
 import { COPY } from './copy.js';
+import { createClockDisplay } from './clock.js';
 
 export function createHud(canvas) {
   canvas.setAttribute('aria-label', COPY.canvas);
@@ -13,16 +14,19 @@ export function createHud(canvas) {
     <div class="status"><span class="status-dot"></span><span data-status></span></div>
     <footer class="controls" aria-label="${COPY.controls}">
       <span><kbd>WASD</kbd><span class="alternate"> / ↑←↓→</span> ${COPY.move}</span>
-      <span><kbd>Shift</kbd> ${COPY.hold}</span>
+      <span><kbd>${COPY.leftShift}</kbd> ${COPY.hold}</span>
       <span><kbd>R</kbd> ${COPY.reset}</span>
       <span><kbd>Scroll</kbd> ${COPY.zoom}</span>
     </footer>`;
   document.body.append(hud);
   const status = hud.querySelector('[data-status]');
+  const clockDisplay = createClockDisplay(hud);
 
   return {
-    update(state) {
-      const message = state.timeMode ? COPY.timeMode : state.moving ? COPY.moving : COPY.idle;
+    update(state, clock, advancing) {
+      clockDisplay.update(clock, advancing);
+      const message = advancing ? COPY.advancingTime
+        : state.timeMode ? COPY.timeMode : state.moving ? COPY.moving : COPY.idle;
       if (status.textContent !== message) status.textContent = message;
       hud.classList.toggle('is-holding', state.timeMode);
     },

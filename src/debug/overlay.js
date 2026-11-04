@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PLAYER } from '../config.js';
 import { COPY } from '../ui/copy.js';
+import { formatClock } from '../ui/clock.js';
 
 export function createDebugOverlay(scene) {
   const root = new THREE.Group();
@@ -30,10 +31,10 @@ export function createDebugOverlay(scene) {
       root.visible = !root.visible;
       label.hidden = !root.visible;
     },
-    update(state) {
+    update(state, clock) {
       if (!root.visible) return;
       root.position.set(state.x, 0.05, state.y);
-      label.textContent = `${COPY.debug.title}\nx: ${state.x.toFixed(2)}  y: ${state.y.toFixed(2)}\n${COPY.debug.radius}: ${PLAYER.radius} · ${COPY.debug.samples}\n${COPY.debug.time}\n${COPY.debug.shadows}\n${COPY.debug.contact}`;
+      label.textContent = `${COPY.debug.title}\nx: ${state.x.toFixed(2)}  y: ${state.y.toFixed(2)}\n${COPY.debug.radius}: ${PLAYER.radius} · ${COPY.debug.samples}\n${COPY.debug.time}: ${formatClock(clock.hour)}\n${COPY.debug.lighting}\n${COPY.debug.shadows}\n${COPY.debug.contact}`;
     },
     dispose() {
       label.remove();

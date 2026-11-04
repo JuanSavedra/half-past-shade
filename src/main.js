@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { VIEW } from './config.js';
 import { createKeyboard } from './input/keyboard.js';
+import { createClock, readClockInput, stepClock } from './time/clock.js';
 import { createPlayer, readMovement, stepPlayer } from './player/movement.js';
 import { createCreatureModel } from './player/model.js';
 import { createGround } from './world/ground.js';
@@ -46,11 +47,13 @@ scene.add(creature.root);
 const splashEffects = createSplashEffects();
 scene.add(splashEffects.root);
 let state = createPlayer();
+let clock = createClock();
 const hud = createHud(canvas);
 const debug = import.meta.env.DEV ? createDebugOverlay(scene) : null;
 const keyboard = createKeyboard((code) => {
   if (code === 'KeyR') {
     state = createPlayer();
+    clock = createClock();
     splashEffects.reset();
     cameraTarget.set(state.x, 0.7, state.y);
   }
@@ -91,6 +94,8 @@ renderer.setAnimationLoop((time) => {
   const deltaSeconds = previousTime === undefined ? 0 : Math.min((time - previousTime) / 1000, VIEW.maxFrameDelta);
   previousTime = time;
   elapsedSeconds += deltaSeconds;
+  const advancingTime = readClockInput(keyboard.keys);
+  clock = stepClock(clock, advancingTime, deltaSeconds);
   state = stepPlayer(state, readMovement(keyboard.keys, cameraYaw), deltaSeconds);
   creature.update(state, elapsedSeconds, deltaSeconds);
   splashEffects.update(state, deltaSeconds);
@@ -98,8 +103,8 @@ renderer.setAnimationLoop((time) => {
   cameraTarget.lerp(desiredTarget, 1 - Math.exp(-VIEW.cameraFollowRate * deltaSeconds));
   camera.position.copy(cameraTarget).add(cameraOffset);
   camera.lookAt(cameraTarget);
-  hud.update(state);
-  debug?.update(state);
+  hud.update(state, clock, advancingTime);
+  debug?.update(state, clock);
   renderer.render(scene, camera);
 });
 

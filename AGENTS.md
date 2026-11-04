@@ -1,13 +1,13 @@
 # Half Past Shade
 
-Read `PRD.md` and `README.md` before starting any task. The PRD is the source of truth for requirements, decisions, and scope. Use **US English (en-US) for everything**, including responses, documentation, code, tests, player-facing text, and commit messages.
+Read `PRD.md` and `README.md` before starting any task. The PRD is the source of truth for requirements, decisions, and scope. Use **US English (en-US)** for project content, including documentation, code, tests, player-facing text, and commit messages. Conversation with the user may use **Brazilian Portuguese (pt-BR)** at their request.
 
 `AGENTS.md` and `CLAUDE.md` must have identical contents. Update both in the same change whenever these instructions change.
 
 ## Game context
 
 - Browser puzzle game created for Game Off 2026, with the theme SHIFT. The creature survives only in shadow; the player changes the time of day to move the sun and open paths.
-- Outside time mode, WASD/arrow keys move the creature. Holding Shift immobilizes the creature, and A/D or the left/right arrows change the time. Time changes only through player input.
+- Outside time mode, WASD/arrow keys move the creature. In the current test yard, holding **left Shift** immobilizes the creature and directly advances the clock, starting at 06:00 and wrapping every 24 hours. Releasing left Shift freezes time; right Shift only immobilizes the creature. Time-dependent lighting and shadows are not implemented yet. The earlier Shift + A/D scrubbing scheme remains a future design proposal.
 - The world is deterministic: the sun, clouds, and cars depend on the time of day. The same time must produce the same world state.
 - Analytical geometry is the source of truth for shadows and creature safety. Never base gameplay on the GPU shadow map.
 - Death depends on the creature's center; edge samples provide danger warnings. The creature can enter the light and die, without automatic blocking at the boundary.
@@ -37,7 +37,7 @@ Read `PRD.md` and `README.md` before starting any task. The PRD is the source of
 
 ## Language
 
-- **Everything must use US English (en-US)**: responses, documentation, code, comments, tests, player-facing text, accessibility labels, debug text, commit messages, and change descriptions.
+- **Project content must use US English (en-US)**: documentation, code, comments, tests, player-facing text, accessibility labels, debug text, commit messages, and change descriptions. Conversation with the user may use **pt-BR**, as requested.
 - Code file names, classes, functions, variables, constants, modules, and comments must be in English.
 - Tests must be entirely in English, including file names, case descriptions, identifiers, and comments.
 - Keep player-facing text separate from logic to support localization. The current default language is en-US.

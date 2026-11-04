@@ -12,7 +12,9 @@ The character moves at a constant speed, turns toward its movement direction, an
 
 The creature has a fixed oval contact shadow that follows its ground position with constant size, color, and opacity. The ground trail has been removed. Goo droplets still emit continuously, including while idle or holding Shift: they fly backward while walking and outward while idle, flatten on landing, and shrink away in about 0.3 seconds. Splashes have no distance cutoff. R clears them, and emission resumes at the reset position. Droplets use a fixed-size instance pool and remain in world space. Shadow and splash settings live in `src/config.js`.
 
-The yard allows free character testing: the clock, controllable sun, analytical shadows, obstacle collisions, death, and levels **are not implemented yet**. The oval contact shadow and splashes are cosmetic and do not define safe areas. Their presentation is independent of the future world clock.
+The top-center clock starts at **06:00**. Holding **left Shift** immobilizes the creature and advances time at one in-game hour per second; releasing it freezes the clock immediately. The sun and moon orbit opposite each other on the dial, with the sun rising at 06:00 and the moon rising at 18:00. Time wraps from 24:00 to 00:00 and continues through repeated days. R resets the yard and clock to 06:00. Start time and clock speed are configurable in `src/config.js`.
+
+The clock currently affects only the interface. Time-dependent world lighting, the controllable world sun, analytical shadows, obstacle collisions, death, and levels **are not implemented yet**. The oval contact shadow and splashes are cosmetic and do not define safe areas. Their presentation is independent of the world clock.
 
 The visual direction is an original, cheerful, cozy world with extremely simple low-poly models, predominantly warm colors, and subtle PS1 and CRT effects. This prototype uses a temporary warm palette; final art, retro filters, and the final camera still await validation, as described in PRD section 9.
 
@@ -21,12 +23,13 @@ The visual direction is an original, cheerful, cozy world with extremely simple 
 | Action | Control |
 |---|---|
 | Move relative to the camera | WASD / arrow keys |
-| Immobilize the creature | Hold Shift; time does not change yet |
-| Return to the center | R |
+| Advance the clock while standing still | Hold left Shift |
+| Immobilize without advancing time | Hold right Shift |
+| Return to the center and reset time to 06:00 | R |
 | Zoom the camera in / out | Mouse wheel |
 | Show center, radius, and reference samples | F1, development only |
 
-Keyboard state clears when the window loses focus or the tab is hidden, preventing stuck movement. The overlay explicitly states that time and shadow polygons are not implemented yet. The displayed samples are references for the future danger mechanic; no safety queries run at this stage.
+Keyboard state clears when the window loses focus or the tab is hidden, preventing stuck movement or clock advancement. The overlay shows the current time and explicitly states that time-dependent lighting and analytical shadows are not implemented yet. The displayed samples are references for the future danger mechanic; no safety queries run at this stage.
 
 ## Prerequisites
 
@@ -62,11 +65,11 @@ npm run test:watch
 
 The suite in `tests/movement.test.js` protects diagonal speed, frame-rate independence, immobilization with either Shift key, stopping when keys are released, equivalent and opposing key combinations, camera-relative movement, floor boundaries, and initial-state recreation. The scripts require a nonempty suite. Tests run in Node.js, without a browser or WebGL.
 
-The model and its animations are evaluated visually, without appearance tests. Other mechanics do not have implementations or coverage yet.
+The suite in `tests/clock.test.js` protects the 06:00 initial state and reset, left-Shift-only advancement, freezing on release, constant speed regardless of other keys, nonpositive frame durations, progression into night, midnight wrapping, and deterministic results across frame rates. The model, clock dial, and their animations have no appearance tests; they require visual evaluation by playing. Other mechanics do not have implementations or coverage yet.
 
 Tests are required for essential rules that must not regress: shadow geometry and queries, clock limits, determinism, collisions, death, and level completion, as each mechanic is introduced. Evaluate the need and existing coverage before adding tests. Never test appearance, rendering, layout, or animations.
 
-Code, tests, documentation, interface text, accessibility labels, and commit messages must all use **en-US**.
+Code, tests, documentation, interface text, accessibility labels, and commit messages must all use **en-US**. Conversation with the user may use **pt-BR**, as requested.
 
 ## Production build
 
@@ -97,6 +100,7 @@ half-past-shade/
     main.js           # Bootstrap, camera, renderer, and animation loop
     config.js         # Yard, movement, and presentation parameters
     input/keyboard.js # Keyboard input and focus-loss cleanup
+    time/clock.js     # Pure player-controlled 24-hour clock
     player/
       movement.js     # Pure state and movement, without Three.js or DOM
       model.js        # Procedural 3D model and decorative animations
@@ -105,10 +109,12 @@ half-past-shade/
     ui/
       copy.js         # Player-facing text
       hud.js          # Instructions and character status
+      clock.js        # Clock dial, sun/moon orbit, and time formatting
     debug/overlay.js  # Position and sample references, development only
     style.css         # Canvas and interface styling
   tests/
     movement.test.js  # Essential movement rules
+    clock.test.js     # Essential clock rules
 ```
 
 Simulation modules and analytical geometry must remain independent of Three.js and the DOM. As the game evolves, follow the module structure suggested in PRD section 6, keeping levels in JSON and tunable parameters separate from presentation.

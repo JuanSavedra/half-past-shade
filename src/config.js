@@ -10,6 +10,12 @@ export const PLAYER = {
   initialHeading: 0.35,
 };
 
+export const CLOCK = {
+  startHour: 6,
+  hoursPerSecond: 1,
+  hoursPerDay: 24,
+};
+
 export const VIEW = {
   cameraOffset: { x: 7, y: 11, z: 12 },
   cameraSpan: 12,

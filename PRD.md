@@ -78,7 +78,7 @@ The jam page suggests night-shift horror and games about moving between worlds a
 1. The level starts with the creature in shadow and the exit visible elsewhere.
 2. The player observes and plans.
 3. **Outside time mode:** move the creature with WASD or arrow keys.
-4. **While holding Shift:** enter time mode. The creature stays still, and A/D (or ←/→) move the clock backward and forward.
+4. **While holding left Shift:** enter time mode. In the current test yard, the creature stays still and the clock advances directly while the key is held. The earlier A/D (or ←/→) forward/backward scrubbing scheme remains a future design proposal.
 5. If the creature's center enters the light, it **melts** and the level restarts.
 6. Reaching the exit door without touching light completes the level.
 
@@ -89,6 +89,7 @@ The jam page suggests night-shift horror and games about moving between worlds a
 ### 4.3 Time
 
 - Time **only changes when the player changes it**. Outside time mode, the world freezes, except for decorative animations such as leaves and birds.
+- **Current clock prototype (requested November 4):** start at 06:00; hold left Shift to advance at a configurable constant rate (initially one in-game hour per second), release to freeze, and wrap every 24 hours. R resets to 06:00. Right Shift retains immobilization without advancing time. A top-center clock shows the time in 24-hour format and opposite sun/moon icons orbiting with the clock. Only clock logic and its interface are implemented; world lighting and shadows do not respond to time yet. This clock cycle does not implement nighttime levels or decide nighttime lighting rules.
 - Each level defines `timeMin`, `timeMax`, and `timeStart`. Restricting the time window is a puzzle-design tool.
 - Scrubbing speed is configurable. Suggestion: one in-game hour per second, accelerating while the key remains held.
 - **Optional:** Shift + mouse wheel for fine control.
@@ -113,8 +114,9 @@ The jam page suggests night-shift horror and games about moving between worlds a
 | Action | Key |
 |---|---|
 | Move | WASD / arrow keys |
-| Time mode | Hold Shift |
-| Time −/+ (with Shift) | A/D or ←/→ (optional: mouse wheel) |
+| Advance time while standing still (current yard) | Hold left Shift |
+| Immobilize without advancing time (current yard) | Hold right Shift |
+| Time −/+ (future proposal) | Shift + A/D or ←/→ (optional: mouse wheel) |
 | Restart level | R |
 | Pause / menu | Esc |
 | Debug: show shadow polygons and rays | F1 (development builds only) |
@@ -399,7 +401,7 @@ Expressions and animations should fit the cheerful, cozy tone, keeping the form 
 5. Levels use JSON files in `/levels`, with automatic reloading.
 6. Materials, lighting, and filters must be tunable through configuration to validate variations within the defined visual direction (section 9.3).
 7. Update section 15 after each milestone.
-8. Everything must use **en-US**, including documentation, code comments, player-facing text, debug labels, responses, and commit messages. Keep `AGENTS.md` and `CLAUDE.md` identical.
+8. Project content must use **en-US**, including documentation, code comments, player-facing text, debug labels, and commit messages. Conversation with the user may use **pt-BR**, as requested on November 4. Keep `AGENTS.md` and `CLAUDE.md` identical.
 
 ---
 
@@ -419,6 +421,7 @@ Expressions and animations should fit the cheerful, cozy tone, keeping the form 
 | November 4 | Refined the character at the user's request: raised walking arms with subtle opposite-phase forward/backward motion and an eased return to a downward rest pose. Replaced attached droplets with world-space splashes that land, flatten, and shrink; added a fading black trail along the traveled path. Effects use bounded instance pools, age after stopping, and clear on R. All changes are presentation only and do not affect movement or shadow safety. |
 | November 4 | Replaced the original oval contact shadow with continuously renewed goo ground marks, wider than the creature and fading in 0.2 seconds to stay nearby with a short trailing extension. Goo emits while moving, idle, or holding Shift. Splashes remain independent and can fly beyond the ground marks without a distance cutoff before landing and shrinking. These changes are cosmetic only. |
 | November 4 | Removed the ground trail entirely at the user's request, including its shader, sampled positions, emission logic, and configuration. Restored the original oval contact shadow with constant size and opacity. Preserved continuous world-space splashes while walking, idle, and holding Shift, with no distance cutoff. These effects remain cosmetic only. |
+| November 4 | At the user's request, conversation may use **pt-BR**; project content remains **en-US**. Added the test-yard clock only: 06:00 start, continuous advancement while holding left Shift at a configurable one in-game hour per second, immediate freeze on release, a repeating 24-hour cycle, and reset to 06:00 with R. The top-center dial shows the sun and moon in opposite positions and the time in 24-hour format. Right Shift retains immobilization only. Pure unit tests cover clock input, pause, progression, wrapping, reset, and frame-rate independence; F1 now reports the time. Time-dependent lighting, analytical shadows, and nighttime gameplay remain unimplemented. The earlier Shift + A/D scheme is a future proposal. |
 | — | Final camera: **pending**; the test yard currently uses a lower angled orthographic view. |
 | — | Nighttime Shift behavior: **pending**. |
 
