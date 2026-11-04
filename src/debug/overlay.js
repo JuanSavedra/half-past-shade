@@ -4,7 +4,7 @@ import { COPY } from '../ui/copy.js';
 import { formatClock } from '../ui/clock.js';
 import { isPointInShadow } from '../shadow/query.js';
 
-export function createDebugOverlay(scene) {
+export function createDebugOverlay(scene, { stages, onSelectStage }) {
   const root = new THREE.Group();
   root.visible = false;
   scene.add(root);
@@ -65,16 +65,50 @@ export function createDebugOverlay(scene) {
     polygonGeometry.setDrawRange(0, vertexCount);
   }
 
+  const panel = document.createElement('section');
+  panel.className = 'debug-overlay';
+  panel.setAttribute('aria-label', COPY.debug.title);
+  panel.hidden = true;
+  const title = document.createElement('h2');
+  title.textContent = COPY.debug.title;
+  const stageButtons = document.createElement('div');
+  stageButtons.className = 'debug-stage-buttons';
+  stageButtons.setAttribute('role', 'group');
+  stageButtons.setAttribute('aria-label', COPY.debug.stages);
+  const buttons = stages.map((stage) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = stage.name;
+    const select = () => onSelectStage(stage.id);
+    button.addEventListener('click', select);
+    stageButtons.append(button);
+    return { id: stage.id, button, select };
+  });
+  const note = document.createElement('p');
+  note.className = 'debug-stage-note';
+  note.textContent = COPY.debug.stageNote;
   const label = document.createElement('pre');
-  label.className = 'debug-overlay';
-  label.hidden = true;
-  document.body.append(label);
+  label.className = 'debug-readout';
+  // Native button navigation must not also send movement or clock input to the game.
+  const onPanelKeydown = (event) => {
+    if (event.code !== 'F1') event.stopPropagation();
+  };
+  panel.addEventListener('keydown', onPanelKeydown);
+  panel.append(title, stageButtons, note, label);
+  document.body.append(panel);
 
   return {
     toggle() {
       root.visible = !root.visible;
       polygons.visible = root.visible;
-      label.hidden = !root.visible;
+      panel.hidden = !root.visible;
+    },
+    setStage(stageId) {
+      for (const { id, button } of buttons) {
+        const selected = id === stageId;
+        button.disabled = selected;
+        button.setAttribute('aria-pressed', String(selected));
+      }
     },
     update(state, clock, sun, shadows, phase) {
       if (!root.visible) return;
@@ -90,10 +124,12 @@ export function createDebugOverlay(scene) {
         : COPY.debug.night;
       const centerQuery = !sun.isDaytime ? COPY.debug.queryInactive
         : isPointInShadow(state, shadows) ? COPY.debug.inside : COPY.debug.outside;
-      label.textContent = `${COPY.debug.title}\nx: ${state.x.toFixed(2)}  y: ${state.y.toFixed(2)}\n${COPY.debug.radius}: ${PLAYER.radius} · ${COPY.debug.samples}\n${COPY.debug.time}: ${formatClock(clock.hour)}\n${COPY.debug.lighting}\n${sunDescription}\n${COPY.debug.collisions}\n${COPY.debug.shadows}: ${shadows.length}\n${COPY.debug.centerQuery}: ${centerQuery}\n${COPY.debug.phase}: ${COPY.debug.phases[phase]}\n${COPY.debug.safety}\n${COPY.debug.contact}`;
+      label.textContent = `x: ${state.x.toFixed(2)}  y: ${state.y.toFixed(2)}\n${COPY.debug.radius}: ${PLAYER.radius} · ${COPY.debug.samples}\n${COPY.debug.time}: ${formatClock(clock.hour)}\n${COPY.debug.lighting}\n${sunDescription}\n${COPY.debug.collisions}\n${COPY.debug.shadows}: ${shadows.length}\n${COPY.debug.centerQuery}: ${centerQuery}\n${COPY.debug.phase}: ${COPY.debug.phases[phase]}\n${COPY.debug.safety}\n${COPY.debug.contact}`;
     },
     dispose() {
-      label.remove();
+      panel.removeEventListener('keydown', onPanelKeydown);
+      for (const { button, select } of buttons) button.removeEventListener('click', select);
+      panel.remove();
       root.removeFromParent();
       polygons.removeFromParent();
       ring.geometry.dispose();

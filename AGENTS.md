@@ -61,6 +61,6 @@ Read `PRD.md` and `README.md` before starting any task. The PRD is the source of
 - Separate simulation, data, and presentation. Essential mechanics must be pure, testable modules; Three.js presents the state computed by the logic.
 - Centralize tunable constants in `src/config.js` as needed. Levels live in JSON files under `levels/`, with HMR updates as they are implemented.
 - Keep materials, lighting, and filters configurable within the PRD's visual direction. Continue the user-authorized low-poly castle/UI prototype while playable puzzle stages are built; final art/filter validation remains pending. Do not use AI-generated art for the main visuals.
-- Provide the F1 overlay from the start of the playable greybox, only in development, with shadow polygons, creature samples, and the current time. Explicitly identify any information that is not implemented yet.
+- Provide the F1 overlay only in development, with shadow polygons, creature samples, time, and buttons for every registered stage, including the preserved courtyard. Stage selection creates fresh 06:00 state, clears input/effects and pending ascent, keeps the debug panel open, and never rewrites the normal launch URL or campaign order. Explicitly identify information that is not implemented yet.
 - Protect progress reads and writes in `localStorage` with `try/catch` when implemented.
 - Update the decision log in PRD section 15 after each milestone. Do not mark a mechanic as implemented just because its structure exists.

@@ -45,7 +45,9 @@ The creature remains procedural, with walking hops, arm motion, breathing, blink
 | Zoom in the archived courtyard only | Mouse wheel |
 | Development overlay | F1 |
 
-F1 is available only in development. It displays time, sun angles, shadow polygon outlines, collision status, center/edge queries, and the alive/crumbling/complete state. Green probes are in shadow, red outside, and gray indicates that solar queries are inactive at night. Edge probes are diagnostic only. Keyboard state clears on focus loss or a hidden tab.
+F1 is available only in development. Its stage buttons switch directly between The First Shade, Forest Entrance, and the preserved Sunlit Court. The current stage is highlighted. Switching creates fresh 06:00 state at that stage's safe start, clears held input/effects and any pending transition, and keeps the overlay open. It does not change the launch URL or campaign order; a normal reload still starts on island one.
+
+The overlay also displays time, sun angles, shadow polygon outlines, collision status, center/edge queries, and the alive/crumbling/complete state. Green probes are in shadow, red outside, and gray indicates that solar queries are inactive at night. Edge probes are diagnostic only. Keyboard state clears on focus loss or a hidden tab.
 
 ## Agent skills
 

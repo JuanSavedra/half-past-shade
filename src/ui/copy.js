@@ -53,6 +53,8 @@ export const COPY = {
   noWebGL: 'Unable to start 3D rendering. Check that hardware acceleration is enabled in your browser.',
   debug: {
     title: 'F1 · DEBUG',
+    stages: 'Stages',
+    stageNote: 'Selecting a stage starts it at 06:00.',
     radius: 'Radius',
     samples: 'shadow probes: center + 4 edges',
     time: 'Time',

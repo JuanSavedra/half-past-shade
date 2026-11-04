@@ -63,7 +63,15 @@ kbd { display: inline-block; padding: 3px 5px; border: 1px solid #a47c60; border
 .tutorial h2 { margin: 0 0 4px; font-size: 17px; font-weight: normal; }
 .tutorial p { margin: 0; font: 11px/1.5 'Trebuchet MS', sans-serif; }
 .tutorial.is-complete { border-color: #8c915c; background: #e9dec0f5; }
-.debug-overlay { position: absolute; top: 222px; left: 24px; max-width: calc(100% - 72px); margin: 0; padding: 13px; border: 1px solid #b99a7155; border-radius: 7px; color: #ffe6bd; background: #2f2730ed; font: 10px/1.65 monospace; pointer-events: none; }
+.debug-overlay { position: fixed; top: 222px; left: 24px; z-index: 30; max-width: calc(100% - 72px); max-height: calc(100% - 250px); overflow: auto; margin: 0; padding: 13px; border: 1px solid #b99a7155; border-radius: 7px; color: #ffe6bd; background: #2f2730ed; font: 10px/1.65 monospace; pointer-events: auto; }
+.debug-overlay h2 { margin: 0 0 9px; font: bold 11px/1.5 monospace; }
+.debug-stage-buttons { display: flex; flex-wrap: wrap; gap: 7px; }
+.debug-stage-buttons button { padding: 7px 10px; border: 1px solid #b99a7199; border-radius: 4px; color: #ffe6bd; background: #51404a; font: inherit; cursor: pointer; }
+.debug-stage-buttons button:hover:not(:disabled) { background: #705360; }
+.debug-stage-buttons button:focus-visible { outline: 2px solid #ffe6bd; outline-offset: 2px; }
+.debug-stage-buttons button[aria-pressed="true"] { color: #382632; background: #e6c498; cursor: default; }
+.debug-stage-note { margin: 8px 0 10px; opacity: .7; }
+.debug-readout { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 .render-error { position: absolute; inset: 40% 10% auto; color: #4b3339; text-align: center; }
 .stage-transition { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; justify-content: center; align-items: center; background: radial-gradient(ellipse, #f5e4cb, #d4b59e); color: var(--ink); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .24s ease, visibility .24s; }
 .stage-transition.is-visible { opacity: 1; visibility: visible; }
@@ -95,7 +103,7 @@ kbd { display: inline-block; padding: 3px 5px; border: 1px solid #a47c60; border
   .status { top: 162px; left: 16px; right: auto; padding: 6px 10px; }
   .controls { bottom: 12px; gap: 10px 20px; flex-wrap: wrap; width: calc(100% - 70px); max-width: none; justify-content: center; padding: 12px; }
   .alternate { display: none; }
-  .debug-overlay { top: 208px; left: 12px; white-space: pre-wrap; font-size: 9px; }
+  .debug-overlay { top: 208px; left: 12px; max-height: calc(100% - 232px); font-size: 9px; }
   .tutorial { bottom: 118px; padding: 11px 14px; width: calc(100% - 62px); gap: 10px; }
   .tutorial h2 { font-size: 15px; }
   .tutorial p { font-size: 10px; }

@@ -58,7 +58,11 @@ const splashEffects = createSplashEffects();
 const crumbleEffects = createCrumbleEffects();
 scene.add(creature.root, splashEffects.root, crumbleEffects.root);
 const transition = createStageTransition();
-const debug = import.meta.env.DEV ? createDebugOverlay(scene) : null;
+let requestedStageId = null;
+const debug = import.meta.env.DEV ? createDebugOverlay(scene, {
+  stages: Object.values(LEVELS),
+  onSelectStage(stageId) { requestedStageId = stageId; },
+}) : null;
 let restartRequested = false;
 let transitionElapsed = 0;
 const keyboard = createKeyboard((code) => {
@@ -109,6 +113,7 @@ function mountStage() {
   backdrop.update(campaign.session.sun);
   daylight.update(campaign.session.clock.hour);
   hud = createHud(canvas, { sceneId: campaign.stageId, fixedCamera });
+  debug?.setStage(campaign.stageId);
   keyboard.clear();
   resize();
 }
@@ -131,9 +136,20 @@ renderer.setAnimationLoop((time) => {
   const deltaSeconds = previousTime === undefined ? 0 : Math.min((time - previousTime) / 1000, VIEW.maxFrameDelta);
   previousTime = time;
   elapsedSeconds += deltaSeconds;
+  const switchedStage = requestedStageId !== null;
+  if (switchedStage) {
+    campaign = createCampaign(requestedStageId, worlds);
+    requestedStageId = null;
+    restartRequested = false;
+    transitionElapsed = 0;
+    transition.hide();
+    mountStage();
+    canvas.focus({ preventScroll: true });
+  }
   const input = { movement: readMovement(keyboard.keys, cameraYaw),
     advancingTime: readClockInput(keyboard.keys), restart: restartRequested };
-  let result = stepCampaign(campaign, input, deltaSeconds, worlds);
+  let result = switchedStage ? { campaign, died: false, reset: true }
+    : stepCampaign(campaign, input, deltaSeconds, worlds);
   campaign = result.campaign;
   restartRequested = false;
   const nextStage = getNextStageId(campaign.stageId);
