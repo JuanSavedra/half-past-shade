@@ -19,6 +19,21 @@ export const COPY = {
     hint: 'to turn the day',
   },
   canvas: 'A low-poly castle courtyard with stone arcades, gardens, and a shadow creature. Use WASD or arrow keys to move. Hold left Shift to advance time.',
+  complete: 'The castle path is open',
+  scenes: {
+    'forest-entrance': {
+      subtitle: 'Forest Entrance', chapter: 'THE PATH TO THE CASTLE', reset: 'Return to cave',
+      canvas: 'A low-poly forest clearing. Leave the cave and follow tree shadows toward the castle gateway. Use WASD or arrow keys to move and hold left Shift to advance time. The camera is fixed.',
+    },
+  },
+  tutorial: {
+    label: 'First steps',
+    move: { number: '01', title: 'Out of the dark', text: 'Use WASD or the arrow keys to leave your shelter.' },
+    shade: { number: '02', title: 'Stay in shadow', text: 'Sunlight makes you crumble. The cave is a safe place to plan.' },
+    time: { number: '03', title: 'Turn the day', text: 'Hold Left Shift to move the sun. Release it to walk again.' },
+    gate: { number: '04', title: 'Follow the shade', text: 'Late afternoon brings shade toward the cave. Follow the trees to the stone passage on the left.' },
+    complete: { number: '✦', title: 'The castle awaits', text: 'You found the way through the forest. Press R to explore again.' },
+  },
   noWebGL: 'Unable to start 3D rendering. Check that hardware acceleration is enabled in your browser.',
   debug: {
     title: 'F1 · DEBUG',
@@ -35,7 +50,7 @@ export const COPY = {
     queryInactive: 'not evaluated at night',
     safety: 'Center-based sun death: active; edge danger warnings: not implemented',
     phase: 'Player state',
-    phases: { alive: 'alive', dying: 'crumbling' },
+    phases: { alive: 'alive', dying: 'crumbling', complete: 'castle path reached' },
     collisions: 'Structure collisions: active; roofs remain passable underneath',
     contact: 'Contact shadow and splashes: visual only, not safe areas',
   },

@@ -58,6 +58,11 @@ h1 { margin: 0; font-size: clamp(26px, 2.4vw, 38px); line-height: 1.15; font-wei
 kbd { display: inline-block; padding: 3px 5px; border: 1px solid #a47c60; border-radius: 3px; background: #f8e2bf; box-shadow: inset 0 -2px 0 #ddba94; color: var(--ink); font: 600 10px/1.1 'Trebuchet MS', sans-serif; }
 .alternate { opacity: .75; font-size: 12px; }
 .mouse-icon { width: 17px; height: 24px; margin-right: 2px; }
+.tutorial { position: absolute; left: 50%; bottom: 105px; transform: translateX(-50%); display: flex; align-items: center; gap: 15px; width: min(430px, calc(100% - 70px)); padding: 13px 20px; border: 1px solid #b18760; border-radius: 5px 17px 5px 17px; color: #614539; background: #f3dab2f2; box-shadow: inset 0 0 0 3px #e7c79f, 0 3px 12px #33232c55; }
+.tutorial-number { flex: 0 0 34px; height: 34px; display: grid; place-items: center; border: 1px solid #b38a60; border-radius: 50%; color: #86593c; font: 17px Georgia, serif; }
+.tutorial h2 { margin: 0 0 4px; font-size: 17px; font-weight: normal; }
+.tutorial p { margin: 0; font: 11px/1.5 'Trebuchet MS', sans-serif; }
+.tutorial.is-complete { border-color: #8c915c; background: #e9dec0f5; }
 .debug-overlay { position: absolute; top: 222px; left: 24px; max-width: calc(100% - 72px); margin: 0; padding: 13px; border: 1px solid #b99a7155; border-radius: 7px; color: #ffe6bd; background: #2f2730ed; font: 10px/1.65 monospace; pointer-events: none; }
 .render-error { position: absolute; inset: 40% 10% auto; color: #4b3339; text-align: center; }
 
@@ -87,6 +92,9 @@ kbd { display: inline-block; padding: 3px 5px; border: 1px solid #a47c60; border
   .controls { bottom: 12px; gap: 10px 20px; flex-wrap: wrap; width: calc(100% - 70px); max-width: none; justify-content: center; padding: 12px; }
   .alternate { display: none; }
   .debug-overlay { top: 208px; left: 12px; white-space: pre-wrap; font-size: 9px; }
+  .tutorial { bottom: 118px; padding: 11px 14px; width: calc(100% - 62px); gap: 10px; }
+  .tutorial h2 { font-size: 15px; }
+  .tutorial p { font-size: 10px; }
 }
 @media (max-height: 600px) and (min-width: 721px) {
   .clock { transform: translateX(-50%) scale(.78); transform-origin: top; }

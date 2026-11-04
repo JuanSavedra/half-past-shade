@@ -6,24 +6,28 @@ Built with **JavaScript ES modules, Three.js, Vite, and Vitest**, using **Node.j
 
 ## Current scene
 
-**The Sunlit Court** replaces the old checkered playground. It is the first castle environment and UI modeling prototype, requested by the user before building the complete puzzle progression.
+**Forest Entrance** is the opening tutorial. The creature starts safely inside a cave at 06:00, then follows tree shadows toward a stone passage leading to the castle. The scene contains faceted oak trees, rocks, meadow borders, stone paving, a sheltered cave with an arched mouth, banners, ivy, flowers, and lanterns. A distant castle and bridge suggest the journey ahead.
 
-The courtyard contains stone paving, a raised terrace, crenellated walls, open stone arcades, a decorative stairway, covered galleries, a faceted tower and terracotta roofs, heraldic banners, ivy, flower planters, barrels, tables, benches, chairs, and lanterns. Distant hills and castle turrets provide a backdrop. Models are built in code from simple low-poly geometry with flat shading and a warm cartoon palette. The supplied image guides atmosphere, composition, and interface design; its models are not copied literally or used as a background. No generated images, external models, or textures are used.
+The camera is **fixed**: movement, death, reset, and the mouse wheel do not move or zoom it. Resizing fits the entire playable area into the viewport. Cave and canopy cutaways reveal the creature without changing collisions or analytical shadows.
 
-The UI uses a parchment clock, heraldic ribbon, ornamental rules, framed keyboard controls, and responsive layouts. UI art is authored as SVG/CSS. The camera gives an angled orthographic overview with restrained follow and adjustable zoom. Camera, materials, lighting, and shadow settings remain configurable. This is a visual prototype, not a finalized art or filter selection. CRT and hardware-specific PS1 effects remain pending.
+Contextual parchment cards teach movement, sunlight danger, left Shift time control, and the castle approach. Learning survives automatic death resets; R restarts the tutorial. Entering the sheltered stone passage completes this introduction and freezes movement/time until R. There is no automatic stage transition or saved progress yet.
 
-The stairway and distant castle currently provide scenery. Traversable elevation, exits, puzzle progression to the summit, the friendly sun character, and the ending are not implemented yet. Background scenery and emissive lantern decorations do not introduce clouds, point lights, or nighttime gameplay mechanics.
+**The Sunlit Court is preserved**, along with its JSON and procedural assets. Open `?scene=castle-courtyard` to revisit it. Its paving, terrace, arcades, decorative stairs, covered galleries, faceted tower, terracotta roofs, furniture, gardens, and earlier camera follow/zoom remain available for reuse. The forest shares the castle's modeling kit, masonry, banners, ivy, lanterns, and UI.
+
+All models use simple procedural low-poly geometry with flat shading and warm cartoon colors. Reference images guide atmosphere, composition, and UI; they are not copied literally or used as backgrounds. No generated images, external models, textures, or dependencies were added. This remains a PS1-inspired visual prototype; CRT and hardware-specific PS1 effects are pending.
+
+Traversable elevation, the remaining castle stages, summit character, reunion, and sunlight immunity are not implemented. Distant scenery and emissive lanterns do not introduce gameplay occluders or point lights.
 
 ## Playable mechanics
 
-- **Movement:** WASD or arrow keys, relative to the camera. Diagonals have the same speed as cardinal movement. The creature collides with solid footprints and stays inside the courtyard's rectangular bounds.
+- **Movement:** WASD or arrow keys, relative to the camera. Diagonals have the same speed as cardinal movement. The creature collides with solid footprints and stays inside the active scene's rectangular bounds.
 - **Time:** the clock starts at **06:00**. Hold **left Shift** to stand still and advance time at a configurable one in-game hour per second. Release it to freeze time. A complete day wraps at 24 hours. Right Shift only immobilizes the creature.
 - **Environment:** the sun direction, ambient lighting, background, fog color, and analytical shadows come from the clock. Night uses ambient illumination; point-light mechanics remain deferred.
-- **Shadows:** convex ground polygons are projected from each structural prism or convex volume, including individual arch stones and pitched roof ridges. The same polygons drive rendering, shadow queries, and sun death. The daytime minimum elevation prevents infinite shadows. Floating roofs keep detached projections; open archways are not filled by bounding-box shadows. Polygons are clipped to the courtyard and disappear at night.
+- **Shadows:** convex ground polygons are projected from each structural prism or convex volume, including individual arch stones, pitched roof ridges, branches, rocks, and elevated tree canopies. The same polygons drive rendering, shadow queries, and sun death. The daytime minimum elevation prevents infinite shadows. Floating roofs keep detached projections; open archways are not filled by bounding-box shadows. Polygons are clipped to the active stage and disappear at night.
 - **Shadow presentation:** a translucent batch preserves paving detail. A stencil mask shades each ground pixel once so overlaps do not accumulate darkness. This is presentation of analytical polygons, not a GPU shadow map. Shadows currently fall on the ground only.
-- **Safe start:** the character begins inside the west cloister, beneath a roof and in analytical shade at 06:00. The actual castle spawn is tested for collision clearance and protection through a full clock cycle. Roof cutaway transparency keeps it visible and never changes collision or shadow geometry.
+- **Safe start:** the forest starts inside the cave; the archived courtyard starts in its west cloister. Both actual spawns are tested for collision clearance and analytical protection through a full clock cycle. Cutaway transparency never changes collision or shadow geometry.
 - **Death:** exposing the creature's **center** to sunlight starts a **0.28-second** crumbling effect, then resets to the sheltered start and 06:00. Movement and clock input freeze during death. Exposed edge probes alone do not kill. There is no automatic blocking at shadow boundaries.
-- **Reset:** **R** restores position, heading, movement state, clock, sun, and shadows, including during death. Character animation, camera follow, fragments, and splashes reset together.
+- **Reset:** **R** restores position, heading, movement state, clock, sun, and shadows, including during death. Character animation, fragments, and splashes reset together. The forest camera remains fixed.
 
 The creature remains procedural, with walking hops, arm motion, breathing, blinking, a fixed cosmetic contact shadow, and continuous cosmetic goo while alive. These effects do not create safe areas. Edge danger feedback, audio, and nighttime lamp safety are not implemented yet.
 
@@ -34,11 +38,11 @@ The creature remains procedural, with walking hops, arm motion, breathing, blink
 | Move | WASD / arrow keys |
 | Advance time while standing still | Hold left Shift |
 | Stand still without advancing time | Hold right Shift |
-| Reset to the cloister at 06:00 | R |
-| Zoom | Mouse wheel |
+| Restart the active scene at 06:00 | R |
+| Zoom in the archived courtyard only | Mouse wheel |
 | Development overlay | F1 |
 
-F1 is available only in development. It displays time, sun angles, shadow polygon outlines, collision status, center/edge queries, and the alive/crumbling state. Green probes are in shadow, red outside, and gray indicates that solar queries are inactive at night. Edge probes are diagnostic only. Keyboard state clears on focus loss or a hidden tab.
+F1 is available only in development. It displays time, sun angles, shadow polygon outlines, collision status, center/edge queries, and the alive/crumbling/complete state. Green probes are in shadow, red outside, and gray indicates that solar queries are inactive at night. Edge probes are diagnostic only. Keyboard state clears on focus loss or a hidden tab.
 
 ## Install and run
 
@@ -58,24 +62,30 @@ npm run build
 npm run preview
 ```
 
-Run `npm test` and `npm run build` before finishing code changes. The suite must be nonempty. Tests validate pure movement, collision, clock, sun, analytical geometry, spawn safety, and death/reset rules without WebGL or the DOM. Castle tests cover passable archways, solid piers and furniture, convex-volume projections, pitched roof ridges, and rectangular floor limits. No appearance, layout, animation, rendering, or screenshot comparison tests are used; evaluate visuals by playing. Manual preview captures are local ignored artifacts, not tests or assets.
+Run `npm test` and `npm run build` before finishing code changes. The suite must be nonempty. Tests validate pure movement, collision, clock, sun, analytical geometry, spawn safety, death/reset, tutorial learning, and completion rules without WebGL or the DOM. Castle tests cover passable archways, solid piers and furniture, convex-volume projections, pitched roof ridges, and rectangular floor limits. Forest tests protect a full-day safe cave spawn, solid trunks/passable canopies, the rotated stone passage, and a simulated end-to-end shadow route at 16:00. No appearance, layout, animation, rendering, or screenshot comparison tests are used; evaluate visuals by playing. Manual preview captures are local ignored artifacts, not tests or assets.
 
 ## Scene data and architecture
 
-`levels/castle-courtyard.json` defines the current bounds, sheltered start, architectural structures, props, and decoration placement. Vite reloads changes. The old playground layout and its presentation module have been removed.
+`levels/forest-entrance.json` defines the default bounds, cave start, exit region, path, structures, trees, rocks, and decorations. `levels/castle-courtyard.json` preserves the earlier courtyard. Vite reloads changes. Scene selection currently uses a query parameter, not a campaign loader.
 
 ```text
 src/
   main.js                  # Bootstrap and presentation loop
   config.js                # Tunable mechanics, camera, materials, and lighting
-  game/session.js          # Renderer-independent lifecycle and reset
+  game/session.js          # Renderer-independent lifecycle, reset, and exit completion
+  game/tutorial.js         # Pure tutorial learning state
   input/keyboard.js        # Input and focus cleanup
   player/movement.js       # Pure state and movement
   player/collision.js      # Circle sweeps against solid rectangle footprints
   player/model.js          # Procedural creature and animation
   time/clock.js            # Pure player-controlled clock
   time/sun.js              # Pure sun geometry
-  world/castle-layout.js   # Pure architecture, occluders, and collision data
+  world/forest-layout.js   # Pure cave, tree, rock, shadow, and collision data
+  world/natural-geometry.js # Pure faceted ellipsoid and branch vertices
+  world/forest-model.js    # Forest meshes and cosmetic cutaways
+  world/forest-ground.js   # Clearing, paving, grass, and flowers
+  world/forest-backdrop.js # Noninteractive valley and distant castle
+  world/castle-layout.js   # Reusable architecture, occluders, and collision data
   world/structures.js      # Shared prism construction
   world/castle-kit.js      # Low-poly mesh and instance helpers
   world/castle-model.js    # Castle architecture and props

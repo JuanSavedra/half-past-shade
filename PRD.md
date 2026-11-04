@@ -1,7 +1,7 @@
 # PRD — Half Past Shade (Game Off 2026)
 
 > Product requirements document for guiding development in Claude Code.
-> Status: draft v4 — November 4, 2026. **Castle setting and cartoon low-poly PS1 direction defined; courtyard and UI modeling prototype implemented, puzzle progression pending** (see sections 2 and 9). All project content uses **US English (en-US)**.
+> Status: draft v5 — November 4, 2026. **Castle setting and cartoon low-poly PS1 direction defined; forest entrance tutorial and fixed camera implemented; courtyard preserved; castle campaign pending** (see sections 2 and 9). All project content uses **US English (en-US)**.
 
 ---
 
@@ -42,7 +42,7 @@ The jam page suggests night-shift horror and games about moving between worlds a
 
 **Tone and world identity:** cheerful, engaging, and cozy, with the feel of an old puzzle game. The setting is an original world whose shapes and rules serve the intended experience. Proportions, architecture, and colors can be invented; realism is not a goal.
 
-**Castle story (user decision, November 4):** the shadow climbs through stages of a castle to reach a friendly little sun at the summit. Joining the sun ends the shadow's vulnerability to sunlight. The first environment is a warm, inviting castle courtyard. The summit character, stage transitions, ending, and eventual sunlight immunity remain planned, not implemented.
+**Castle story (user decision, November 4):** the shadow climbs through stages of a castle to reach a friendly little sun at the summit. Joining the sun ends the shadow's vulnerability to sunlight. The opening is a forest approach: leave a sheltered cave and follow tree shadows toward the castle. The earlier warm courtyard is preserved for future reuse. The summit character, stage transitions, ending, and eventual sunlight immunity remain planned, not implemented.
 
 **Design pillars**
 
@@ -80,7 +80,7 @@ The jam page suggests night-shift horror and games about moving between worlds a
 1. The level starts with the creature in shadow and the exit visible elsewhere.
 2. The player observes and plans.
 3. **Outside time mode:** move the creature with WASD or arrow keys.
-4. **While holding left Shift:** enter time mode. In the current castle courtyard, the creature stays still and the clock advances directly while the key is held. The earlier A/D (or ←/→) forward/backward scrubbing scheme remains a future design proposal.
+4. **While holding left Shift:** enter time mode. In the current scenes, the creature stays still and the clock advances directly while the key is held. The earlier A/D (or ←/→) forward/backward scrubbing scheme remains a future design proposal.
 5. If the creature's center enters the light, it **crumbles** and the level restarts.
 6. Reaching the exit door without touching light completes the level.
 
@@ -111,8 +111,8 @@ The jam page suggests night-shift horror and games about moving between worlds a
 - Four edge samples (at about 0.6 times the radius) control a visual and audio **warning**, such as smoke and sizzling, when the edge touches light.
 - An optional tolerance of about 0.1 seconds before death can compensate for edge imprecision. This is tunable.
 - **Implemented prototype (requested November 4):** immediately begin death when the center is outside every analytical shadow during daytime, without automatically blocking movement at shadow boundaries. Edge probes do not cause death. The user requested a very quick crumbling animation: small procedural fragments replace the model for a configurable **0.28 seconds**, followed by an automatic restart. Movement and clock input freeze during this interval. The original melting/smoke presentation is superseded by crumbling for this prototype; smoke and edge danger feedback remain unimplemented. No exposure tolerance is currently applied.
-- The start is defined by `start` in `levels/castle-courtyard.json`, currently inside the covered passage at (-8, -8), beneath its roof and in analytical shadow at 06:00. Side walls protect the spawn from the low sun; a roof footprint alone is not treated as a safety exemption. Unit tests verify the actual start is covered, collision-free, and shadowed, and remains sheltered through a clock cycle.
-- Automatic reset and R use the same logical reset path: restore the sheltered position, heading, traveled distance/movement state, 06:00 clock, sun, shadows, and alive state. Presentation clears fragments/splashes and restores character animation and camera follow. R also works during death. The state lifecycle and timer live in `game/session.js`, without Three.js or the DOM, with essential-rule tests; appearance has no automated tests.
+- Each scene defines its `start`: the default forest uses the cave at (9.2, -10), and the preserved courtyard uses the west cloister at (-8, -8). Both begin beneath a roof and in analytical shadow at 06:00. Side walls protect the spawn from the low sun; a roof footprint alone is not treated as a safety exemption. Unit tests verify the actual start is covered, collision-free, and shadowed, and remains sheltered through a clock cycle.
+- Automatic reset and R use the same logical reset path: restore the sheltered position, heading, traveled distance/movement state, 06:00 clock, sun, shadows, and alive state. Presentation clears fragments/splashes and restores character animation. The forest camera remains fixed; only the preserved courtyard restores camera follow. R also works during death. The state lifecycle and timer live in `game/session.js`, without Three.js or the DOM, with essential-rule tests; appearance has no automated tests.
 - Without the sun there is no solar exposure death. This does not implement lamp safety or decide the stretch-goal nighttime mechanics.
 
 ### 4.6 Controls
@@ -120,14 +120,22 @@ The jam page suggests night-shift horror and games about moving between worlds a
 | Action | Key |
 |---|---|
 | Move | WASD / arrow keys |
-| Advance time while standing still (current yard) | Hold left Shift |
-| Immobilize without advancing time (current yard) | Hold right Shift |
+| Advance time while standing still (current scenes) | Hold left Shift |
+| Immobilize without advancing time (current scenes) | Hold right Shift |
 | Time −/+ (future proposal) | Shift + A/D or ←/→ (optional: mouse wheel) |
 | Restart level | R |
 | Pause / menu | Esc |
 | Debug: show shadow polygons and rays | F1 (development builds only) |
 
 **Accessibility:** an option to toggle Shift instead of holding it; adjustable time-scrubbing speed.
+
+### 4.7 Opening tutorial (implemented November 4)
+
+`levels/forest-entrance.json` is the default opening. The creature leaves a sheltered cave, traverses a forest clearing, and reaches a stone passage toward the distant castle. A fixed orthographic camera shows the whole playable area; player movement, death, reset, and wheel input do not change its position or scale. Viewport resizing preserves the overview.
+
+Contextual cards progress through movement, sunlight danger, left Shift time control, and the castle approach. The renderer-independent tutorial state counts actual traveled distance and clock advancement, retains learning across automatic death resets, and restarts on R. Death also reveals the time-control lesson. There are no forced pauses or extra abilities.
+
+The optional exit rectangle completes the introduction when the creature's center enters safely. Sun death takes priority over completion. Completion freezes movement/time and displays a short message until R; it does not yet load the courtyard or save progress. Pure tests cover learning, midnight wrap, reset handling, completion, exposed-exit failure, and a complete simulated shadow traversal of the actual forest at 16:00. Both scene starts remain safe through a full clock cycle. No visual tests are used.
 
 ---
 
@@ -146,9 +154,11 @@ The castle replaces the former playground and the earlier urban setting. Main-st
 | Banner, ivy, lantern details | Cosmetic geometry | Atmosphere; lantern emission does not create a gameplay light |
 | Distant hills and turrets | Noninteractive backdrop | Suggests the larger castle world without affecting gameplay |
 
-**Current environment:** `levels/castle-courtyard.json` defines the rectangular courtyard bounds, sheltered start, architecture, and prop placements. `castle-layout.js` generates renderer-independent parts, convex vertices, and solid footprints. Presentation uses that data for the main architectural volumes, with decorative masonry and furniture details modeled on top. Every ground shadow and safety query uses the same resulting analytical polygons. Fine decorative details use simplified occluders, not GPU shadow maps.
+**Preserved courtyard:** `levels/castle-courtyard.json` defines the rectangular courtyard bounds, sheltered start, architecture, and prop placements. `castle-layout.js` generates renderer-independent parts, convex vertices, and solid footprints. Presentation uses that data for the main architectural volumes, with decorative masonry and furniture details modeled on top. Every ground shadow and safety query uses the same resulting analytical polygons. Fine decorative details use simplified occluders, not GPU shadow maps.
 
-The player starts inside the west cloister at (-8, -8). Unit tests verify that the actual spawn is beneath a roof, clear of solid footprints, and protected through a full clock cycle. The modeled stairway and distant towers are scenic at this stage; traversable elevation and castle-stage progression remain future work.
+The courtyard player starts inside the west cloister at (-8, -8). Unit tests verify that the actual spawn is beneath a roof, clear of solid footprints, and protected through a full clock cycle. The modeled stairway and distant towers are scenic at this stage; traversable elevation and castle-stage progression remain future work.
+
+**Current forest:** `levels/forest-entrance.json` supplies cave and gate structures, trunk/branch/canopy dimensions, rocks, a paved route, a sheltered start, and an exit rectangle. `forest-layout.js` reuses the castle compiler and generates pure faceted branch/ellipsoid vertices. The same convex volumes build rendered trees/rocks and analytical shadows. Trunks and grounded rocks have conservative solid rectangular footprints; branches, floating cave cover, and elevated canopies remain passable underneath. Cosmetic grass, flowers, ivy, banners, lanterns, and distant scenery never establish safety. The shared castle kit and preserved courtyard remain reusable.
 
 ### 5.1 Nighttime levels (stretch goal, only if time permits)
 
@@ -202,13 +212,14 @@ When z0 = 0, this joins the footprint with its offset copy.
 
 ### 6.3 Camera
 
-- The castle prototype uses an angled orthographic overview, approximately 38° above the ground, with restrained player follow and mouse-wheel zoom. Its composition is a prototype setting, not a final camera decision.
+- **Forest entrance, user decision November 4:** a fixed angled orthographic overview frames the complete playable clearing. No player following, movement-induced camera animation, or wheel zoom. Resize changes framing only to retain the overview. Cave and tree canopy cutaways keep the creature visible without affecting geometry or safety.
+- The archived courtyard retains its angled orthographic overview, restrained follow, and wheel zoom. The campaign-wide final camera remains open.
 - Architecture uses low foreground parapets, open arcades, and a roof cutaway when the player is underneath. Cutaway opacity is presentation only and never changes collision or safety.
 - Preserve the ability to locate the character in shadow and keep readable ground boundaries. Avoid realism-driven proportions that compromise puzzles.
 
 ### 6.4 Level format (JSON)
 
-The active scene is `levels/castle-courtyard.json`, imported with Vite reload support:
+The default scene is `levels/forest-entrance.json`; `?scene=castle-courtyard` selects the preserved courtyard. Both use Vite reload support. The courtyard format remains:
 
 ```json
 {
@@ -226,7 +237,7 @@ The active scene is `levels/castle-courtyard.json`, imported with Vite reload su
 }
 ```
 
-The compiler also supports walls, decorative stairs, roofs, towers, tables, barrels, and planters. Rectangular bounds constrain the full player circle and clip shadows. This scene import is not yet a complete puzzle-level loader, victory system, or progression system. Per-stage time limits and exits remain required as playable phases are introduced.
+The compiler also supports walls, decorative stairs, roofs, towers, tables, barrels, and planters. Rectangular bounds constrain the full player circle and clip shadows. The forest adds `exit`, `path`, `trees`, and `rocks`, with a pure completion state for its exit. Scene selection uses a query parameter, not an automatic campaign loader. Per-stage time limits, stage transitions, level selection, and saved progress remain pending.
 
 ### 6.5 Suggested repository structure
 
@@ -265,7 +276,7 @@ A few dozen occluders, recalculated only when the time changes. Processing cost 
 
 ## 7. Castle progression (12 main stages targeted)
 
-The story now advances through the castle toward its summit. The previous urban level list is superseded. The following working outline proposes pacing; individual puzzles, names, transitions, and the ending still need design and implementation.
+The story opens outside the castle: the implemented forest entrance teaches movement, sunlight danger, and time control on the way from a cave to the stone passage. The courtyard remains preserved as a separate prototype. The story then advances through the castle toward its summit. The previous urban level list is superseded. The following working outline proposes pacing; individual puzzles, names, transitions, and the ending still need design and implementation.
 
 | Stage group | Setting | Intended teaching |
 |---|---|---|
@@ -276,7 +287,7 @@ The story now advances through the castle toward its summit. The previous urban 
 | 9–10 | Ramparts and towers | Combine the established rules in tighter spaces |
 | 11–12 | Summit approach and reunion | Final combined puzzle, then reach the friendly sun |
 
-No stairs/elevation mechanic, moving gate, carriage, or additional ability is selected by this outline. The current task delivers the first castle environment and its interface, not these playable stages.
+No stairs/elevation mechanic, moving gate, carriage, or additional ability is selected by this outline. Only the forest introduction has a completion region; these castle stages and automatic transitions are not implemented.
 
 **Level quality criterion:** each stage has one central idea. A player who understands it can solve it in under two minutes, and the first failed attempt teaches something useful. Preserve the original scope-cut rule: ship 10 stages if week 3 falls behind.
 
@@ -286,6 +297,7 @@ No stairs/elevation mechanic, moving gate, carriage, or additional ability is se
 
 - A **clock** is always visible, with an arc showing the sun in the sky (or the moon at night).
 - **Implemented castle UI prototype:** parchment clock with an ornamental outline, botanical motifs and heraldic ribbon; serif location heading; framed keyboard controls and a compact status indicator. These are SVG/CSS, responsive to smaller viewports, with en-US copy separate from logic.
+- **Implemented opening tutorial UI:** contextual parchment cards for movement, shade, time, the gate, and completion. The fixed forest overview omits the courtyard's wheel-zoom hint. Copy remains en-US and separate from simulation.
 - **While holding Shift:** highlight time mode visually and audibly, through a vignette, clock sound, or time-wind sound.
 - A **danger warning** appears on the creature when its edge touches light.
 - A **short victory screen**, followed by the next level. Unlocked levels can be selected from the menu.
@@ -323,11 +335,11 @@ Retained constraints:
 
 The retro treatment should reinforce the cozy mood. The combination of effects and their intensities will be validated by playing; reproducing every PS1 hardware limitation has not been decided. Filters belong to presentation and do not change the analytical geometry used by gameplay.
 
-The final camera remains open. The current courtyard overview is a modeling prototype. The reference image guides composition, warm colors, and UI craftsmanship; the user's explicit follow-up retains the original cartoon low-poly PS1 style instead of literal or realistic model replication. All models are authored procedurally in code; the image is not a texture or backdrop. No CRT or hardware-specific PS1 postprocessing is claimed as implemented.
+The forest entrance uses the fixed overview explicitly requested by the user. The campaign-wide camera remains open; the preserved courtyard overview is still a modeling prototype. The reference image guides composition, warm colors, and UI craftsmanship; the user's explicit follow-up retains the original cartoon low-poly PS1 style instead of literal or realistic model replication. All models are authored procedurally in code; the image is not a texture or backdrop. No CRT or hardware-specific PS1 postprocessing is claimed as implemented.
 
 ### 9.3 Visual validation (end of week 1)
 
-1. Build a short playable castle puzzle using the current courtyard and working mechanics.
+1. Play the implemented forest tutorial and build the next short castle puzzle using the preserved courtyard and working mechanics.
 2. Render **the same level** in two or three variations within the defined direction, adjusting palette, materials, lighting, and filter intensity through configuration.
 3. Capture a five-second GIF of each, scrubbing from noon to late afternoon.
 4. Show them to outside players and ask: "Where can the creature walk?" Prioritize fast, correct readability, then evaluate whether the result conveys cheerfulness, coziness, and the feel of an old puzzle game.
@@ -437,7 +449,8 @@ Expressions and animations should fit the cheerful, cozy tone, keeping the form 
 | November 4 | Added clock-driven analytical ground shadows at the user's request. Every structure prism projects from both `z0` and `z1`, preserving detached roof shadows; convex hulls and floor clipping produce the polygons shared by rendering and point queries. A reusable opaque ground batch prevents cumulative darkening at overlaps. The shared sun state freezes geometry when time is unchanged; reset and sunrise recreate it, while night removes solar shadows. F1 now shows polygon outlines/count and center/four edge queries, with inactive nighttime probes. Pure unit tests cover hulls, directional projections, elevated occluders, minimum elevation, boundary containment, clipping, overlap, and clock transitions/determinism. No visual tests were added. Styling remains configurable prototype presentation. Point lights, death, danger feedback, and nighttime safety rules remain unimplemented. |
 | November 4 | Added user-requested sun death and a very short crumbling/reset cycle. The level JSON now defines a spawn inside the covered passage, beneath its roof and protected from the 06:00 sun by analytical wall shadows. A renderer-independent session module evaluates the creature's center against the existing shadow polygons after movement/time input; edges do not kill, and light does not block movement. Death freezes movement/clock, shows a bounded procedural fragment burst for 0.28 seconds, then restores the initial sheltered player state and 06:00 environment. R uses the same reset path and can interrupt death. Effects, animation state, and camera follow restore on reset. Tests protect actual spawn safety through a full clock cycle, center/edge rules, time-change exposure, death locking, automatic/manual reset, and timer behavior across frame rates. Night has no solar death; point-light/nighttime gameplay and edge danger feedback remain pending. No visual tests were added. |
 | November 4 | Replaced the playground with the user-requested castle environment and parchment UI modeling prototype. The user defined the story: the shadow climbs castle stages to meet a friendly sun at the summit and stop being harmed by sunlight. The follow-up explicitly preserves cartoon low-poly PS1 styling; the image is atmospheric/UI reference, not literal models or an asset. Added procedural paving, masonry, real open stone arches, pitched terracotta roofs, crenellations, a faceted tower, decorative stairs, banners, gardens, props, and distant scenery. Removed the old playground layout and renderer. Analytical vertex projection supports arch wedges and roof ridges; rectangular stage bounds constrain movement. Translucent stencil-masked polygons preserve stone detail without overlap darkening, while death still queries the same geometry. Updated safe-start coverage for the actual castle and added essential arch/furniture/bounds/projection tests; no visual tests. Manually inspected local browser previews and exercised movement, death, and sheltered respawn. Final art/filter validation, traversable elevation, exits, stage progression, summit character, reunion, and immunity remain pending. |
-| — | Final camera: **pending**; the castle prototype uses an angled orthographic overview with restrained follow and zoom. |
+| November 4 | Preserved the courtyard and its procedural assets at `?scene=castle-courtyard`, and made the user-requested forest entrance the default opening. Added a cave, faceted oak trees, rocks, grass and flowers, stone approach, castle passage, and distant castle scenery using the shared castle kit. The reference guides composition while modeling remains cartoon low-poly and procedural. The forest camera is fixed with no player follow or wheel zoom and fits the playable area on resize. Cave/canopy cutaways are cosmetic. Pure tree/rock vertices supply both rendering and analytical shadows; trunks/grounded rocks collide while elevated canopies and branches do not. Contextual tutorial learning survives death resets; R restarts it. Safe center entry into the gate completes the introduction and freezes input until R; death takes priority. Tests protect a full-cycle safe cave spawn, trunk/passage collisions, tutorial state, exit rules, and an actual shadow-route traversal at 16:00. Browser previews were manually reviewed for scene framing, cave visibility, smaller-screen UI, and courtyard preservation. No visual tests or dependencies were added. Automatic stage loading, saved progress, remaining campaign stages, summit reunion, immunity, audio, and final retro filters remain pending. |
+| — | Campaign-wide final camera: **pending**; the forest entrance has a user-selected fixed overview, while the archived courtyard retains follow and zoom. |
 | — | Nighttime Shift behavior: **pending**. |
 
 ---

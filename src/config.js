@@ -15,6 +15,26 @@ export const DEATH = {
   durationSeconds: 0.28,
 };
 
+export const FOREST = {
+  cameraFocus: { x: 0, y: 2, z: 0 },
+  verticalSpan: 36,
+  horizontalSpan: 50,
+  grass: [0x7c8753, 0x92935c, 0xa29c64, 0x677846],
+  foliage: [0x64733c, 0x819044, 0x9ba14c, 0xb7ac50, 0x526438],
+  rock: [0x9b9080, 0xb3a18c, 0xc3ad93, 0xa99785],
+  bark: [0x805137, 0x996346, 0x6e4936],
+  dirt: 0x928564,
+  cave: 0x3c3941,
+  canopyCutawayOpacity: 0.22,
+  caveCutawayOpacity: 0.12,
+};
+
+export const TUTORIAL = {
+  movementDistance: 1.1,
+  shadeDistance: 2.5,
+  scrubbedHours: 0.4,
+};
+
 export const CRUMBLE_FX = {
   fragmentCount: 72,
   minSize: 0.08,

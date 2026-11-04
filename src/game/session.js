@@ -21,6 +21,8 @@ export function stepSession(session, input, deltaSeconds, world) {
   if (input.restart) return { session: createSession(world), died: false, reset: true };
   const delta = Math.max(0, deltaSeconds);
 
+  if (session.phase === 'complete') return { session, died: false, reset: false };
+
   if (session.phase === 'dying') {
     const deathElapsed = session.deathElapsed + delta;
     if (deathElapsed >= DEATH.durationSeconds) {
@@ -34,10 +36,13 @@ export function stepSession(session, input, deltaSeconds, world) {
   const shadows = sun === session.sun ? session.shadows : world.shadowField.update(sun);
   let player = stepPlayer(session.player, input.movement, delta, world.colliders, world.bounds);
   const died = sun.isDaytime && !isPointInShadow(player, shadows);
-  if (died) player = { ...player, moving: false, timeMode: false };
+  const complete = !died && world.exit
+    && Math.abs(player.x - world.exit.x) <= world.exit.w / 2
+    && Math.abs(player.y - world.exit.y) <= world.exit.d / 2;
+  if (died || complete) player = { ...player, moving: false, timeMode: false };
 
   return {
-    session: { player, clock, sun, shadows, phase: died ? 'dying' : 'alive', deathElapsed: 0 },
+    session: { player, clock, sun, shadows, phase: died ? 'dying' : complete ? 'complete' : 'alive', deathElapsed: 0 },
     died,
     reset: false,
   };

@@ -1,24 +1,35 @@
 import * as THREE from 'three';
-import { VIEW } from './config.js';
+import { VIEW, FOREST } from './config.js';
 import { createKeyboard } from './input/keyboard.js';
 import { readClockInput } from './time/clock.js';
 import { readMovement } from './player/movement.js';
 import { createSession, stepSession } from './game/session.js';
+import { createTutorial, stepTutorial } from './game/tutorial.js';
 import { createCreatureModel } from './player/model.js';
 import { createGround } from './world/ground.js';
 import { createDaylight } from './world/daylight.js';
 import { buildCastleLayout } from './world/castle-layout.js';
 import { createCastleModels } from './world/castle-model.js';
 import { createBackdrop } from './world/backdrop.js';
+import { buildForestLayout } from './world/forest-layout.js';
+import { createForestModels } from './world/forest-model.js';
+import { createForestGround } from './world/forest-ground.js';
+import { createForestBackdrop } from './world/forest-backdrop.js';
 import { createShadowField } from './shadow/query.js';
 import { createShadowRenderer } from './shadow/render.js';
 import courtyard from '../levels/castle-courtyard.json';
+import forest from '../levels/forest-entrance.json';
 import { createSplashEffects } from './fx/splashes.js';
 import { createCrumbleEffects } from './fx/crumble.js';
 import { createHud } from './ui/hud.js';
 import { COPY } from './ui/copy.js';
 import { createDebugOverlay } from './debug/overlay.js';
 import './style.css';
+
+const isForest = new URLSearchParams(window.location.search).get('scene') !== 'castle-courtyard';
+const level = isForest ? forest : courtyard;
+const fixedCamera = isForest;
+const focus = fixedCamera ? FOREST.cameraFocus : VIEW.cameraFocus;
 
 const canvas = document.querySelector('#game');
 let renderer;
@@ -38,7 +49,7 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xd9bcaa, 72, 140);
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 250);
 const cameraOffset = new THREE.Vector3(VIEW.cameraOffset.x, VIEW.cameraOffset.y, VIEW.cameraOffset.z);
-const cameraTarget = new THREE.Vector3(VIEW.cameraFocus.x, VIEW.cameraFocus.y, VIEW.cameraFocus.z);
+const cameraTarget = new THREE.Vector3(focus.x, focus.y, focus.z);
 const desiredTarget = new THREE.Vector3();
 const cameraYaw = Math.atan2(cameraOffset.x, cameraOffset.z);
 let cameraSpan = VIEW.cameraSpan;
@@ -46,11 +57,12 @@ camera.position.copy(cameraTarget).add(cameraOffset);
 camera.lookAt(cameraTarget);
 
 const daylight = createDaylight(scene, renderer);
-scene.add(createGround(courtyard.bounds), createBackdrop());
-const structures = buildCastleLayout(courtyard);
-const structureModels = createCastleModels(structures);
+scene.add(isForest ? createForestGround(level) : createGround(level.bounds),
+  isForest ? createForestBackdrop() : createBackdrop());
+const structures = isForest ? buildForestLayout(level) : buildCastleLayout(level);
+const structureModels = isForest ? createForestModels(structures) : createCastleModels(structures);
 scene.add(structureModels.root);
-const shadowField = createShadowField(structures.parts, courtyard.bounds);
+const shadowField = createShadowField(structures.parts, level.bounds);
 const shadowRenderer = createShadowRenderer();
 scene.add(shadowRenderer.root);
 
@@ -60,15 +72,16 @@ const splashEffects = createSplashEffects();
 scene.add(splashEffects.root);
 const crumbleEffects = createCrumbleEffects();
 scene.add(crumbleEffects.root);
-const world = { start: courtyard.start, bounds: courtyard.bounds, colliders: structures.colliders, shadowField };
+const world = { start: level.start, bounds: level.bounds, exit: level.exit, colliders: structures.colliders, shadowField };
 let session = createSession(world);
+let tutorial = isForest ? createTutorial() : null;
 let restartRequested = false;
 daylight.update(session.clock.hour);
 shadowRenderer.update(session.shadows);
 structureModels.update(session.player, 0, true);
-cameraTarget.set(VIEW.cameraFocus.x + session.player.x * VIEW.cameraFollowInfluence,
-  VIEW.cameraFocus.y, VIEW.cameraFocus.z + session.player.y * VIEW.cameraFollowInfluence);
-const hud = createHud(canvas);
+if (!fixedCamera) cameraTarget.set(focus.x + session.player.x * VIEW.cameraFollowInfluence,
+  focus.y, focus.z + session.player.y * VIEW.cameraFollowInfluence);
+const hud = createHud(canvas, { sceneId: level.id, fixedCamera });
 const debug = import.meta.env.DEV ? createDebugOverlay(scene) : null;
 const keyboard = createKeyboard((code) => {
   if (code === 'KeyR') {
@@ -81,7 +94,9 @@ function resize() {
   const width = Math.max(window.innerWidth, 1);
   const height = Math.max(window.innerHeight, 1);
   const aspect = width / height;
-  const verticalSpan = cameraSpan / Math.min(aspect, 1);
+  const verticalSpan = fixedCamera
+    ? Math.max(FOREST.verticalSpan, FOREST.horizontalSpan / aspect)
+    : cameraSpan / Math.min(aspect, 1);
   camera.left = -verticalSpan * aspect / 2;
   camera.right = verticalSpan * aspect / 2;
   camera.top = verticalSpan / 2;
@@ -93,6 +108,7 @@ function resize() {
 
 function zoom(event) {
   event.preventDefault();
+  if (fixedCamera) return;
   cameraSpan = THREE.MathUtils.clamp(
     cameraSpan * Math.exp(Math.sign(event.deltaY) * 0.08),
     VIEW.minCameraSpan,
@@ -117,6 +133,7 @@ renderer.setAnimationLoop((time) => {
     restart: restartRequested,
   };
   const result = stepSession(session, input, deltaSeconds, world);
+  if (isForest) tutorial = input.restart ? createTutorial() : stepTutorial(tutorial, session, result.session, result);
   restartRequested = false;
   session = result.session;
   const { player: state, clock, sun, shadows } = session;
@@ -129,11 +146,11 @@ renderer.setAnimationLoop((time) => {
     crumbleEffects.reset();
     creature.reset(state);
     elapsedSeconds = 0;
-    cameraTarget.set(VIEW.cameraFocus.x + state.x * VIEW.cameraFollowInfluence,
-      VIEW.cameraFocus.y, VIEW.cameraFocus.z + state.y * VIEW.cameraFollowInfluence);
+    if (!fixedCamera) cameraTarget.set(focus.x + state.x * VIEW.cameraFollowInfluence,
+      focus.y, focus.z + state.y * VIEW.cameraFollowInfluence);
   }
-  const alive = session.phase === 'alive';
-  const advancingTime = alive && input.advancingTime && !result.reset;
+  const alive = session.phase !== 'dying';
+  const advancingTime = session.phase === 'alive' && input.advancingTime && !result.reset;
   daylight.update(clock.hour);
   shadowRenderer.update(shadows);
   structureModels.update(state, deltaSeconds, result.reset);
@@ -141,12 +158,14 @@ renderer.setAnimationLoop((time) => {
   creature.update(state, elapsedSeconds, deltaSeconds);
   splashEffects.update(state, deltaSeconds, alive);
   crumbleEffects.update(session.deathElapsed);
-  desiredTarget.set(VIEW.cameraFocus.x + state.x * VIEW.cameraFollowInfluence,
-    VIEW.cameraFocus.y, VIEW.cameraFocus.z + state.y * VIEW.cameraFollowInfluence);
-  cameraTarget.lerp(desiredTarget, 1 - Math.exp(-VIEW.cameraFollowRate * deltaSeconds));
-  camera.position.copy(cameraTarget).add(cameraOffset);
-  camera.lookAt(cameraTarget);
-  hud.update(state, clock, advancingTime, session.phase);
+  if (!fixedCamera) {
+    desiredTarget.set(focus.x + state.x * VIEW.cameraFollowInfluence,
+      focus.y, focus.z + state.y * VIEW.cameraFollowInfluence);
+    cameraTarget.lerp(desiredTarget, 1 - Math.exp(-VIEW.cameraFollowRate * deltaSeconds));
+    camera.position.copy(cameraTarget).add(cameraOffset);
+    camera.lookAt(cameraTarget);
+  }
+  hud.update(state, clock, advancingTime, session.phase, tutorial);
   debug?.update(state, clock, sun, shadows, session.phase);
   renderer.render(scene, camera);
 });
