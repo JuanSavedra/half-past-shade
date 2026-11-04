@@ -88,8 +88,13 @@ export function createSplashEffects() {
   return {
     root,
     reset,
-    update(state, deltaSeconds) {
+    update(state, deltaSeconds, emitting = true) {
       updateParticles(deltaSeconds);
+      if (!emitting) {
+        previousPosition = null;
+        emissionElapsed = 0;
+        return;
+      }
       if (!previousPosition) {
         emit(state.x, state.y, 0, 0);
         previousPosition = { x: state.x, y: state.y };

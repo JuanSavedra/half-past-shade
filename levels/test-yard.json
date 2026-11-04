@@ -1,5 +1,6 @@
 {
   "id": "test-yard",
+  "start": { "x": -3, "y": 6 },
   "structures": [
     { "id": "west-slab", "type": "block", "x": -5, "y": -1, "w": 1.2, "d": 3, "h": 4.5 },
     { "id": "north-slab", "type": "block", "x": -2, "y": -6, "w": 3, "d": 1, "h": 5.5 },

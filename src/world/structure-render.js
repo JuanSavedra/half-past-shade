@@ -24,14 +24,15 @@ export function createStructureModels({ parts, covers }) {
 
   return {
     root,
-    update(state, deltaSeconds) {
+    update(state, deltaSeconds, instant = false) {
       for (const cover of covers) {
         const underneath = Math.abs(state.x - cover.x) <= cover.w / 2 + PLAYER.radius
           && Math.abs(state.y - cover.y) <= cover.d / 2 + PLAYER.radius;
         for (const [role, opacity] of [['roof', VIEW.coveredRoofOpacity], ['wall', VIEW.coveredWallOpacity]]) {
           const material = materials.get(`${cover.structureId}:${role}`);
           if (!material) continue;
-          material.opacity = THREE.MathUtils.damp(material.opacity, underneath ? opacity : 1, VIEW.fadeRate, deltaSeconds);
+          const target = underneath ? opacity : 1;
+          material.opacity = instant ? target : THREE.MathUtils.damp(material.opacity, target, VIEW.fadeRate, deltaSeconds);
           material.depthWrite = material.opacity > 0.99;
         }
       }

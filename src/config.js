@@ -11,6 +11,23 @@ export const PLAYER = {
   initialHeading: 0.35,
 };
 
+export const DEATH = {
+  durationSeconds: 0.28,
+};
+
+export const CRUMBLE_FX = {
+  fragmentCount: 72,
+  minSize: 0.08,
+  maxSize: 0.2,
+  bodyHeight: 2.3,
+  bodyRadius: 0.8,
+  spreadSpeed: 3.2,
+  upwardSpeed: 1.4,
+  gravity: 18,
+  spinSpeed: 9,
+  groundHeight: 0.025,
+};
+
 export const SHADOW_GEOMETRY = {
   epsilon: 1e-9,
 };

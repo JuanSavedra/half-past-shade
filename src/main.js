@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { VIEW, WORLD } from './config.js';
 import { createKeyboard } from './input/keyboard.js';
-import { createClock, readClockInput, stepClock } from './time/clock.js';
-import { createPlayer, readMovement, stepPlayer } from './player/movement.js';
+import { readClockInput } from './time/clock.js';
+import { readMovement } from './player/movement.js';
+import { createSession, stepSession } from './game/session.js';
 import { createCreatureModel } from './player/model.js';
 import { createGround } from './world/ground.js';
 import { createDaylight } from './world/daylight.js';
@@ -12,6 +13,7 @@ import { createShadowField } from './shadow/query.js';
 import { createShadowRenderer } from './shadow/render.js';
 import yard from '../levels/test-yard.json';
 import { createSplashEffects } from './fx/splashes.js';
+import { createCrumbleEffects } from './fx/crumble.js';
 import { createHud } from './ui/hud.js';
 import { COPY } from './ui/copy.js';
 import { createDebugOverlay } from './debug/overlay.js';
@@ -57,17 +59,20 @@ const creature = createCreatureModel();
 scene.add(creature.root);
 const splashEffects = createSplashEffects();
 scene.add(splashEffects.root);
-let state = createPlayer();
-let clock = createClock();
-shadowRenderer.update(shadowField.update(daylight.update(clock.hour)));
+const crumbleEffects = createCrumbleEffects();
+scene.add(crumbleEffects.root);
+const world = { start: yard.start, colliders: structures.colliders, shadowField };
+let session = createSession(world);
+let restartRequested = false;
+daylight.update(session.clock.hour);
+shadowRenderer.update(session.shadows);
+structureModels.update(session.player, 0, true);
+cameraTarget.set(session.player.x, 0.7, session.player.y);
 const hud = createHud(canvas);
 const debug = import.meta.env.DEV ? createDebugOverlay(scene) : null;
 const keyboard = createKeyboard((code) => {
   if (code === 'KeyR') {
-    state = createPlayer();
-    clock = createClock();
-    splashEffects.reset();
-    cameraTarget.set(state.x, 0.7, state.y);
+    restartRequested = true;
   }
   if (code === 'F1') debug?.toggle();
 });
@@ -106,21 +111,41 @@ renderer.setAnimationLoop((time) => {
   const deltaSeconds = previousTime === undefined ? 0 : Math.min((time - previousTime) / 1000, VIEW.maxFrameDelta);
   previousTime = time;
   elapsedSeconds += deltaSeconds;
-  const advancingTime = readClockInput(keyboard.keys);
-  clock = stepClock(clock, advancingTime, deltaSeconds);
-  const sun = daylight.update(clock.hour);
-  const shadows = shadowField.update(sun);
+  const input = {
+    movement: readMovement(keyboard.keys, cameraYaw),
+    advancingTime: readClockInput(keyboard.keys),
+    restart: restartRequested,
+  };
+  const result = stepSession(session, input, deltaSeconds, world);
+  restartRequested = false;
+  session = result.session;
+  const { player: state, clock, sun, shadows } = session;
+  if (result.died) {
+    splashEffects.reset();
+    crumbleEffects.start(state);
+  }
+  if (result.reset) {
+    splashEffects.reset();
+    crumbleEffects.reset();
+    creature.reset(state);
+    elapsedSeconds = 0;
+    cameraTarget.set(state.x, 0.7, state.y);
+  }
+  const alive = session.phase === 'alive';
+  const advancingTime = alive && input.advancingTime && !result.reset;
+  daylight.update(clock.hour);
   shadowRenderer.update(shadows);
-  state = stepPlayer(state, readMovement(keyboard.keys, cameraYaw), deltaSeconds, structures.colliders);
-  structureModels.update(state, deltaSeconds);
+  structureModels.update(state, deltaSeconds, result.reset);
+  creature.root.visible = alive;
   creature.update(state, elapsedSeconds, deltaSeconds);
-  splashEffects.update(state, deltaSeconds);
+  splashEffects.update(state, deltaSeconds, alive);
+  crumbleEffects.update(session.deathElapsed);
   desiredTarget.set(state.x, 0.7, state.y);
   cameraTarget.lerp(desiredTarget, 1 - Math.exp(-VIEW.cameraFollowRate * deltaSeconds));
   camera.position.copy(cameraTarget).add(cameraOffset);
   camera.lookAt(cameraTarget);
-  hud.update(state, clock, advancingTime);
-  debug?.update(state, clock, sun, shadows);
+  hud.update(state, clock, advancingTime, session.phase);
+  debug?.update(state, clock, sun, shadows, session.phase);
   renderer.render(scene, camera);
 });
 

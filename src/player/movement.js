@@ -1,10 +1,10 @@
 import { PLAYER, WORLD } from '../config.js';
 import { moveCircle } from './collision.js';
 
-export function createPlayer() {
+export function createPlayer(start = PLAYER.start) {
   return {
-    x: PLAYER.start.x,
-    y: PLAYER.start.y,
+    x: start.x,
+    y: start.y,
     heading: PLAYER.initialHeading,
     distance: 0,
     moving: false,

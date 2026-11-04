@@ -82,6 +82,11 @@ export function createCreatureModel() {
 
   return {
     root,
+    reset(state) {
+      walkAmount = 0;
+      armAmount = 0;
+      facing.rotation.y = state.heading;
+    },
     update(state, elapsedSeconds, deltaSeconds) {
       root.position.set(state.x, 0, state.y);
       const turn = Math.atan2(

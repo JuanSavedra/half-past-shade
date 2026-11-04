@@ -76,7 +76,7 @@ export function createDebugOverlay(scene) {
       polygons.visible = root.visible;
       label.hidden = !root.visible;
     },
-    update(state, clock, sun, shadows) {
+    update(state, clock, sun, shadows, phase) {
       if (!root.visible) return;
       updatePolygons(shadows);
       polygons.visible = shadows.length > 0;
@@ -90,7 +90,7 @@ export function createDebugOverlay(scene) {
         : COPY.debug.night;
       const centerQuery = !sun.isDaytime ? COPY.debug.queryInactive
         : isPointInShadow(state, shadows) ? COPY.debug.inside : COPY.debug.outside;
-      label.textContent = `${COPY.debug.title}\nx: ${state.x.toFixed(2)}  y: ${state.y.toFixed(2)}\n${COPY.debug.radius}: ${PLAYER.radius} · ${COPY.debug.samples}\n${COPY.debug.time}: ${formatClock(clock.hour)}\n${COPY.debug.lighting}\n${sunDescription}\n${COPY.debug.collisions}\n${COPY.debug.shadows}: ${shadows.length}\n${COPY.debug.centerQuery}: ${centerQuery}\n${COPY.debug.safety}\n${COPY.debug.contact}`;
+      label.textContent = `${COPY.debug.title}\nx: ${state.x.toFixed(2)}  y: ${state.y.toFixed(2)}\n${COPY.debug.radius}: ${PLAYER.radius} · ${COPY.debug.samples}\n${COPY.debug.time}: ${formatClock(clock.hour)}\n${COPY.debug.lighting}\n${sunDescription}\n${COPY.debug.collisions}\n${COPY.debug.shadows}: ${shadows.length}\n${COPY.debug.centerQuery}: ${centerQuery}\n${COPY.debug.phase}: ${COPY.debug.phases[phase]}\n${COPY.debug.safety}\n${COPY.debug.contact}`;
     },
     dispose() {
       label.remove();

@@ -23,9 +23,9 @@ export function createHud(canvas) {
   const clockDisplay = createClockDisplay(hud);
 
   return {
-    update(state, clock, advancing) {
+    update(state, clock, advancing, phase) {
       clockDisplay.update(clock, advancing);
-      const message = advancing ? COPY.advancingTime
+      const message = phase === 'dying' ? COPY.dying : advancing ? COPY.advancingTime
         : state.timeMode ? COPY.timeMode : state.moving ? COPY.moving : COPY.idle;
       if (status.textContent !== message) status.textContent = message;
       hud.classList.toggle('is-holding', state.timeMode);
