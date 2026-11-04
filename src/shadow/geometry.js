@@ -12,8 +12,6 @@ export function convexHull(points) {
   const half = (vertices) => {
     const hull = [];
     for (const point of vertices) {
-      // Drop only exactly collinear or reflex points. An absolute tolerance here
-      // discards real corners when rounding noise nearly aligns projected x values.
       while (hull.length >= 2 && cross(hull[hull.length - 2], hull[hull.length - 1], point) <= 0) hull.pop();
       hull.push(point);
     }
