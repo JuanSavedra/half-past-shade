@@ -1,0 +1,171 @@
+import { describe, expect, it } from 'vitest';
+import { SUN } from '../src/config.js';
+import { convexHull, projectDirectionalShadow, pointInPolygon, clipPolygonToBounds } from '../src/shadow/geometry.js';
+import { createShadowField, isPointInShadow } from '../src/shadow/query.js';
+import { createClock, stepClock } from '../src/time/clock.js';
+import { getSunState } from '../src/time/sun.js';
+import { buildStructures } from '../src/world/structures.js';
+
+const square = [{ x: 0, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 2 }, { x: 0, y: 2 }];
+const diagonalSun = { x: 1, y: 0, z: 1 };
+const bounds = { minX: -60, maxX: 60, minY: -60, maxY: 60 };
+const prism = { structureId: 'block', role: 'block', x: 0, y: 0, w: 2, d: 2, z0: 0, z1: 4 };
+
+describe('convex hulls', () => {
+  it('removes duplicates, interior points, and collinear edge points from unsorted input', () => {
+    const points = [square[2], { x: 1, y: 1 }, square[0], { x: 1, y: 0 }, square[3], square[1], square[0]];
+    const before = structuredClone(points);
+    expect(convexHull(points)).toEqual(square);
+    expect(points).toEqual(before);
+  });
+
+  it('handles empty, single-point, and fully collinear inputs without inventing an area', () => {
+    expect(convexHull([])).toEqual([]);
+    expect(convexHull([{ x: 1, y: 2 }, { x: 1, y: 2 }])).toEqual([{ x: 1, y: 2 }]);
+    expect(convexHull([{ x: 2, y: 0 }, { x: 0, y: 0 }, { x: 1, y: 0 }]))
+      .toEqual([{ x: 0, y: 0 }, { x: 2, y: 0 }]);
+  });
+});
+
+describe('directional prism projection', () => {
+  it('joins the ground footprint to the top projection opposite the sun', () => {
+    const shadow = projectDirectionalShadow(square, 0, 4, diagonalSun);
+    expect(shadow).toEqual([{ x: -4, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 2 }, { x: -4, y: 2 }]);
+    expect(pointInPolygon({ x: -3, y: 1 }, shadow)).toBe(true);
+    expect(pointInPolygon({ x: 3, y: 1 }, shadow)).toBe(false);
+  });
+
+  it('projects a floating roof from both heights without connecting its shadow to the ground footprint', () => {
+    const shadow = projectDirectionalShadow(square, 4, 5, diagonalSun);
+    expect(shadow).toEqual([{ x: -5, y: 0 }, { x: -2, y: 0 }, { x: -2, y: 2 }, { x: -5, y: 2 }]);
+    expect(pointInPolygon({ x: 1, y: 1 }, shadow)).toBe(false);
+    expect(pointInPolygon({ x: -3, y: 1 }, shadow)).toBe(true);
+  });
+
+  it('includes the swept prism interior for an oblique sun direction', () => {
+    const shadow = projectDirectionalShadow(square, 0, 4, { x: 1, y: 1, z: 1 });
+    expect(shadow).toHaveLength(6);
+    expect(pointInPolygon({ x: -2, y: -2 }, shadow)).toBe(true);
+    expect(pointInPolygon({ x: -3.9, y: 1.9 }, shadow)).toBe(false);
+  });
+
+  it('keeps the footprint under an overhead sun and is independent of direction-vector magnitude', () => {
+    expect(projectDirectionalShadow(square, 2, 4, { x: 0, y: 0, z: 1 })).toEqual(square);
+    expect(projectDirectionalShadow(square, 0, 4, { x: 2, y: 0, z: 2 }))
+      .toEqual(projectDirectionalShadow(square, 0, 4, diagonalSun));
+  });
+
+  it('casts a shadow for a zero-thickness elevated surface', () => {
+    expect(projectDirectionalShadow(square, 3, 3, diagonalSun))
+      .toEqual([{ x: -3, y: 0 }, { x: -1, y: 0 }, { x: -1, y: 2 }, { x: -3, y: 2 }]);
+  });
+
+  it.each([0, -1])('rejects horizontal or downward light with vertical component %s', (z) => {
+    expect(projectDirectionalShadow(square, 0, 4, { x: 1, y: 0, z })).toEqual([]);
+  });
+
+  it('does not create shadow areas from degenerate footprints or reversed heights', () => {
+    expect(projectDirectionalShadow(square.slice(0, 2), 0, 4, diagonalSun)).toEqual([]);
+    expect(projectDirectionalShadow([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }], 0, 4, diagonalSun)).toEqual([]);
+    expect(projectDirectionalShadow(square, 4, 2, diagonalSun)).toEqual([]);
+  });
+
+  it('limits the sunrise shadow length using the sun model minimum elevation', () => {
+    const sun = getSunState(6);
+    const shadow = projectDirectionalShadow(square, 0, 4, sun.direction);
+    const minX = Math.min(...shadow.map((point) => point.x));
+    expect(minX).toBeCloseTo(-4 / Math.tan(SUN.minElevationDegrees * Math.PI / 180));
+    for (const point of shadow) {
+      expect(Number.isFinite(point.x)).toBe(true);
+      expect(Number.isFinite(point.y)).toBe(true);
+    }
+  });
+});
+
+describe('shadow containment and ground bounds', () => {
+  it('includes the interior, edges, and vertices in either polygon winding', () => {
+    for (const polygon of [square, [...square].reverse()]) {
+      for (const point of [{ x: 1, y: 1 }, { x: 0, y: 1 }, { x: 2, y: 0 }]) {
+        expect(pointInPolygon(point, polygon)).toBe(true);
+      }
+      expect(pointInPolygon({ x: 2.001, y: 1 }, polygon)).toBe(false);
+      expect(pointInPolygon({ x: -0.001, y: 0 }, polygon)).toBe(false);
+    }
+    expect(pointInPolygon({ x: 0, y: 0 }, [])).toBe(false);
+    expect(pointInPolygon({ x: 0, y: 0 }, square.slice(0, 2))).toBe(false);
+  });
+
+  it('clips shadow areas to all four floor edges without changing its input', () => {
+    const polygon = [{ x: -5, y: -5 }, { x: 5, y: -5 }, { x: 5, y: 5 }, { x: -5, y: 5 }];
+    const original = structuredClone(polygon);
+    const clipped = clipPolygonToBounds(polygon, { minX: -1, maxX: 1, minY: -2, maxY: 2 });
+    expect(clipped).toEqual([{ x: -1, y: -2 }, { x: 1, y: -2 }, { x: 1, y: 2 }, { x: -1, y: 2 }]);
+    expect(polygon).toEqual(original);
+  });
+
+  it('discards shadows outside the floor or touching it only along a line', () => {
+    expect(clipPolygonToBounds(square, { minX: 3, maxX: 4, minY: 0, maxY: 2 })).toEqual([]);
+    expect(clipPolygonToBounds(square, { minX: 2, maxX: 4, minY: 0, maxY: 2 })).toEqual([]);
+  });
+});
+
+describe('clock-driven structure shadow field', () => {
+  it('rotates shadows through the day and shortens them toward noon', () => {
+    const field = createShadowField([prism], bounds);
+    const morning = field.update(getSunState(6));
+    const noon = field.update(getSunState(12));
+    const afternoon = field.update(getSunState(17.99));
+    expect(isPointInShadow({ x: -10, y: 0 }, morning)).toBe(true);
+    expect(isPointInShadow({ x: -10, y: 0 }, noon)).toBe(false);
+    expect(isPointInShadow({ x: 10, y: 0 }, afternoon)).toBe(true);
+    expect(isPointInShadow({ x: -10, y: 0 }, afternoon)).toBe(false);
+  });
+
+  it('freezes with a released clock and recreates the same geometry after reset or another day', () => {
+    const field = createShadowField([prism], bounds);
+    const initial = field.update(getSunState(createClock().hour));
+    const advanced = stepClock(createClock(), true, 6);
+    const paused = stepClock(advanced, false, 10);
+    expect(field.update(getSunState(paused.hour))).toEqual(field.update(getSunState(advanced.hour)));
+    expect(field.update(getSunState(createClock().hour))).toEqual(initial);
+    expect(field.update(getSunState(30))).toEqual(initial);
+  });
+
+  it('reuses the field while the shared sun state is unchanged', () => {
+    const field = createShadowField([prism], bounds);
+    const sun = getSunState(12);
+    const shadows = field.update(sun);
+    expect(field.update(sun)).toBe(shadows);
+  });
+
+  it('removes solar shadow polygons at sunset and recreates them at sunrise', () => {
+    const field = createShadowField([prism], bounds);
+    expect(field.update(getSunState(12))).toHaveLength(1);
+    for (const hour of [18, 20, 0, 5.99]) expect(field.update(getSunState(hour))).toEqual([]);
+    expect(field.update(getSunState(6))).toHaveLength(1);
+  });
+
+  it('queries the union of overlapping shadows and the same clipped floor areas', () => {
+    const field = createShadowField([prism, { ...prism, structureId: 'neighbor', x: 1 }], {
+      minX: -2, maxX: 2, minY: -2, maxY: 2,
+    });
+    const shadows = field.update(getSunState(6));
+    expect(isPointInShadow({ x: -1, y: 0 }, shadows)).toBe(true);
+    expect(isPointInShadow({ x: 2, y: 0 }, shadows)).toBe(true);
+    expect(isPointInShadow({ x: -3, y: 0 }, shadows)).toBe(false);
+    expect(isPointInShadow({ x: 0, y: 3 }, shadows)).toBe(false);
+  });
+
+  it('casts shadows from the roof as well as its ground-level supports', () => {
+    const { parts } = buildStructures([
+      { id: 'canopy', type: 'canopy', x: 0, y: 0, w: 6, d: 6, clearance: 4 },
+    ]);
+    const field = createShadowField(parts, bounds);
+    const shadows = field.update({ isDaytime: true, direction: diagonalSun });
+    const roofShadows = shadows.filter((shadow) => shadow.role === 'roof');
+    const supportShadows = shadows.filter((shadow) => shadow.role === 'column');
+    expect(isPointInShadow({ x: -4, y: 0 }, roofShadows)).toBe(true);
+    expect(isPointInShadow({ x: -4, y: 0 }, supportShadows)).toBe(false);
+    expect(isPointInShadow({ x: 0, y: 0 }, roofShadows)).toBe(false);
+  });
+});

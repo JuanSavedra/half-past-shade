@@ -14,13 +14,17 @@ The creature has a fixed oval contact shadow that follows its ground position wi
 
 The top-center clock starts at **06:00**. Holding **left Shift** immobilizes the creature and advances time at one in-game hour per second; releasing it freezes the clock immediately. The sun and moon orbit opposite each other on the dial, with the sun rising at 06:00 and the moon rising at 18:00. Time wraps from 24:00 to 00:00 and continues through repeated days. R resets the yard and clock to 06:00. Start time and clock speed are configurable in `src/config.js`.
 
-The clock also drives the world lighting: warm dawn at 06:00, brighter daylight, warm dusk at 18:00, and a dimmer night with ambient light. Sun direction, direct and ambient light colors and intensities, and the background come from the current hour. Lighting freezes with the clock and returns to dawn on R. The daytime sun moves from east to west, peaks at 65° at noon, and stays at least 8° above the horizon during daylight for future analytical projections. `SUN` and `DAYLIGHT` in `src/config.js` hold the adjustable model and temporary lighting palette; final visual tuning remains pending. The night uses ambient light only, without choosing a moonlight or streetlight mechanic.
+The clock also drives the world lighting: warm dawn at 06:00, brighter daylight, warm dusk at 18:00, and a dimmer night with ambient light. Sun direction, direct and ambient light colors and intensities, and the background come from the current hour. Lighting freezes with the clock and returns to dawn on R. The daytime sun moves from east to west, peaks at 65° at noon, and stays at least 8° above the horizon to keep analytical shadow projections finite. `SUN` and `DAYLIGHT` in `src/config.js` hold the adjustable model and temporary lighting palette; final visual tuning remains pending. The night uses ambient light only, without choosing a moonlight or streetlight mechanic.
 
 The yard includes four upright rectangular blocks, two canopies on four posts each, and a covered passage with two side walls and open ends. The nearby canopy is east of the starting point; the passage is south and slightly west. Positions, dimensions, and clearances live in `levels/test-yard.json`; editing it reloads the yard through Vite. These are simple prototype boxes, with configurable materials and structural thicknesses in `src/config.js`.
 
 The creature's circle collides with blocks, posts, and side walls, and slides along their sides. It can walk under the elevated roofs and enter or leave the passage at either end. Each axis sweeps the full movement distance to avoid passing through thin walls during long frames. Roofs and passage walls fade when the creature is underneath, keeping it visible; fading affects presentation only and does not change collision. Both rendering and collision use the same generated prism data (`x`/`y` footprint, `z0`/`z1` heights).
 
-Analytical shadows, safety queries, death, and playable puzzle levels **are not implemented yet**. The structures do not cast ground shadows yet. The oval contact shadow and splashes are cosmetic and do not define safe areas. Their presentation is independent of the world clock.
+Blocks, posts, walls, and elevated roofs cast **analytical ground shadows** from those same prisms. Each shadow is the convex hull of the footprint projected from its bottom and top heights opposite the sun. This preserves detached roof shadows instead of attaching every shadow to the ground footprint. Shadows rotate and change length as time advances, freeze when the clock stops, and restore with R. The 8° daytime elevation floor limits their length. Shadows are clipped to the yard boundaries and disappear at 18:00 until the next sunrise. Cosmetic structure transparency never changes their shadow geometry.
+
+Ground polygons are drawn as one batch in a solid prototype color, so overlapping shadows do not become progressively darker. The exact same polygons support point-in-shadow queries and the F1 overlay. No GPU shadow map is used, and shadows currently appear only on the ground, not on other objects or the creature. `SHADOW_VIEW` and `SHADOW_GEOMETRY` in `src/config.js` hold presentation settings and numerical tolerance. This is a prototype implementation; final shadow styling remains pending.
+
+Death, danger warnings, nighttime safety rules, and playable puzzle levels **are not implemented yet**. Daytime shadow queries are available for diagnostics, with no movement restriction or death at shadow edges. Nighttime has no solar shadow polygons; this does not classify it as unsafe. Point-light projection and lamp mechanics remain deferred with nighttime gameplay. The oval contact shadow and splashes remain cosmetic and do not define safe areas.
 
 The visual direction is an original, cheerful, cozy world with extremely simple low-poly models, predominantly warm colors, and subtle PS1 and CRT effects. This prototype uses a temporary warm palette; final art, retro filters, and the final camera still await validation, as described in PRD section 9.
 
@@ -33,9 +37,9 @@ The visual direction is an original, cheerful, cozy world with extremely simple 
 | Immobilize without advancing time | Hold right Shift |
 | Return to the center and reset time to 06:00 | R |
 | Zoom the camera in / out | Mouse wheel |
-| Show center, radius, and reference samples | F1, development only |
+| Show shadow polygons, center, radius, and shadow probes | F1, development only |
 
-Keyboard state clears when the window loses focus or the tab is hidden, preventing stuck movement or clock advancement. The overlay shows the current time, active lighting, structure collision status, and daytime sun azimuth/elevation or the ambient-only night state. It explicitly states that analytical shadows are not implemented yet. The displayed samples are references for the future danger mechanic; no safety queries run at this stage.
+Keyboard state clears when the window loses focus or the tab is hidden, preventing stuck movement or clock advancement. The overlay shows the current time, active lighting, structure collision status, daytime sun azimuth/elevation or the ambient-only night state, and analytical polygon outlines/count. It queries the creature's center and four edge probes against the same polygons: green indicates a point inside a shadow, red outside, and gray indicates that nighttime queries are inactive. These are diagnostics, not danger feedback. The overlay explicitly identifies death and danger warnings as unimplemented.
 
 ## Prerequisites
 
@@ -75,7 +79,9 @@ The suite in `tests/clock.test.js` protects the 06:00 initial state and reset, l
 
 `tests/collision.test.js` protects circle-versus-rectangle movement from all four sides, wall sliding, rounded-corner clearance, tangent movement, thin-wall sweeps, nearest-obstacle ordering, stopping while blocked, and repeated corner contact. It also checks walking through both ends of canopies and tunnels while their supports and side walls remain solid.
 
-The models, structure layout and transparency, clock dial, lighting colors and transitions, and animations have no appearance tests; they require visual evaluation by playing. Other mechanics do not have implementations or coverage yet.
+`tests/shadow.test.js` protects convex hulls, directional projection, floating and zero-thickness elevated occluders, oblique and overhead sun directions, minimum-elevation shadow length, point containment including edges/vertices, floor clipping, overlap queries, clock pause/reset/determinism, night/sunrise transitions, and roof shadows distinct from support shadows. Pure shadow geometry and queries do not import Three.js or require WebGL. Point lights are not implemented or covered yet.
+
+The models, structure layout and transparency, clock dial, lighting, shadow appearance, debug colors, and animations have no appearance tests; they require visual evaluation by playing. Other mechanics do not have implementations or coverage yet.
 
 Tests are required for essential rules that must not regress: shadow geometry and queries, clock limits, determinism, collisions, death, and level completion, as each mechanic is introduced. Evaluate the need and existing coverage before adding tests. Never test appearance, rendering, layout, or animations.
 
@@ -121,6 +127,9 @@ half-past-shade/
     world/daylight.js # Clock-driven sun, ambient lighting, and background
     world/structures.js # Pure prism and collision data for yard structures
     world/structure-render.js # Box models and covered-space transparency
+    shadow/geometry.js # Pure hulls, sun projections, clipping, and containment
+    shadow/query.js   # Shared clock-driven polygons and point queries
+    shadow/render.js  # Batched analytical ground polygons
     fx/splashes.js    # Continuous world-space goo splashes
     ui/
       copy.js         # Player-facing text
@@ -133,6 +142,7 @@ half-past-shade/
     clock.test.js     # Essential clock rules
     sun.test.js       # Essential sun geometry and determinism rules
     collision.test.js # Solid structures and open passage rules
+    shadow.test.js    # Analytical projection, containment, and clock rules
 ```
 
 Simulation modules and analytical geometry must remain independent of Three.js and the DOM. As the game evolves, follow the module structure suggested in PRD section 6, keeping levels in JSON and tunable parameters separate from presentation.

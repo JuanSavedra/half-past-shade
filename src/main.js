@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { VIEW } from './config.js';
+import { VIEW, WORLD } from './config.js';
 import { createKeyboard } from './input/keyboard.js';
 import { createClock, readClockInput, stepClock } from './time/clock.js';
 import { createPlayer, readMovement, stepPlayer } from './player/movement.js';
@@ -8,6 +8,8 @@ import { createGround } from './world/ground.js';
 import { createDaylight } from './world/daylight.js';
 import { buildStructures } from './world/structures.js';
 import { createStructureModels } from './world/structure-render.js';
+import { createShadowField } from './shadow/query.js';
+import { createShadowRenderer } from './shadow/render.js';
 import yard from '../levels/test-yard.json';
 import { createSplashEffects } from './fx/splashes.js';
 import { createHud } from './ui/hud.js';
@@ -44,6 +46,12 @@ scene.add(createGround());
 const structures = buildStructures(yard.structures);
 const structureModels = createStructureModels(structures);
 scene.add(structureModels.root);
+const shadowField = createShadowField(structures.parts, {
+  minX: -WORLD.size / 2, maxX: WORLD.size / 2,
+  minY: -WORLD.size / 2, maxY: WORLD.size / 2,
+});
+const shadowRenderer = createShadowRenderer();
+scene.add(shadowRenderer.root);
 
 const creature = createCreatureModel();
 scene.add(creature.root);
@@ -51,7 +59,7 @@ const splashEffects = createSplashEffects();
 scene.add(splashEffects.root);
 let state = createPlayer();
 let clock = createClock();
-daylight.update(clock.hour);
+shadowRenderer.update(shadowField.update(daylight.update(clock.hour)));
 const hud = createHud(canvas);
 const debug = import.meta.env.DEV ? createDebugOverlay(scene) : null;
 const keyboard = createKeyboard((code) => {
@@ -101,6 +109,8 @@ renderer.setAnimationLoop((time) => {
   const advancingTime = readClockInput(keyboard.keys);
   clock = stepClock(clock, advancingTime, deltaSeconds);
   const sun = daylight.update(clock.hour);
+  const shadows = shadowField.update(sun);
+  shadowRenderer.update(shadows);
   state = stepPlayer(state, readMovement(keyboard.keys, cameraYaw), deltaSeconds, structures.colliders);
   structureModels.update(state, deltaSeconds);
   creature.update(state, elapsedSeconds, deltaSeconds);
@@ -110,7 +120,7 @@ renderer.setAnimationLoop((time) => {
   camera.position.copy(cameraTarget).add(cameraOffset);
   camera.lookAt(cameraTarget);
   hud.update(state, clock, advancingTime);
-  debug?.update(state, clock, sun);
+  debug?.update(state, clock, sun, shadows);
   renderer.render(scene, camera);
 });
 
