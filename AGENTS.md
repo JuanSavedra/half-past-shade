@@ -11,7 +11,8 @@ Leia `PRD.md` e `README.md` antes de começar qualquer tarefa. O PRD é a fonte 
 - O mundo é determinístico: sol, nuvens e carros dependem da hora. A mesma hora deve produzir o mesmo estado do mundo.
 - A geometria analítica é a fonte da verdade para as sombras e a segurança da criatura. Nunca baseie a jogabilidade no shadow map da GPU.
 - A morte depende do centro da criatura; amostras na borda servem para avisar perigo. A criatura pode entrar na luz e morrer, sem bloqueio automático na fronteira.
-- O estilo visual, a câmera definitiva e o comportamento de Shift à noite continuam pendentes no PRD. Não transforme sugestões em decisões sem consultar o usuário.
+- A direção visual definida é um mundo próprio, alegre, envolvente e acolhedor, com modelos extremamente simples e low-poly, cores predominantemente quentes e efeitos leves de PS1 e TV de tubo. Formas e proporções devem servir aos puzzles; realismo não é objetivo. Preserve a legibilidade de luz e sombra.
+- A paleta exata, os ajustes dos filtros, a câmera definitiva e o comportamento de Shift à noite continuam pendentes no PRD. Não transforme sugestões em decisões sem consultar o usuário.
 - Fases noturnas são meta extra. Respeite as regras de corte do PRD; não antecipe arte final antes do greybox jogável nem amplie o escopo sem necessidade.
 
 ## Stack e estrutura
@@ -52,7 +53,7 @@ Leia `PRD.md` e `README.md` antes de começar qualquer tarefa. O PRD é a fonte 
 
 - Separe simulação, dados e apresentação. Mecânicas essenciais devem ser módulos puros e testáveis; o Three.js apresenta o estado calculado pela lógica.
 - Centralize constantes ajustáveis em `src/config.js` quando forem necessárias. Fases vivem em JSON em `levels/`, com atualização por HMR conforme forem implementadas.
-- Mantenha materiais e luz configuráveis para a comparação de estilos prevista no PRD. Não use arte gerada por IA no visual principal.
+- Mantenha materiais, luz e filtros configuráveis para validar variações dentro da direção visual definida no PRD. Implemente arte final e filtros após o greybox jogável. Não use arte gerada por IA no visual principal.
 - No greybox jogável, disponibilize o overlay F1 desde o início, apenas em desenvolvimento, com polígonos, amostras da criatura e hora atual.
 - Proteja leitura e escrita de progresso em `localStorage` com `try/catch`, quando implementadas.
 - Ao terminar cada marco, atualize o registro de decisões na seção 15 do `PRD.md`. Não marque uma mecânica como implementada só porque sua estrutura foi criada.

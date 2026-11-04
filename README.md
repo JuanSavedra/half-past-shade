@@ -8,7 +8,9 @@ O projeto usa **JavaScript, Three.js, Vite e Vitest**. Os requisitos, o planejam
 
 Template inicial com uma cena do Three.js: um cubo verde girando, câmera em perspectiva, canvas ocupando a janela e ajuste automático ao redimensionar. A animação usa tempo decorrido e os recursos são liberados durante a recarga de módulos do Vite.
 
-As mecânicas de relógio, sol, sombras analíticas, movimento, morte e fases **ainda não estão implementadas**. A cena demonstrativa não define a câmera nem o estilo visual final.
+As mecânicas de relógio, sol, sombras analíticas, movimento, morte e fases **ainda não estão implementadas**. A cena demonstrativa não representa a direção visual definida para o jogo nem define a câmera final.
+
+A direção visual é um mundo próprio, alegre e acolhedor, com modelos extremamente simples e low-poly, cores predominantemente quentes e efeitos leves de PS1 e TV de tubo. O foco é a sensação de um jogo antigo de quebra-cabeça, com leitura clara de luz e sombra. A implementação visual virá após o greybox jogável; paleta exata, ajustes dos filtros e câmera continuam pendentes de validação, conforme a seção 9 do PRD.
 
 ## Pré-requisitos
 
