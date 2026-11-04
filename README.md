@@ -8,7 +8,7 @@ The project uses **JavaScript, Three.js, Vite, and Vitest**. Requirements, plann
 
 The first character test yard features a flat, checkered 120 x 120-unit floor and a low-poly 3D creature built entirely in code. Inspired by the user-provided reference, the model has a teardrop body, large eyes, arms, feet, and small droplets. It uses no images, external textures, or imported models.
 
-The character moves at a constant speed, turns toward its movement direction, and stays within the floor boundaries. Decorative animations include a bouncy walk, breathing, and blinking. The small hops do not change the logical ground position and are not a jump mechanic. The orthographic camera follows the creature and is **temporary**; the mouse wheel adjusts zoom.
+The character moves at a constant speed, turns toward its movement direction, and stays within the floor boundaries. Decorative animations include a bouncy walk, breathing, and blinking. The small hops do not change the logical ground position and are not a jump mechanic. The orthographic camera follows the creature at approximately 38° above the ground and is **temporary**; the mouse wheel adjusts zoom.
 
 The yard allows free character testing: the clock, controllable sun, analytical shadows, obstacle collisions, death, and levels **are not implemented yet**. The mark beneath the creature is only a visual contact indicator; it is not a gameplay shadow and does not define a safe area.
 

@@ -11,7 +11,7 @@ export const PLAYER = {
 };
 
 export const VIEW = {
-  cameraOffset: { x: 7, y: 21, z: 12 },
+  cameraOffset: { x: 7, y: 11, z: 12 },
   cameraSpan: 12,
   minCameraSpan: 7,
   maxCameraSpan: 26,

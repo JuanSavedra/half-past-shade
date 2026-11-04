@@ -189,7 +189,7 @@ When z0 = 0, this joins the footprint with its offset copy.
 
 ### 6.3 Camera
 
-- An **orthographic** camera, tilted from above (55°–70°) or isometric. See section 9.
+- An **orthographic** camera with an angled view. Following user feedback, the test yard uses approximately 38° above the ground to show more of the creature's face and body. The final camera remains pending; see section 9.
 - **Risk:** buildings can hide the ground and creature. Mitigations include low buildings, transparency or clipping when a building sits between camera and creature, and a creature outline visible through objects.
 
 ### 6.4 Level format (JSON)
@@ -413,7 +413,8 @@ Expressions and animations should fit the cheerful, cozy tone, keeping the form 
 | November 3 | Visual direction defined by the user: an original, cheerful, engaging, cozy world; extremely simple low-poly models, predominantly warm colors, and subtle PS1 and CRT treatment. Realism is not a goal. Final visual implementation, exact palette, and effect intensity await the playable greybox and section 9.3 validation. |
 | November 3 | First test yard requested by the user: a checkered 120 x 120-unit floor and procedural 3D character inspired by the supplied reference, without external assets. Pure movement with WASD/arrows, normalized diagonal speed, yard boundaries, Shift immobilization, and R recreating the initial state. First movement tests; removed `--passWithNoTests`. Orthographic follow camera with zoom is temporary. F1 shows the center, radius, and reference samples only in development. Clock, analytical shadows, obstacle collisions, death, and levels are not implemented; the mark beneath the character is visual only. Final art and retro filters follow the playable greybox. |
 | November 4 | The user changed the project language to **US English (en-US) for everything**, including documentation, responses, player-facing text, accessibility and debug labels, code, tests, and commit messages. Existing commit messages should follow the new language standard; updating a message must preserve committed content and uncommitted work. |
-| — | Camera: tilted overhead or isometric, **pending**. |
+| November 4 | Lowered the temporary test-yard camera from approximately 57° to 38° above the ground at the user's request, preserving its horizontal direction, framing scale, follow behavior, and zoom. Final camera selection remains pending. |
+| — | Final camera: **pending**; the test yard currently uses a lower angled orthographic view. |
 | — | Nighttime Shift behavior: **pending**. |
 
 ---
