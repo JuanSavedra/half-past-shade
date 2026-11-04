@@ -335,6 +335,8 @@ The first prototype uses a **fully procedural low-poly 3D model**, requested by 
 
 The walk has decorative hops and deformations, with breathing and blinking at rest. These animations do not change the logical position or introduce a jump mechanic. The visual representation is separate from movement and future ground-safety rules. Melting with particles or smoke remains planned and unimplemented.
 
+While walking, the arms lift upward and gently swing forward and backward in opposite phases. When movement stops, they smoothly lower to a downward rest pose. Goo droplets eject behind the creature, follow short arcs to the floor, flatten on landing, and shrink away quickly. Walking also leaves a black ground trail that fades over time. Existing droplets and marks continue disappearing after movement stops; reset clears them. These are cosmetic effects, independent of the world clock and shadow-safety queries, and never create safe areas. Their lifetimes, spacing, sizes, and arm transitions are configurable.
+
 Expressions and animations should fit the cheerful, cozy tone, keeping the form simple and easy to locate in shadow. Danger warnings and melting must remain clear within that tone.
 
 ---
@@ -414,6 +416,7 @@ Expressions and animations should fit the cheerful, cozy tone, keeping the form 
 | November 3 | First test yard requested by the user: a checkered 120 x 120-unit floor and procedural 3D character inspired by the supplied reference, without external assets. Pure movement with WASD/arrows, normalized diagonal speed, yard boundaries, Shift immobilization, and R recreating the initial state. First movement tests; removed `--passWithNoTests`. Orthographic follow camera with zoom is temporary. F1 shows the center, radius, and reference samples only in development. Clock, analytical shadows, obstacle collisions, death, and levels are not implemented; the mark beneath the character is visual only. Final art and retro filters follow the playable greybox. |
 | November 4 | The user changed the project language to **US English (en-US) for everything**, including documentation, responses, player-facing text, accessibility and debug labels, code, tests, and commit messages. Existing commit messages should follow the new language standard; updating a message must preserve committed content and uncommitted work. |
 | November 4 | Lowered the temporary test-yard camera from approximately 57° to 38° above the ground at the user's request, preserving its horizontal direction, framing scale, follow behavior, and zoom. Final camera selection remains pending. |
+| November 4 | Refined the character at the user's request: raised walking arms with subtle opposite-phase forward/backward motion and an eased return to a downward rest pose. Replaced attached droplets with world-space splashes that land, flatten, and shrink; added a fading black trail along the traveled path. Effects use bounded instance pools, age after stopping, and clear on R. All changes are presentation only and do not affect movement or shadow safety. |
 | — | Final camera: **pending**; the test yard currently uses a lower angled orthographic view. |
 | — | Nighttime Shift behavior: **pending**. |
 

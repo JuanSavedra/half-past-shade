@@ -52,9 +52,9 @@ export function createCreatureModel() {
   const feet = [];
   for (const side of [-1, 1]) {
     const arm = new THREE.Group();
-    arm.position.set(side * 0.67, 0.88, 0);
-    const hand = blob(arm, bodyMaterial, [side * 0.2, -0.05, 0.06], [0.42, 0.235, 0.24]);
-    hand.rotation.z = side * 0.5;
+    arm.position.set(side * 0.73, 1.12, 0);
+    arm.rotation.z = side * VIEW.armRestAngle;
+    blob(arm, bodyMaterial, [0, -0.3, 0], [0.21, 0.43, 0.23]);
     bodyRig.add(arm);
     arms.push(arm);
     const foot = blob(facing, bodyMaterial, [side * 0.42, 0.2, 0.26], [0.28, 0.23, 0.42]);
@@ -64,22 +64,17 @@ export function createCreatureModel() {
 
   blob(bodyRig, bodyMaterial, [0, 0.26, -0.66], [0.29, 0.18, 0.52]);
 
-  const droplets = [0, 1, 2].map((index) => {
-    const drop = blob(facing, bodyMaterial,
-      [(index % 2 === 0 ? -1 : 1) * (0.38 + index * 0.13), 0.22, -0.95 - index * 0.4],
-      [0.1 - index * 0.015, 0.1, 0.14]);
-    return drop;
-  });
-
   const contact = new THREE.Mesh(
     new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: 0x493b3e, transparent: true, opacity: 0.2, depthWrite: false }),
   );
   contact.position.y = 0.012;
+  contact.renderOrder = 2;
   contact.scale.set(1.03, 1, 0.8);
   root.add(contact);
 
   let walkAmount = 0;
+  let armAmount = 0;
 
   return {
     root,
@@ -91,6 +86,12 @@ export function createCreatureModel() {
       );
       facing.rotation.y += turn * (1 - Math.exp(-VIEW.turnRate * deltaSeconds));
       walkAmount = THREE.MathUtils.damp(walkAmount, Number(state.moving), 12, deltaSeconds);
+      armAmount = THREE.MathUtils.damp(
+        armAmount,
+        Number(state.moving),
+        state.moving ? VIEW.armRaiseRate : VIEW.armLowerRate,
+        deltaSeconds,
+      );
       const stride = state.distance / PLAYER.speed * VIEW.walkFrequency;
       const hop = Math.abs(Math.sin(stride));
       const breathe = Math.sin(elapsedSeconds * 2.7);
@@ -101,7 +102,9 @@ export function createCreatureModel() {
 
       for (let index = 0; index < arms.length; index++) {
         const side = index === 0 ? -1 : 1;
-        arms[index].rotation.z = side * (0.12 + bounce * 0.25) + breathe * 0.035;
+        arms[index].rotation.z = side * THREE.MathUtils.lerp(VIEW.armRestAngle, VIEW.armRaisedAngle, armAmount)
+          + breathe * 0.02 * (1 - armAmount);
+        arms[index].rotation.x = Math.sin(stride + index * Math.PI) * VIEW.armSwingAmplitude * armAmount;
         feet[index].position.y = 0.2 + Math.max(0, Math.sin(stride + index * Math.PI)) * walkAmount * 0.2;
         feet[index].position.z = 0.26 + Math.sin(stride + index * Math.PI) * walkAmount * 0.2;
         feet[index].rotation.x = Math.sin(stride + index * Math.PI) * walkAmount * 0.25;
@@ -110,12 +113,6 @@ export function createCreatureModel() {
       const blinkCycle = elapsedSeconds % 4.6;
       const blink = blinkCycle > 4.4 ? 0.08 + Math.abs(blinkCycle - 4.5) * 9.2 : 1;
       for (const eye of eyes) eye.scale.y = blink;
-      for (let index = 0; index < droplets.length; index++) {
-        const drop = droplets[index];
-        drop.visible = walkAmount > 0.1;
-        drop.position.y = 0.2 + Math.abs(Math.sin(stride - index)) * 0.22;
-        drop.scale.y = 0.07 + bounce * 0.06;
-      }
       contact.scale.set(1.03 - bounce * 0.15, 1, 0.8 - bounce * 0.1);
     },
   };

@@ -8,9 +8,11 @@ The project uses **JavaScript, Three.js, Vite, and Vitest**. Requirements, plann
 
 The first character test yard features a flat, checkered 120 x 120-unit floor and a low-poly 3D creature built entirely in code. Inspired by the user-provided reference, the model has a teardrop body, large eyes, arms, feet, and small droplets. It uses no images, external textures, or imported models.
 
-The character moves at a constant speed, turns toward its movement direction, and stays within the floor boundaries. Decorative animations include a bouncy walk, breathing, and blinking. The small hops do not change the logical ground position and are not a jump mechanic. The orthographic camera follows the creature at approximately 38° above the ground and is **temporary**; the mouse wheel adjusts zoom.
+The character moves at a constant speed, turns toward its movement direction, and stays within the floor boundaries. Decorative animations include a bouncy walk, breathing, and blinking. While walking, the arms rise and gently swing forward and backward in opposite phases; when movement stops, they ease back down. The small hops do not change the logical ground position and are not a jump mechanic. The orthographic camera follows the creature at approximately 38° above the ground and is **temporary**; the mouse wheel adjusts zoom.
 
-The yard allows free character testing: the clock, controllable sun, analytical shadows, obstacle collisions, death, and levels **are not implemented yet**. The mark beneath the creature is only a visual contact indicator; it is not a gameplay shadow and does not define a safe area.
+Walking ejects small goo droplets behind the creature. They follow short arcs, flatten when they hit the floor, and shrink away in about 0.3 seconds after landing. A black trail marks the path and fades over 1.6 seconds. Existing droplets and marks finish their lifetimes after the creature stops or Shift is held; R clears them. Both effects use fixed-size instance pools and remain in world space as the creature moves and turns. Their settings live in `src/config.js`.
+
+The yard allows free character testing: the clock, controllable sun, analytical shadows, obstacle collisions, death, and levels **are not implemented yet**. The mark beneath the creature, goo splashes, and fading trail are cosmetic; they are not gameplay shadows and do not define safe areas. Their animation time is separate from the future world clock.
 
 The visual direction is an original, cheerful, cozy world with extremely simple low-poly models, predominantly warm colors, and subtle PS1 and CRT effects. This prototype uses a temporary warm palette; final art, retro filters, and the final camera still await validation, as described in PRD section 9.
 
@@ -99,6 +101,7 @@ half-past-shade/
       movement.js     # Pure state and movement, without Three.js or DOM
       model.js        # Procedural 3D model and decorative animations
     world/ground.js   # Instanced checkered floor
+    fx/movement.js    # World-space goo splashes and fading trail
     ui/
       copy.js         # Player-facing text
       hud.js          # Instructions and character status

@@ -31,4 +31,28 @@ export const VIEW = {
   walkFrequency: 11,
   hopHeight: 0.22,
   turnRate: 12,
+  armRestAngle: 0.16,
+  armRaisedAngle: 2.45,
+  armRaiseRate: 12,
+  armLowerRate: 7,
+  armSwingAmplitude: 0.16,
+};
+
+export const MOVEMENT_FX = {
+  dropletCapacity: 32,
+  dropletSpacing: 0.45,
+  dropletMinRadius: 0.065,
+  dropletMaxRadius: 0.13,
+  dropletHeight: 0.45,
+  dropletUpwardSpeed: 2.1,
+  dropletBackwardSpeed: 1.7,
+  dropletSidewaysSpeed: 1.15,
+  dropletGravity: 10,
+  dropletGroundLifetime: 0.3,
+  trailCapacity: 128,
+  trailSpacing: 0.16,
+  trailLifetime: 1.6,
+  trailRadius: 0.36,
+  trailOpacity: 0.72,
+  trailHeight: 0.018,
 };
