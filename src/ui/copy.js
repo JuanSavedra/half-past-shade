@@ -12,18 +12,25 @@ export const COPY = {
   clock: {
     label: 'Sun and moon clock',
   },
-  canvas: 'A low-poly castle courtyard with stone arcades, gardens, and a shadow creature. Use WASD or arrow keys to move. Hold left Shift to advance time.',
+  canvas:
+    'A low-poly castle courtyard with stone arcades, gardens, and a shadow creature. Use WASD or arrow keys to move. Hold left Shift to advance time.',
   ascending: 'ASCENDING TO THE NEXT ISLAND',
   scenes: {
     'first-shade': {
-      subtitle: 'The First Shade', chapter: 'ISLAND I · THE BEGINNING', reset: 'Reset island',
+      subtitle: 'The First Shade',
+      chapter: 'ISLAND I · THE BEGINNING',
+      reset: 'Reset island',
       area: 'Turn the shadow. Reach the banner across the island.',
-      canvas: 'A floating grass island with one central tree and a fallen banner. Stay in shadow and touch the banner to reach the forest island. Use WASD or arrow keys to move. The camera is fixed.',
+      canvas:
+        'A floating grass island with one central tree and a fallen banner. Stay in shadow and touch the banner to reach the forest island. Use WASD or arrow keys to move. The camera is fixed.',
     },
     'forest-entrance': {
-      subtitle: 'Forest Entrance', chapter: 'ISLAND II · THE PATH TO THE CASTLE', reset: 'Return to cave',
+      subtitle: 'Forest Entrance',
+      chapter: 'ISLAND II · THE PATH TO THE CASTLE',
+      reset: 'Return to cave',
       area: 'Stay in shadow. Your first island is below.',
-      canvas: 'A low-poly clearing with one central tree. Leave the cave and follow the shade toward the castle gateway. Use WASD or arrow keys to move and hold left Shift to advance time. The camera is fixed.',
+      canvas:
+        'A low-poly clearing with one central tree. Leave the cave and follow the shade toward the castle gateway. Use WASD or arrow keys to move and hold left Shift to advance time. The camera is fixed.',
     },
   },
   noWebGL: 'Unable to start 3D rendering. Check that hardware acceleration is enabled in your browser.',

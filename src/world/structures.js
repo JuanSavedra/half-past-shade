@@ -20,12 +20,12 @@ export function buildStructures(structures) {
       const post = STRUCTURES.postWidth;
       for (const sideX of [-1, 1]) {
         for (const sideY of [-1, 1]) {
-          addPart('column', sideX * (w - post) / 2, sideY * (d - post) / 2, post, post, 0, height);
+          addPart('column', (sideX * (w - post)) / 2, (sideY * (d - post)) / 2, post, post, 0, height);
         }
       }
     } else if (type === 'tunnel') {
       const wall = STRUCTURES.wallThickness;
-      for (const side of [-1, 1]) addPart('wall', side * (w - wall) / 2, 0, wall, d, 0, height);
+      for (const side of [-1, 1]) addPart('wall', (side * (w - wall)) / 2, 0, wall, d, 0, height);
     } else {
       throw new Error(`Unknown structure type: ${type}`);
     }

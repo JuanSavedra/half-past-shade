@@ -7,7 +7,12 @@ import { buildCastleLayout } from '../src/world/castle-layout.js';
 import yard from '../levels/castle-courtyard.json';
 
 const shelterShadow = {
-  polygon: [{ x: -2, y: -2 }, { x: 2, y: -2 }, { x: 2, y: 2 }, { x: -2, y: 2 }],
+  polygon: [
+    { x: -2, y: -2 },
+    { x: 2, y: -2 },
+    { x: 2, y: 2 },
+    { x: -2, y: 2 },
+  ],
 };
 const idleInput = { movement: { x: 0, y: 0, timeMode: false }, advancingTime: false, restart: false };
 const shiftInput = { ...idleInput, movement: { x: 1, y: 0, timeMode: true }, advancingTime: true };
@@ -31,9 +36,14 @@ describe('safe castle courtyard start', () => {
     expect(session.player.y).toBe(yard.start.y);
     expect(session.clock.hour).toBe(6);
     expect(isPointInShadow(session.player, session.shadows)).toBe(true);
-    expect(structures.parts.some((part) => part.role === 'roof'
-      && Math.abs(session.player.x - part.x) < part.w / 2
-      && Math.abs(session.player.y - part.y) < part.d / 2)).toBe(true);
+    expect(
+      structures.parts.some(
+        (part) =>
+          part.role === 'roof' &&
+          Math.abs(session.player.x - part.x) < part.w / 2 &&
+          Math.abs(session.player.y - part.y) < part.d / 2,
+      ),
+    ).toBe(true);
     for (const part of structures.colliders) {
       const x = Math.max(0, Math.abs(session.player.x - part.x) - part.w / 2);
       const y = Math.max(0, Math.abs(session.player.y - part.y) - part.d / 2);
@@ -75,7 +85,7 @@ describe('sun exposure and death', () => {
   });
 
   it('detects exposure while standing still, including when Shift moves the shadow away', () => {
-    const world = testWorld((sun) => sun.hour === CLOCK.startHour ? [shelterShadow] : []);
+    const world = testWorld((sun) => (sun.hour === CLOCK.startHour ? [shelterShadow] : []));
     const initial = createSession(world);
     const result = stepSession(initial, shiftInput, 0.1, world);
     expect(result.session.player.x).toBe(initial.player.x);
@@ -111,9 +121,19 @@ describe('sun exposure and death', () => {
   it('keeps a started death irreversible even if a later shadow query would be safe', () => {
     const world = testWorld();
     const death = stepSession(exposedSession(world), idleInput, 0, world).session;
-    const covered = { ...death, shadows: [{ polygon: [
-      { x: -10, y: -10 }, { x: 10, y: -10 }, { x: 10, y: 10 }, { x: -10, y: 10 },
-    ] }] };
+    const covered = {
+      ...death,
+      shadows: [
+        {
+          polygon: [
+            { x: -10, y: -10 },
+            { x: 10, y: -10 },
+            { x: 10, y: 10 },
+            { x: -10, y: 10 },
+          ],
+        },
+      ],
+    };
     expect(stepSession(covered, idleInput, DEATH.durationSeconds / 2, world).session.phase).toBe('dying');
   });
 });
@@ -124,7 +144,8 @@ describe('death and manual reset', () => {
     const initial = createSession(world);
     const away = {
       ...exposedSession(world),
-      clock: { hour: 15 }, sun: getSunState(15),
+      clock: { hour: 15 },
+      sun: getSunState(15),
       player: { ...initial.player, x: 3, heading: 2, distance: 20, moving: true },
     };
     const death = stepSession(away, idleInput, 0, world).session;

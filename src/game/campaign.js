@@ -14,7 +14,9 @@ export const LEVELS = { [meadow.id]: meadow, [forest.id]: forest, [courtyard.id]
  * @returns {string}
  */
 export function resolveStageId(requested) {
-  return Object.hasOwn(LEVELS, /** @type {PropertyKey} */ (requested)) ? /** @type {string} */ (requested) : CAMPAIGN_STAGES[0];
+  return Object.hasOwn(LEVELS, /** @type {PropertyKey} */ (requested))
+    ? /** @type {string} */ (requested)
+    : CAMPAIGN_STAGES[0];
 }
 
 /**
@@ -40,7 +42,7 @@ export function getPreviousStageIds(stageId) {
  */
 export function getNextStageId(stageId) {
   const index = CAMPAIGN_STAGES.indexOf(stageId);
-  return index < 0 ? null : CAMPAIGN_STAGES[index + 1] ?? null;
+  return index < 0 ? null : (CAMPAIGN_STAGES[index + 1] ?? null);
 }
 
 /**

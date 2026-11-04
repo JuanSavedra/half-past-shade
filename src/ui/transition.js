@@ -23,6 +23,8 @@ export function createStageTransition() {
       visible = false;
       root.classList.remove('is-visible');
     },
-    dispose() { root.remove(); },
+    dispose() {
+      root.remove();
+    },
   };
 }

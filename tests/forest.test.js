@@ -10,16 +10,28 @@ const idle = { movement: { x: 0, y: 0, timeMode: false }, advancingTime: false, 
 const shift = { ...idle, movement: { x: 1, y: 0, timeMode: true }, advancingTime: true };
 function forestWorld() {
   const layout = buildForestLayout(level);
-  return { layout, start: level.start, bounds: level.bounds, exit: level.exit,
-    colliders: layout.colliders, shadowField: createShadowField(layout.parts, level.bounds) };
+  return {
+    layout,
+    start: level.start,
+    bounds: level.bounds,
+    exit: level.exit,
+    colliders: layout.colliders,
+    shadowField: createShadowField(layout.parts, level.bounds),
+  };
 }
 
 describe('forest entrance mechanics', () => {
   it('starts inside a roofed, collision-free cave and remains safe through a full clock cycle', () => {
     const world = forestWorld();
     let session = createSession(world);
-    expect(world.layout.parts.some((part) => part.role === 'roof'
-      && Math.abs(session.player.x - part.x) < part.w / 2 && Math.abs(session.player.y - part.y) < part.d / 2)).toBe(true);
+    expect(
+      world.layout.parts.some(
+        (part) =>
+          part.role === 'roof' &&
+          Math.abs(session.player.x - part.x) < part.w / 2 &&
+          Math.abs(session.player.y - part.y) < part.d / 2,
+      ),
+    ).toBe(true);
     for (const collider of world.colliders) {
       const dx = Math.max(0, Math.abs(session.player.x - collider.x) - collider.w / 2);
       const dy = Math.max(0, Math.abs(session.player.y - collider.y) - collider.d / 2);
@@ -61,27 +73,52 @@ describe('forest entrance mechanics', () => {
     const bounds = level.bounds;
     const width = Math.floor((bounds.maxX - bounds.minX - PLAYER.radius * 2) / spacing) + 1;
     const height = Math.floor((bounds.maxY - bounds.minY - PLAYER.radius * 2) / spacing) + 1;
-    const point = (x, y) => ({ x: bounds.minX + PLAYER.radius + x * spacing, y: bounds.minY + PLAYER.radius + y * spacing });
-    const open = (p) => [[0, 0], [0.04, 0], [-0.04, 0], [0, 0.04], [0, -0.04]]
-      .every(([dx, dy]) => isPointInShadow({ x: p.x + dx, y: p.y + dy }, shadows))
-      && world.colliders.every((c) => Math.hypot(Math.max(0, Math.abs(p.x - c.x) - c.w / 2),
-        Math.max(0, Math.abs(p.y - c.y) - c.d / 2)) >= PLAYER.radius + 0.001);
+    const point = (x, y) => ({
+      x: bounds.minX + PLAYER.radius + x * spacing,
+      y: bounds.minY + PLAYER.radius + y * spacing,
+    });
+    const open = (p) =>
+      [
+        [0, 0],
+        [0.04, 0],
+        [-0.04, 0],
+        [0, 0.04],
+        [0, -0.04],
+      ].every(([dx, dy]) => isPointInShadow({ x: p.x + dx, y: p.y + dy }, shadows)) &&
+      world.colliders.every(
+        (c) =>
+          Math.hypot(Math.max(0, Math.abs(p.x - c.x) - c.w / 2), Math.max(0, Math.abs(p.y - c.y) - c.d / 2)) >=
+          PLAYER.radius + 0.001,
+      );
     const sx = Math.round((level.start.x - bounds.minX - PLAYER.radius) / spacing);
     const sy = Math.round((level.start.y - bounds.minY - PLAYER.radius) / spacing);
-    const queue = [[sx, sy]], parents = new Map([[`${sx},${sy}`, null]]);
+    const queue = [[sx, sy]],
+      parents = new Map([[`${sx},${sy}`, null]]);
     let destination;
     for (let head = 0; head < queue.length; head++) {
-      const [x, y] = queue[head], p = point(x, y);
+      const [x, y] = queue[head],
+        p = point(x, y);
       if (Math.abs(p.x - level.exit.x) <= level.exit.w / 2 && Math.abs(p.y - level.exit.y) <= level.exit.d / 2) {
         destination = [x, y];
         break;
       }
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const nx = x + dx, ny = y + dy, key = `${nx},${ny}`;
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        const nx = x + dx,
+          ny = y + dy,
+          key = `${nx},${ny}`;
         if (nx < 0 || ny < 0 || nx >= width || ny >= height || parents.has(key)) continue;
         const neighbor = point(nx, ny);
-        if (!Array.from({ length: 8 }, (_, index) => (index + 1) / 8).every((t) =>
-          open({ x: p.x + (neighbor.x - p.x) * t, y: p.y + (neighbor.y - p.y) * t }))) continue;
+        if (
+          !Array.from({ length: 8 }, (_, index) => (index + 1) / 8).every((t) =>
+            open({ x: p.x + (neighbor.x - p.x) * t, y: p.y + (neighbor.y - p.y) * t }),
+          )
+        )
+          continue;
         parents.set(key, [x, y]);
         queue.push([nx, ny]);
       }
@@ -92,12 +129,19 @@ describe('forest entrance mechanics', () => {
     route.reverse();
     for (const target of route) {
       for (let frame = 0; frame < 12 && session.phase === 'alive'; frame++) {
-        const dx = target.x - session.player.x, dy = target.y - session.player.y;
+        const dx = target.x - session.player.x,
+          dy = target.y - session.player.y;
         const distance = Math.hypot(dx, dy);
         if (distance < 1e-7) break;
-        session = stepSession(session, { ...idle, movement: { x: dx, y: dy, timeMode: false } },
-          Math.min(0.025, distance / PLAYER.speed), world).session;
-        expect(session.phase, JSON.stringify({ position: session.player, target, hour: session.clock.hour })).not.toBe('dying');
+        session = stepSession(
+          session,
+          { ...idle, movement: { x: dx, y: dy, timeMode: false } },
+          Math.min(0.025, distance / PLAYER.speed),
+          world,
+        ).session;
+        expect(session.phase, JSON.stringify({ position: session.player, target, hour: session.clock.hour })).not.toBe(
+          'dying',
+        );
       }
       if (session.phase === 'complete') break;
       expect(Math.hypot(session.player.x - target.x, session.player.y - target.y)).toBeLessThan(1e-5);
@@ -108,8 +152,7 @@ describe('forest entrance mechanics', () => {
   it('prevents entering the castle around the sides or rear when the gate opening is blocked', () => {
     const world = forestWorld();
     const arch = level.structures.find((part) => part.id === 'castle-path-arch');
-    const colliders = [...world.colliders,
-      { x: arch.x, y: arch.y, w: arch.radius * 2, d: arch.d }];
+    const colliders = [...world.colliders, { x: arch.x, y: arch.y, w: arch.radius * 2, d: arch.d }];
     const interior = { x: arch.x, y: arch.y - arch.d / 2 - PLAYER.radius * 3 };
     const spacing = 0.5;
     const queue = [level.start];
@@ -121,10 +164,20 @@ describe('forest entrance mechanics', () => {
         reachedInterior = true;
         break;
       }
-      for (const [x, y] of [[spacing, 0], [-spacing, 0], [0, spacing], [0, -spacing]]) {
+      for (const [x, y] of [
+        [spacing, 0],
+        [-spacing, 0],
+        [0, spacing],
+        [0, -spacing],
+      ]) {
         const target = { x: position.x + x, y: position.y + y };
-        if (target.x < level.bounds.minX + PLAYER.radius || target.x > level.bounds.maxX - PLAYER.radius
-          || target.y < level.bounds.minY + PLAYER.radius || target.y > level.bounds.maxY - PLAYER.radius) continue;
+        if (
+          target.x < level.bounds.minX + PLAYER.radius ||
+          target.x > level.bounds.maxX - PLAYER.radius ||
+          target.y < level.bounds.minY + PLAYER.radius ||
+          target.y > level.bounds.maxY - PLAYER.radius
+        )
+          continue;
         const key = `${Math.round((target.x - level.start.x) / spacing)},${Math.round((target.y - level.start.y) / spacing)}`;
         if (visited.has(key)) continue;
         const moved = moveCircle(position, { x, y }, colliders, PLAYER.radius);

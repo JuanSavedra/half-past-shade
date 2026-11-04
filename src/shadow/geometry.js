@@ -13,8 +13,9 @@ const cross = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
  */
 export function convexHull(points) {
   const sorted = points.map(({ x, y }) => ({ x, y })).sort((a, b) => a.x - b.x || a.y - b.y);
-  const unique = sorted.filter((point, index) => index === 0
-    || point.x !== sorted[index - 1].x || point.y !== sorted[index - 1].y);
+  const unique = sorted.filter(
+    (point, index) => index === 0 || point.x !== sorted[index - 1].x || point.y !== sorted[index - 1].y,
+  );
   if (unique.length <= 2) return unique;
 
   /** @type {(vertices: Point2[]) => Point2[]} */
@@ -45,8 +46,8 @@ export function projectDirectionalShadow(footprint, z0, z1, direction) {
   for (const height of [z0, z1]) {
     for (const point of footprint) {
       projected.push({
-        x: point.x - direction.x * height / direction.z,
-        y: point.y - direction.y * height / direction.z,
+        x: point.x - (direction.x * height) / direction.z,
+        y: point.y - (direction.y * height) / direction.z,
       });
     }
   }
@@ -61,10 +62,12 @@ export function projectDirectionalShadow(footprint, z0, z1, direction) {
  */
 export function projectDirectionalVertices(vertices, direction) {
   if (direction.z <= EPSILON) return [];
-  const polygon = convexHull(vertices.map((point) => ({
-    x: point.x - direction.x * point.z / direction.z,
-    y: point.y - direction.y * point.z / direction.z,
-  })));
+  const polygon = convexHull(
+    vertices.map((point) => ({
+      x: point.x - (direction.x * point.z) / direction.z,
+      y: point.y - (direction.y * point.z) / direction.z,
+    })),
+  );
   return polygon.length >= 3 ? polygon : [];
 }
 
@@ -79,11 +82,16 @@ export function pointInPolygon(point, polygon) {
   for (let index = 0, previous = polygon.length - 1; index < polygon.length; previous = index++) {
     const a = polygon[previous];
     const b = polygon[index];
-    if (Math.abs(cross(a, b, point)) <= EPSILON
-      && point.x >= Math.min(a.x, b.x) - EPSILON && point.x <= Math.max(a.x, b.x) + EPSILON
-      && point.y >= Math.min(a.y, b.y) - EPSILON && point.y <= Math.max(a.y, b.y) + EPSILON) return true;
-    if ((a.y > point.y) !== (b.y > point.y)
-      && point.x < (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+    if (
+      Math.abs(cross(a, b, point)) <= EPSILON &&
+      point.x >= Math.min(a.x, b.x) - EPSILON &&
+      point.x <= Math.max(a.x, b.x) + EPSILON &&
+      point.y >= Math.min(a.y, b.y) - EPSILON &&
+      point.y <= Math.max(a.y, b.y) + EPSILON
+    )
+      return true;
+    if (a.y > point.y !== b.y > point.y && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x)
+      inside = !inside;
   }
   return inside;
 }
@@ -96,8 +104,10 @@ export function pointInPolygon(point, polygon) {
 export function clipPolygonToBounds(polygon, bounds) {
   let clipped = polygon;
   for (const [axis, limit, sign] of /** @type {Array<['x' | 'y', number, 1 | -1]>} */ ([
-    ['x', bounds.minX, 1], ['x', bounds.maxX, -1],
-    ['y', bounds.minY, 1], ['y', bounds.maxY, -1],
+    ['x', bounds.minX, 1],
+    ['x', bounds.maxX, -1],
+    ['y', bounds.minY, 1],
+    ['y', bounds.maxY, -1],
   ])) {
     /** @type {Point2[]} */
     const output = [];

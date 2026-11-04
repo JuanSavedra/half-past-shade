@@ -1,5 +1,10 @@
 // @ts-check
-import { clipPolygonToBounds, pointInPolygon, projectDirectionalShadow, projectDirectionalVertices } from './geometry.js';
+import {
+  clipPolygonToBounds,
+  pointInPolygon,
+  projectDirectionalShadow,
+  projectDirectionalVertices,
+} from './geometry.js';
 
 /** @import { Bounds, OccluderPart, Point2, ShadowField, ShadowPolygon, SunState } from '../types.js' */
 

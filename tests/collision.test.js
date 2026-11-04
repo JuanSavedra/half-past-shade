@@ -8,8 +8,10 @@ describe('circle movement against rectangular structures', () => {
   const block = { x: 0, y: 0, w: 2, d: 2 };
 
   it.each([
-    { axis: 'x', sign: -1 }, { axis: 'x', sign: 1 },
-    { axis: 'y', sign: -1 }, { axis: 'y', sign: 1 },
+    { axis: 'x', sign: -1 },
+    { axis: 'x', sign: 1 },
+    { axis: 'y', sign: -1 },
+    { axis: 'y', sign: 1 },
   ])('stops the full radius at the $sign side of the $axis axis', ({ axis, sign }) => {
     const start = { x: 0, y: 0, [axis]: sign * 5 };
     const displacement = { x: 0, y: 0, [axis]: -sign * 10 };
@@ -47,8 +49,9 @@ describe('circle movement against rectangular structures', () => {
     const far = { x: 6, y: 0, w: 1, d: 4 };
     const start = { x: 0, y: 0 };
     const displacement = { x: 10, y: 0 };
-    expect(moveCircle(start, displacement, [far, near], PLAYER.radius))
-      .toEqual(moveCircle(start, displacement, [near, far], PLAYER.radius));
+    expect(moveCircle(start, displacement, [far, near], PLAYER.radius)).toEqual(
+      moveCircle(start, displacement, [near, far], PLAYER.radius),
+    );
     expect(moveCircle(start, displacement, [far, near], PLAYER.radius).x).toBeCloseTo(2.5 - PLAYER.radius);
   });
 
@@ -72,9 +75,7 @@ describe('circle movement against rectangular structures', () => {
 
 describe('covered structure passage rules', () => {
   it.each(['canopy', 'tunnel'])('allows entry, walking underneath, and exit at either end of a %s', (type) => {
-    const { colliders } = buildStructures([
-      { id: 'shelter', type, x: 0, y: 0, w: 5, d: 8, clearance: 3.6 },
-    ]);
+    const { colliders } = buildStructures([{ id: 'shelter', type, x: 0, y: 0, w: 5, d: 8, clearance: 3.6 }]);
     const start = { ...createPlayer(), y: -6 };
     const forward = stepPlayer(start, { x: 0, y: 1, timeMode: false }, 12 / PLAYER.speed, colliders);
     expect(forward.y).toBeCloseTo(6);
@@ -83,17 +84,13 @@ describe('covered structure passage rules', () => {
   });
 
   it('blocks the tunnel side walls while leaving its center corridor open', () => {
-    const { colliders } = buildStructures([
-      { id: 'passage', type: 'tunnel', x: 0, y: 0, w: 5, d: 8, clearance: 3.6 },
-    ]);
+    const { colliders } = buildStructures([{ id: 'passage', type: 'tunnel', x: 0, y: 0, w: 5, d: 8, clearance: 3.6 }]);
     const result = moveCircle({ x: -5, y: 0 }, { x: 10, y: 0 }, colliders, PLAYER.radius);
     expect(result.x).toBeCloseTo(-2.5 - PLAYER.radius);
   });
 
   it('blocks canopy supports while leaving the space between them open', () => {
-    const { colliders } = buildStructures([
-      { id: 'canopy', type: 'canopy', x: 0, y: 0, w: 5, d: 8, clearance: 3.6 },
-    ]);
+    const { colliders } = buildStructures([{ id: 'canopy', type: 'canopy', x: 0, y: 0, w: 5, d: 8, clearance: 3.6 }]);
     const post = colliders[0];
     const result = moveCircle({ x: post.x, y: -6 }, { x: 0, y: 12 }, colliders, PLAYER.radius);
     expect(result.y).toBeCloseTo(-4 - PLAYER.radius);

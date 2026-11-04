@@ -13,14 +13,23 @@ export function createIslandBackdrop(previousIds, worlds) {
     const scenery = createStageScenery(world);
     const shadows = createShadowRenderer({ stencilRef: index + 2 });
     scenery.root.add(shadows.root);
-    scenery.root.position.set(I.historyOffset.x - index * 3, I.historyOffset.y - index * 10, I.historyOffset.z - index * 17);
+    scenery.root.position.set(
+      I.historyOffset.x - index * 3,
+      I.historyOffset.y - index * 10,
+      I.historyOffset.z - index * 17,
+    );
     scenery.root.scale.setScalar(I.historyScale / (1 + index * 0.45));
     scenery.update({ x: Infinity, y: Infinity }, 0, true);
     root.add(scenery.root);
     islands.push({ world, shadows });
   }
   const cloudGeometry = new THREE.IcosahedronGeometry(1, 1);
-  const cloudMaterial = new THREE.MeshBasicMaterial({ color: 0xf2e2cd, transparent: true, opacity: 0.7, depthWrite: false });
+  const cloudMaterial = new THREE.MeshBasicMaterial({
+    color: 0xf2e2cd,
+    transparent: true,
+    opacity: 0.7,
+    depthWrite: false,
+  });
   const clouds = new THREE.InstancedMesh(cloudGeometry, cloudMaterial, 40);
   const transform = new THREE.Object3D();
   for (let index = 0; index < 10; index++) {
@@ -36,9 +45,13 @@ export function createIslandBackdrop(previousIds, worlds) {
   }
   clouds.instanceMatrix.needsUpdate = true;
   root.add(clouds);
-  const night = new THREE.Color(0x625c78), day = new THREE.Color(0xf2e2cd);
-  return { root, update(sun) {
-    cloudMaterial.color.copy(sun.isDaytime ? day : night);
-    for (const { world, shadows } of islands) shadows.update(world.shadowField.update(sun));
-  } };
+  const night = new THREE.Color(0x625c78),
+    day = new THREE.Color(0xf2e2cd);
+  return {
+    root,
+    update(sun) {
+      cloudMaterial.color.copy(sun.isDaytime ? day : night);
+      for (const { world, shadows } of islands) shadows.update(world.shadowField.update(sun));
+    },
+  };
 }

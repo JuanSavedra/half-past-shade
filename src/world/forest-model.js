@@ -11,19 +11,32 @@ export function createForestModels(layout) {
   root.add(stonework.root);
   const kit = createCastleKit(root);
   for (const part of layout.parts) {
-    if (part.appearance !== 'cave-wall' && part.appearance !== 'cave-roof' && part.appearance !== 'forest-vault') continue;
+    if (part.appearance !== 'cave-wall' && part.appearance !== 'cave-roof' && part.appearance !== 'forest-vault')
+      continue;
     if (part.role === 'merlon' && part.structureId.startsWith('cave')) continue;
     const cover = part.appearance === 'cave-roof' ? 'cover:cave-shelter' : 'stone';
-    kit.box(part.x, (part.z0 + part.z1) / 2, part.y, part.w, part.z1 - part.z0, part.d,
-      part.appearance === 'cave-wall' ? F.rock[0] : F.rock[2], cover);
+    kit.box(
+      part.x,
+      (part.z0 + part.z1) / 2,
+      part.y,
+      part.w,
+      part.z1 - part.z0,
+      part.d,
+      part.appearance === 'cave-wall' ? F.rock[0] : F.rock[2],
+      cover,
+    );
   }
-  const nature = createNaturalMeshes(layout.parts, (part) => {
-    if (part.appearance === 'bark') return F.bark;
-    if (part.appearance === 'foliage') return F.foliage;
-    if (part.appearance === 'rock') return F.rock;
-    return isCaveArch(part) ? C.stone : null;
-  }, (part) => part.appearance === 'foliage' || part.structureId.startsWith('cave'),
-  (part, index) => isCaveArch(part) ? `${part.structureId}:${index}` : part.structureId);
+  const nature = createNaturalMeshes(
+    layout.parts,
+    (part) => {
+      if (part.appearance === 'bark') return F.bark;
+      if (part.appearance === 'foliage') return F.foliage;
+      if (part.appearance === 'rock') return F.rock;
+      return isCaveArch(part) ? C.stone : null;
+    },
+    (part) => part.appearance === 'foliage' || part.structureId.startsWith('cave'),
+    (part, index) => (isCaveArch(part) ? `${part.structureId}:${index}` : part.structureId),
+  );
   root.add(nature.root);
   const naturalMaterials = nature.materials;
 
@@ -33,9 +46,13 @@ export function createForestModels(layout) {
   kit.box(back.x, 2.2, back.y + back.d / 2 + 0.08, back.w - 1, 4.4, 0.05, F.cave);
   for (const tree of layout.level.trees) {
     for (let rootIndex = 0; rootIndex < 5; rootIndex++) {
-      const angle = rootIndex / 5 * Math.PI * 2 + tree.seed;
-      kit.segment([tree.x, 0.34, tree.y], [tree.x + Math.cos(angle) * 0.95, 0.06, tree.y + Math.sin(angle) * 0.95],
-        0.15, F.bark[rootIndex % F.bark.length]);
+      const angle = (rootIndex / 5) * Math.PI * 2 + tree.seed;
+      kit.segment(
+        [tree.x, 0.34, tree.y],
+        [tree.x + Math.cos(angle) * 0.95, 0.06, tree.y + Math.sin(angle) * 0.95],
+        0.15,
+        F.bark[rootIndex % F.bark.length],
+      );
     }
   }
   function shrub(x, y, radius, seed, flowers = false, height = 0, key = 'stone') {
@@ -45,11 +62,18 @@ export function createForestModels(layout) {
       const py = y + Math.sin(angle) * radius * 0.6;
       const h = height + 0.25 + variation(index * 4 + seed) * 0.5;
       kit.place('leaf', F.foliage[(index + seed) % F.foliage.length], [px, h, py], [0.5, 0.36, 0.45], [0, 0, 0], key);
-      if (flowers && index % 2 === 0) for (let petal = 0; petal < 5; petal++) {
-        const a = petal / 5 * Math.PI * 2;
-        kit.place('bloom', C.flowers[(seed + index) % C.flowers.length],
-          [px + Math.cos(a) * 0.11, h + 0.3, py + Math.sin(a) * 0.11], [0.14, 0.1, 0.14], [0, 0, 0], key);
-      }
+      if (flowers && index % 2 === 0)
+        for (let petal = 0; petal < 5; petal++) {
+          const a = (petal / 5) * Math.PI * 2;
+          kit.place(
+            'bloom',
+            C.flowers[(seed + index) % C.flowers.length],
+            [px + Math.cos(a) * 0.11, h + 0.3, py + Math.sin(a) * 0.11],
+            [0.14, 0.1, 0.14],
+            [0, 0, 0],
+            key,
+          );
+        }
     }
   }
   for (const garden of layout.level.gardens) shrub(garden.x, garden.y, garden.radius, garden.seed, garden.flowers);
@@ -60,11 +84,14 @@ export function createForestModels(layout) {
     if (!rock.floating) shrub(rock.x - rock.rx * 0.6, rock.y + rock.ry * 0.7, 0.7, rock.seed, true, 0, key);
   }
   const materialMap = kit.finish();
-  const rockCovers = [...naturalMaterials.values()].filter(({ part }) => part.appearance === 'rock')
-    .map(({ material, part }) => ({ material, cover: materialMap.get(`cover:${part.structureId}`) })).filter(({ cover }) => cover);
-  const sightline = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(
-    VIEW.cameraOffset.x, VIEW.cameraOffset.y, VIEW.cameraOffset.z,
-  ).normalize());
+  const rockCovers = [...naturalMaterials.values()]
+    .filter(({ part }) => part.appearance === 'rock')
+    .map(({ material, part }) => ({ material, cover: materialMap.get(`cover:${part.structureId}`) }))
+    .filter(({ cover }) => cover);
+  const sightline = new THREE.Ray(
+    new THREE.Vector3(),
+    new THREE.Vector3(VIEW.cameraOffset.x, VIEW.cameraOffset.y, VIEW.cameraOffset.z).normalize(),
+  );
   const hit = new THREE.Vector3();
   // Cut away only the visible volumes between the creature and the fixed camera.
   // These bounds affect presentation alone; analytical shade remains unchanged.
@@ -80,24 +107,30 @@ export function createForestModels(layout) {
     root,
     update(player, deltaSeconds, instant = false) {
       stonework.update(player, deltaSeconds, instant);
-      const insideCave = Math.abs(player.x - cave.x) < cave.w / 2 + PLAYER.radius
-        && Math.abs(player.y - cave.y) < cave.d / 2 + PLAYER.radius;
+      const insideCave =
+        Math.abs(player.x - cave.x) < cave.w / 2 + PLAYER.radius &&
+        Math.abs(player.y - cave.y) < cave.d / 2 + PLAYER.radius;
       const caveRoof = materialMap.get('cover:cave-shelter');
       if (caveRoof) {
         const target = insideCave ? F.caveCutawayOpacity : 1;
-        caveRoof.opacity = instant ? target : THREE.MathUtils.damp(caveRoof.opacity, target, C.occlusionFadeRate, deltaSeconds);
+        caveRoof.opacity = instant
+          ? target
+          : THREE.MathUtils.damp(caveRoof.opacity, target, C.occlusionFadeRate, deltaSeconds);
         caveRoof.depthWrite = caveRoof.opacity > 0.99;
       }
       for (const { material, part, bounds } of naturalMaterials.values()) {
         let target = 1;
-        if (part.structureId.startsWith('cave') && insideCave && hidesPlayer(bounds, player)) target = F.caveCutawayOpacity;
+        if (part.structureId.startsWith('cave') && insideCave && hidesPlayer(bounds, player))
+          target = F.caveCutawayOpacity;
         if (part.appearance === 'foliage') {
           const tree = layout.level.trees.find((item) => item.id === part.structureId);
           if (Math.hypot(player.x - tree.x, player.y - tree.y) < tree.radius * 0.87 || hidesPlayer(bounds, player)) {
             target = F.canopyCutawayOpacity;
           }
         }
-        material.opacity = instant ? target : THREE.MathUtils.damp(material.opacity, target, C.occlusionFadeRate, deltaSeconds);
+        material.opacity = instant
+          ? target
+          : THREE.MathUtils.damp(material.opacity, target, C.occlusionFadeRate, deltaSeconds);
         material.depthWrite = material.opacity > 0.99;
       }
       for (const { material, cover } of rockCovers) {

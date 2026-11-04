@@ -27,9 +27,17 @@ export function createCreatureModel() {
   }
 
   const profile = [
-    [0, 0.15], [0.42, 0.17], [0.7, 0.3], [0.83, 0.56],
-    [0.85, 0.92], [0.81, 1.3], [0.75, 1.65], [0.61, 1.96],
-    [0.4, 2.17], [0.18, 2.27], [0, 2.3],
+    [0, 0.15],
+    [0.42, 0.17],
+    [0.7, 0.3],
+    [0.83, 0.56],
+    [0.85, 0.92],
+    [0.81, 1.3],
+    [0.75, 1.65],
+    [0.61, 1.96],
+    [0.4, 2.17],
+    [0.18, 2.27],
+    [0, 2.3],
   ].map(([radius, height]) => new THREE.Vector2(radius, height));
   const body = new THREE.Mesh(new THREE.LatheGeometry(profile, 16), bodyMaterial);
   body.scale.z = 0.85;
@@ -89,10 +97,7 @@ export function createCreatureModel() {
     },
     update(state, elapsedSeconds, deltaSeconds) {
       root.position.set(state.x, 0, state.y);
-      const turn = Math.atan2(
-        Math.sin(state.heading - facing.rotation.y),
-        Math.cos(state.heading - facing.rotation.y),
-      );
+      const turn = Math.atan2(Math.sin(state.heading - facing.rotation.y), Math.cos(state.heading - facing.rotation.y));
       facing.rotation.y += turn * (1 - Math.exp(-VIEW.turnRate * deltaSeconds));
       walkAmount = THREE.MathUtils.damp(walkAmount, Number(state.moving), 12, deltaSeconds);
       armAmount = THREE.MathUtils.damp(
@@ -101,7 +106,7 @@ export function createCreatureModel() {
         state.moving ? VIEW.armRaiseRate : VIEW.armLowerRate,
         deltaSeconds,
       );
-      const stride = state.distance / PLAYER.speed * VIEW.walkFrequency;
+      const stride = (state.distance / PLAYER.speed) * VIEW.walkFrequency;
       const hop = Math.abs(Math.sin(stride));
       const breathe = Math.sin(elapsedSeconds * 2.7);
       const bounce = hop * walkAmount;
@@ -111,8 +116,9 @@ export function createCreatureModel() {
 
       for (let index = 0; index < arms.length; index++) {
         const side = index === 0 ? -1 : 1;
-        arms[index].rotation.z = side * THREE.MathUtils.lerp(VIEW.armRestAngle, VIEW.armRaisedAngle, armAmount)
-          + breathe * 0.02 * (1 - armAmount);
+        arms[index].rotation.z =
+          side * THREE.MathUtils.lerp(VIEW.armRestAngle, VIEW.armRaisedAngle, armAmount) +
+          breathe * 0.02 * (1 - armAmount);
         arms[index].rotation.x = Math.sin(stride + index * Math.PI) * VIEW.armSwingAmplitude * armAmount;
         feet[index].position.y = 0.2 + Math.max(0, Math.sin(stride + index * Math.PI)) * walkAmount * 0.2;
         feet[index].position.z = 0.26 + Math.sin(stride + index * Math.PI) * walkAmount * 0.2;

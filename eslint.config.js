@@ -36,7 +36,10 @@ export default defineConfig([
     rules: {
       'no-restricted-imports': [
         'error',
-        { paths: [{ name: 'three', message: PURE_MESSAGE }], patterns: [{ group: ['three/*'], message: PURE_MESSAGE }] },
+        {
+          paths: [{ name: 'three', message: PURE_MESSAGE }],
+          patterns: [{ group: ['three/*'], message: PURE_MESSAGE }],
+        },
       ],
       'no-restricted-globals': [
         'error',

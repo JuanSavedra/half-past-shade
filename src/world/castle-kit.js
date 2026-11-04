@@ -8,7 +8,12 @@ export function createStoneGeometry() {
   shape.lineTo(-0.46, 0.46);
   shape.closePath();
   const geometry = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.92, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 1, steps: 1,
+    depth: 0.92,
+    bevelEnabled: true,
+    bevelSize: 0.04,
+    bevelThickness: 0.04,
+    bevelSegments: 1,
+    steps: 1,
   });
   geometry.translate(0, 0, -0.46);
   return geometry;
@@ -33,11 +38,17 @@ export function createCastleKit(root) {
   const transform = new THREE.Object3D();
   const color = new THREE.Color();
   function material(key) {
-    if (!materials.has(key)) materials.set(key, new THREE.MeshStandardMaterial({
-      color: 0xffffff, flatShading: true, roughness: 0.95,
-      ...(key === 'glow' ? { emissive: 0xffb852, emissiveIntensity: 1.6 } : {}),
-      ...(key.startsWith('cover:') ? { transparent: true } : {}),
-    }));
+    if (!materials.has(key))
+      materials.set(
+        key,
+        new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          flatShading: true,
+          roughness: 0.95,
+          ...(key === 'glow' ? { emissive: 0xffb852, emissiveIntensity: 1.6 } : {}),
+          ...(key.startsWith('cover:') ? { transparent: true } : {}),
+        }),
+      );
     return materials.get(key);
   }
   function place(kind, tint, position, scale, rotation = [0, 0, 0], key = 'stone', quaternion) {
@@ -58,7 +69,10 @@ export function createCastleKit(root) {
     segment(a, b, radius, tint, key = 'stone') {
       const direction = new THREE.Vector3(...b).sub(new THREE.Vector3(...a));
       const midpoint = new THREE.Vector3(...a).add(new THREE.Vector3(...b)).multiplyScalar(0.5);
-      const quaternion = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.clone().normalize());
+      const quaternion = new THREE.Quaternion().setFromUnitVectors(
+        new THREE.Vector3(0, 1, 0),
+        direction.clone().normalize(),
+      );
       place('cylinder', tint, midpoint.toArray(), [radius, direction.length(), radius], [0, 0, 0], key, quaternion);
     },
     mesh(geometry, tint) {

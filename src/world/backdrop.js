@@ -7,8 +7,12 @@ export function createBackdrop() {
   const kit = createCastleKit(root);
   // Scenery outside the playable terrace has no collision or safety queries.
   for (let index = 0; index < 6; index++) {
-    kit.place('hill', [0x8d9b83, 0xb0af96, 0x859696][index % 3],
-      [6 + index * 5, -14, -25 - variation(index) * 8], [9, 4 + variation(index * 7) * 2, 9]);
+    kit.place(
+      'hill',
+      [0x8d9b83, 0xb0af96, 0x859696][index % 3],
+      [6 + index * 5, -14, -25 - variation(index) * 8],
+      [9, 4 + variation(index * 7) * 2, 9],
+    );
   }
   for (let index = 0; index < 11; index++) {
     const x = 2 + index * 1.8;
