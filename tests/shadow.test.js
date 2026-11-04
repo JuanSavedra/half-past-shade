@@ -55,6 +55,15 @@ describe('directional prism projection', () => {
       .toEqual(projectDirectionalShadow(square, 0, 4, diagonalSun));
   });
 
+  it('keeps a real corner when rounding noise separates projected x values near noon', () => {
+    const roof = [{ x: -5, y: 9 }, { x: -1.1, y: 9 }, { x: -1.1, y: 12 }, { x: -5, y: 12 }];
+    const exact = projectDirectionalShadow(roof, 4.6, 5, { x: 0, y: -0.42, z: 0.9 });
+    const noisy = projectDirectionalShadow(roof, 4.6, 5, { x: 1.6e-14, y: -0.42, z: 0.9 });
+    const nearLowerCorner = { x: -4.9, y: 11.2 };
+    expect(pointInPolygon(nearLowerCorner, exact)).toBe(true);
+    expect(pointInPolygon(nearLowerCorner, noisy)).toBe(true);
+  });
+
   it('casts a shadow for a zero-thickness elevated surface', () => {
     expect(projectDirectionalShadow(square, 3, 3, diagonalSun))
       .toEqual([{ x: -3, y: 0 }, { x: -1, y: 0 }, { x: -1, y: 2 }, { x: -3, y: 2 }]);

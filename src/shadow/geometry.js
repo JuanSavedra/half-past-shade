@@ -12,7 +12,7 @@ export function convexHull(points) {
   const half = (vertices) => {
     const hull = [];
     for (const point of vertices) {
-      while (hull.length >= 2 && cross(hull[hull.length - 2], hull[hull.length - 1], point) <= EPSILON) hull.pop();
+      while (hull.length >= 2 && cross(hull[hull.length - 2], hull[hull.length - 1], point) <= 0) hull.pop();
       hull.push(point);
     }
     hull.pop();
