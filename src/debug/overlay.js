@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { PLAYER, SHADOW_VIEW } from '../config.js';
 import { COPY } from '../ui/copy.js';
-import { formatClock } from '../ui/clock.js';
 import { isPointInShadow } from '../shadow/query.js';
 
 export function createDebugOverlay(scene, { stages, onSelectStage }) {
@@ -124,7 +123,7 @@ export function createDebugOverlay(scene, { stages, onSelectStage }) {
         : COPY.debug.night;
       const centerQuery = !sun.isDaytime ? COPY.debug.queryInactive
         : isPointInShadow(state, shadows) ? COPY.debug.inside : COPY.debug.outside;
-      label.textContent = `x: ${state.x.toFixed(2)}  y: ${state.y.toFixed(2)}\n${COPY.debug.radius}: ${PLAYER.radius} · ${COPY.debug.samples}\n${COPY.debug.time}: ${formatClock(clock.hour)}\n${COPY.debug.lighting}\n${sunDescription}\n${COPY.debug.collisions}\n${COPY.debug.shadows}: ${shadows.length}\n${COPY.debug.centerQuery}: ${centerQuery}\n${COPY.debug.phase}: ${COPY.debug.phases[phase]}\n${COPY.debug.safety}\n${COPY.debug.contact}`;
+      label.textContent = `x: ${state.x.toFixed(2)}  y: ${state.y.toFixed(2)}\n${COPY.debug.radius}: ${PLAYER.radius} · ${COPY.debug.samples}\n${COPY.debug.time}: ${clock.hour.toFixed(2)}\n${COPY.debug.lighting}\n${sunDescription}\n${COPY.debug.collisions}\n${COPY.debug.shadows}: ${shadows.length}\n${COPY.debug.centerQuery}: ${centerQuery}\n${COPY.debug.phase}: ${COPY.debug.phases[phase]}\n${COPY.debug.safety}\n${COPY.debug.contact}`;
     },
     dispose() {
       panel.removeEventListener('keydown', onPanelKeydown);

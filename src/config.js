@@ -40,12 +40,6 @@ export const ISLANDS = {
   underside: [0x76616b, 0x8a6b70, 0x675969],
 };
 
-export const TUTORIAL = {
-  movementDistance: 1.1,
-  shadeDistance: 2.5,
-  scrubbedHours: 0.4,
-};
-
 export const CRUMBLE_FX = {
   fragmentCount: 72,
   minSize: 0.08,

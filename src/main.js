@@ -198,7 +198,7 @@ renderer.setAnimationLoop((time) => {
     camera.position.copy(cameraTarget).add(cameraOffset);
     camera.lookAt(cameraTarget);
   }
-  hud.update(state, clock, advancingTime, phase, campaign.tutorial);
+  hud.update(clock, advancingTime);
   debug?.update(state, clock, sun, shadows, phase);
   renderer.render(scene, camera);
 });

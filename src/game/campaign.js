@@ -2,7 +2,6 @@ import meadow from '../../levels/first-shade.json';
 import forest from '../../levels/forest-entrance.json';
 import courtyard from '../../levels/castle-courtyard.json';
 import { createSession, stepSession } from './session.js';
-import { createTutorial, stepTutorial } from './tutorial.js';
 
 export const CAMPAIGN_STAGES = [meadow.id, forest.id];
 export const LEVELS = { [meadow.id]: meadow, [forest.id]: forest, [courtyard.id]: courtyard };
@@ -27,15 +26,12 @@ export function getNextStageId(stageId) {
 
 export function createCampaign(stageId, worlds) {
   const id = resolveStageId(stageId);
-  return { stageId: id, session: createSession(worlds[id]),
-    tutorial: CAMPAIGN_STAGES.includes(id) ? createTutorial() : null };
+  return { stageId: id, session: createSession(worlds[id]) };
 }
 
 export function stepCampaign(state, input, deltaSeconds, worlds) {
   const result = stepSession(state.session, input, deltaSeconds, worlds[state.stageId]);
-  const tutorial = state.tutorial ? input.restart ? createTutorial()
-    : stepTutorial(state.tutorial, state.session, result.session, result) : null;
-  return { ...result, campaign: { ...state, session: result.session, tutorial } };
+  return { ...result, campaign: { ...state, session: result.session } };
 }
 
 export function advanceCampaign(state, worlds) {

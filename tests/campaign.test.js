@@ -112,7 +112,6 @@ describe('floating island progression', () => {
     expect(next.session.player.distance).toBe(0);
     expect(next.session.clock.hour).toBe(CLOCK.startHour);
     expect(isPointInShadow(next.session.player, next.session.shadows)).toBe(true);
-    expect(next.tutorial.stage).toBe('move');
     expect(advanceCampaign(next, all)).toBe(next);
   });
 

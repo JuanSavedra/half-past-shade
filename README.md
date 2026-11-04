@@ -13,7 +13,7 @@ The castle now rises across a chain of **floating islands**. Each completed isla
 
 Both stages have faceted rocky undersides and a fixed orthographic camera: movement, death, reset, and wheel input do not move or zoom it. Framing changes only on stage entry or viewport resize. In the forest, cave stones and canopy batches between the creature and camera fade selectively to keep it visible. These cutaways never change collision or analytical safety. The current island stays at the simulation's local ground height; older islands are rendered lower and farther away. The steps beyond the forest gate are scenery after its completion region, not a traversable elevation mechanic.
 
-Contextual parchment cards teach movement, shade, time control, and each goal. Learning survives automatic death resets; R restarts the **current island**, including during the flag fade. Entering island two resets the clock to 06:00, places the creature safely inside the cave, clears held keys/effects, and starts its tutorial. Completing the forest gate still ends the available sequence until R; a third campaign stage and saved progress are not implemented.
+The HUD shows a circular sun/moon dial, the location heading, and keyboard controls. The dial has no numeric time or text below it; the status messages and tutorial system have been removed. The development-only F1 overlay still reports simulation time. R restarts the **current island**, including during the flag fade. Entering island two resets the clock to 06:00, places the creature safely inside the cave, and clears held keys/effects. Completing the forest gate still ends the available sequence until R; a third campaign stage and saved progress are not implemented.
 
 Normal visits always start on **The First Shade**. Advancing between islands does not write the active stage into the URL, so reloading the normal game starts at island one. Legacy `scene` parameters are ignored and removed to prevent older links from reopening island two.
 
@@ -79,7 +79,7 @@ npm run build
 npm run preview
 ```
 
-Run `npm test` and `npm run build` before finishing code changes. The suite must be nonempty. Tests validate pure movement, collision, clock, sun, analytical geometry, spawn safety, death/reset, tutorial learning, and completion rules without WebGL or the DOM. Castle tests cover passable archways, solid piers and furniture, convex-volume projections, pitched roof ridges, and rectangular floor limits. Forest tests protect the redesigned cave start through a full day, solid trunks/passable canopies, the gate opening and solid piers, prevention of side/rear bypasses, and an actual end-to-end shadow traversal at 06:00 with the single central oak. Campaign tests protect failure of a direct frozen-dawn walk and a complete daylight route to the opposite flag using alternating movement and time changes. They also cover footprint contact, death priority, safe stage arrival, active-island reset, canceling pending advancement, ordered history, and normal-entry behavior with stale scene URLs. No appearance, layout, animation, rendering, or screenshot comparison tests are used; evaluate visuals by playing. Manual preview captures are local ignored artifacts, not tests or assets.
+Run `npm test` and `npm run build` before finishing code changes. The suite must be nonempty. Tests validate pure movement, collision, clock, sun, analytical geometry, spawn safety, death/reset, and completion rules without WebGL or the DOM. Castle tests cover passable archways, solid piers and furniture, convex-volume projections, pitched roof ridges, and rectangular floor limits. Forest tests protect the redesigned cave start through a full day, solid trunks/passable canopies, the gate opening and solid piers, prevention of side/rear bypasses, and an actual end-to-end shadow traversal at 06:00 with the single central oak. Campaign tests protect failure of a direct frozen-dawn walk and a complete daylight route to the opposite flag using alternating movement and time changes. They also cover footprint contact, death priority, safe stage arrival, active-island reset, canceling pending advancement, ordered history, and normal-entry behavior with stale scene URLs. No appearance, layout, animation, rendering, or screenshot comparison tests are used; evaluate visuals by playing. Manual preview captures are local ignored artifacts, not tests or assets.
 
 ## Scene data and architecture
 
@@ -92,7 +92,6 @@ src/
   game/campaign.js         # Ordered stages, history, advancement, and active-stage reset
   game/objectives.js       # Flag footprint contact and rectangle-center exit rules
   game/session.js          # Renderer-independent lifecycle, reset, and exit completion
-  game/tutorial.js         # Pure tutorial learning state
   input/keyboard.js        # Input and focus cleanup
   player/movement.js       # Pure state and movement
   player/collision.js      # Circle sweeps against solid rectangle footprints
