@@ -59,8 +59,8 @@ export function createMovementEffects() {
   let trailCursor = 0;
   let emissionIndex = 0;
   let previousPosition = null;
-  let trailRemainder = 0;
-  let dropletRemainder = 0;
+  let trailElapsed = 0;
+  let dropletElapsed = 0;
 
   function reset() {
     particleSlots.fill(null);
@@ -75,19 +75,24 @@ export function createMovementEffects() {
     trailCursor = 0;
     emissionIndex = 0;
     previousPosition = null;
-    trailRemainder = 0;
-    dropletRemainder = 0;
+    trailElapsed = 0;
+    dropletElapsed = 0;
   }
 
-  function emitDroplet(x, y, forwardX, forwardY) {
+  function emitDroplet(x, y, velocityX, velocityY) {
     const phase = emissionIndex++ * 2.399963;
+    const radialX = Math.sin(phase);
+    const radialY = Math.cos(phase);
+    const speed = Math.hypot(velocityX, velocityY);
+    const directionX = speed > 0 ? -velocityX / speed : radialX;
+    const directionY = speed > 0 ? -velocityY / speed : radialY;
     const lateral = Math.sin(phase) * FX.dropletSidewaysSpeed;
     const upwardSpeed = FX.dropletUpwardSpeed * (0.85 + Math.cos(phase) * 0.15);
     particleSlots[particleCursor] = {
-      x: x - forwardX * 0.5,
-      y: y - forwardY * 0.5,
-      velocityX: -forwardX * FX.dropletBackwardSpeed + forwardY * lateral,
-      velocityY: -forwardY * FX.dropletBackwardSpeed - forwardX * lateral,
+      x: x + directionX * FX.dropletSpawnRadius,
+      y: y + directionY * FX.dropletSpawnRadius,
+      velocityX: directionX * FX.dropletHorizontalSpeed + directionY * lateral,
+      velocityY: directionY * FX.dropletHorizontalSpeed - directionX * lateral,
       upwardSpeed,
       radius: THREE.MathUtils.lerp(FX.dropletMinRadius, FX.dropletMaxRadius, (Math.cos(phase) + 1) / 2),
       flightTime: (upwardSpeed + Math.sqrt(upwardSpeed ** 2 + 2 * FX.dropletGravity * FX.dropletHeight))
@@ -121,6 +126,8 @@ export function createMovementEffects() {
         continue;
       }
       const flightAge = Math.min(particle.age, particle.flightTime);
+      const x = particle.x + particle.velocityX * flightAge;
+      const y = particle.y + particle.velocityY * flightAge;
       const height = Math.max(0, FX.dropletHeight + particle.upwardSpeed * flightAge
         - 0.5 * FX.dropletGravity * flightAge ** 2);
       transform.rotation.set(0, 0, 0);
@@ -131,9 +138,9 @@ export function createMovementEffects() {
         transform.scale.set(size * 1.8, size * 0.28, size * 1.8);
       }
       transform.position.set(
-        particle.x + particle.velocityX * flightAge,
+        x,
         height + transform.scale.y + FX.trailHeight,
-        particle.y + particle.velocityY * flightAge,
+        y,
       );
       transform.updateMatrix();
       droplets.setMatrixAt(index, transform.matrix);
@@ -163,22 +170,34 @@ export function createMovementEffects() {
     update(state, deltaSeconds) {
       updateDroplets(deltaSeconds);
       updateTrail(deltaSeconds);
-      if (previousPosition && state.moving) {
-        const dx = state.x - previousPosition.x;
-        const dy = state.y - previousPosition.y;
-        const distance = Math.hypot(dx, dy);
-        if (distance > 0) {
-          for (let offset = FX.trailSpacing - trailRemainder; offset <= distance; offset += FX.trailSpacing) {
-            emitTrail(previousPosition.x + dx * offset / distance, previousPosition.y + dy * offset / distance,
-              dx / distance, dy / distance);
-          }
-          for (let offset = FX.dropletSpacing - dropletRemainder; offset <= distance; offset += FX.dropletSpacing) {
-            emitDroplet(previousPosition.x + dx * offset / distance, previousPosition.y + dy * offset / distance,
-              dx / distance, dy / distance);
-          }
-          trailRemainder = (trailRemainder + distance) % FX.trailSpacing;
-          dropletRemainder = (dropletRemainder + distance) % FX.dropletSpacing;
-        }
+      const forwardX = Math.sin(state.heading);
+      const forwardY = Math.cos(state.heading);
+      if (!previousPosition) {
+        emitTrail(state.x, state.y, forwardX, forwardY);
+        emitDroplet(state.x, state.y, 0, 0);
+        previousPosition = { x: state.x, y: state.y };
+      }
+      const velocityX = deltaSeconds > 0 ? (state.x - previousPosition.x) / deltaSeconds : 0;
+      const velocityY = deltaSeconds > 0 ? (state.y - previousPosition.y) / deltaSeconds : 0;
+      trailElapsed += deltaSeconds;
+      dropletElapsed += deltaSeconds;
+      while (trailElapsed >= FX.trailInterval) {
+        trailElapsed -= FX.trailInterval;
+        const fraction = THREE.MathUtils.clamp(1 - trailElapsed / deltaSeconds, 0, 1);
+        emitTrail(
+          THREE.MathUtils.lerp(previousPosition.x, state.x, fraction),
+          THREE.MathUtils.lerp(previousPosition.y, state.y, fraction),
+          forwardX, forwardY,
+        );
+      }
+      while (dropletElapsed >= FX.dropletInterval) {
+        dropletElapsed -= FX.dropletInterval;
+        const fraction = THREE.MathUtils.clamp(1 - dropletElapsed / deltaSeconds, 0, 1);
+        emitDroplet(
+          THREE.MathUtils.lerp(previousPosition.x, state.x, fraction),
+          THREE.MathUtils.lerp(previousPosition.y, state.y, fraction),
+          velocityX, velocityY,
+        );
       }
       previousPosition = { x: state.x, y: state.y };
       opacity.needsUpdate = true;

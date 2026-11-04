@@ -64,15 +64,6 @@ export function createCreatureModel() {
 
   blob(bodyRig, bodyMaterial, [0, 0.26, -0.66], [0.29, 0.18, 0.52]);
 
-  const contact = new THREE.Mesh(
-    new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: 0x493b3e, transparent: true, opacity: 0.2, depthWrite: false }),
-  );
-  contact.position.y = 0.012;
-  contact.renderOrder = 2;
-  contact.scale.set(1.03, 1, 0.8);
-  root.add(contact);
-
   let walkAmount = 0;
   let armAmount = 0;
 
@@ -113,7 +104,6 @@ export function createCreatureModel() {
       const blinkCycle = elapsedSeconds % 4.6;
       const blink = blinkCycle > 4.4 ? 0.08 + Math.abs(blinkCycle - 4.5) * 9.2 : 1;
       for (const eye of eyes) eye.scale.y = blink;
-      contact.scale.set(1.03 - bounce * 0.15, 1, 0.8 - bounce * 0.1);
     },
   };
 }
