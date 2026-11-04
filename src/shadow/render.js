@@ -7,10 +7,18 @@ export function createShadowRenderer() {
     color: SHADOW_VIEW.color,
     side: THREE.DoubleSide,
     depthWrite: false,
+    transparent: true,
+    opacity: SHADOW_VIEW.opacity,
+    stencilWrite: true,
+    stencilFunc: THREE.NotEqualStencilFunc,
+    stencilRef: 1,
+    stencilFail: THREE.KeepStencilOp,
+    stencilZFail: THREE.KeepStencilOp,
+    stencilZPass: THREE.ReplaceStencilOp,
   });
-  // Opaque polygons have a consistent color even where several shadows overlap.
+  // Shade each ground pixel once, preserving paving detail at shadow overlaps.
   const root = new THREE.Mesh(geometry, material);
-  root.renderOrder = 1;
+  root.renderOrder = -1;
   root.frustumCulled = false;
   root.visible = false;
   let previousShadows;

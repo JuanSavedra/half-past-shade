@@ -32,7 +32,7 @@ export function stepSession(session, input, deltaSeconds, world) {
   const clock = stepClock(session.clock, input.advancingTime, delta);
   const sun = clock === session.clock ? session.sun : getSunState(clock.hour);
   const shadows = sun === session.sun ? session.shadows : world.shadowField.update(sun);
-  let player = stepPlayer(session.player, input.movement, delta, world.colliders);
+  let player = stepPlayer(session.player, input.movement, delta, world.colliders, world.bounds);
   const died = sun.isDaytime && !isPointInShadow(player, shadows);
   if (died) player = { ...player, moving: false, timeMode: false };
 

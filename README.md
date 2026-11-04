@@ -1,170 +1,98 @@
 # Half Past Shade
 
-A browser puzzle game about a creature that survives only in shadow. The player controls the time of day to move the sun and build paths to the exit.
+A browser puzzle game about a little shadow climbing a castle to find a friendly sun at its summit. The player changes the time of day to move the sun and connect safe shadows. The planned ending brings the two characters together so sunlight can no longer harm the shadow.
 
-The project uses **JavaScript, Three.js, Vite, and Vitest**. Requirements, planning, and design decisions live in [PRD.md](PRD.md). Development instructions live in [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md), which must remain identical. Everything in the project uses **US English (en-US)**.
+Built with **JavaScript ES modules, Three.js, Vite, and Vitest**, using **Node.js 24 LTS**. Requirements and decisions live in [PRD.md](PRD.md). [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md) contain identical development instructions. Project content uses **US English (en-US)**; conversation with the user may use **pt-BR**.
 
-## Current state
+## Current scene
 
-The first character test yard features a flat, checkered 120 x 120-unit floor and a low-poly 3D creature built entirely in code. Inspired by the user-provided reference, the model has a teardrop body, large eyes, arms, feet, and small droplets. It uses no images, external textures, or imported models.
+**The Sunlit Court** replaces the old checkered playground. It is the first castle environment and UI modeling prototype, requested by the user before building the complete puzzle progression.
 
-The character moves at a constant speed, turns toward its movement direction, and stays within the floor boundaries. Decorative animations include a bouncy walk, breathing, and blinking. While walking, the arms rise and gently swing forward and backward in opposite phases; when movement stops, they ease back down. The small hops do not change the logical ground position and are not a jump mechanic. The orthographic camera follows the creature at approximately 38° above the ground and is **temporary**; the mouse wheel adjusts zoom.
+The courtyard contains stone paving, a raised terrace, crenellated walls, open stone arcades, a decorative stairway, covered galleries, a faceted tower and terracotta roofs, heraldic banners, ivy, flower planters, barrels, tables, benches, chairs, and lanterns. Distant hills and castle turrets provide a backdrop. Models are built in code from simple low-poly geometry with flat shading and a warm cartoon palette. The supplied image guides atmosphere, composition, and interface design; its models are not copied literally or used as a background. No generated images, external models, or textures are used.
 
-The creature has a fixed oval contact shadow that follows its ground position with constant size, color, and opacity. The ground trail has been removed. Goo droplets emit continuously while alive, including while idle or holding Shift: they fly backward while walking and outward while idle, flatten on landing, and shrink away in about 0.3 seconds. Splashes have no distance cutoff. Death clears and suspends them; reset clears all effects and resumes emission at the sheltered start. Droplets use a fixed-size instance pool and remain in world space. Shadow and splash settings live in `src/config.js`.
+The UI uses a parchment clock, heraldic ribbon, ornamental rules, framed keyboard controls, and responsive layouts. UI art is authored as SVG/CSS. The camera gives an angled orthographic overview with restrained follow and adjustable zoom. Camera, materials, lighting, and shadow settings remain configurable. This is a visual prototype, not a finalized art or filter selection. CRT and hardware-specific PS1 effects remain pending.
 
-The top-center clock starts at **06:00**. Holding **left Shift** immobilizes the creature and advances time at one in-game hour per second; releasing it freezes the clock immediately. The sun and moon orbit opposite each other on the dial, with the sun rising at 06:00 and the moon rising at 18:00. Time wraps from 24:00 to 00:00 and continues through repeated days. R resets the yard and clock to 06:00. Start time and clock speed are configurable in `src/config.js`.
+The stairway and distant castle currently provide scenery. Traversable elevation, exits, puzzle progression to the summit, the friendly sun character, and the ending are not implemented yet. Background scenery and emissive lantern decorations do not introduce clouds, point lights, or nighttime gameplay mechanics.
 
-The clock also drives the world lighting: warm dawn at 06:00, brighter daylight, warm dusk at 18:00, and a dimmer night with ambient light. Sun direction, direct and ambient light colors and intensities, and the background come from the current hour. Lighting freezes with the clock and returns to dawn on R. The daytime sun moves from east to west, peaks at 65° at noon, and stays at least 8° above the horizon to keep analytical shadow projections finite. `SUN` and `DAYLIGHT` in `src/config.js` hold the adjustable model and temporary lighting palette; final visual tuning remains pending. The night uses ambient light only, without choosing a moonlight or streetlight mechanic.
+## Playable mechanics
 
-The yard includes four upright rectangular blocks, two canopies on four posts each, and a covered passage with two side walls and open ends. The creature starts inside that passage, at `start` in `levels/test-yard.json`, sheltered from the low 06:00 sun by its walls. The spawn is beneath the roof, outside solid footprints, and in analytical shadow. Positions, dimensions, and clearances also live in that JSON file; editing it reloads the yard through Vite. These are simple prototype boxes, with configurable materials and structural thicknesses in `src/config.js`.
+- **Movement:** WASD or arrow keys, relative to the camera. Diagonals have the same speed as cardinal movement. The creature collides with solid footprints and stays inside the courtyard's rectangular bounds.
+- **Time:** the clock starts at **06:00**. Hold **left Shift** to stand still and advance time at a configurable one in-game hour per second. Release it to freeze time. A complete day wraps at 24 hours. Right Shift only immobilizes the creature.
+- **Environment:** the sun direction, ambient lighting, background, fog color, and analytical shadows come from the clock. Night uses ambient illumination; point-light mechanics remain deferred.
+- **Shadows:** convex ground polygons are projected from each structural prism or convex volume, including individual arch stones and pitched roof ridges. The same polygons drive rendering, shadow queries, and sun death. The daytime minimum elevation prevents infinite shadows. Floating roofs keep detached projections; open archways are not filled by bounding-box shadows. Polygons are clipped to the courtyard and disappear at night.
+- **Shadow presentation:** a translucent batch preserves paving detail. A stencil mask shades each ground pixel once so overlaps do not accumulate darkness. This is presentation of analytical polygons, not a GPU shadow map. Shadows currently fall on the ground only.
+- **Safe start:** the character begins inside the west cloister, beneath a roof and in analytical shade at 06:00. The actual castle spawn is tested for collision clearance and protection through a full clock cycle. Roof cutaway transparency keeps it visible and never changes collision or shadow geometry.
+- **Death:** exposing the creature's **center** to sunlight starts a **0.28-second** crumbling effect, then resets to the sheltered start and 06:00. Movement and clock input freeze during death. Exposed edge probes alone do not kill. There is no automatic blocking at shadow boundaries.
+- **Reset:** **R** restores position, heading, movement state, clock, sun, and shadows, including during death. Character animation, camera follow, fragments, and splashes reset together.
 
-The creature's circle collides with blocks, posts, and side walls, and slides along their sides. It can walk under the elevated roofs and enter or leave the passage at either end. Each axis sweeps the full movement distance to avoid passing through thin walls during long frames. Roofs and passage walls fade when the creature is underneath, keeping it visible; fading affects presentation only and does not change collision. Both rendering and collision use the same generated prism data (`x`/`y` footprint, `z0`/`z1` heights).
+The creature remains procedural, with walking hops, arm motion, breathing, blinking, a fixed cosmetic contact shadow, and continuous cosmetic goo while alive. These effects do not create safe areas. Edge danger feedback, audio, and nighttime lamp safety are not implemented yet.
 
-Blocks, posts, walls, and elevated roofs cast **analytical ground shadows** from those same prisms. Each shadow is the convex hull of the footprint projected from its bottom and top heights opposite the sun. This preserves detached roof shadows instead of attaching every shadow to the ground footprint. Shadows rotate and change length as time advances, freeze when the clock stops, and restore with R. The 8° daytime elevation floor limits their length. Shadows are clipped to the yard boundaries and disappear at 18:00 until the next sunrise. Cosmetic structure transparency never changes their shadow geometry.
-
-Ground polygons are drawn as one batch in a solid prototype color, so overlapping shadows do not become progressively darker. The exact same polygons support point-in-shadow queries and the F1 overlay. No GPU shadow map is used, and shadows currently appear only on the ground, not on other objects or the creature. `SHADOW_VIEW` and `SHADOW_GEOMETRY` in `src/config.js` hold presentation settings and numerical tolerance. This is a prototype implementation; final shadow styling remains pending.
-
-If the creature's **center** leaves every analytical shadow while the sun is up, it immediately starts dying. Movement can cross a shadow edge freely; light kills rather than blocking the creature. Exposing only an edge probe does not kill it. Changing time can also move the shadow away from a stationary creature and trigger death. `src/game/session.js` owns the logical lifecycle independently of Three.js and the DOM.
-
-Death replaces the model with a short burst of small fragments for **0.28 seconds**, then automatically restores the initial sheltered position, heading, movement state, 06:00 clock, sun, and shadows. Movement and clock input freeze during death. Camera follow, idle animation state, and cosmetic effects reset on return; R invokes the same reset immediately, including during death. `DEATH` and `CRUMBLE_FX` in `src/config.js` control the timer and visual effect. Fragments are a fixed-size instance pool and never affect collision or safety.
-
-There is no solar exposure death at night because the sun is absent. Lamp mechanics, nighttime gameplay safety rules, edge danger warnings, and playable puzzle levels remain unimplemented. Point-light projection is deferred with nighttime gameplay. The oval contact shadow and splashes remain cosmetic and do not define safe areas.
-
-The visual direction is an original, cheerful, cozy world with extremely simple low-poly models, predominantly warm colors, and subtle PS1 and CRT effects. This prototype uses a temporary warm palette; final art, retro filters, and the final camera still await validation, as described in PRD section 9.
-
-### Yard controls
+## Controls and debugging
 
 | Action | Control |
 |---|---|
-| Move relative to the camera | WASD / arrow keys |
-| Advance the clock while standing still | Hold left Shift |
-| Immobilize without advancing time | Hold right Shift |
-| Return to the shelter and reset time to 06:00 | R |
-| Zoom the camera in / out | Mouse wheel |
-| Show shadow polygons, center, radius, and shadow probes | F1, development only |
+| Move | WASD / arrow keys |
+| Advance time while standing still | Hold left Shift |
+| Stand still without advancing time | Hold right Shift |
+| Reset to the cloister at 06:00 | R |
+| Zoom | Mouse wheel |
+| Development overlay | F1 |
 
-Keyboard state clears when the window loses focus or the tab is hidden, preventing stuck movement or clock advancement. The overlay shows the current time, active lighting, structure collision status, daytime sun azimuth/elevation or the ambient-only night state, and analytical polygon outlines/count. It queries the creature's center and four edge probes against the same polygons: green indicates a point inside a shadow, red outside, and gray indicates that nighttime queries are inactive. These are diagnostics, not edge danger feedback. The overlay reports whether the player is alive or crumbling, identifies center-based sun death as active, and identifies edge danger warnings as unimplemented.
-
-## Prerequisites
-
-- **Node.js 24 LTS**, with npm. `.nvmrc` specifies the major version.
-- A browser with WebGL 2 support.
-
-In PowerShell, replace `npm` with `npm.cmd` if the execution policy blocks `npm.ps1`. There is no need to change the execution policy.
+F1 is available only in development. It displays time, sun angles, shadow polygon outlines, collision status, center/edge queries, and the alive/crumbling state. Green probes are in shadow, red outside, and gray indicates that solar queries are inactive at night. Edge probes are diagnostic only. Keyboard state clears on focus loss or a hidden tab.
 
 ## Install and run
 
-Open a terminal in the **`half-past-shade`** directory:
+Use **Node.js 24 LTS** (`.nvmrc`). Dependencies are pinned exactly; keep `package-lock.json` updated with intentional dependency changes.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the address shown in the terminal, usually `http://localhost:5173`. Vite updates the page during development. Press `Ctrl+C` to stop the server.
-
-Dependencies use exact versions, and `package-lock.json` records a reproducible installation. When intentionally changing a dependency, use `npm install` to update the lockfile together with `package.json`.
-
-## Run tests
+Open the local URL printed by Vite, usually `http://localhost:5173`. In PowerShell, use `npm.cmd` if the script policy blocks `npm.ps1`; do not change the system policy.
 
 ```sh
 npm test
-```
-
-To watch for changes:
-
-```sh
 npm run test:watch
-```
-
-The suite in `tests/movement.test.js` protects diagonal speed, frame-rate independence, immobilization with either Shift key, stopping when keys are released, equivalent and opposing key combinations, camera-relative movement, floor boundaries, and initial-state recreation. The scripts require a nonempty suite. Tests run in Node.js, without a browser or WebGL.
-
-The suite in `tests/clock.test.js` protects the 06:00 initial state and reset, left-Shift-only advancement, freezing on release, constant speed regardless of other keys, nonpositive frame durations, progression into night, midnight wrapping, and deterministic results across frame rates. `tests/sun.test.js` protects the pure sun model: daylight boundaries, east-to-west travel, noon elevation, the minimum daytime elevation, unit direction coordinates, azimuth offsets, and repeatability across days and queries. These rules will also support future shadow geometry.
-
-`tests/collision.test.js` protects circle-versus-rectangle movement from all four sides, wall sliding, rounded-corner clearance, tangent movement, thin-wall sweeps, nearest-obstacle ordering, stopping while blocked, and repeated corner contact. It also checks walking through both ends of canopies and tunnels while their supports and side walls remain solid.
-
-`tests/shadow.test.js` protects convex hulls, directional projection, floating and zero-thickness elevated occluders, oblique and overhead sun directions, minimum-elevation shadow length, point containment including edges/vertices, floor clipping, overlap queries, clock pause/reset/determinism, night/sunrise transitions, and roof shadows distinct from support shadows. Pure shadow geometry and queries do not import Three.js or require WebGL. Point lights are not implemented or covered yet.
-
-`tests/session.test.js` protects the actual yard's sheltered, shadowed, collision-free start; holding Shift safely through a full cycle in the shelter; center-based death with free entry into sunlight; survival with only exposed edges; death from time changes; frozen movement/clock during death; one-shot death events; complete automatic/manual reset; short timer behavior across frame rates; and the absence of solar death at night with exposure returning at sunrise.
-
-The models, structure layout and transparency, clock dial, lighting, shadow appearance, fragments, debug colors, and animations have no appearance tests; they require visual evaluation by playing. The death timer and lifecycle are tested as state rules, separately from the fragment animation. Other mechanics do not have implementations or coverage yet.
-
-Tests are required for essential rules that must not regress: shadow geometry and queries, clock limits, determinism, collisions, death, and level completion, as each mechanic is introduced. Evaluate the need and existing coverage before adding tests. Never test appearance, rendering, layout, or animations.
-
-Code, tests, documentation, interface text, accessibility labels, and commit messages must all use **en-US**. Conversation with the user may use **pt-BR**, as requested.
-
-## Production build
-
-```sh
 npm run build
 npm run preview
 ```
 
-The build generates `dist/`. Preview serves that output locally, usually at `http://localhost:4173`, and should be started after building. It is intended for local inspection, not production hosting.
+Run `npm test` and `npm run build` before finishing code changes. The suite must be nonempty. Tests validate pure movement, collision, clock, sun, analytical geometry, spawn safety, and death/reset rules without WebGL or the DOM. Castle tests cover passable archways, solid piers and furniture, convex-volume projections, pitched roof ridges, and rectangular floor limits. No appearance, layout, animation, rendering, or screenshot comparison tests are used; evaluate visuals by playing. Manual preview captures are local ignored artifacts, not tests or assets.
 
-Vite uses relative paths (`base: './'`) for HTML5 distribution on itch.io. To prepare an upload, ZIP **the contents of `dist/`**, with `index.html` at the ZIP root. Publishing is not automatic.
+## Scene data and architecture
 
-Open the project through the development server or preview; opening `index.html` directly in a file explorer does not replace these commands.
-
-## Structure
+`levels/castle-courtyard.json` defines the current bounds, sheltered start, architectural structures, props, and decoration placement. Vite reloads changes. The old playground layout and its presentation module have been removed.
 
 ```text
-half-past-shade/
-  AGENTS.md           # Development context and rules
-  CLAUDE.md           # Identical to AGENTS.md
-  PRD.md              # Requirements and decision log
-  README.md           # Setup and usage
-  package.json        # Commands and exact dependencies
-  package-lock.json   # Reproducible installation
-  vite.config.js      # Relative paths for the HTML5 build
-  index.html          # Entry page
-  levels/test-yard.json # Sheltered start and prototype structure layout
-  src/
-    main.js           # Bootstrap, camera, renderer, and animation loop
-    config.js         # Yard, movement, and presentation parameters
-    game/session.js   # Pure movement/clock/death lifecycle and reset
-    input/keyboard.js # Keyboard input and focus-loss cleanup
-    time/clock.js     # Pure player-controlled 24-hour clock
-    time/sun.js       # Pure clock-driven sun direction and elevation
-    player/
-      movement.js     # Pure state and movement, without Three.js or DOM
-      collision.js    # Pure circle sweeps against rectangular footprints
-      model.js        # Procedural 3D model and decorative animations
-    world/ground.js   # Instanced checkered floor
-    world/daylight.js # Clock-driven sun, ambient lighting, and background
-    world/structures.js # Pure prism and collision data for yard structures
-    world/structure-render.js # Box models and covered-space transparency
-    shadow/geometry.js # Pure hulls, sun projections, clipping, and containment
-    shadow/query.js   # Shared clock-driven polygons and point queries
-    shadow/render.js  # Batched analytical ground polygons
-    fx/splashes.js    # Continuous world-space goo splashes
-    fx/crumble.js     # Short cosmetic fragment burst on death
-    ui/
-      copy.js         # Player-facing text
-      hud.js          # Instructions and character status
-      clock.js        # Clock dial, sun/moon orbit, and time formatting
-    debug/overlay.js  # Position and sample references, development only
-    style.css         # Canvas and interface styling
-  tests/
-    movement.test.js  # Essential movement rules
-    clock.test.js     # Essential clock rules
-    sun.test.js       # Essential sun geometry and determinism rules
-    collision.test.js # Solid structures and open passage rules
-    shadow.test.js    # Analytical projection, containment, and clock rules
-    session.test.js   # Safe spawn, center-based sun death, and reset rules
+src/
+  main.js                  # Bootstrap and presentation loop
+  config.js                # Tunable mechanics, camera, materials, and lighting
+  game/session.js          # Renderer-independent lifecycle and reset
+  input/keyboard.js        # Input and focus cleanup
+  player/movement.js       # Pure state and movement
+  player/collision.js      # Circle sweeps against solid rectangle footprints
+  player/model.js          # Procedural creature and animation
+  time/clock.js            # Pure player-controlled clock
+  time/sun.js              # Pure sun geometry
+  world/castle-layout.js   # Pure architecture, occluders, and collision data
+  world/structures.js      # Shared prism construction
+  world/castle-kit.js      # Low-poly mesh and instance helpers
+  world/castle-model.js    # Castle architecture and props
+  world/ground.js          # Stone paving and terrace
+  world/backdrop.js        # Noninteractive distant scenery
+  world/daylight.js        # Clock-driven lighting and fog
+  shadow/geometry.js       # Pure hulls, projections, clipping, and containment
+  shadow/query.js          # Shared ground polygons and queries
+  shadow/render.js         # Analytical polygon presentation
+  fx/                      # Goo and short crumbling effect
+  ui/                      # Localizable copy and SVG/CSS interface
+  debug/overlay.js         # Development-only diagnostics
+tests/                     # Essential logic regression tests
 ```
 
-Simulation modules and analytical geometry must remain independent of Three.js and the DOM. As the game evolves, follow the module structure suggested in PRD section 6, keeping levels in JSON and tunable parameters separate from presentation.
+Simulation uses `x`/`y` for the ground and `z` for height. Three.js maps those to `x`/`z` for the ground and `y` for height. Broad collision footprints remain axis-aligned rectangles; shadows can use the actual vertices of convex volumes. Fine masonry, plants, and furniture details use simplified analytical occluders. Ground shadows and safety queries always share the exact resulting polygons.
 
-In the logic layer, `x` and `y` represent the ground plane. In the Three.js presentation layer, they map to `x` and `z`; the Three.js `y` axis represents height. The floor is created in code and the structure layout is imported from JSON. A complete gameplay level loader, exits, and level progression remain unimplemented.
+## Distribution
 
-## Validation before finishing code changes
-
-```sh
-npm test
-npm run build
-```
-
-Commit messages must use en-US and conventional prefixes, for example: `chore: set up the project foundation`. The user normally handles commits; creating commits, pushing, or rewriting history requires explicit user authorization.
-
-References: [Three.js installation](https://threejs.org/manual/pages/installation.html), [Vite guide](https://vite.dev/guide/), and [Vitest guide](https://vitest.dev/guide/).
+Vite builds to `dist/` with relative paths (`base: './'`) for itch.io HTML5 distribution. ZIP **the contents of `dist/`**, with `index.html` at the ZIP root. `npm run preview` serves the build locally; publishing is not automatic. Do not commit `node_modules/`, `dist/`, ignored preview artifacts, or secrets. Commits, pushes, and history changes require explicit user authorization.

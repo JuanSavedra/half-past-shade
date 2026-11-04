@@ -1,4 +1,4 @@
-import { clipPolygonToBounds, pointInPolygon, projectDirectionalShadow } from './geometry.js';
+import { clipPolygonToBounds, pointInPolygon, projectDirectionalShadow, projectDirectionalVertices } from './geometry.js';
 
 export function createShadowField(parts, bounds) {
   const occluders = parts.map((part) => ({
@@ -21,7 +21,9 @@ export function createShadowField(parts, bounds) {
       if (!sun.isDaytime) return shadows;
 
       for (const occluder of occluders) {
-        const projected = projectDirectionalShadow(occluder.footprint, occluder.z0, occluder.z1, sun.direction);
+        const projected = occluder.vertices
+          ? projectDirectionalVertices(occluder.vertices, sun.direction)
+          : projectDirectionalShadow(occluder.footprint, occluder.z0, occluder.z1, sun.direction);
         const polygon = clipPolygonToBounds(projected, bounds);
         if (polygon.length >= 3) shadows.push({ structureId: occluder.structureId, role: occluder.role, polygon });
       }

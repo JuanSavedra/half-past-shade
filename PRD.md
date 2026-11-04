@@ -1,7 +1,7 @@
 # PRD — Half Past Shade (Game Off 2026)
 
 > Product requirements document for guiding development in Claude Code.
-> Status: draft v3 — November 4, 2026. **Visual direction defined; tuning and validation follow the playable greybox** (see section 9). All project content uses **US English (en-US)**.
+> Status: draft v4 — November 4, 2026. **Castle setting and cartoon low-poly PS1 direction defined; courtyard and UI modeling prototype implemented, puzzle progression pending** (see sections 2 and 9). All project content uses **US English (en-US)**.
 
 ---
 
@@ -42,6 +42,8 @@ The jam page suggests night-shift horror and games about moving between worlds a
 
 **Tone and world identity:** cheerful, engaging, and cozy, with the feel of an old puzzle game. The setting is an original world whose shapes and rules serve the intended experience. Proportions, architecture, and colors can be invented; realism is not a goal.
 
+**Castle story (user decision, November 4):** the shadow climbs through stages of a castle to reach a friendly little sun at the summit. Joining the sun ends the shadow's vulnerability to sunlight. The first environment is a warm, inviting castle courtyard. The summit character, stage transitions, ending, and eventual sunlight immunity remain planned, not implemented.
+
 **Design pillars**
 
 1. **One mechanic, explored deeply.** Everything follows from "Shift changes time → shadows change."
@@ -78,7 +80,7 @@ The jam page suggests night-shift horror and games about moving between worlds a
 1. The level starts with the creature in shadow and the exit visible elsewhere.
 2. The player observes and plans.
 3. **Outside time mode:** move the creature with WASD or arrow keys.
-4. **While holding left Shift:** enter time mode. In the current test yard, the creature stays still and the clock advances directly while the key is held. The earlier A/D (or ←/→) forward/backward scrubbing scheme remains a future design proposal.
+4. **While holding left Shift:** enter time mode. In the current castle courtyard, the creature stays still and the clock advances directly while the key is held. The earlier A/D (or ←/→) forward/backward scrubbing scheme remains a future design proposal.
 5. If the creature's center enters the light, it **crumbles** and the level restarts.
 6. Reaching the exit door without touching light completes the level.
 
@@ -101,7 +103,7 @@ The jam page suggests night-shift horror and games about moving between worlds a
 - **Elevation:** `elev = maxElev · sin(π · t)`, clamped to at least `minElev` (suggestion: 8°). Without this limit, shadows become infinitely long near the horizon.
 - **Shadow length** for an object of height h: `h / tan(elev)`.
 - **Visuals:** light and sky color and intensity change with the time of day to convey "I changed the time," within section 9's warm, cozy direction. Transitions can be stylized; they do not need to reproduce real daylight colors.
-- **Implemented test-yard lighting:** a pure sun model supplies direction and elevation from the clock, using a configurable 65° noon peak, 8° daytime minimum, and azimuth offset. Presentation interpolates configurable lighting keyframes, including ambient sky/ground colors, direct sunlight, and background. Direct sunlight fades out at sunset; ambient illumination preserves visibility at night. Releasing left Shift freezes the environment immediately, and reset restores dawn. Analytical ground shadows use the same sun direction (section 6.2), and sun exposure death uses those polygons. GPU shadows, edge danger feedback, and moonlight mechanics are not implemented. The colors and intensities are temporary prototype settings pending section 9.3 validation.
+- **Implemented castle-courtyard lighting:** a pure sun model supplies direction and elevation from the clock, using a configurable 65° noon peak, 8° daytime minimum, and azimuth offset. Presentation interpolates configurable lighting keyframes, including ambient sky/ground colors, direct sunlight, and background. Direct sunlight fades out at sunset; ambient illumination preserves visibility at night. Releasing left Shift freezes the environment immediately, and reset restores dawn. Analytical ground shadows use the same sun direction (section 6.2), and sun exposure death uses those polygons. GPU shadows, edge danger feedback, and moonlight mechanics are not implemented. The colors and intensities are temporary prototype settings pending section 9.3 validation.
 
 ### 4.5 Death
 
@@ -109,7 +111,7 @@ The jam page suggests night-shift horror and games about moving between worlds a
 - Four edge samples (at about 0.6 times the radius) control a visual and audio **warning**, such as smoke and sizzling, when the edge touches light.
 - An optional tolerance of about 0.1 seconds before death can compensate for edge imprecision. This is tunable.
 - **Implemented prototype (requested November 4):** immediately begin death when the center is outside every analytical shadow during daytime, without automatically blocking movement at shadow boundaries. Edge probes do not cause death. The user requested a very quick crumbling animation: small procedural fragments replace the model for a configurable **0.28 seconds**, followed by an automatic restart. Movement and clock input freeze during this interval. The original melting/smoke presentation is superseded by crumbling for this prototype; smoke and edge danger feedback remain unimplemented. No exposure tolerance is currently applied.
-- The start is defined by `start` in `levels/test-yard.json`, currently inside the covered passage at (-3, 6), beneath its roof and in analytical shadow at 06:00. Side walls protect the spawn from the low sun; a roof footprint alone is not treated as a safety exemption. Unit tests verify the actual start is covered, collision-free, and shadowed, and remains sheltered through a clock cycle.
+- The start is defined by `start` in `levels/castle-courtyard.json`, currently inside the covered passage at (-8, -8), beneath its roof and in analytical shadow at 06:00. Side walls protect the spawn from the low sun; a roof footprint alone is not treated as a safety exemption. Unit tests verify the actual start is covered, collision-free, and shadowed, and remains sheltered through a clock cycle.
 - Automatic reset and R use the same logical reset path: restore the sheltered position, heading, traveled distance/movement state, 06:00 clock, sun, shadows, and alive state. Presentation clears fragments/splashes and restores character animation and camera follow. R also works during death. The state lifecycle and timer live in `game/session.js`, without Three.js or the DOM, with essential-rule tests; appearance has no automated tests.
 - Without the sun there is no solar exposure death. This does not implement lamp safety or decide the stretch-goal nighttime mechanics.
 
@@ -129,23 +131,24 @@ The jam page suggests night-shift horror and games about moving between worlds a
 
 ---
 
-## 5. Objects and mechanics by layer
+## 5. Castle objects and mechanics
 
-Each shadow-casting object is an **occluder**, defined as a convex prism: a ground footprint (polygon or approximated circle) between heights `z0` and `z1`.
+The castle replaces the former playground and the earlier urban setting. Main-stage art uses simple, faceted, cartoon low-poly models with a PS1-inspired feel. Cars and the urban progression are superseded; no replacement moving-object mechanic is assumed.
 
-| Object | Occluder model | Mechanic |
+| Object | Analytical model | Role |
 |---|---|---|
-| Building | Rectangular footprint, z0 = 0, z1 = height | Large shadow; blocks movement |
-| Tree | Trunk (thin prism) + canopy (floating prism, z0 > 0) | The canopy's shadow detaches from the base |
-| Pole | Thin, tall prism | Long, narrow shadow that connects other shadows |
-| Awning / canopy / bus shelter | Floating prism | Safe area that changes little throughout the day |
-| Cloud | Very high floating prism whose position is a **function of time** | Moving, deterministic shadow |
-| Car | Low prism following a path as a **function of time** | Moving shadow the creature can ride |
-| Exit door | Target area beside a building | Win condition |
+| Curtain wall, pier, stair, planter | Grounded rectangular prism | Casts a shadow and blocks ground movement |
+| Gallery roof | Convex pitched volume above the ground | Detached ground shadow; passable underneath |
+| Stone arch | Individual convex wedge volumes and solid piers | Keeps the arch opening clear for movement and sunlight |
+| Tower and spire | Faceted convex volumes | Large architectural shadows and castle silhouette |
+| Table, barrel, bench, chair | Simplified solid footprints and convex/prismatic occluders | Courtyard props with collision and shade |
+| Flower cluster | Simplified floating occluder | Small decorative ground shadow |
+| Banner, ivy, lantern details | Cosmetic geometry | Atmosphere; lantern emission does not create a gameplay light |
+| Distant hills and turrets | Noninteractive backdrop | Suggests the larger castle world without affecting gameplay |
 
-**Current test-yard structures (requested November 4):** four upright rectangular blocks, two canopies with four posts each, and a covered passage with two solid side walls and open ends. These are prototype boxes, not final level art. Structure dimensions, positions, and the sheltered start live in `levels/test-yard.json`, which Vite reloads when edited. Pure data generation expands them into rectangular prisms with footprint coordinates and `z0`/`z1` heights shared by rendering, collision, and analytical ground shadows. The roofs are above the creature's visual height and do not block ground movement. Daytime point-in-shadow queries drive center-based sun death and diagnostics; edge danger feedback and nighttime safety mechanics remain unimplemented.
+**Current environment:** `levels/castle-courtyard.json` defines the rectangular courtyard bounds, sheltered start, architecture, and prop placements. `castle-layout.js` generates renderer-independent parts, convex vertices, and solid footprints. Presentation uses that data for the main architectural volumes, with decorative masonry and furniture details modeled on top. Every ground shadow and safety query uses the same resulting analytical polygons. Fine decorative details use simplified occluders, not GPU shadow maps.
 
-**Why clouds and cars depend on time:** moving them in real time would make puzzles nondeterministic. Tying them to the clock moves everything consistently when time advances or rewinds; "rewind time to bring the car back" becomes part of the puzzle.
+The player starts inside the west cloister at (-8, -8). Unit tests verify that the actual spawn is beneath a roof, clear of solid footprints, and protected through a full clock cycle. The modeled stairway and distant towers are scenic at this stage; traversable elevation and castle-stage progression remain future work.
 
 ### 5.1 Nighttime levels (stretch goal, only if time permits)
 
@@ -195,35 +198,35 @@ When z0 = 0, this joins the footprint with its offset copy.
 
 **Recommendation:** start with A. After the playable greybox, consider C only if it helps volume and readability within section 9's visual direction.
 
-**Implemented test-yard shadow prototype:** option A. Pure `shadow/geometry.js` computes convex hulls of both prism-height projections, clips them to the yard, and supplies boundary-inclusive point-in-polygon queries without Three.js. `shadow/query.js` builds the solar shadow field from every structure part, including floating roofs. The field is cached while the shared sun state is unchanged. `shadow/render.js` draws those exact convex polygons in one reusable ground batch with a configurable solid prototype color; overlaps retain the same color. The 8° sun elevation minimum prevents unbounded daylight projections. Solar shadows are present from 06:00 to before 18:00, disappear at night, and restore on sunrise/reset. Structure transparency does not affect the field. There are no shadows on walls or the creature, and no GPU shadow map. The same polygons determine center-based daytime death. F1 shows world-space polygon outlines, center/edge shadow probes, and the alive/crumbling state; nighttime probes are inactive and edge danger feedback remains pending. Geometry, containment, clock, and death/reset behavior have unit tests; appearance has no automated tests. Point-light projection remains deferred with nighttime mechanics and has not been implemented or tested.
+**Implemented castle-courtyard shadow prototype:** option A. Pure `shadow/geometry.js` computes convex hulls of both prism-height projections, clips them to the yard, and supplies boundary-inclusive point-in-polygon queries without Three.js. `shadow/query.js` builds the solar shadow field from every structure part, including floating roofs. The field is cached while the shared sun state is unchanged. `shadow/render.js` draws those exact convex polygons in one reusable ground batch with configurable translucent shading and a stencil mask that shades each ground pixel once, preserving paving detail at overlaps. The 8° sun elevation minimum prevents unbounded daylight projections. Solar shadows are present from 06:00 to before 18:00, disappear at night, and restore on sunrise/reset. Structure transparency does not affect the field. Convex volume vertices keep individual arch openings and pitched roof ridges accurate. There are no shadows on walls or the creature, and no GPU shadow map. The same polygons determine center-based daytime death. F1 shows world-space polygon outlines, center/edge shadow probes, and the alive/crumbling state; nighttime probes are inactive and edge danger feedback remains pending. Geometry, containment, clock, and death/reset behavior have unit tests; appearance has no automated tests. Point-light projection remains deferred with nighttime mechanics and has not been implemented or tested.
 
 ### 6.3 Camera
 
-- An **orthographic** camera with an angled view. Following user feedback, the test yard uses approximately 38° above the ground to show more of the creature's face and body. The final camera remains pending; see section 9.
-- **Risk:** buildings can hide the ground and creature. Mitigations include low buildings, transparency or clipping when a building sits between camera and creature, and a creature outline visible through objects.
+- The castle prototype uses an angled orthographic overview, approximately 38° above the ground, with restrained player follow and mouse-wheel zoom. Its composition is a prototype setting, not a final camera decision.
+- Architecture uses low foreground parapets, open arcades, and a roof cutaway when the player is underneath. Cutaway opacity is presentation only and never changes collision or safety.
+- Preserve the ability to locate the character in shadow and keep readable ground boundaries. Avoid realism-driven proportions that compromise puzzles.
 
 ### 6.4 Level format (JSON)
 
+The active scene is `levels/castle-courtyard.json`, imported with Vite reload support:
+
 ```json
 {
-  "id": "04-shadow-bridge",
-  "name": "Shadow Bridge",
-  "bounds": { "w": 30, "h": 20 },
-  "sun": { "maxElev": 65, "minElev": 8, "azimuthOffset": 0 },
-  "time": { "min": 12.0, "max": 18.0, "start": 13.0 },
-  "start": { "x": 3, "y": 4 },
-  "exit": { "x": 26, "y": 15, "w": 1.5, "h": 1 },
-  "occluders": [
-    { "type": "building", "x": 12, "y": 2, "w": 6, "d": 5, "h": 14 },
-    { "type": "tree", "x": 3, "y": 4, "trunkH": 2, "canopyR": 2, "canopyZ0": 2, "canopyZ1": 5 },
-    { "type": "pole", "x": 18, "y": 10, "h": 7 },
-    { "type": "cloud", "path": [[0,5],[30,8]], "tStart": 12, "tEnd": 18, "z": 40, "shape": "blob1" },
-    { "type": "car", "path": [[0,12],[30,12]], "tStart": 14, "tEnd": 17, "w": 2, "d": 1, "h": 1.4 }
-  ]
+  "id": "castle-courtyard",
+  "name": "The Sunlit Court",
+  "bounds": { "minX": -16.5, "maxX": 16.5, "minY": -11.5, "maxY": 13 },
+  "start": { "x": -8, "y": -8 },
+  "structures": [
+    { "id": "cloister", "type": "tunnel", "x": -8, "y": -8, "w": 6.4, "d": 6, "clearance": 5.5 },
+    { "id": "archway", "type": "arch", "x": -8, "y": -5.1, "w": 6.4, "d": 0.85, "spring": 2.6, "radius": 2.5, "ring": 0.55 }
+  ],
+  "banners": [],
+  "lanterns": [],
+  "ivy": []
 }
 ```
 
-Automatically reloading a level when its JSON changes (through Vite HMR) speeds up level design.
+The compiler also supports walls, decorative stairs, roofs, towers, tables, barrels, and planters. Rectangular bounds constrain the full player circle and clip shadows. This scene import is not yet a complete puzzle-level loader, victory system, or progression system. Per-stage time limits and exits remain required as playable phases are introduced.
 
 ### 6.5 Suggested repository structure
 
@@ -252,7 +255,7 @@ Automatically reloading a level when its JSON changes (through Vite HMR) speeds 
 - The creature is a circle and collides with building, trunk, and pole footprints (2D circle-versus-polygon collision on the ground plane).
 - It can walk into light, but that kills it. There is no automatic blocking at shadow boundaries.
 - Constant speed, without inertia or with minimal inertia, for precision.
-- **Implemented test-yard subset:** pure circle-versus-axis-aligned-rectangle collision for blocks, canopy posts, and passage side walls. Movement sweeps each axis to prevent tunneling through thin obstacles and slides along walls; roof footprints are excluded from ground collisions. Canopies and the passage can be entered and exited underneath their roofs. Rendering fades roofs and passage walls when the creature is under them to preserve visibility; transparency never changes collision or establishes shadow safety. General convex-polygon collision remains future work.
+- **Implemented castle-courtyard subset:** pure circle-versus-axis-aligned-rectangle collision for blocks, canopy posts, and passage side walls. Movement sweeps each axis to prevent tunneling through thin obstacles and slides along walls; roof footprints are excluded from ground collisions. Canopies and the passage can be entered and exited underneath their roofs. Rendering fades roofs and passage walls when the creature is under them to preserve visibility; transparency never changes collision or establishes shadow safety. General convex-polygon collision remains future work.
 
 ### 6.7 Performance
 
@@ -260,31 +263,29 @@ A few dozen occluders, recalculated only when the time changes. Processing cost 
 
 ---
 
-## 7. Level plan (12 main levels)
+## 7. Castle progression (12 main stages targeted)
 
-| # | Working name | Teaches / introduces |
+The story now advances through the castle toward its summit. The previous urban level list is superseded. The following working outline proposes pacing; individual puzzles, names, transitions, and the ending still need design and implementation.
+
+| Stage group | Setting | Intended teaching |
 |---|---|---|
-| 1 | First Steps | Walking; light kills. Time is locked. |
-| 2 | The Right Time | Shift + A/D: advance time until the shadow reaches the exit |
-| 3 | Your Shadow Moves Too | The starting shadow disappears if time advances too far: change time in stages |
-| 4 | Shadow Bridge | The original example: a building's late-afternoon shadow crosses the plaza |
-| 5 | The Pole | Rewind time to connect the pole's shadow to the building's |
-| 6 | There and Back | Half the path is shaded only in the morning, the other half only in the afternoon |
-| 7 | Awning | Floating occluders as safe areas throughout the day |
-| 8 | Cloudy Skies | Clouds tied to the clock |
-| 9 | Clouds and Concrete | Clouds and buildings combined |
-| 10 | Catch a Ride | A car's shadow carries the creature |
-| 11 | Rush Hour | Multiple cars and synchronization |
-| 12 | Closing Time | Final level combining everything |
-| 13–15 | (extra) Night | Streetlights and reversed logic |
+| 1–2 | Gatehouse and lower courtyards | Movement, sunlight danger, then clock control |
+| 3–4 | Arcaded galleries | The player's own shadow moves; advance time in stages |
+| 5–6 | Gardens and terraces | Connect narrow and broad shadows; plan a return route |
+| 7–8 | Covered walks and upper courts | Elevated roofs and detached shadows |
+| 9–10 | Ramparts and towers | Combine the established rules in tighter spaces |
+| 11–12 | Summit approach and reunion | Final combined puzzle, then reach the friendly sun |
 
-**Level quality criterion:** each level has one central idea. A player who understands it can solve it in under two minutes, and the first failed attempt teaches something useful.
+No stairs/elevation mechanic, moving gate, carriage, or additional ability is selected by this outline. The current task delivers the first castle environment and its interface, not these playable stages.
+
+**Level quality criterion:** each stage has one central idea. A player who understands it can solve it in under two minutes, and the first failed attempt teaches something useful. Preserve the original scope-cut rule: ship 10 stages if week 3 falls behind.
 
 ---
 
 ## 8. Interface and feedback
 
 - A **clock** is always visible, with an arc showing the sun in the sky (or the moon at night).
+- **Implemented castle UI prototype:** parchment clock with an ornamental outline, botanical motifs and heraldic ribbon; serif location heading; framed keyboard controls and a compact status indicator. These are SVG/CSS, responsive to smaller viewports, with en-US copy separate from logic.
 - **While holding Shift:** highlight time mode visually and audibly, through a vignette, clock sound, or time-wind sound.
 - A **danger warning** appears on the creature when its edge touches light.
 - A **short victory screen**, followed by the next level. Unlocked levels can be selected from the menu.
@@ -305,15 +306,15 @@ The world is invented to serve the puzzles and intended atmosphere. Buildings, t
 Retained constraints:
 
 - Do not use AI-generated art as the basis for the visuals.
-- The art scope is small: building, tree, pole, awning, cloud, car, door, ground/plaza, creature.
+- Keep a reusable castle kit: stone walls, arches, piers, roofs, stairs, towers, banners, plants, furniture, lanterns, doors, paving, and the creature.
 - **Top requirement: light and shadow readability.** The style must never make the boundary between light and shadow ambiguous.
-- Implement and validate the playable greybox before producing final art or filters. The user-requested character prototype in section 9.5 is evaluated in the test yard before final level art.
+- On November 4, the user explicitly requested replacing the playground with a castle environment and improving the UI before the complete puzzle progression. This authorizes the current modeling/UI prototype and supersedes the earlier ordering restriction for this scope. Validate it by playing before calling it final art. The character remains procedural.
 
 ### 9.2 Presentation guidelines
 
 | Element | Defined direction |
 |---|---|
-| Models | Extremely simple low-poly forms, few polygons, clear silhouettes, and modest detail |
+| Models | Extremely simple, faceted low-poly forms with cartoon proportions and PS1-inspired styling; do not literally reproduce the reference image's models |
 | Colors | Predominantly warm colors for coziness and cheerfulness; the exact palette will be tuned after the greybox |
 | World | Invented shapes, proportions, and combinations that fit the puzzles and game identity |
 | Retro reference | PS1-inspired appearance with subtle visual treatment |
@@ -322,11 +323,11 @@ Retained constraints:
 
 The retro treatment should reinforce the cozy mood. The combination of effects and their intensities will be validated by playing; reproducing every PS1 hardware limitation has not been decided. Filters belong to presentation and do not change the analytical geometry used by gameplay.
 
-The final camera remains open. The defined visual direction does not automatically select between the alternatives in section 6.3.
+The final camera remains open. The current courtyard overview is a modeling prototype. The reference image guides composition, warm colors, and UI craftsmanship; the user's explicit follow-up retains the original cartoon low-poly PS1 style instead of literal or realistic model replication. All models are authored procedurally in code; the image is not a texture or backdrop. No CRT or hardware-specific PS1 postprocessing is claimed as implemented.
 
 ### 9.3 Visual validation (end of week 1)
 
-1. Build level 4 as a greybox with working mechanics.
+1. Build a short playable castle puzzle using the current courtyard and working mechanics.
 2. Render **the same level** in two or three variations within the defined direction, adjusting palette, materials, lighting, and filter intensity through configuration.
 3. Capture a five-second GIF of each, scrubbing from noon to late afternoon.
 4. Show them to outside players and ask: "Where can the creature walk?" Prioritize fast, correct readability, then evaluate whether the result conveys cheerfulness, coziness, and the feel of an old puzzle game.
@@ -342,7 +343,7 @@ The final camera remains open. The defined visual direction does not automatical
 
 ### 9.5 The creature
 
-The first prototype uses a **fully procedural low-poly 3D model**, requested by the user based on their visual reference: a dark, rounded teardrop body, large expressive eyes, short arms and feet, and small shadow extensions. Do not import the image as a texture or use external models. This character prototype can be evaluated in the test yard before final level art.
+The first prototype uses a **fully procedural low-poly 3D model**, requested by the user based on their visual reference: a dark, rounded teardrop body, large expressive eyes, short arms and feet, and small shadow extensions. Do not import the image as a texture or use external models. This character prototype can be evaluated in the castle courtyard before final level art.
 
 The walk has decorative hops and deformations, with breathing and blinking at rest. These animations do not change the logical position or introduce a jump mechanic. The visual representation is separate from movement and center-based ground safety. At the user's request, death now uses a very short procedural crumbling burst, followed by reset, rather than the originally proposed melting effect. Smoke remains unimplemented.
 
@@ -365,8 +366,8 @@ Expressions and animations should fit the cheerful, cozy tone, keeping the form 
 
 | Week | Dates | Deliverables |
 |---|---|---|
-| 1 | November 3–9 | Setup (Vite + Three.js + Vitest + public repository). Clock and sun. Occluders (building, pole, tree). Tested analytical geometry. Movement, collision, death, exit. JSON loader. Debug overlay. Greybox levels 1–4. **Validate the defined visual direction and tune palette, filters, and camera by November 9.** |
-| 2 | November 10–16 | Apply the style. Creature shading and melting effect. Interface (clock, sun arc). Awnings, clouds, cars. Levels 5–8. |
+| 1 | November 3–9 | Setup (Vite + Three.js + Vitest + public repository). Clock and sun. Castle occluders and tested analytical geometry. Movement, collision, death, exit. JSON loader. Debug overlay. Castle environment/UI modeling prototype and playable greybox stages 1–4. **Validate the defined visual direction and tune palette, filters, and camera by November 9.** |
+| 2 | November 10–16 | Validate and refine the castle style. Creature shading and feedback. Interface (clock, sun arc). Castle obstacle variants and stages 5–8. |
 | 3 | November 17–23 | Levels 9–12. Audio. Menus, level selection, saved progress. **Outside playtesting**, difficulty and progression tuning. |
 | 4 | November 24–30 | Nighttime levels (only if time permits) **or** polish. Web build, itch.io page (cover, GIFs, description, AI disclosure). **Submit by November 29.** November 30–December 1 remain as a buffer. |
 
@@ -403,7 +404,7 @@ Expressions and animations should fit the cheerful, cozy tone, keeping the form 
 
 ## 14. Instructions for Claude Code
 
-1. Start with **section 11, week 1**. Do not work on final art before the playable greybox; the requested procedural character prototype is evaluated in the test yard.
+1. Follow **section 11, week 1**, including the user-authorized castle environment/UI modeling prototype. Keep models cartoon low-poly and PS1-inspired. The reference guides atmosphere and composition; do not literally copy its models or use it as a background. Validate the prototype and playable puzzles before calling the art final.
 2. `shadow/geometry.js` must be **pure** (without Three.js) and covered by Vitest tests: convex hulls, directional projection, point-light projection, point-in-polygon, and edge cases (minimum elevation, floating occluder, z ≥ H for point lights).
 3. All tunable constants belong in `config.js`.
 4. The F1 debug overlay is required from the start: shadow polygons, creature samples, and current time. Clearly identify features not implemented yet.
@@ -435,7 +436,8 @@ Expressions and animations should fit the cheerful, cozy tone, keeping the form 
 | November 4 | Added user-requested prototype structures to the test yard: four standing rectangular blocks, two supported canopies, and a passage with side walls, a roof, and two open ends. Layout data lives in `levels/test-yard.json` and reloads through Vite. Rendering and pure ground collision share prism data; the creature slides along solid footprints and can walk beneath roofs. Covered roofs and passage walls fade for visibility without changing collision. New logic tests protect rectangle collision, thin-wall sweeps, rounded corners, wall sliding, and open passages with solid supports/walls. Appearance and layout have no automated tests. These are prototype forms; analytical shadows, death, exits, and playable puzzle levels remain unimplemented. |
 | November 4 | Added clock-driven analytical ground shadows at the user's request. Every structure prism projects from both `z0` and `z1`, preserving detached roof shadows; convex hulls and floor clipping produce the polygons shared by rendering and point queries. A reusable opaque ground batch prevents cumulative darkening at overlaps. The shared sun state freezes geometry when time is unchanged; reset and sunrise recreate it, while night removes solar shadows. F1 now shows polygon outlines/count and center/four edge queries, with inactive nighttime probes. Pure unit tests cover hulls, directional projections, elevated occluders, minimum elevation, boundary containment, clipping, overlap, and clock transitions/determinism. No visual tests were added. Styling remains configurable prototype presentation. Point lights, death, danger feedback, and nighttime safety rules remain unimplemented. |
 | November 4 | Added user-requested sun death and a very short crumbling/reset cycle. The level JSON now defines a spawn inside the covered passage, beneath its roof and protected from the 06:00 sun by analytical wall shadows. A renderer-independent session module evaluates the creature's center against the existing shadow polygons after movement/time input; edges do not kill, and light does not block movement. Death freezes movement/clock, shows a bounded procedural fragment burst for 0.28 seconds, then restores the initial sheltered player state and 06:00 environment. R uses the same reset path and can interrupt death. Effects, animation state, and camera follow restore on reset. Tests protect actual spawn safety through a full clock cycle, center/edge rules, time-change exposure, death locking, automatic/manual reset, and timer behavior across frame rates. Night has no solar death; point-light/nighttime gameplay and edge danger feedback remain pending. No visual tests were added. |
-| — | Final camera: **pending**; the test yard currently uses a lower angled orthographic view. |
+| November 4 | Replaced the playground with the user-requested castle environment and parchment UI modeling prototype. The user defined the story: the shadow climbs castle stages to meet a friendly sun at the summit and stop being harmed by sunlight. The follow-up explicitly preserves cartoon low-poly PS1 styling; the image is atmospheric/UI reference, not literal models or an asset. Added procedural paving, masonry, real open stone arches, pitched terracotta roofs, crenellations, a faceted tower, decorative stairs, banners, gardens, props, and distant scenery. Removed the old playground layout and renderer. Analytical vertex projection supports arch wedges and roof ridges; rectangular stage bounds constrain movement. Translucent stencil-masked polygons preserve stone detail without overlap darkening, while death still queries the same geometry. Updated safe-start coverage for the actual castle and added essential arch/furniture/bounds/projection tests; no visual tests. Manually inspected local browser previews and exercised movement, death, and sheltered respawn. Final art/filter validation, traversable elevation, exits, stage progression, summit character, reunion, and immunity remain pending. |
+| — | Final camera: **pending**; the castle prototype uses an angled orthographic overview with restrained follow and zoom. |
 | — | Nighttime Shift behavior: **pending**. |
 
 ---

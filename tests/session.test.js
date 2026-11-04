@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CLOCK, DEATH, PLAYER, WORLD } from '../src/config.js';
+import { CLOCK, DEATH, PLAYER } from '../src/config.js';
 import { createSession, stepSession } from '../src/game/session.js';
 import { createShadowField, isPointInShadow } from '../src/shadow/query.js';
 import { getSunState } from '../src/time/sun.js';
-import { buildStructures } from '../src/world/structures.js';
-import yard from '../levels/test-yard.json';
+import { buildCastleLayout } from '../src/world/castle-layout.js';
+import yard from '../levels/castle-courtyard.json';
 
 const shelterShadow = {
   polygon: [{ x: -2, y: -2 }, { x: 2, y: -2 }, { x: 2, y: 2 }, { x: -2, y: 2 }],
@@ -21,13 +21,11 @@ function exposedSession(world) {
   return { ...initial, player: { ...initial.player, x: 3 } };
 }
 
-describe('safe test-yard start', () => {
+describe('safe castle courtyard start', () => {
   it('starts beneath a roof, inside the dawn shadow, and clear of all solid footprints', () => {
-    const structures = buildStructures(yard.structures);
-    const shadowField = createShadowField(structures.parts, {
-      minX: -WORLD.size / 2, maxX: WORLD.size / 2, minY: -WORLD.size / 2, maxY: WORLD.size / 2,
-    });
-    const world = { start: yard.start, colliders: structures.colliders, shadowField };
+    const structures = buildCastleLayout(yard);
+    const shadowField = createShadowField(structures.parts, yard.bounds);
+    const world = { start: yard.start, bounds: yard.bounds, colliders: structures.colliders, shadowField };
     const session = createSession(world);
     expect(session.player.x).toBe(yard.start.x);
     expect(session.player.y).toBe(yard.start.y);

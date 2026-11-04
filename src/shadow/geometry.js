@@ -36,6 +36,15 @@ export function projectDirectionalShadow(footprint, z0, z1, direction) {
   return polygon.length >= 3 ? polygon : [];
 }
 
+export function projectDirectionalVertices(vertices, direction) {
+  if (direction.z <= EPSILON) return [];
+  const polygon = convexHull(vertices.map((point) => ({
+    x: point.x - direction.x * point.z / direction.z,
+    y: point.y - direction.y * point.z / direction.z,
+  })));
+  return polygon.length >= 3 ? polygon : [];
+}
+
 export function pointInPolygon(point, polygon) {
   if (polygon.length < 3) return false;
   let inside = false;

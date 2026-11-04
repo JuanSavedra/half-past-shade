@@ -31,6 +31,7 @@ export function createDaylight(scene, renderer) {
 
       sky.copy(from.sky).lerp(to.sky, blend);
       renderer.setClearColor(sky);
+      if (scene.fog) scene.fog.color.copy(sky);
       ambient.color.copy(from.ambientSky).lerp(to.ambientSky, blend);
       ambient.groundColor.copy(from.ambientGround).lerp(to.ambientGround, blend);
       ambient.intensity = THREE.MathUtils.lerp(from.ambientIntensity, to.ambientIntensity, blend);

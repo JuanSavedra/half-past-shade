@@ -1,5 +1,6 @@
 import { CLOCK } from '../config.js';
 import { COPY } from './copy.js';
+import { castleMark, clockFrame, sprig } from './ornaments.js';
 
 export function formatClock(hour) {
   const totalMinutes = Math.floor(hour * 60) % (CLOCK.hoursPerDay * 60);
@@ -13,9 +14,10 @@ export function createClockDisplay(parent) {
   panel.className = 'clock';
   panel.setAttribute('aria-label', COPY.clock.label);
   panel.innerHTML = `
+    ${clockFrame}
+    <div class="clock-ribbon">${castleMark}</div>
+    <div class="clock-content">
     <svg class="clock-orbit" viewBox="0 0 144 112" aria-hidden="true">
-      <path class="clock-day" d="M 24 56 A 48 48 0 0 1 120 56 Z" />
-      <path class="clock-night" d="M 24 56 A 48 48 0 0 0 120 56 Z" />
       <circle class="clock-track" cx="72" cy="56" r="36" />
       <path class="clock-horizon" d="M 14 56 H 130" />
       <circle class="clock-center" cx="72" cy="56" r="2" />
@@ -27,8 +29,9 @@ export function createClockDisplay(parent) {
         <path class="clock-moon" d="M 4 -8 A 9 9 0 1 0 8 5 A 8 8 0 0 1 4 -8 Z" />
       </g>
     </svg>
-    <time class="clock-time" data-time></time>
-    <p class="clock-hint"><kbd>${COPY.leftShift}</kbd> ${COPY.clock.hint}</p>`;
+    <div class="clock-reading"><span class="clock-sprig">${sprig}</span><time class="clock-time" data-time></time><span class="clock-sprig mirrored">${sprig}</span></div>
+    <p class="clock-hint"><kbd>${COPY.leftShift}</kbd> ${COPY.clock.hint}</p>
+    </div>`;
   parent.append(panel);
 
   const time = panel.querySelector('[data-time]');
