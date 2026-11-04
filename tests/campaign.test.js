@@ -41,17 +41,68 @@ describe('floating island progression', () => {
     expect(resolveStageId('unknown')).toBe('first-shade');
   });
 
-  it('allows a real dawn walk to touch the fallen flag, then enters the forest with fresh state', () => {
+  it('does not let a direct walk at dawn skip the shadow-turning puzzle', () => {
     const all = worlds();
     let state = createCampaign(undefined, all);
     const goal = LEVELS['first-shade'].exit;
-    for (let frame = 0; frame < 240 && state.session.phase === 'alive'; frame++) {
-      const input = { ...idle, movement: { x: goal.x - state.session.player.x,
-        y: goal.y - state.session.player.y, timeMode: false } };
-      state = stepCampaign(state, input, 1 / 120, all).campaign;
-      expect(state.session.phase).not.toBe('dying');
+    for (let frame = 0; frame < 1200 && state.session.phase === 'alive'; frame++) {
+      state = stepCampaign(state, { ...idle, movement: {
+        x: goal.x - state.session.player.x, y: goal.y - state.session.player.y, timeMode: false,
+      } }, 1 / 60, all).campaign;
     }
+    expect(state.session.phase).toBe('dying');
+    expect(state.session.clock.hour).toBe(CLOCK.startHour);
+    expect(advanceCampaign(state, all)).toBe(state);
+  });
+
+  it('reaches the opposite flag by turning the tree shadow during daylight, then safely enters the forest', () => {
+    const all = worlds();
+    let state = createCampaign(undefined, all);
+    const goal = LEVELS['first-shade'].exit;
+    const expectAlive = (action) => expect(state.session.phase,
+      JSON.stringify({ action, hour: state.session.clock.hour, player: state.session.player })).toBe('alive');
+    function walkTo(x, y) {
+      for (let frame = 0; frame < 3000 && state.session.phase === 'alive'; frame++) {
+        const dx = x - state.session.player.x, dy = y - state.session.player.y;
+        const distance = Math.hypot(dx, dy);
+        if (distance < 1e-7) break;
+        state = stepCampaign(state, { ...idle, movement: { x: dx, y: dy, timeMode: false } },
+          Math.min(1 / 60, distance / PLAYER.speed), all).campaign;
+        expect(state.session.phase, JSON.stringify({ target: { x, y }, hour: state.session.clock.hour,
+          player: state.session.player })).not.toBe('dying');
+      }
+      if (state.session.phase !== 'complete') {
+        expect(Math.hypot(state.session.player.x - x, state.session.player.y - y)).toBeLessThan(1e-6);
+      }
+    }
+    function advanceTo(hour) {
+      for (let frame = 0; frame < 2000 && state.session.clock.hour < hour - 1e-8; frame++) {
+        state = stepCampaign(state, { ...idle, movement: { x: 0, y: 0, timeMode: true }, advancingTime: true },
+          Math.min(1 / 60, (hour - state.session.clock.hour) / CLOCK.hoursPerSecond), all).campaign;
+        expectAlive(`advance to ${hour}`);
+      }
+      expect(state.session.clock.hour).toBeCloseTo(hour);
+    }
+    // Bring the broad canopy shadow inward, turn it around the tree, then stretch it east.
+    walkTo(-20, -1);
+    advanceTo(6.8);
+    walkTo(-10, -3);
+    advanceTo(7.6);
+    walkTo(-4, -2);
+    advanceTo(10);
+    walkTo(0, -3);
+    advanceTo(14);
+    walkTo(4, -2);
+    advanceTo(16);
+    walkTo(8, -3);
+    advanceTo(17);
+    walkTo(18, -3);
+    advanceTo(17.5);
+    walkTo(goal.x, goal.y);
     expect(state.session.phase).toBe('complete');
+    expect(state.session.sun.isDaytime).toBe(true);
+    expect(state.session.sun.direction.x).toBeLessThan(0);
+    expect(state.session.clock.hour).toBeGreaterThan(CLOCK.startHour);
     // Contact counts before the center reaches the cloth's own footprint.
     expect(Math.hypot(state.session.player.x - goal.x, state.session.player.y - goal.y)).toBeGreaterThan(goal.radius);
     const next = advanceCampaign(state, all);

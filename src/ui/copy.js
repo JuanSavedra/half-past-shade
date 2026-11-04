@@ -24,15 +24,15 @@ export const COPY = {
   scenes: {
     'first-shade': {
       subtitle: 'The First Shade', chapter: 'ISLAND I · THE BEGINNING', reset: 'Reset island',
-      area: 'Reach the fallen banner. Stay in the tree\'s shadow.',
+      area: 'Turn the shadow. Reach the banner across the island.',
       complete: 'The next island is calling',
       canvas: 'A floating grass island with one central tree and a fallen banner. Stay in shadow and touch the banner to reach the forest island. Use WASD or arrow keys to move. The camera is fixed.',
       tutorial: {
         label: 'First steps',
-        move: { number: '01', title: 'A banner in the grass', text: 'Use WASD or the arrow keys to reach the fallen banner.' },
-        shade: { number: '02', title: 'Your first shelter', text: 'The tree\'s shadow keeps you safe. Touch the banner to climb to the next island.' },
-        time: { number: '03', title: 'Shadows follow the sun', text: 'Hold Left Shift to turn the day. Sunlight makes you crumble.' },
-        gate: { number: '04', title: 'Reach the banner', text: 'Touch the fallen banner in the grass to ascend.' },
+        move: { number: '01', title: 'Across the island', text: 'Use WASD or the arrow keys to follow the shade toward the tree.' },
+        shade: { number: '02', title: 'Stay with the shadow', text: 'The banner is on the far side. Sunlight makes you crumble, so stay in the tree\'s shade.' },
+        time: { number: '03', title: 'Turn the shadow', text: 'Hold Left Shift to move the sun, then release it to walk. Change the time in short steps to stay in shade.' },
+        gate: { number: '04', title: 'Guide the shade across', text: 'Turn the shadow around the tree, then stretch it toward the banner on the far side.' },
         complete: { number: '✦', title: 'Up to the forest', text: 'The next island is waiting.' },
       },
     },
