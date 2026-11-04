@@ -30,9 +30,7 @@ export function createForestModels(layout) {
   // The dark back wall gives the opening depth without substituting a flat image for the cave.
   const cave = layout.level.structures.find((structure) => structure.id === 'cave-shelter');
   const back = layout.level.structures.find((structure) => structure.id === 'cave-back');
-  const gate = layout.level.structures.find((structure) => structure.id === 'gate-back');
   kit.box(back.x, 2.2, back.y + back.d / 2 + 0.08, back.w - 1, 4.4, 0.05, F.cave);
-  kit.box(gate.x + gate.w / 2 + 0.08, 2.2, gate.y, 0.05, 4.4, gate.d - 1.3, F.cave);
   for (const tree of layout.level.trees) {
     for (let rootIndex = 0; rootIndex < 5; rootIndex++) {
       const angle = rootIndex / 5 * Math.PI * 2 + tree.seed;

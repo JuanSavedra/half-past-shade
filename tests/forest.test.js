@@ -104,4 +104,35 @@ describe('forest entrance mechanics', () => {
     }
     expect(session.phase).toBe('complete');
   });
+
+  it('prevents entering the castle around the sides or rear when the gate opening is blocked', () => {
+    const world = forestWorld();
+    const arch = level.structures.find((part) => part.id === 'castle-path-arch');
+    const colliders = [...world.colliders,
+      { x: arch.x, y: arch.y, w: arch.radius * 2, d: arch.d }];
+    const interior = { x: arch.x, y: arch.y - arch.d / 2 - PLAYER.radius * 3 };
+    const spacing = 0.5;
+    const queue = [level.start];
+    const visited = new Set(['0,0']);
+    let reachedInterior = false;
+    for (let head = 0; head < queue.length; head++) {
+      const position = queue[head];
+      if (Math.hypot(position.x - interior.x, position.y - interior.y) < spacing) {
+        reachedInterior = true;
+        break;
+      }
+      for (const [x, y] of [[spacing, 0], [-spacing, 0], [0, spacing], [0, -spacing]]) {
+        const target = { x: position.x + x, y: position.y + y };
+        if (target.x < level.bounds.minX + PLAYER.radius || target.x > level.bounds.maxX - PLAYER.radius
+          || target.y < level.bounds.minY + PLAYER.radius || target.y > level.bounds.maxY - PLAYER.radius) continue;
+        const key = `${Math.round((target.x - level.start.x) / spacing)},${Math.round((target.y - level.start.y) / spacing)}`;
+        if (visited.has(key)) continue;
+        const moved = moveCircle(position, { x, y }, colliders, PLAYER.radius);
+        if (Math.hypot(moved.x - target.x, moved.y - target.y) > 1e-7) continue;
+        visited.add(key);
+        queue.push(target);
+      }
+    }
+    expect(reachedInterior).toBe(false);
+  });
 });

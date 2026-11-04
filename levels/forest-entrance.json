@@ -4,17 +4,19 @@
   "island": { "radiusX": 27, "radiusY": 13, "depth": 12, "seed": 3 },
   "bounds": { "minX": -21, "maxX": 21, "minY": -9, "maxY": 9 },
   "start": { "x": 13.2, "y": -2 },
-  "exit": { "x": -15, "y": 2.8, "w": 1.6, "d": 1.4 },
+  "exit": { "x": -15, "y": 1.3, "w": 1.6, "d": 1.4 },
   "path": { "from": { "x": 14, "y": 3.4 }, "to": { "x": -15, "y": 3.4 }, "halfWidth": 4.4 },
   "structures": [
     { "id": "cave-shelter", "type": "tunnel", "x": 14, "y": -1, "w": 7, "d": 6, "clearance": 5.2 },
     { "id": "cave-back", "type": "wall", "x": 14, "y": -4, "w": 7, "d": 0.8, "h": 5.8 },
     { "id": "cave-mouth", "type": "arch", "x": 14, "y": 2, "w": 7, "d": 0.9, "spring": 2.2, "radius": 2.7, "ring": 0.65 },
-    { "id": "gate-back", "type": "wall", "x": -18, "y": 2, "w": 0.65, "d": 2.4, "h": 5.2 },
-    { "id": "gate-left-wing", "type": "wall", "x": -20.5, "y": 3.5, "w": 5.2, "d": 0.7, "h": 4.6 },
-    { "id": "gate-right-wing", "type": "wall", "x": -9.5, "y": 3.5, "w": 5.2, "d": 0.7, "h": 4.6 },
-    { "id": "gate-vault", "type": "roof", "x": -15, "y": 3, "w": 6.6, "d": 1.6, "z0": 5.1, "z1": 5.4 },
-    { "id": "castle-path-arch", "type": "arch", "x": -15, "y": 3.5, "w": 5.8, "d": 0.9, "spring": 2.8, "radius": 2.1, "ring": 0.65 },
+    { "id": "gate-back", "type": "wall", "x": -15, "y": -6, "w": 16.2, "d": 0.7, "h": 4.6 },
+    { "id": "gate-left-return", "type": "wall", "x": -22.75, "y": -2, "w": 0.7, "d": 8, "h": 4.6 },
+    { "id": "gate-right-return", "type": "wall", "x": -7.25, "y": -2, "w": 0.7, "d": 8, "h": 4.6 },
+    { "id": "gate-left-wing", "type": "wall", "x": -20.5, "y": 2, "w": 5.2, "d": 0.7, "h": 4.6 },
+    { "id": "gate-right-wing", "type": "wall", "x": -9.5, "y": 2, "w": 5.2, "d": 0.7, "h": 4.6 },
+    { "id": "gate-vault", "type": "roof", "x": -15, "y": 1.5, "w": 6.6, "d": 1.6, "z0": 5.1, "z1": 5.4 },
+    { "id": "castle-path-arch", "type": "arch", "x": -15, "y": 2, "w": 5.8, "d": 0.9, "spring": 2.8, "radius": 2.1, "ring": 0.65 },
     { "id": "castle-steps", "type": "stairs", "x": -15, "y": -3.5, "w": 5.5, "d": 2.5, "h": 1.3, "steps": 4 }
   ],
   "trees": [
@@ -50,19 +52,19 @@
   ],
   "banners": [
     { "x": 18.4, "y": 2.65, "z": 5, "w": 1.6, "h": 2.7 },
-    { "x": -18.4, "y": 4, "z": 3.1, "w": 1.45, "h": 2.9 },
-    { "x": -11.7, "y": 4, "z": 3.1, "w": 1.45, "h": 2.9 }
+    { "x": -18.4, "y": 2.5, "z": 3.1, "w": 1.45, "h": 2.9 },
+    { "x": -11.7, "y": 2.5, "z": 3.1, "w": 1.45, "h": 2.9 }
   ],
   "lanterns": [
     { "x": 10.7, "y": 2.7, "z": 1.5 },
     { "x": 17.3, "y": 2.7, "z": 1.5 },
-    { "x": -18.4, "y": 5.2, "z": 1.4 },
-    { "x": -11.7, "y": 5.2, "z": 1.4 }
+    { "x": -18.4, "y": 3.7, "z": 1.4 },
+    { "x": -11.7, "y": 3.7, "z": 1.4 }
   ],
   "ivy": [
     { "x": 11, "y": 2.6, "z": 5.4, "length": 1.9 },
     { "x": 19, "y": 2.6, "z": 6.2, "length": 2.2 },
-    { "x": -19.4, "y": 4, "z": 5, "length": 2.7 },
-    { "x": -10.2, "y": 4, "z": 5, "length": 2 }
+    { "x": -19.4, "y": 2.5, "z": 5, "length": 2.7 },
+    { "x": -10.2, "y": 2.5, "z": 5, "length": 2 }
   ]
 }
