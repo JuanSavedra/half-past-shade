@@ -2,7 +2,7 @@
 
 A browser puzzle game about a little shadow climbing a castle spread across floating islands to find a friendly sun at its summit. The player changes the time of day to move the sun and connect safe shadows. The planned ending brings the two characters together so sunlight can no longer harm the shadow.
 
-Built with **JavaScript ES modules, Three.js, Vite, and Vitest**, using **Node.js 24 LTS**. Requirements and decisions live in [PRD.md](PRD.md). [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md) contain identical development instructions. Project content uses **US English (en-US)**; conversation with the user may use **pt-BR**.
+Built with **JavaScript ES modules, Three.js, Vite, and Vitest**, using **Node.js 24 LTS**. [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md) contain identical development instructions. Project content uses **US English (en-US)**; conversation with the user may use **pt-BR**.
 
 ## Current stages
 
@@ -59,7 +59,7 @@ Community agent skills used during development are committed in `.claude/skills/
 | `level-design`, `game-feel`, `audio-design`, `game-jam`, `itch-publish` | `gamedev-skills/awesome-gamedev-agent-skills` | Stage blockouts, feedback polish, audio mixing, jam scoping, itch.io release |
 | `vite`, `vitest` | `antfu/skills` | Build and test tooling |
 
-Skills are reference material. `AGENTS.md`, `CLAUDE.md`, and `PRD.md` take precedence; for example, visual tests and AI-generated art remain out of scope.
+Skills are reference material. `AGENTS.md` and `CLAUDE.md` take precedence; for example, visual tests and AI-generated art remain out of scope.
 
 ## Install and run
 

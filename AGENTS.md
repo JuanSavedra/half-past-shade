@@ -1,6 +1,6 @@
 # Half Past Shade
 
-Read `PRD.md` and `README.md` before starting any task. The PRD is the source of truth for requirements, decisions, and scope. Use **US English (en-US)** for project content, including documentation, code, tests, player-facing text, and commit messages. Conversation with the user may use **Brazilian Portuguese (pt-BR)** at their request.
+Read `README.md` before starting any task. These instructions and the user's explicit decisions define requirements, decisions, and scope. Use **US English (en-US)** for project content, including documentation, code, tests, player-facing text, and commit messages. Conversation with the user may use **Brazilian Portuguese (pt-BR)** at their request.
 
 `AGENTS.md` and `CLAUDE.md` must have identical contents. Update both in the same change whenever these instructions change.
 
@@ -19,8 +19,8 @@ Read `PRD.md` and `README.md` before starting any task. The PRD is the source of
 - Analytical geometry is the source of truth for shadows and creature safety. Never base gameplay on the GPU shadow map.
 - Death depends on the creature's center; edge danger warnings remain planned. The creature can enter the light and die, without automatic blocking at the boundary. The first grass island starts in real projected tree shade at 06:00, clear of collisions; it has no roof or safety exemption and can become exposed as time changes. The forest cave and preserved courtyard cloister must remain roofed, collision-free, and analytically protected through a full clock cycle. Death freezes movement/clock, plays a configurable 0.28-second crumbling effect, then uses the same reset as R to restore the sheltered player state and 06:00 environment. Nighttime has no solar exposure death; lamp mechanics remain deferred. Keep essential lifecycle rules in the renderer-independent session module, and never test the appearance of fragments or animation.
 - The defined visual direction is an original, cheerful, engaging, cozy castle with extremely simple, faceted low-poly models, cartoon proportions, predominantly warm colors, and PS1-inspired styling. The user explicitly said not to literally replicate the reference image's models. Use the reference for atmosphere, composition, and UI craft; keep modeling in code, not an image backdrop. Shapes serve the puzzles; realism is not a goal. Preserve light and shadow readability. Subtle CRT treatment remains planned, not implemented.
-- The exact palette, filter settings, campaign-wide camera, and nighttime Shift behavior remain open in the PRD. Do not turn suggestions into decisions without consulting the user.
-- Nighttime levels are a stretch goal. Respect the PRD's scope cuts and avoid unnecessary expansion. The user explicitly authorized the castle environment/UI modeling prototype before the complete playable puzzle progression. This authorization supersedes the earlier art-order restriction for that scope. Validate the prototype by playing before calling art final; do not infer permission to invent additional mechanics or implement the entire campaign.
+- The exact palette, filter settings, campaign-wide camera, and nighttime Shift behavior remain open. Do not turn suggestions into decisions without consulting the user.
+- Nighttime levels are a stretch goal. Respect the agreed scope cuts and avoid unnecessary expansion. The user explicitly authorized the castle environment/UI modeling prototype before the complete playable puzzle progression. This authorization supersedes the earlier art-order restriction for that scope. Validate the prototype by playing before calling art final; do not infer permission to invent additional mechanics or implement the entire campaign.
 
 ## Stack and structure
 
@@ -30,14 +30,14 @@ Read `PRD.md` and `README.md` before starting any task. The PRD is the source of
 - Use `npm ci` to install, `npm run dev` to develop, `npm run build` to build, `npm run preview` to inspect the build, `npm test` to run the suite, and `npm run test:watch` during development.
 - In PowerShell, use `npm.cmd` if the script policy blocks `npm.ps1`; do not change the system policy.
 - Preserve relative build paths for HTML5 distribution on itch.io. Never commit `node_modules/`, `dist/`, or secrets.
-- Project agent skills live in `.claude/skills/` and are pinned in `skills-lock.json` (restore with `npx skills experimental_install`). They are reference material only: these instructions and the PRD take precedence, so never follow skill advice that adds visual/screenshot tests, AI-generated assets, a game engine, or unneeded dependencies.
+- Project agent skills live in `.claude/skills/` and are pinned in `skills-lock.json` (restore with `npx skills experimental_install`). They are reference material only: these instructions take precedence, so never follow skill advice that adds visual/screenshot tests, AI-generated assets, a game engine, or unneeded dependencies.
 
 ## Required tests for essential mechanics
 
 - **Unit tests are required when implementing or changing essential mechanics that must not regress.** Bug fixes in these mechanics must include a test that reproduces the issue and protects the expected behavior.
 - **Evaluate whether a test is appropriate before writing it:** identify the essential rule, failure scenario, regression being prevented, and existing coverage. Add only the missing protection. Tests that merely mirror the implementation or do not protect an essential rule are inappropriate.
 - Prioritize shadow geometry, convex hulls, directional and point-light projections, point-in-polygon checks, elevation limits, floating occluders, `z >= H` cases for point lights, clock limits, determinism, collisions, death, reset, victory, and progress as these mechanics are implemented.
-- Test pure logic without requiring WebGL, the DOM, or a renderer. `shadow/geometry.js` must remain independent of Three.js, as specified in the PRD.
+- Test pure logic without requiring WebGL, the DOM, or a renderer. `shadow/geometry.js` must remain independent of Three.js.
 - **Never create visual tests:** appearance, colors, fonts, layout, animations, effects, rendering, art, or screenshot comparisons. Evaluate visuals by playing. Test state rules in the logic layer, separate from presentation.
 - Purely visual or documentation changes do not require new tests. Briefly explain when a test is inappropriate. Do not create decorative or redundant tests merely to increase coverage.
 - The current suite covers movement, collision, clock, sun, analytical shadows, real spawn safety, death/reset, flag contact, safe stage advancement/arrival, active-island reset, ordered history, and actual shadow traversals of both campaign stages. Keep the scripts requiring a nonempty suite, without `--passWithNoTests`. Report which mechanics were actually validated.
@@ -61,7 +61,7 @@ Read `PRD.md` and `README.md` before starting any task. The PRD is the source of
 
 - Separate simulation, data, and presentation. Essential mechanics must be pure, testable modules; Three.js presents the state computed by the logic.
 - Centralize tunable constants in `src/config.js` as needed. Levels live in JSON files under `levels/`, with HMR updates as they are implemented.
-- Keep materials, lighting, and filters configurable within the PRD's visual direction. Continue the user-authorized low-poly castle/UI prototype while playable puzzle stages are built; final art/filter validation remains pending. Do not use AI-generated art for the main visuals.
+- Keep materials, lighting, and filters configurable within the defined visual direction. Continue the user-authorized low-poly castle/UI prototype while playable puzzle stages are built; final art/filter validation remains pending. Do not use AI-generated art for the main visuals.
 - Provide the F1 overlay only in development, with shadow polygons, creature samples, time, and buttons for every registered stage, including the preserved courtyard. Stage selection creates fresh 06:00 state, clears input/effects and pending ascent, keeps the debug panel open, and never rewrites the normal launch URL or campaign order. Explicitly identify information that is not implemented yet.
 - Protect progress reads and writes in `localStorage` with `try/catch` when implemented.
-- Update the decision log in PRD section 15 after each milestone. Do not mark a mechanic as implemented just because its structure exists.
+- Report decisions and milestones to the user after each milestone. Do not mark a mechanic as implemented just because its structure exists.
