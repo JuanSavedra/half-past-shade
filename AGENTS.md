@@ -1,59 +1,59 @@
 # Half Past Shade
 
-Leia `PRD.md` e `README.md` antes de começar qualquer tarefa. O PRD é a fonte dos requisitos, das decisões e do escopo. Ele usa **Sombra** como nome de trabalho do jogo. Responda sempre em português do Brasil.
+Read `PRD.md` and `README.md` before starting any task. The PRD is the source of truth for requirements, decisions, and scope. Use **US English (en-US) for everything**, including responses, documentation, code, tests, player-facing text, and commit messages.
 
-`AGENTS.md` e `CLAUDE.md` devem ter conteúdo idêntico. Atualize os dois na mesma alteração quando mudar estas instruções.
+`AGENTS.md` and `CLAUDE.md` must have identical contents. Update both in the same change whenever these instructions change.
 
-## Contexto do jogo
+## Game context
 
-- Jogo de quebra-cabeça para navegador, criado para a Game Off 2026, tema SHIFT. A criatura sobrevive apenas na sombra; o jogador muda a hora para deslocar o sol e abrir caminhos.
-- Fora do modo tempo, WASD/setas movem a criatura. Segurar Shift imobiliza a criatura e A/D ou esquerda/direita alteram a hora. O tempo só muda por ação do jogador.
-- O mundo é determinístico: sol, nuvens e carros dependem da hora. A mesma hora deve produzir o mesmo estado do mundo.
-- A geometria analítica é a fonte da verdade para as sombras e a segurança da criatura. Nunca baseie a jogabilidade no shadow map da GPU.
-- A morte depende do centro da criatura; amostras na borda servem para avisar perigo. A criatura pode entrar na luz e morrer, sem bloqueio automático na fronteira.
-- A direção visual definida é um mundo próprio, alegre, envolvente e acolhedor, com modelos extremamente simples e low-poly, cores predominantemente quentes e efeitos leves de PS1 e TV de tubo. Formas e proporções devem servir aos puzzles; realismo não é objetivo. Preserve a legibilidade de luz e sombra.
-- A paleta exata, os ajustes dos filtros, a câmera definitiva e o comportamento de Shift à noite continuam pendentes no PRD. Não transforme sugestões em decisões sem consultar o usuário.
-- Fases noturnas são meta extra. Respeite as regras de corte do PRD; não antecipe arte final antes do greybox jogável nem amplie o escopo sem necessidade.
+- Browser puzzle game created for Game Off 2026, with the theme SHIFT. The creature survives only in shadow; the player changes the time of day to move the sun and open paths.
+- Outside time mode, WASD/arrow keys move the creature. Holding Shift immobilizes the creature, and A/D or the left/right arrows change the time. Time changes only through player input.
+- The world is deterministic: the sun, clouds, and cars depend on the time of day. The same time must produce the same world state.
+- Analytical geometry is the source of truth for shadows and creature safety. Never base gameplay on the GPU shadow map.
+- Death depends on the creature's center; edge samples provide danger warnings. The creature can enter the light and die, without automatic blocking at the boundary.
+- The defined visual direction is an original, cheerful, engaging, cozy world with extremely simple low-poly models, predominantly warm colors, and subtle PS1 and CRT effects. Shapes and proportions should serve the puzzles; realism is not a goal. Preserve light and shadow readability.
+- The exact palette, filter settings, final camera, and nighttime Shift behavior remain open in the PRD. Do not turn suggestions into decisions without consulting the user.
+- Nighttime levels are a stretch goal. Respect the PRD's scope cuts; do not produce final art before the playable greybox or expand scope unnecessarily. The user-requested procedural character prototype can be evaluated in the test yard before final level art.
 
-## Stack e estrutura
+## Stack and structure
 
-- **JavaScript com módulos ES, Three.js, Vite e Vitest**, sem engine e sem biblioteca de física. Mantenha as dependências no mínimo necessário. A linguagem escolhida neste setup é JavaScript.
-- Use **Node.js 24 LTS**. Mantenha dependências com versões exatas no `package.json` e mantenha o `package-lock.json` atualizado.
-- O projeto web fica na raiz. A entrada é `index.html`, o bootstrap é `src/main.js` e a saída de produção é `dist/`.
-- Use `npm ci` para instalar, `npm run dev` para desenvolver, `npm run build` para compilar, `npm run preview` para conferir o build, `npm test` para executar a suíte e `npm run test:watch` durante o desenvolvimento.
-- No PowerShell, use `npm.cmd` caso a política de scripts bloqueie `npm.ps1`; não altere a política do sistema.
-- Preserve caminhos relativos no build para permitir a distribuição HTML5 no itch.io. Nunca versione `node_modules/`, `dist/` ou segredos.
+- **JavaScript with ES modules, Three.js, Vite, and Vitest**, without a game engine or physics library. Keep dependencies to the minimum needed. JavaScript was selected during setup.
+- Use **Node.js 24 LTS**. Pin exact dependency versions in `package.json` and keep `package-lock.json` up to date.
+- The web project lives at the repository root. The entry point is `index.html`, the bootstrap is `src/main.js`, and production output goes to `dist/`.
+- Use `npm ci` to install, `npm run dev` to develop, `npm run build` to build, `npm run preview` to inspect the build, `npm test` to run the suite, and `npm run test:watch` during development.
+- In PowerShell, use `npm.cmd` if the script policy blocks `npm.ps1`; do not change the system policy.
+- Preserve relative build paths for HTML5 distribution on itch.io. Never commit `node_modules/`, `dist/`, or secrets.
 
-## Testes obrigatórios para mecânicas essenciais
+## Required tests for essential mechanics
 
-- **Testes unitários são obrigatórios ao implementar ou alterar mecânicas essenciais que não podem regredir.** Correções de bugs nessas mecânicas devem incluir um teste que reproduza o problema e proteja o comportamento esperado.
-- **Analise se cabe um teste antes de escrevê-lo:** identifique a regra essencial, o cenário de falha, a regressão evitada e a cobertura existente. Acrescente apenas a proteção que faltar. Testes que só repetem a implementação ou não protegem uma regra essencial não cabem.
-- Priorize geometria das sombras, convex hull, projeções direcionais e pontuais, point-in-polygon, limites de elevação, oclusores flutuantes, casos `z >= H` em luz pontual, limites do relógio, determinismo, colisões, morte, reinício, vitória e progresso quando essas mecânicas forem implementadas.
-- Teste a lógica pura, sem exigir WebGL, DOM ou renderizador. `shadow/geometry.js` deve ser independente do Three.js, conforme o PRD.
-- **Nunca crie testes sobre visual:** aparência, cores, fontes, layout, animações, efeitos, renderização, arte ou comparação de capturas. A avaliação visual é feita jogando. Teste uma regra de estado na camada de lógica, separada da apresentação.
-- Alterações exclusivamente visuais ou documentais não exigem novos testes. Explique brevemente quando um teste não couber. Não crie testes decorativos ou redundantes apenas para aumentar cobertura.
-- O template inicial contém somente apresentação, portanto a suíte pode estar vazia nesta etapa. Informe isso explicitamente. Ao entrar o primeiro teste de mecânica, remova `--passWithNoTests` dos scripts.
-- Antes de concluir alterações de código, execute `npm test` e `npm run build`. Informe falhas e impedimentos com honestidade; nunca declare testes aprovados sem executá-los nem confunda suíte vazia com mecânicas validadas.
+- **Unit tests are required when implementing or changing essential mechanics that must not regress.** Bug fixes in these mechanics must include a test that reproduces the issue and protects the expected behavior.
+- **Evaluate whether a test is appropriate before writing it:** identify the essential rule, failure scenario, regression being prevented, and existing coverage. Add only the missing protection. Tests that merely mirror the implementation or do not protect an essential rule are inappropriate.
+- Prioritize shadow geometry, convex hulls, directional and point-light projections, point-in-polygon checks, elevation limits, floating occluders, `z >= H` cases for point lights, clock limits, determinism, collisions, death, reset, victory, and progress as these mechanics are implemented.
+- Test pure logic without requiring WebGL, the DOM, or a renderer. `shadow/geometry.js` must remain independent of Three.js, as specified in the PRD.
+- **Never create visual tests:** appearance, colors, fonts, layout, animations, effects, rendering, art, or screenshot comparisons. Evaluate visuals by playing. Test state rules in the logic layer, separate from presentation.
+- Purely visual or documentation changes do not require new tests. Briefly explain when a test is inappropriate. Do not create decorative or redundant tests merely to increase coverage.
+- The test yard already includes movement and unit tests for that mechanic. Keep the scripts requiring a nonempty suite, without `--passWithNoTests`. Report which mechanics were actually validated.
+- Before finishing code changes, run `npm test` and `npm run build`. Report failures and blockers honestly; never claim tests passed without running them or confuse an empty suite with validated mechanics.
 
-## Idioma do código e da documentação
+## Language
 
-- **Todo código deve ser escrito em inglês**, incluindo nomes de arquivos de código, classes, funções, variáveis, constantes, módulos e comentários.
-- **Os testes também devem estar integralmente em inglês**, incluindo nomes dos arquivos, descrições de casos, identificadores e comentários.
-- **Toda documentação deve estar em pt-BR, com acentuação correta**, incluindo README, PRD, instruções de contexto, registros de decisões e descrições de alterações.
-- Textos exibidos ao jogador são conteúdo e não devem ser confundidos com identificadores de código. Separe-os da lógica para permitir localização.
+- **Everything must use US English (en-US)**: responses, documentation, code, comments, tests, player-facing text, accessibility labels, debug text, commit messages, and change descriptions.
+- Code file names, classes, functions, variables, constants, modules, and comments must be in English.
+- Tests must be entirely in English, including file names, case descriptions, identifiers, and comments.
+- Keep player-facing text separate from logic to support localization. The current default language is en-US.
 
-## Commits e histórico
+## Commits and history
 
-- **Não execute `git commit`, `git push` ou comandos que reescrevam o histórico.** O usuário cuida dos commits e da publicação.
-- **Mensagens de commit em pt-BR, com acentuação correta**, usando o prefixo convencional apropriado: `feat`, `fix`, `style`, `refactor`, `test`, `docs`, `chore`, `perf`, `build` ou `ci`.
-- Formato: `prefixo: descrição curta no imperativo`. Exemplo: `feat: adiciona projeção analítica das sombras`.
-- Ao fechar um escopo coerente, sugira uma mensagem que cubra o escopo completo; evite sugerir um commit para cada ajuste pequeno.
+- **Do not run `git commit`, `git push`, or history-rewriting commands unless the user explicitly authorizes that action.** The user normally handles commits and publishing. Authorization to revise existing commit messages does not authorize committing unrelated working changes or pushing.
+- **Commit messages must use en-US** and the appropriate conventional prefix: `feat`, `fix`, `style`, `refactor`, `test`, `docs`, `chore`, `perf`, `build`, or `ci`.
+- Format: `prefix: short imperative description`. Example: `feat: add analytical shadow projection`.
+- When a coherent scope is complete, suggest a message that covers the entire scope; avoid suggesting a separate commit for every small adjustment.
 
-## Arquitetura e acompanhamento
+## Architecture and tracking
 
-- Separe simulação, dados e apresentação. Mecânicas essenciais devem ser módulos puros e testáveis; o Three.js apresenta o estado calculado pela lógica.
-- Centralize constantes ajustáveis em `src/config.js` quando forem necessárias. Fases vivem em JSON em `levels/`, com atualização por HMR conforme forem implementadas.
-- Mantenha materiais, luz e filtros configuráveis para validar variações dentro da direção visual definida no PRD. Implemente arte final e filtros após o greybox jogável. Não use arte gerada por IA no visual principal.
-- No greybox jogável, disponibilize o overlay F1 desde o início, apenas em desenvolvimento, com polígonos, amostras da criatura e hora atual.
-- Proteja leitura e escrita de progresso em `localStorage` com `try/catch`, quando implementadas.
-- Ao terminar cada marco, atualize o registro de decisões na seção 15 do `PRD.md`. Não marque uma mecânica como implementada só porque sua estrutura foi criada.
+- Separate simulation, data, and presentation. Essential mechanics must be pure, testable modules; Three.js presents the state computed by the logic.
+- Centralize tunable constants in `src/config.js` as needed. Levels live in JSON files under `levels/`, with HMR updates as they are implemented.
+- Keep materials, lighting, and filters configurable to validate variations within the visual direction defined in the PRD. Implement final art and filters after the playable greybox. Do not use AI-generated art for the main visuals.
+- Provide the F1 overlay from the start of the playable greybox, only in development, with shadow polygons, creature samples, and the current time. Explicitly identify any information that is not implemented yet.
+- Protect progress reads and writes in `localStorage` with `try/catch` when implemented.
+- Update the decision log in PRD section 15 after each milestone. Do not mark a mechanic as implemented just because its structure exists.

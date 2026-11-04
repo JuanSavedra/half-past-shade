@@ -1,45 +1,120 @@
 import * as THREE from 'three';
+import { VIEW } from './config.js';
+import { createKeyboard } from './input/keyboard.js';
+import { createPlayer, readMovement, stepPlayer } from './player/movement.js';
+import { createCreatureModel } from './player/model.js';
+import { createGround } from './world/ground.js';
+import { createHud } from './ui/hud.js';
+import { COPY } from './ui/copy.js';
+import { createDebugOverlay } from './debug/overlay.js';
 import './style.css';
 
 const canvas = document.querySelector('#game');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+} catch (error) {
+  const message = document.createElement('p');
+  message.className = 'render-error';
+  message.textContent = COPY.noWebGL;
+  document.body.append(message);
+  throw error;
+}
+renderer.setClearColor(VIEW.background);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1;
+
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x111111);
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 250);
+const cameraOffset = new THREE.Vector3(VIEW.cameraOffset.x, VIEW.cameraOffset.y, VIEW.cameraOffset.z);
+const cameraTarget = new THREE.Vector3(0, 0.7, 0);
+const desiredTarget = new THREE.Vector3();
+const cameraYaw = Math.atan2(cameraOffset.x, cameraOffset.z);
+let cameraSpan = VIEW.cameraSpan;
+camera.position.copy(cameraTarget).add(cameraOffset);
+camera.lookAt(cameraTarget);
 
-const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 100);
-camera.position.z = 3;
+scene.add(new THREE.HemisphereLight(VIEW.ambientColor, 0x85708a, VIEW.ambientIntensity));
+const sunlight = new THREE.DirectionalLight(VIEW.sunlightColor, VIEW.sunlightIntensity);
+sunlight.position.set(-8, 14, 9);
+scene.add(sunlight);
+scene.add(createGround());
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-const geometry = new THREE.BoxGeometry(1, 1, 1);
-const material = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
-const cube = new THREE.Mesh(geometry, material);
-scene.add(cube);
+const creature = createCreatureModel();
+scene.add(creature.root);
+let state = createPlayer();
+const hud = createHud(canvas);
+const debug = import.meta.env.DEV ? createDebugOverlay(scene) : null;
+const keyboard = createKeyboard((code) => {
+  if (code === 'KeyR') {
+    state = createPlayer();
+    cameraTarget.set(state.x, 0.7, state.y);
+  }
+  if (code === 'F1') debug?.toggle();
+});
 
 function resize() {
-  const width = window.innerWidth;
+  const width = Math.max(window.innerWidth, 1);
   const height = Math.max(window.innerHeight, 1);
-
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(width, height);
-  camera.aspect = width / height;
+  const aspect = width / height;
+  const verticalSpan = cameraSpan / Math.min(aspect, 1);
+  camera.left = -verticalSpan * aspect / 2;
+  camera.right = verticalSpan * aspect / 2;
+  camera.top = verticalSpan / 2;
+  camera.bottom = -verticalSpan / 2;
   camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, VIEW.maxPixelRatio));
+  renderer.setSize(width, height);
+}
+
+function zoom(event) {
+  event.preventDefault();
+  cameraSpan = THREE.MathUtils.clamp(
+    cameraSpan * Math.exp(Math.sign(event.deltaY) * 0.08),
+    VIEW.minCameraSpan,
+    VIEW.maxCameraSpan,
+  );
+  resize();
 }
 
 window.addEventListener('resize', resize);
+canvas.addEventListener('wheel', zoom, { passive: false });
 resize();
 
+let previousTime;
+let elapsedSeconds = 0;
 renderer.setAnimationLoop((time) => {
-  const elapsedSeconds = time / 1000;
-  cube.rotation.x = elapsedSeconds * 0.5;
-  cube.rotation.y = elapsedSeconds * 0.5;
+  const deltaSeconds = previousTime === undefined ? 0 : Math.min((time - previousTime) / 1000, VIEW.maxFrameDelta);
+  previousTime = time;
+  elapsedSeconds += deltaSeconds;
+  state = stepPlayer(state, readMovement(keyboard.keys, cameraYaw), deltaSeconds);
+  creature.update(state, elapsedSeconds, deltaSeconds);
+  desiredTarget.set(state.x, 0.7, state.y);
+  cameraTarget.lerp(desiredTarget, 1 - Math.exp(-VIEW.cameraFollowRate * deltaSeconds));
+  camera.position.copy(cameraTarget).add(cameraOffset);
+  camera.lookAt(cameraTarget);
+  hud.update(state);
+  debug?.update(state);
   renderer.render(scene, camera);
 });
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
-    window.removeEventListener('resize', resize);
     renderer.setAnimationLoop(null);
-    geometry.dispose();
-    material.dispose();
+    window.removeEventListener('resize', resize);
+    canvas.removeEventListener('wheel', zoom);
+    keyboard.dispose();
+    hud.dispose();
+    debug?.dispose();
+    const geometries = new Set();
+    const materials = new Set();
+    scene.traverse((object) => {
+      if (object.geometry) geometries.add(object.geometry);
+      if (object.material) materials.add(object.material);
+      if (object.isInstancedMesh) object.dispose();
+    });
+    for (const geometry of geometries) geometry.dispose();
+    for (const material of materials) material.dispose();
     renderer.dispose();
   });
 }

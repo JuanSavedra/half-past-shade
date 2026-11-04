@@ -1,189 +1,208 @@
-# PRD — Sombra (Game Off 2026)
+# PRD — Half Past Shade (Game Off 2026)
 
-> Documento de requisitos do produto para guiar o desenvolvimento no Claude Code.
-> Status: rascunho v2 — 03/11/2026. **Direção visual definida; ajustes e validação após o greybox jogável** (ver seção 9).
+> Product requirements document for guiding development in Claude Code.
+> Status: draft v3 — November 4, 2026. **Visual direction defined; tuning and validation follow the playable greybox** (see section 9). All project content uses **US English (en-US)**.
 
 ---
 
-## 1. Contexto da jam
+## 1. Jam context
 
-| Item | Valor |
+| Item | Value |
 |---|---|
 | Jam | GitHub Game Off 2026 — https://itch.io/jam/game-off-2026 |
-| Tema | **SHIFT** |
-| Prazo de envio | **1º de dezembro de 2026, 13:37 PST = 18:37 (horário de Brasília)** |
-| Meta interna de envio | 29/11 (deixar 2 dias de folga) |
-| Votação | Pelos participantes, até 1º de janeiro de 2027 |
-| Categorias avaliadas | Overall, Gameplay, Graphics, Audio, Innovation, Theme Interpretation |
+| Theme | **SHIFT** |
+| Submission deadline | **December 1, 2026, 1:37 PM PST = 6:37 PM Brasilia time** |
+| Internal submission target | November 29 (leave a two-day buffer) |
+| Voting | By participants, through January 1, 2027 |
+| Judging categories | Overall, Gameplay, Graphics, Audio, Innovation, Theme Interpretation |
 
-### Regras obrigatórias
-- O código-fonte precisa ficar num **repositório público no GitHub**, com push antes do prazo.
-- O jogo precisa ser **enviado na página da jam no itch.io**.
-- **Uso de IA:** este ano o formulário de envio terá um campo para declarar uso de IA. O organizador disse que talvez inclua níveis, separando "nenhuma", "um pouco de assistência" e "feito majoritariamente por IA". Na comunidade há gente pedindo filtro para separar jogos feitos com IA. **Código escrito com Claude Code conta como assistência de IA e deve ser declarado.** Evitar arte gerada por IA, porque pode custar votos em Graphics (ver seção 9.4).
+### Mandatory rules
 
-### Interpretação do tema
-O tema funciona em três camadas, e isso é o ponto forte em Innovation e Theme Interpretation:
-1. **Tecla Shift:** é ela que controla o tempo.
-2. **Mudar a hora (time shift):** o jogador desloca o sol pelo céu.
-3. **Sombras que se deslocam (shifting shadows):** caminhos abrem e fecham.
+- The source code must be in a **public GitHub repository**, pushed before the deadline.
+- The game must be **submitted on the jam's itch.io page**.
+- **AI use:** this year's submission form will include an AI disclosure field. The organizer said it might include levels distinguishing no AI, some assistance, and mostly AI-made work. Community members have requested filters to separate AI-made games. **Code written with Claude Code counts as AI assistance and must be disclosed.** Avoid AI-generated art, as it could affect Graphics votes (see section 9.4).
 
-A página da jam sugere como inspiração um horror de turno noturno e jogos de transitar entre mundos. Muitas entradas vão por aí, e o Sombra fica deliberadamente fora dessa linha.
+### Theme interpretation
 
----
+The theme works on three levels, supporting Innovation and Theme Interpretation:
 
-## 2. Visão do produto
+1. **The Shift key:** it controls time.
+2. **Time shift:** the player moves the sun across the sky.
+3. **Shifting shadows:** paths open and close.
 
-**Pitch:** você é uma criaturinha feita de sombra que só sobrevive no escuro. Você não consegue mover a sombra até onde quer, mas consegue mover o sol.
-
-**Fantasia do jogador:** "Eu controlo o dia." Cada fase é um quebra-cabeça de espaço e tempo, em que o jogador estica, encolhe e gira sombras para montar um caminho até a saída.
-
-**Tom e identidade do mundo:** alegre, envolvente e acolhedor, com a sensação de um jogo antigo de quebra-cabeça. O cenário é um mundo próprio, com formas e regras coerentes com a experiência desejada. Proporções, arquitetura e cores podem ser inventadas; o realismo não é um objetivo.
-
-**Pilares de design**
-1. **Uma mecânica, explorada a fundo.** Tudo nasce de "Shift muda a hora → sombras mudam".
-2. **Leitura instantânea.** Em menos de 1 segundo o jogador deve saber o que é luz e o que é sombra.
-3. **Morte barata, tentativa rápida.** Reiniciar a fase leva menos de 0,5 s.
-4. **Determinismo.** O mundo inteiro é função da hora do relógio. Mesma hora, mesmo estado, sem aleatoriedade.
-
-**Referência e diferenciação:** o Schim (2025) já tem uma criatura de sombra que pula entre sombras. O diferencial do Sombra é **controlar o sol e a hora do dia**, e isso precisa ficar evidente desde a primeira fase.
-
-**Público:** quem joga e avalia jams. Joga de 5 a 15 minutos por título, no navegador, sem tutorial longo.
-
-**Meta de duração:** de 15 a 25 minutos para completar as 12 fases principais.
+The jam page suggests night-shift horror and games about moving between worlds as inspiration. Many entries may take those approaches; Half Past Shade deliberately takes a different direction.
 
 ---
 
-## 3. Restrições técnicas (decididas)
+## 2. Product vision
 
-| Decisão | Valor |
+**Pitch:** you are a little creature made of shadow that survives only in the dark. You cannot move a shadow wherever you want, but you can move the sun.
+
+**Player fantasy:** "I control the day." Each level is a puzzle of space and time, in which the player stretches, shrinks, and rotates shadows to build a path to the exit.
+
+**Tone and world identity:** cheerful, engaging, and cozy, with the feel of an old puzzle game. The setting is an original world whose shapes and rules serve the intended experience. Proportions, architecture, and colors can be invented; realism is not a goal.
+
+**Design pillars**
+
+1. **One mechanic, explored deeply.** Everything follows from "Shift changes time → shadows change."
+2. **Instant readability.** Players should distinguish light and shadow in under one second.
+3. **Low-cost failure, quick retries.** Restarting a level takes less than 0.5 seconds.
+4. **Determinism.** The entire world is a function of clock time. Same time, same state, without randomness.
+
+**Reference and differentiation:** Schim (2025) already features a shadow creature that jumps between shadows. Half Past Shade's distinguishing feature is **controlling the sun and time of day**, which must be clear from the first level.
+
+**Audience:** jam players and judges. They play each game in the browser for 5–15 minutes, without a long tutorial.
+
+**Target playtime:** 15–25 minutes to complete the 12 main levels.
+
+---
+
+## 3. Technical constraints (decided)
+
+| Decision | Value |
 |---|---|
-| Linguagem | JavaScript (TypeScript opcional, decidir no setup) |
-| Renderização | **Three.js** (biblioteca, não engine) |
-| Build | Vite → site estático |
-| Plataforma | **Navegador (HTML5)**, porque jogos de jam que rodam no navegador recebem muito mais avaliações |
-| Entrega | zip do build enviado ao itch.io como HTML5; GitHub Pages opcional |
-| Engine | Nenhuma. Não usar Babylon, PlayCanvas etc. |
-| Dependências extras | O mínimo possível. Física **não** é necessária. |
+| Language | JavaScript, selected during setup |
+| Rendering | **Three.js** (library, not engine) |
+| Build | Vite → static site |
+| Platform | **Browser (HTML5)**, because browser games in jams receive more ratings |
+| Delivery | Build ZIP uploaded to itch.io as HTML5; GitHub Pages is optional |
+| Engine | None. Do not use Babylon, PlayCanvas, or similar engines. |
+| Extra dependencies | Keep to the minimum needed. Physics is **not** required. |
 
 ---
 
-## 4. Mecânica central
+## 4. Core mechanic
 
-### 4.1 Loop de jogo
-1. A fase começa com a criatura numa sombra e a saída visível em outro ponto.
-2. O jogador observa e planeja.
-3. **Fora do modo tempo:** move a criatura com WASD ou setas.
-4. **Segurando Shift:** entra no modo tempo. A criatura fica parada e A/D (ou ←/→) movem o relógio para trás e para frente.
-5. Se o centro da criatura ficar na luz, ela **derrete** e a fase reinicia.
-6. Chegar à porta de saída sem tocar a luz conclui a fase.
+### 4.1 Game loop
 
-### 4.2 Regra-chave de tensão
-**A sombra onde a criatura está também se move quando o tempo muda.** Avançar o tempo para abrir um caminho pode deixar a criatura exposta onde ela está parada. Boa parte do design de fases gira em torno disso: o jogador precisa avançar o tempo em etapas, andar, avançar de novo, voltar.
+1. The level starts with the creature in shadow and the exit visible elsewhere.
+2. The player observes and plans.
+3. **Outside time mode:** move the creature with WASD or arrow keys.
+4. **While holding Shift:** enter time mode. The creature stays still, and A/D (or ←/→) move the clock backward and forward.
+5. If the creature's center enters the light, it **melts** and the level restarts.
+6. Reaching the exit door without touching light completes the level.
 
-### 4.3 O tempo
-- O tempo **só passa quando o jogador mexe nele**. Fora do modo tempo, o mundo fica congelado, salvo animações decorativas como folhas e pássaros.
-- Cada fase define `timeMin`, `timeMax` e `timeStart`. Limitar a janela de horário é uma ferramenta de puzzle.
-- A velocidade de varredura é configurável. Sugestão: 1 hora de jogo por segundo, com aceleração se o botão ficar segurado.
-- **Opcional:** Shift + roda do mouse como controle fino.
+### 4.2 Key source of tension
 
-### 4.4 Modelo do sol
-- O dia vai das 06:00 às 18:00, com `t = (hora − 6) / 12` variando de 0 a 1.
-- **Azimute:** do leste ao oeste, com rotação por fase (`sunAzimuthOffset`).
-- **Elevação:** `elev = maxElev · sin(π · t)`, limitada a no mínimo `minElev` (sugestão: 8°). Sem esse limite, as sombras ficam infinitas perto do horizonte.
-- **Comprimento da sombra** de um objeto de altura h: `h / tan(elev)`.
-- **Visual:** a cor e a intensidade da luz e do céu mudam com a hora para dar o feedback de "mudei a hora", dentro da direção quente e acolhedora da seção 9. As transições podem ser estilizadas; não precisam reproduzir as cores de um dia real.
+**The shadow containing the creature also moves when time changes.** Advancing time to open a path can expose the creature where it stands. Much of the level design revolves around this: the player must advance time in stages, walk, advance again, and go back.
 
-### 4.5 Morte
-- A morte é decidida pelo **centro** da criatura.
-- 4 pontos de amostragem na borda (a cerca de 0,6 do raio) controlam um **aviso** visual e sonoro, como fumaça e chiado, quando a borda toca a luz.
-- Tolerância opcional de cerca de 0,1 s antes de matar, para compensar imprecisão de borda. É um valor ajustável.
-- O derretimento usa animação curta com partículas (0,3 a 0,5 s) e reinício automático.
+### 4.3 Time
 
-### 4.6 Controles
-| Ação | Tecla |
+- Time **only changes when the player changes it**. Outside time mode, the world freezes, except for decorative animations such as leaves and birds.
+- Each level defines `timeMin`, `timeMax`, and `timeStart`. Restricting the time window is a puzzle-design tool.
+- Scrubbing speed is configurable. Suggestion: one in-game hour per second, accelerating while the key remains held.
+- **Optional:** Shift + mouse wheel for fine control.
+
+### 4.4 Sun model
+
+- Daytime runs from 6:00 AM to 6:00 PM, with `t = (hour − 6) / 12` ranging from 0 to 1.
+- **Azimuth:** east to west, with a per-level rotation (`sunAzimuthOffset`).
+- **Elevation:** `elev = maxElev · sin(π · t)`, clamped to at least `minElev` (suggestion: 8°). Without this limit, shadows become infinitely long near the horizon.
+- **Shadow length** for an object of height h: `h / tan(elev)`.
+- **Visuals:** light and sky color and intensity change with the time of day to convey "I changed the time," within section 9's warm, cozy direction. Transitions can be stylized; they do not need to reproduce real daylight colors.
+
+### 4.5 Death
+
+- Death is determined by the creature's **center**.
+- Four edge samples (at about 0.6 times the radius) control a visual and audio **warning**, such as smoke and sizzling, when the edge touches light.
+- An optional tolerance of about 0.1 seconds before death can compensate for edge imprecision. This is tunable.
+- Melting uses a short particle animation (0.3–0.5 seconds) followed by an automatic restart.
+
+### 4.6 Controls
+
+| Action | Key |
 |---|---|
-| Mover | WASD / setas |
-| Modo tempo | Segurar Shift |
-| Tempo −/+ (com Shift) | A/D ou ←/→ (opcional: roda do mouse) |
-| Reiniciar fase | R |
-| Pausa / menu | Esc |
-| Debug: ver polígonos de sombra e raios | F1 (apenas em build de desenvolvimento) |
+| Move | WASD / arrow keys |
+| Time mode | Hold Shift |
+| Time −/+ (with Shift) | A/D or ←/→ (optional: mouse wheel) |
+| Restart level | R |
+| Pause / menu | Esc |
+| Debug: show shadow polygons and rays | F1 (development builds only) |
 
-**Acessibilidade:** opção de Shift como alternância (toggle) em vez de segurar; velocidade de varredura ajustável.
-
----
-
-## 5. Objetos e mecânicas por camada
-
-Todo objeto que projeta sombra é um **oclusor**, definido como um prisma convexo: uma área de base no chão (polígono ou círculo aproximado) entre as alturas `z0` e `z1`.
-
-| Objeto | Modelo de oclusor | Mecânica |
-|---|---|---|
-| Prédio | Base retangular, z0 = 0, z1 = altura | Sombra grande, bloqueia passagem |
-| Árvore | Tronco (prisma fino) + copa (prisma flutuante, z0 > 0) | A sombra da copa "descola" da base |
-| Poste | Prisma fino e alto | Sombra estreita e comprida, serve para ligar sombras |
-| Toldo / marquise / ponto de ônibus | Prisma flutuante | Área segura que muda pouco ao longo do dia |
-| Nuvem | Prisma flutuante muito alto, cuja posição é **função da hora** | Sombra móvel, mas determinística |
-| Carro | Prisma baixo que percorre um caminho como **função da hora** | Sombra que anda: dá para "pegar carona" |
-| Porta de saída | Área-alvo encostada num prédio | Condição de vitória |
-
-**Por que nuvens e carros dependem da hora:** se eles se movessem em tempo real, os puzzles deixariam de ser determinísticos. Atrelados ao relógio, avançar ou voltar o tempo move tudo de forma consistente, e "voltar o tempo para o carro voltar" vira parte do puzzle.
-
-### 5.1 Fases noturnas (meta extra, só se sobrar tempo)
-- Postes de luz são **luzes pontuais** com raio de alcance. A lógica se inverte: a sombra aponta para longe de cada poste.
-- **Regra de segurança:** um ponto é seguro se, para **toda** lâmpada que o alcança, ele estiver na sombra de algum oclusor. Fora do raio de todas as lâmpadas, está escuro e seguro.
-- **Questão em aberto:** o que o Shift faz à noite? Propostas, em ordem de preferência:
-  1. O tempo continua controlável e postes ligam e desligam em horários fixos ("o poste da praça apaga às 02:00").
-  2. Faróis de carros funcionam como luzes móveis atreladas ao relógio.
-  3. A lua funciona como um segundo sol, mais fraco.
+**Accessibility:** an option to toggle Shift instead of holding it; adjustable time-scrubbing speed.
 
 ---
 
-## 6. Arquitetura técnica
+## 5. Objects and mechanics by layer
 
-### 6.1 Fonte da verdade: geometria analítica, não o shadow map
-**Decisão:** a jogabilidade **não** depende do shadow map da GPU. Ela usa geometria calculada a partir dos mesmos dados dos oclusores. Os motivos:
-- O shadow map tem serrilhado, *acne* e ajuste de *bias*, então a sombra visível e a lógica poderiam discordar ("eu estava na sombra!").
-- A geometria analítica é exata, barata e testável com testes unitários.
+Each shadow-casting object is an **occluder**, defined as a convex prism: a ground footprint (polygon or approximated circle) between heights `z0` and `z1`.
 
-**Sombra no chão de um oclusor sob luz direcional** (sol na direção horizontal `s`, de comprimento unitário, apontando para o sol, com elevação `elev`):
-```
-desloc(z) = -s * (z / tan(elev))              // deslocamento no plano do chão
-sombra    = convexHull( base + desloc(z0)  ∪  base + desloc(z1) )
-```
-Com z0 = 0, isso equivale a juntar a base com a cópia deslocada.
-
-**Sombra no chão sob luz pontual** (lâmpada na posição `L`, com altura `H`; vale apenas para z < H):
-```
-proj(P, z) = L_xy + (P_xy - L_xy) * H / (H - z)
-sombra     = convexHull( proj(vértices, z0) ∪ proj(vértices, z1) )
-```
-
-**Teste de jogabilidade:** a criatura está na sombra se o ponto estiver dentro de qualquer polígono de sombra (point-in-polygon). Como alternativa equivalente para conferência, dá para lançar um raio do ponto até o sol contra as caixas dos oclusores.
-
-### 6.2 Renderização das sombras
-| Opção | Prós | Contras |
+| Object | Occluder model | Mechanic |
 |---|---|---|
-| **A. Polígonos analíticos desenhados no chão** (recomendada) | Batem 100% com a jogabilidade; fáceis de estilizar (borda nítida, cor sólida, contorno) | Não projetam sombra nas paredes de outros prédios |
-| B. Shadow map do Three.js (DirectionalLight) | Visual "realista" de graça | Pode divergir da lógica; câmera de sombra precisa cobrir sombras longas no fim da tarde |
-| C. Híbrido | A no chão + B só para dar volume aos objetos (chão com `receiveShadow = false`) | Mais trabalho de ajuste |
+| Building | Rectangular footprint, z0 = 0, z1 = height | Large shadow; blocks movement |
+| Tree | Trunk (thin prism) + canopy (floating prism, z0 > 0) | The canopy's shadow detaches from the base |
+| Pole | Thin, tall prism | Long, narrow shadow that connects other shadows |
+| Awning / canopy / bus shelter | Floating prism | Safe area that changes little throughout the day |
+| Cloud | Very high floating prism whose position is a **function of time** | Moving, deterministic shadow |
+| Car | Low prism following a path as a **function of time** | Moving shadow the creature can ride |
+| Exit door | Target area beside a building | Win condition |
 
-**Recomendação:** começar com A. Após o greybox jogável, avaliar C apenas se ajudar o volume e a leitura dentro da direção visual da seção 9.
+**Why clouds and cars depend on time:** moving them in real time would make puzzles nondeterministic. Tying them to the clock moves everything consistently when time advances or rewinds; "rewind time to bring the car back" becomes part of the puzzle.
 
-### 6.3 Câmera
-- Câmera **ortográfica**, de cima e inclinada (entre 55° e 70°) ou isométrica. Ver seção 9.
-- **Risco:** prédios escondendo o chão e a criatura. Mitigações: prédios baixos, transparência ou corte quando o prédio fica entre a câmera e a criatura, e contorno da criatura visível através de objetos.
+### 5.1 Nighttime levels (stretch goal, only if time permits)
 
-### 6.4 Formato de fase (JSON)
+- Streetlights are **point lights** with a range radius. The geometry reverses: shadows point away from each light.
+- **Safety rule:** a point is safe if, for **every** lamp that reaches it, it is in the shadow of some occluder. Outside every lamp's range, it is dark and safe.
+- **Open question:** what does Shift do at night? Proposals, in order of preference:
+  1. Time remains controllable, and lamps turn on and off at fixed times ("the plaza lamp turns off at 2:00 AM").
+  2. Car headlights act as moving lights tied to the clock.
+  3. The moon acts as a second, weaker sun.
+
+---
+
+## 6. Technical architecture
+
+### 6.1 Source of truth: analytical geometry, not the shadow map
+
+**Decision:** gameplay **does not** depend on the GPU shadow map. It uses geometry computed from the same occluder data. Reasons:
+
+- Shadow maps have aliasing, acne, and bias settings, so visible shadows and gameplay logic could disagree ("I was in the shadow!").
+- Analytical geometry is exact, inexpensive, and testable with unit tests.
+
+**Ground shadow of an occluder under directional light** (sun horizontal direction `s`, unit length, pointing toward the sun, at elevation `elev`):
+
+```text
+ offset(z) = -s * (z / tan(elev))
+ shadow    = convexHull(base + offset(z0) ∪ base + offset(z1))
+```
+
+When z0 = 0, this joins the footprint with its offset copy.
+
+**Ground shadow under point light** (lamp at position `L`, height `H`; valid only for z < H):
+
+```text
+ project(P, z) = L_xy + (P_xy - L_xy) * H / (H - z)
+ shadow        = convexHull(project(vertices, z0) ∪ project(vertices, z1))
+```
+
+**Gameplay query:** the creature is in shadow when its point is inside any shadow polygon (point-in-polygon). As an equivalent verification method, cast a ray from the point toward the sun against the occluder boxes.
+
+### 6.2 Shadow rendering
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Analytical polygons drawn on the ground** (recommended) | Match gameplay completely; easy to style with crisp edges, solid colors, and outlines | Do not cast shadows onto other buildings' walls |
+| B. Three.js shadow map (DirectionalLight) | Realistic appearance with little setup | May diverge from logic; the shadow camera must cover long late-afternoon shadows |
+| C. Hybrid | A on the ground + B to add volume to objects (ground uses `receiveShadow = false`) | More tuning work |
+
+**Recommendation:** start with A. After the playable greybox, consider C only if it helps volume and readability within section 9's visual direction.
+
+### 6.3 Camera
+
+- An **orthographic** camera, tilted from above (55°–70°) or isometric. See section 9.
+- **Risk:** buildings can hide the ground and creature. Mitigations include low buildings, transparency or clipping when a building sits between camera and creature, and a creature outline visible through objects.
+
+### 6.4 Level format (JSON)
+
 ```json
 {
-  "id": "04-ponte",
-  "name": "Ponte de sombra",
+  "id": "04-shadow-bridge",
+  "name": "Shadow Bridge",
   "bounds": { "w": 30, "h": 20 },
   "sun": { "maxElev": 65, "minElev": 8, "azimuthOffset": 0 },
   "time": { "min": 12.0, "max": 18.0, "start": 13.0 },
   "start": { "x": 3, "y": 4 },
-  "exit":  { "x": 26, "y": 15, "w": 1.5, "h": 1 },
+  "exit": { "x": 26, "y": 15, "w": 1.5, "h": 1 },
   "occluders": [
     { "type": "building", "x": 12, "y": 2, "w": 6, "d": 5, "h": 14 },
     { "type": "tree", "x": 3, "y": 4, "trunkH": 2, "canopyR": 2, "canopyZ0": 2, "canopyZ1": 5 },
@@ -193,202 +212,227 @@ sombra     = convexHull( proj(vértices, z0) ∪ proj(vértices, z1) )
   ]
 }
 ```
-Recarregar a fase automaticamente quando o JSON mudar (via HMR do Vite) acelera o design de fases.
 
-### 6.5 Estrutura sugerida do repositório
-```
+Automatically reloading a level when its JSON changes (through Vite HMR) speeds up level design.
+
+### 6.5 Suggested repository structure
+
+```text
 /src
-  main.js            // bootstrap, loop
-  config.js          // constantes ajustáveis (velocidades, raios, tolerâncias)
-  time/clock.js      // hora atual, limites, varredura
-  time/sun.js        // hora → azimute, elevação, cor da luz
-  world/level.js     // carrega JSON, instancia oclusores
-  world/occluders.js // tipos e posição em função da hora
-  shadow/geometry.js // convexHull, projeções, pointInPolygon (puro, testável)
+  main.js            // Bootstrap and loop
+  config.js          // Tunable constants: speeds, radii, tolerances
+  time/clock.js      // Current time, limits, scrubbing
+  time/sun.js        // Time → azimuth, elevation, light color
+  world/level.js     // Load JSON and instantiate occluders
+  world/occluders.js // Types and positions as functions of time
+  shadow/geometry.js // Convex hulls, projections, point-in-polygon; pure and testable
   shadow/query.js    // isInShadow(point, time)
-  shadow/render.js   // desenha os polígonos no chão
-  player/creature.js // movimento, colisão com bases, amostragem, morte
-  fx/                // derretimento, fumaça, transições
-  audio/             // ambiente por hora do dia, efeitos
-  ui/                // relógio, arco do sol, menus, seleção de fase
-  debug/overlay.js   // F1: polígonos, raios, pontos de amostragem
+  shadow/render.js   // Draw ground polygons
+  player/creature.js // Movement, footprint collisions, sampling, death
+  fx/                // Melting, smoke, transitions
+  audio/             // Time-dependent ambience and effects
+  ui/                // Clock, sun arc, menus, level selection
+  debug/overlay.js   // F1: polygons, rays, sample points
 /levels/*.json
-/tests/shadow.test.js  // Vitest: geometria de sombra
+/tests/shadow.test.js // Vitest: shadow geometry
 ```
 
-### 6.6 Colisão e movimento
-- A criatura é um círculo e colide com as bases dos prédios, troncos e postes (colisão 2D círculo contra polígono, no plano do chão).
-- Ela pode andar para a luz, mas isso a mata. Não há bloqueio automático na borda.
-- Velocidade constante, sem inércia ou com inércia mínima, para dar precisão.
+### 6.6 Collision and movement
 
-### 6.7 Desempenho
-Algumas dezenas de oclusores, recalculados só quando a hora muda. O custo de processamento é desprezível. O orçamento real está na renderização: manter o número de draw calls baixo.
+- The creature is a circle and collides with building, trunk, and pole footprints (2D circle-versus-polygon collision on the ground plane).
+- It can walk into light, but that kills it. There is no automatic blocking at shadow boundaries.
+- Constant speed, without inertia or with minimal inertia, for precision.
+
+### 6.7 Performance
+
+A few dozen occluders, recalculated only when the time changes. Processing cost is negligible. Rendering is the main performance budget: keep draw calls low.
 
 ---
 
-## 7. Plano de fases (12 principais)
+## 7. Level plan (12 main levels)
 
-| # | Nome provisório | Ensina / introduz |
+| # | Working name | Teaches / introduces |
 |---|---|---|
-| 1 | Primeiros passos | Andar; luz mata. Tempo bloqueado. |
-| 2 | A hora certa | Shift + A/D: avançar o tempo para a sombra alcançar a saída |
-| 3 | Sua sombra também anda | A sombra de partida some se o jogador avançar demais: tempo em etapas |
-| 4 | Ponte de sombra | O exemplo original: no fim da tarde, a sombra do prédio atravessa a praça |
-| 5 | O poste | Voltar o tempo para a sombra do poste encostar na do prédio |
-| 6 | Ida e volta | Metade do caminho só fica na sombra de manhã, a outra só à tarde |
-| 7 | Marquise | Oclusores flutuantes como áreas seguras durante o dia todo |
-| 8 | Céu nublado | Nuvens atreladas ao relógio |
-| 9 | Nuvem e concreto | Nuvem e prédio combinados |
-| 10 | Carona | A sombra do carro carrega a criatura |
-| 11 | Hora do rush | Vários carros, sincronia |
-| 12 | Fim de expediente | Fase final combinando tudo |
-| 13–15 | (extra) Noite | Postes de luz, lógica invertida |
+| 1 | First Steps | Walking; light kills. Time is locked. |
+| 2 | The Right Time | Shift + A/D: advance time until the shadow reaches the exit |
+| 3 | Your Shadow Moves Too | The starting shadow disappears if time advances too far: change time in stages |
+| 4 | Shadow Bridge | The original example: a building's late-afternoon shadow crosses the plaza |
+| 5 | The Pole | Rewind time to connect the pole's shadow to the building's |
+| 6 | There and Back | Half the path is shaded only in the morning, the other half only in the afternoon |
+| 7 | Awning | Floating occluders as safe areas throughout the day |
+| 8 | Cloudy Skies | Clouds tied to the clock |
+| 9 | Clouds and Concrete | Clouds and buildings combined |
+| 10 | Catch a Ride | A car's shadow carries the creature |
+| 11 | Rush Hour | Multiple cars and synchronization |
+| 12 | Closing Time | Final level combining everything |
+| 13–15 | (extra) Night | Streetlights and reversed logic |
 
-**Critério de qualidade das fases:** cada uma tem uma ideia central. A solução cabe em menos de 2 minutos para quem entendeu a ideia, e a primeira tentativa erra de um jeito instrutivo.
-
----
-
-## 8. Interface e feedback
-- **Relógio** sempre visível, com um arco mostrando o sol no céu (ou a lua, à noite).
-- **Ao segurar Shift:** destaque visual do modo tempo (vinheta, som de relógio ou de "vento do tempo").
-- **Aviso de perigo** na criatura quando a borda toca a luz.
-- **Tela de vitória curta**, depois a próxima fase. Seleção de fases desbloqueadas no menu.
-- **Tela inicial mínima:** título, Jogar, Fases, Opções (volume, Shift alternado ou segurado, velocidade do tempo).
-- **Progresso** salvo em `localStorage`, com leitura e escrita protegidas por try/catch.
+**Level quality criterion:** each level has one central idea. A player who understands it can solve it in under two minutes, and the first failed attempt teaches something useful.
 
 ---
 
-## 9. Direção de arte — **DEFINIDA; VALIDAÇÃO PENDENTE**
+## 8. Interface and feedback
 
-### 9.1 Intenção visual
-Um jogo alegre, envolvente e acolhedor, com modelos extremamente simples e low-poly e a sensação de um jogo antigo de quebra-cabeça. O charme deve vir das formas, das cores e da personalidade do mundo, com poucos detalhes por objeto.
+- A **clock** is always visible, with an arc showing the sun in the sky (or the moon at night).
+- **While holding Shift:** highlight time mode visually and audibly, through a vignette, clock sound, or time-wind sound.
+- A **danger warning** appears on the creature when its edge touches light.
+- A **short victory screen**, followed by the next level. Unlocked levels can be selected from the menu.
+- A **minimal title screen:** title, Play, Levels, Options (volume, Shift toggle or hold, time speed).
+- **Progress** saved in `localStorage`, with reads and writes protected by try/catch.
+- All interface text, accessibility labels, and debug text use **en-US**, separated from gameplay logic for future localization.
 
-O mundo é inventado para servir aos puzzles e à atmosfera desejada. Prédios, árvores, veículos e outros elementos podem ter proporções e aparências próprias, desde que o jogador entenda sua função e as regras permaneçam consistentes. A apresentação não precisa simular a vida real.
+---
 
-Restrições mantidas:
-- Não usar arte gerada por IA como base do visual.
-- O escopo de arte é pequeno: prédio, árvore, poste, toldo, nuvem, carro, porta, chão/praça, criatura.
-- **Requisito nº 1: legibilidade de luz e sombra.** O estilo nunca pode deixar ambígua a fronteira entre luz e sombra.
-- Implementar e validar o greybox jogável antes de produzir arte final ou filtros.
+## 9. Art direction — **DEFINED; VALIDATION PENDING**
 
-### 9.2 Diretrizes de apresentação
-| Elemento | Direção definida |
+### 9.1 Visual intent
+
+A cheerful, engaging, cozy game with extremely simple low-poly models and the feel of an old puzzle game. Charm comes from shapes, colors, and the world's personality, with few details per object.
+
+The world is invented to serve the puzzles and intended atmosphere. Buildings, trees, vehicles, and other elements can have their own proportions and appearances, as long as players understand their functions and the rules remain consistent. Presentation does not need to simulate real life.
+
+Retained constraints:
+
+- Do not use AI-generated art as the basis for the visuals.
+- The art scope is small: building, tree, pole, awning, cloud, car, door, ground/plaza, creature.
+- **Top requirement: light and shadow readability.** The style must never make the boundary between light and shadow ambiguous.
+- Implement and validate the playable greybox before producing final art or filters. The user-requested character prototype in section 9.5 is evaluated in the test yard before final level art.
+
+### 9.2 Presentation guidelines
+
+| Element | Defined direction |
 |---|---|
-| Modelos | Low-poly extremamente simples, com poucos polígonos, silhuetas claras e detalhes modestos |
-| Cores | Predominância de cores quentes para transmitir acolhimento e alegria; a paleta exata será ajustada após o greybox |
-| Mundo | Formas, proporções e combinações inventadas, coerentes com os puzzles e com a identidade do jogo |
-| Referência retrô | Aparência inspirada em PS1, com tratamento visual leve |
-| TV de tubo | Filtro sutil, preservando o conforto visual e a leitura do tabuleiro e da interface |
-| Sombras | Contraste suficiente para distinguir imediatamente áreas seguras e iluminadas em todos os horários |
+| Models | Extremely simple low-poly forms, few polygons, clear silhouettes, and modest detail |
+| Colors | Predominantly warm colors for coziness and cheerfulness; the exact palette will be tuned after the greybox |
+| World | Invented shapes, proportions, and combinations that fit the puzzles and game identity |
+| Retro reference | PS1-inspired appearance with subtle visual treatment |
+| CRT | Subtle filter that preserves visual comfort and the readability of the playfield and interface |
+| Shadows | Enough contrast to instantly distinguish safe and illuminated areas at every time of day |
 
-O tratamento retrô deve reforçar o clima acolhedor. A combinação de efeitos e suas intensidades ainda será validada jogando; não está decidido reproduzir todas as limitações técnicas do PS1. Os filtros pertencem à apresentação e não alteram a geometria analítica usada pela jogabilidade.
+The retro treatment should reinforce the cozy mood. The combination of effects and their intensities will be validated by playing; reproducing every PS1 hardware limitation has not been decided. Filters belong to presentation and do not change the analytical geometry used by gameplay.
 
-A câmera definitiva continua pendente. A direção visual definida não escolhe automaticamente entre as alternativas da seção 6.3.
+The final camera remains open. The defined visual direction does not automatically select between the alternatives in section 6.3.
 
-### 9.3 Validação visual (fim da semana 1)
-1. Montar a fase 4 em greybox com a mecânica funcionando.
-2. Renderizar **a mesma fase** em 2 ou 3 variações dentro da direção definida, ajustando paleta, materiais, luz e intensidade dos filtros por configuração.
-3. Capturar um GIF de 5 s de cada uma, com varredura do meio-dia ao fim da tarde.
-4. Mostrar a pessoas de fora e perguntar: "Onde a criatura pode andar?" Priorizar a leitura rápida e correta, depois avaliar se o resultado transmite alegria, acolhimento e a sensação de um jogo antigo de quebra-cabeça.
-5. Conferir jogando se os filtros preservam a leitura das bordas das sombras, da criatura e da interface.
-6. Registrar a paleta, os ajustes e a câmera escolhidos neste documento. Meta de validação: até 09/11.
+### 9.3 Visual validation (end of week 1)
 
-### 9.4 Fontes de assets (se precisar)
-- **Kenney** (kenney.nl): 3D e 2D, CC0, crédito não obrigatório.
-- **OpenGameArt** e assets gratuitos do itch.io: conferir a licença de cada pacote.
-- **Regra:** uma família de assets só. Misturar autores deixa o jogo incoerente.
-- **Modelos 3D por IA** (Meshy, Tripo, Hunyuan 3D, Rodin): a qualidade de objetos estáticos já é razoável, mas são difíceis de manter num estilo consistente, personagens exigem rig e há o rótulo de IA na jam. **Não usar para o visual principal.**
+1. Build level 4 as a greybox with working mechanics.
+2. Render **the same level** in two or three variations within the defined direction, adjusting palette, materials, lighting, and filter intensity through configuration.
+3. Capture a five-second GIF of each, scrubbing from noon to late afternoon.
+4. Show them to outside players and ask: "Where can the creature walk?" Prioritize fast, correct readability, then evaluate whether the result conveys cheerfulness, coziness, and the feel of an old puzzle game.
+5. Play to check that filters preserve the readability of shadow edges, the creature, and the interface.
+6. Record the selected palette, settings, and camera in this document. Validation target: November 9.
 
-### 9.5 A criatura
-Não precisa de modelo 3D. Uma mancha escura com borda suave feita em shader, dois olhos e uma leve deformação ao andar. O derretimento usa partículas ou fumaça e escorre a forma.
+### 9.4 Asset sources (if needed)
 
-A expressão e as animações devem combinar com o tom alegre e acolhedor, mantendo a forma simples e fácil de localizar nas sombras. O aviso de perigo e o derretimento precisam continuar claros dentro desse tom.
+- **Kenney** (kenney.nl): 3D and 2D, CC0, attribution not required.
+- **OpenGameArt** and free itch.io assets: check each pack's license.
+- **Rule:** use one asset family. Mixing creators can make the game inconsistent.
+- **AI-generated 3D models** (Meshy, Tripo, Hunyuan 3D, Rodin): static-object quality is already reasonable, but stylistic consistency is difficult, characters require rigging, and the jam includes AI disclosure. **Do not use them for the main visuals.**
 
----
+### 9.5 The creature
 
-## 10. Áudio
-- **Ambiente que muda com a hora:** pássaros de manhã, cigarras à tarde, grilos ao anoitecer. Com crossfade conforme a hora, o som vira feedback da mecânica.
-- **Efeitos:** passos suaves, chiado quando a borda toca a luz, derretimento, vitória, varredura do tempo (tique ou vento).
-- **Música:** tema calmo e curto em loop. Opcional: o andamento ou o instrumento muda com a hora.
-- **Fontes CC0:** pacotes de áudio da Kenney, Freesound (filtro CC0), OpenGameArt. Composição própria é um diferencial em Audio.
+The first prototype uses a **fully procedural low-poly 3D model**, requested by the user based on their visual reference: a dark, rounded teardrop body, large expressive eyes, short arms and feet, and small shadow extensions. Do not import the image as a texture or use external models. This character prototype can be evaluated in the test yard before final level art.
+
+The walk has decorative hops and deformations, with breathing and blinking at rest. These animations do not change the logical position or introduce a jump mechanic. The visual representation is separate from movement and future ground-safety rules. Melting with particles or smoke remains planned and unimplemented.
+
+Expressions and animations should fit the cheerful, cozy tone, keeping the form simple and easy to locate in shadow. Danger warnings and melting must remain clear within that tone.
 
 ---
 
-## 11. Cronograma (03/11 → 01/12)
+## 10. Audio
 
-| Semana | Datas | Entregas |
+- **Time-dependent ambience:** morning birds, afternoon cicadas, and crickets at dusk. Crossfading by clock time makes sound part of the mechanic's feedback.
+- **Effects:** soft footsteps, sizzling when the edge touches light, melting, victory, and time scrubbing (ticking or wind).
+- **Music:** a short, calm looping theme. Optional: change tempo or instrumentation with the time of day.
+- **CC0 sources:** Kenney audio packs, Freesound (CC0 filter), OpenGameArt. Original composition can distinguish the game in Audio.
+
+---
+
+## 11. Schedule (November 3 → December 1)
+
+| Week | Dates | Deliverables |
 |---|---|---|
-| 1 | 03–09/11 | Setup (Vite + Three.js + Vitest + repositório público). Relógio e sol. Oclusores (prédio, poste, árvore). Geometria analítica com testes. Movimento, colisão, morte, saída. Carregador de JSON. Overlay de debug. Fases 1–4 em greybox. **Validação da direção visual definida e ajustes de paleta, filtros e câmera até 09/11.** |
-| 2 | 10–16/11 | Estilo aplicado. Criatura com shader e efeito de derretimento. Interface (relógio, arco do sol). Toldos, nuvens e carros. Fases 5–8. |
-| 3 | 17–23/11 | Fases 9–12. Áudio. Menus, seleção de fase, progresso salvo. **Teste com pessoas de fora**, ajuste de dificuldade e curva. |
-| 4 | 24–30/11 | Fases noturnas (só se sobrar tempo) **ou** polimento. Build web, página do itch (capa, GIFs, descrição, declaração de IA). **Envio até 29/11.** 30/11–01/12 ficam de folga. |
+| 1 | November 3–9 | Setup (Vite + Three.js + Vitest + public repository). Clock and sun. Occluders (building, pole, tree). Tested analytical geometry. Movement, collision, death, exit. JSON loader. Debug overlay. Greybox levels 1–4. **Validate the defined visual direction and tune palette, filters, and camera by November 9.** |
+| 2 | November 10–16 | Apply the style. Creature shading and melting effect. Interface (clock, sun arc). Awnings, clouds, cars. Levels 5–8. |
+| 3 | November 17–23 | Levels 9–12. Audio. Menus, level selection, saved progress. **Outside playtesting**, difficulty and progression tuning. |
+| 4 | November 24–30 | Nighttime levels (only if time permits) **or** polish. Web build, itch.io page (cover, GIFs, description, AI disclosure). **Submit by November 29.** November 30–December 1 remain as a buffer. |
 
-**Regra de corte:** se a semana 2 atrasar, as fases noturnas saem do escopo sem discussão. Se a semana 3 atrasar, o jogo fica com 10 fases.
-
----
-
-## 12. Critérios de aceite (MVP)
-- [ ] O jogo roda no navegador (Chrome, Firefox e Edge, desktop) a 60 fps num notebook comum.
-- [ ] O jogador entende o objetivo e o Shift na fase 1–2 sem ler texto longo.
-- [ ] A sombra visível e a lógica de morte nunca discordam (verificado com o overlay F1).
-- [ ] Reiniciar a fase leva menos de 0,5 s.
-- [ ] 12 fases completáveis, com curva de dificuldade testada por pelo menos 3 pessoas de fora.
-- [ ] Áudio ambiente muda com a hora.
-- [ ] Repositório público no GitHub, build HTML5 no itch, envio feito antes de 01/12 18:37 (Brasília).
-- [ ] Uso de IA declarado no formulário.
+**Scope-cut rule:** if week 2 falls behind, nighttime levels are cut without discussion. If week 3 falls behind, the game ships with 10 levels.
 
 ---
 
-## 13. Riscos e mitigações
-| Risco | Mitigação |
+## 12. Acceptance criteria (MVP)
+
+- [ ] The game runs in desktop browsers (Chrome, Firefox, Edge) at 60 fps on an ordinary laptop.
+- [ ] Players understand the objective and Shift in levels 1–2 without reading a long tutorial.
+- [ ] Visible shadows and death logic never disagree (verified with the F1 overlay).
+- [ ] Restarting a level takes less than 0.5 seconds.
+- [ ] Twelve completable levels with a difficulty curve tested by at least three outside players.
+- [ ] Ambient audio changes with the time of day.
+- [ ] Public GitHub repository, HTML5 build on itch.io, and submission before December 1 at 6:37 PM Brasilia time.
+- [ ] AI use disclosed on the submission form.
+
+---
+
+## 13. Risks and mitigations
+
+| Risk | Mitigation |
 |---|---|
-| A sombra visual diverge da lógica | Geometria analítica como única fonte da verdade (seção 6.1) |
-| Prédios escondendo a criatura | Câmera alta, transparência ou corte, contorno visível |
-| Puzzles rasos | Introduzir uma ideia por fase; testar com pessoas de fora na semana 3 |
-| Sombras infinitas no fim da tarde | `minElev` limitado; limites de horário por fase |
-| Parecer com o Schim | Mostrar o controle do sol já na fase 2; capa e GIF da página mostrando o tempo mudando |
-| Filtros retrô prejudicarem a leitura ou o conforto | Efeitos leves, ajustáveis e validados jogando após o greybox; priorizar legibilidade (seção 9.3) |
-| Escopo das fases noturnas | É meta extra; corte automático pela regra da seção 11 |
+| Visible shadows diverge from logic | Analytical geometry as the single source of truth (section 6.1) |
+| Buildings hide the creature | Elevated camera, transparency or clipping, visible creature outline |
+| Shallow puzzles | Introduce one idea per level; playtest with outside players in week 3 |
+| Infinitely long late-afternoon shadows | Clamp `minElev`; set per-level time limits |
+| Resemblance to Schim | Show sun control by level 2; cover and GIFs show time changing |
+| Retro filters hurt readability or comfort | Subtle, tunable effects, validated by playing after the greybox; prioritize readability (section 9.3) |
+| Nighttime level scope | Stretch goal; automatically cut under the rule in section 11 |
 
 ---
 
-## 14. Instruções para o Claude Code
-1. Começar pela **seção 11, semana 1**. Não trabalhar em arte antes do greybox jogável.
-2. `shadow/geometry.js` deve ser **pura** (sem Three.js) e coberta por testes no Vitest: convex hull, projeção direcional, projeção pontual, point-in-polygon e casos de borda (elevação mínima, oclusor flutuante, z ≥ H na luz pontual).
-3. Toda constante ajustável fica em `config.js`.
-4. O overlay de debug (F1) é obrigatório desde o início: polígonos de sombra, pontos de amostragem da criatura e a hora atual.
-5. Fases em JSON em `/levels`, com recarregamento automático.
-6. Materiais, luz e filtros devem ser ajustáveis por configuração, para validar variações dentro da direção visual definida (seção 9.3).
-7. Ao terminar cada marco, atualizar a seção 15 deste documento.
+## 14. Instructions for Claude Code
+
+1. Start with **section 11, week 1**. Do not work on final art before the playable greybox; the requested procedural character prototype is evaluated in the test yard.
+2. `shadow/geometry.js` must be **pure** (without Three.js) and covered by Vitest tests: convex hulls, directional projection, point-light projection, point-in-polygon, and edge cases (minimum elevation, floating occluder, z ≥ H for point lights).
+3. All tunable constants belong in `config.js`.
+4. The F1 debug overlay is required from the start: shadow polygons, creature samples, and current time. Clearly identify features not implemented yet.
+5. Levels use JSON files in `/levels`, with automatic reloading.
+6. Materials, lighting, and filters must be tunable through configuration to validate variations within the defined visual direction (section 9.3).
+7. Update section 15 after each milestone.
+8. Everything must use **en-US**, including documentation, code comments, player-facing text, debug labels, responses, and commit messages. Keep `AGENTS.md` and `CLAUDE.md` identical.
 
 ---
 
-## 15. Registro de decisões
-| Data | Decisão |
+## 15. Decision log
+
+| Date | Decision |
 |---|---|
-| 03/11 | Setup inicial: JavaScript com módulos ES, Three.js, Vite e Vitest na raiz, dependências fixas e build com caminhos relativos para HTML5. README e arquivos de contexto idênticos criados; a cena é demonstrativa e a suíte permanece vazia até a primeira mecânica. |
-| 03/11 | Escolhido o **Sombra** em vez do jogo do vigia noturno (ver apêndice A) |
-| 03/11 | Sem engine; **JavaScript + Three.js**; alvo navegador |
-| 03/11 | Jogabilidade baseada em geometria analítica, não no shadow map |
-| 03/11 | Sem arte gerada por IA no visual principal |
-| 03/11 | Direção visual definida pelo usuário: mundo próprio, alegre, envolvente e acolhedor; modelos extremamente simples e low-poly, predominância de cores quentes e tratamento leve de PS1 e TV de tubo. Realismo não é objetivo. Implementação visual, paleta exata e intensidade dos efeitos aguardam o greybox jogável e a validação da seção 9.3. |
-| — | Câmera: de cima e inclinada ou isométrica: **pendente** |
-| — | Comportamento do Shift à noite: **pendente** |
+| November 3 | Initial setup: JavaScript ES modules, Three.js, Vite, and Vitest at the root, pinned dependencies, and relative build paths for HTML5. README and identical context files created; the original scene was a demonstration and the suite remained empty until the first mechanic. |
+| November 3 | Chose **Half Past Shade** over the night-watchman game (see appendix A). |
+| November 3 | No engine; **JavaScript + Three.js**; browser target. |
+| November 3 | Gameplay uses analytical geometry, not the shadow map. |
+| November 3 | No AI-generated art for the main visuals. |
+| November 3 | Visual direction defined by the user: an original, cheerful, engaging, cozy world; extremely simple low-poly models, predominantly warm colors, and subtle PS1 and CRT treatment. Realism is not a goal. Final visual implementation, exact palette, and effect intensity await the playable greybox and section 9.3 validation. |
+| November 3 | First test yard requested by the user: a checkered 120 x 120-unit floor and procedural 3D character inspired by the supplied reference, without external assets. Pure movement with WASD/arrows, normalized diagonal speed, yard boundaries, Shift immobilization, and R recreating the initial state. First movement tests; removed `--passWithNoTests`. Orthographic follow camera with zoom is temporary. F1 shows the center, radius, and reference samples only in development. Clock, analytical shadows, obstacle collisions, death, and levels are not implemented; the mark beneath the character is visual only. Final art and retro filters follow the playable greybox. |
+| November 4 | The user changed the project language to **US English (en-US) for everything**, including documentation, responses, player-facing text, accessibility and debug labels, code, tests, and commit messages. Existing commit messages should follow the new language standard; updating a message must preserve committed content and uncommitted work. |
+| — | Camera: tilted overhead or isometric, **pending**. |
+| — | Nighttime Shift behavior: **pending**. |
 
 ---
 
-## Apêndice A — Por que o Sombra e não o "Vigia Noturno"
+## Appendix A — Why Half Past Shade instead of the Night Watchman
 
-### Resumo da ideia alternativa
-Você é o novo vigia noturno de um lugar isolado; o anterior sumiu. O Shift leva ao "Outro Lado", uma versão distorcida do mesmo lugar. Cada noite dura de 5 a 8 min (de 00:00 às 06:00), com tarefas (gerador, telefone, luzes, portas). No lado normal, um medidor de instabilidade sobe; no Outro Lado, algo caça o jogador. Tinha estrutura de roguelike, com tarefas sorteadas e progressão entre partidas (diário, ferramentas), narrativa contada pelas páginas do diário e uma escolha final com mais de um desfecho.
+### Alternative concept summary
 
-### Por que ficou em segundo plano
-- **Pouca originalidade em relação à própria jam:** a página do Game Off sugere um horror de turno noturno e transitar entre mundos. A ideia é quase a soma de duas sugestões oficiais.
-- **Escopo grande para um mês:** roguelike, narrativa, dois mapas, uma criatura com IA, tarefas, progressão e vários finais.
-- **Quem vota joga de 5 a 10 minutos** e não chegaria a ver a progressão nem o final.
+You are the new night watchman at an isolated location; the previous watchman disappeared. Shift takes you to the "Other Side," a distorted version of the same place. Each night lasts five to eight minutes (midnight to 6:00 AM), with tasks involving the generator, phone, lights, and doors. On the normal side, an instability meter rises; on the Other Side, something hunts you. The concept had a roguelike structure with randomized tasks and progression across runs (journal, tools), a story told through journal pages, and a final choice with multiple endings.
 
-### Melhorias sugeridas, caso seja retomada
-1. **O Outro Lado é a última noite do vigia anterior.** O Shift muda a época, não a dimensão. Ações de um lado deixam marcas no outro, e a escolha final ganha peso.
-2. **No Outro Lado o relógio anda para trás.** Ficar lá custa progresso até as 06:00.
-3. **O barulho atravessa os lados.** Ações barulhentas no lado normal atraem a criatura para o ponto equivalente do Outro Lado.
-4. **Cortes de escopo:** 3 noites fixas em vez de sorteio, um mapa pequeno, 2 finais.
+### Why it became a secondary option
+
+- **Limited originality relative to the jam itself:** the Game Off page suggests night-shift horror and moving between worlds. The concept closely combines two official suggestions.
+- **Too much scope for one month:** roguelike structure, story, two maps, an AI creature, tasks, progression, and multiple endings.
+- **Judges play for five to ten minutes** and would not reach the progression or ending.
+
+### Suggested improvements if revisited
+
+1. **The Other Side is the previous watchman's final night.** Shift changes the time period, not the dimension. Actions on one side leave traces on the other, giving the final choice more weight.
+2. **The clock runs backward on the Other Side.** Staying there costs progress toward 6:00 AM.
+3. **Noise crosses between sides.** Noisy actions on the normal side attract the creature to the equivalent location on the Other Side.
+4. **Scope cuts:** three fixed nights instead of randomized ones, one small map, two endings.

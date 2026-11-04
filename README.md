@@ -1,100 +1,124 @@
 # Half Past Shade
 
-Jogo de quebra-cabeça para navegador em que uma criatura só sobrevive na sombra. O jogador controla a hora para deslocar o sol e montar caminhos até a saída. O nome de trabalho no [PRD](PRD.md) é **Sombra**.
+A browser puzzle game about a creature that survives only in shadow. The player controls the time of day to move the sun and build paths to the exit.
 
-O projeto usa **JavaScript, Three.js, Vite e Vitest**. Os requisitos, o planejamento e as decisões de design estão em [PRD.md](PRD.md). As instruções de desenvolvimento estão em [AGENTS.md](AGENTS.md) e [CLAUDE.md](CLAUDE.md), mantidos com conteúdo idêntico.
+The project uses **JavaScript, Three.js, Vite, and Vitest**. Requirements, planning, and design decisions live in [PRD.md](PRD.md). Development instructions live in [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md), which must remain identical. Everything in the project uses **US English (en-US)**.
 
-## Estado atual
+## Current state
 
-Template inicial com uma cena do Three.js: um cubo verde girando, câmera em perspectiva, canvas ocupando a janela e ajuste automático ao redimensionar. A animação usa tempo decorrido e os recursos são liberados durante a recarga de módulos do Vite.
+The first character test yard features a flat, checkered 120 x 120-unit floor and a low-poly 3D creature built entirely in code. Inspired by the user-provided reference, the model has a teardrop body, large eyes, arms, feet, and small droplets. It uses no images, external textures, or imported models.
 
-As mecânicas de relógio, sol, sombras analíticas, movimento, morte e fases **ainda não estão implementadas**. A cena demonstrativa não representa a direção visual definida para o jogo nem define a câmera final.
+The character moves at a constant speed, turns toward its movement direction, and stays within the floor boundaries. Decorative animations include a bouncy walk, breathing, and blinking. The small hops do not change the logical ground position and are not a jump mechanic. The orthographic camera follows the creature and is **temporary**; the mouse wheel adjusts zoom.
 
-A direção visual é um mundo próprio, alegre e acolhedor, com modelos extremamente simples e low-poly, cores predominantemente quentes e efeitos leves de PS1 e TV de tubo. O foco é a sensação de um jogo antigo de quebra-cabeça, com leitura clara de luz e sombra. A implementação visual virá após o greybox jogável; paleta exata, ajustes dos filtros e câmera continuam pendentes de validação, conforme a seção 9 do PRD.
+The yard allows free character testing: the clock, controllable sun, analytical shadows, obstacle collisions, death, and levels **are not implemented yet**. The mark beneath the creature is only a visual contact indicator; it is not a gameplay shadow and does not define a safe area.
 
-## Pré-requisitos
+The visual direction is an original, cheerful, cozy world with extremely simple low-poly models, predominantly warm colors, and subtle PS1 and CRT effects. This prototype uses a temporary warm palette; final art, retro filters, and the final camera still await validation, as described in PRD section 9.
 
-- **Node.js 24 LTS**, com npm. O arquivo `.nvmrc` indica a versão principal.
-- Navegador com suporte a WebGL 2.
+### Yard controls
 
-No PowerShell, se a execução de `npm.ps1` estiver bloqueada, substitua `npm` por `npm.cmd` nos comandos. Não é necessário alterar a política de execução.
+| Action | Control |
+|---|---|
+| Move relative to the camera | WASD / arrow keys |
+| Immobilize the creature | Hold Shift; time does not change yet |
+| Return to the center | R |
+| Zoom the camera in / out | Mouse wheel |
+| Show center, radius, and reference samples | F1, development only |
 
-## Instalar e executar
+Keyboard state clears when the window loses focus or the tab is hidden, preventing stuck movement. The overlay explicitly states that time and shadow polygons are not implemented yet. The displayed samples are references for the future danger mechanic; no safety queries run at this stage.
 
-Abra um terminal na pasta **`half-past-shade`**:
+## Prerequisites
+
+- **Node.js 24 LTS**, with npm. `.nvmrc` specifies the major version.
+- A browser with WebGL 2 support.
+
+In PowerShell, replace `npm` with `npm.cmd` if the execution policy blocks `npm.ps1`. There is no need to change the execution policy.
+
+## Install and run
+
+Open a terminal in the **`half-past-shade`** directory:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Abra o endereço exibido no terminal, normalmente `http://localhost:5173`. O Vite atualiza a página durante o desenvolvimento. Use `Ctrl+C` para encerrar o servidor.
+Open the address shown in the terminal, usually `http://localhost:5173`. Vite updates the page during development. Press `Ctrl+C` to stop the server.
 
-As dependências têm versões exatas e o `package-lock.json` registra a instalação reproduzível. Ao alterar uma dependência intencionalmente, use `npm install` para atualizar o lockfile junto com o `package.json`.
+Dependencies use exact versions, and `package-lock.json` records a reproducible installation. When intentionally changing a dependency, use `npm install` to update the lockfile together with `package.json`.
 
-## Executar os testes
+## Run tests
 
 ```sh
 npm test
 ```
 
-Para acompanhar as alterações:
+To watch for changes:
 
 ```sh
 npm run test:watch
 ```
 
-**Ainda não há testes unitários**, pois o template contém apenas apresentação visual. Nesta etapa os scripts usam `--passWithNoTests`: o Vitest informa que não encontrou testes e encerra sem erro. Isso confirma apenas que o executor está configurado, não que alguma mecânica foi validada.
+The suite in `tests/movement.test.js` protects diagonal speed, frame-rate independence, immobilization with either Shift key, stopping when keys are released, equivalent and opposing key combinations, camera-relative movement, floor boundaries, and initial-state recreation. The scripts require a nonempty suite. Tests run in Node.js, without a browser or WebGL.
 
-Ao implementar as mecânicas, crie testes `*.test.js` em `tests/` ou junto dos módulos de lógica e remova `--passWithNoTests` dos scripts. O ambiente padrão é Node.js, sem navegador ou WebGL. Para exigir uma suíte não vazia desde já, use:
+The model and its animations are evaluated visually, without appearance tests. Other mechanics do not have implementations or coverage yet.
 
-```sh
-npm exec -- vitest run
-```
+Tests are required for essential rules that must not regress: shadow geometry and queries, clock limits, determinism, collisions, death, and level completion, as each mechanic is introduced. Evaluate the need and existing coverage before adding tests. Never test appearance, rendering, layout, or animations.
 
-Testes são obrigatórios para regras essenciais que não podem regredir: geometria e consultas de sombra, limites do relógio, determinismo, colisões, morte e conclusão das fases, conforme cada mecânica entrar. Avalie a necessidade e a cobertura existente antes de adicionar testes. Nunca teste aparência, renderização, layout ou animações.
+Code, tests, documentation, interface text, accessibility labels, and commit messages must all use **en-US**.
 
-Todo código e todos os testes devem estar em inglês. A documentação deve estar em pt-BR com acentuação correta.
-
-## Build de produção
+## Production build
 
 ```sh
 npm run build
 npm run preview
 ```
 
-O build gera `dist/`. O preview serve essa saída localmente, normalmente em `http://localhost:4173`, e deve ser iniciado depois do build. Ele serve para conferência local, não para hospedagem em produção.
+The build generates `dist/`. Preview serves that output locally, usually at `http://localhost:4173`, and should be started after building. It is intended for local inspection, not production hosting.
 
-O Vite usa caminhos relativos (`base: './'`) para permitir a distribuição HTML5 no itch.io. Para preparar o envio, compacte **o conteúdo de `dist/`**, deixando `index.html` na raiz do ZIP. A publicação não é automática.
+Vite uses relative paths (`base: './'`) for HTML5 distribution on itch.io. To prepare an upload, ZIP **the contents of `dist/`**, with `index.html` at the ZIP root. Publishing is not automatic.
 
-Abra o projeto pelo servidor de desenvolvimento ou pelo preview; abrir `index.html` diretamente no explorador de arquivos não substitui esses comandos.
+Open the project through the development server or preview; opening `index.html` directly in a file explorer does not replace these commands.
 
-## Estrutura
+## Structure
 
 ```text
 half-past-shade/
-  AGENTS.md          # Contexto e regras de desenvolvimento
-  CLAUDE.md          # Mesmo conteúdo de AGENTS.md
-  PRD.md             # Requisitos e registro de decisões
-  README.md          # Instalação e uso
-  package.json       # Comandos e dependências exatas
-  package-lock.json  # Instalação reproduzível
-  vite.config.js     # Caminhos relativos para o build HTML5
-  index.html         # Página de entrada
+  AGENTS.md           # Development context and rules
+  CLAUDE.md           # Identical to AGENTS.md
+  PRD.md              # Requirements and decision log
+  README.md           # Setup and usage
+  package.json        # Commands and exact dependencies
+  package-lock.json   # Reproducible installation
+  vite.config.js      # Relative paths for the HTML5 build
+  index.html          # Entry page
   src/
-    main.js          # Cena, câmera, renderizador e ciclo de animação
-    style.css        # Estilo do canvas
+    main.js           # Bootstrap, camera, renderer, and animation loop
+    config.js         # Yard, movement, and presentation parameters
+    input/keyboard.js # Keyboard input and focus-loss cleanup
+    player/
+      movement.js     # Pure state and movement, without Three.js or DOM
+      model.js        # Procedural 3D model and decorative animations
+    world/ground.js   # Instanced checkered floor
+    ui/
+      copy.js         # Player-facing text
+      hud.js          # Instructions and character status
+    debug/overlay.js  # Position and sample references, development only
+    style.css         # Canvas and interface styling
+  tests/
+    movement.test.js  # Essential movement rules
 ```
 
-Os módulos de simulação e a geometria analítica devem ser independentes do Three.js e do DOM. Conforme o jogo evoluir, siga a divisão de módulos sugerida na seção 6 do PRD, mantendo fases em JSON e parâmetros ajustáveis separados da apresentação.
+Simulation modules and analytical geometry must remain independent of Three.js and the DOM. As the game evolves, follow the module structure suggested in PRD section 6, keeping levels in JSON and tunable parameters separate from presentation.
 
-## Validação antes de concluir alterações de código
+In the logic layer, `x` and `y` represent the ground plane. In the Three.js presentation layer, they map to `x` and `z`; the Three.js `y` axis represents height. The current yard is created in code and does not use the JSON level loader yet.
+
+## Validation before finishing code changes
 
 ```sh
 npm test
 npm run build
 ```
 
-Commits devem usar pt-BR com acentuação e prefixos convencionais, por exemplo: `chore: configura a base do projeto`. Somente o usuário realiza os commits.
+Commit messages must use en-US and conventional prefixes, for example: `chore: set up the project foundation`. The user normally handles commits; creating commits, pushing, or rewriting history requires explicit user authorization.
 
-Referências: [instalação do Three.js](https://threejs.org/manual/pages/installation.html), [guia do Vite](https://vite.dev/guide/) e [guia do Vitest](https://vitest.dev/guide/).
+References: [Three.js installation](https://threejs.org/manual/pages/installation.html), [Vite guide](https://vite.dev/guide/), and [Vitest guide](https://vitest.dev/guide/).

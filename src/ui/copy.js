@@ -1,0 +1,23 @@
+export const COPY = {
+  title: 'Half Past Shade',
+  subtitle: 'The test yard',
+  area: 'A whole little world to wander.',
+  controls: 'Controls',
+  move: 'move',
+  hold: 'hold still',
+  reset: 'back to center',
+  zoom: 'zoom in / out',
+  idle: 'Make yourself at home',
+  moving: 'Exploring the yard',
+  timeMode: 'Staying put',
+  canvas: 'A checkered test yard with a shadow creature. Use WASD or arrow keys to move.',
+  noWebGL: 'Unable to start 3D rendering. Check that hardware acceleration is enabled in your browser.',
+  debug: {
+    title: 'F1 · DEBUG',
+    radius: 'Radius',
+    samples: 'samples: center + 4 edges',
+    time: 'Time: not implemented',
+    shadows: 'Analytical shadows: not implemented',
+    contact: 'Ground mark: visual only, not a safe area',
+  },
+};
