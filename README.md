@@ -15,7 +15,9 @@ Both stages have faceted rocky undersides and a fixed orthographic camera: movem
 
 Contextual parchment cards teach movement, shade, time control, and each goal. Learning survives automatic death resets; R restarts the **current island**, including during the flag fade. Entering island two resets the clock to 06:00, places the creature safely inside the cave, clears held keys/effects, and starts its tutorial. Completing the forest gate still ends the available sequence until R; a third campaign stage and saved progress are not implemented.
 
-Direct previews are available with `?scene=first-shade` and `?scene=forest-entrance`. **The Sunlit Court remains preserved** at `?scene=castle-courtyard`, outside the campaign. Its data, architecture, furniture, gardens, follow camera, and zoom remain available for future reuse. The forest shares its procedural castle kit and interface.
+Normal visits always start on **The First Shade**. Advancing between islands does not write the active stage into the URL, so reloading the normal game starts at island one. Legacy `scene` parameters are ignored and removed to prevent older links from reopening island two.
+
+Explicit previews use `?preview=first-shade` or `?preview=forest-entrance`. **The Sunlit Court remains preserved** at `?preview=castle-courtyard`, outside the campaign. Its data, architecture, furniture, gardens, follow camera, and zoom remain available for future reuse. The forest shares its procedural castle kit and interface.
 
 All models use simple procedural low-poly geometry with flat shading and warm cartoon colors. No generated images, external models, textures, or dependencies were added. This remains a PS1-inspired visual prototype; CRT and hardware-specific PS1 effects are pending.
 
@@ -75,11 +77,11 @@ npm run build
 npm run preview
 ```
 
-Run `npm test` and `npm run build` before finishing code changes. The suite must be nonempty. Tests validate pure movement, collision, clock, sun, analytical geometry, spawn safety, death/reset, tutorial learning, and completion rules without WebGL or the DOM. Castle tests cover passable archways, solid piers and furniture, convex-volume projections, pitched roof ridges, and rectangular floor limits. Forest tests protect a full-day safe cave spawn, solid trunks/passable canopies, the rotated stone passage, and a simulated end-to-end shadow route at 16:00. Campaign tests cover a real dawn walk to the flag, footprint contact, death priority, safe stage arrival, resetting the active island, canceling pending advancement, and ordered stage history. No appearance, layout, animation, rendering, or screenshot comparison tests are used; evaluate visuals by playing. Manual preview captures are local ignored artifacts, not tests or assets.
+Run `npm test` and `npm run build` before finishing code changes. The suite must be nonempty. Tests validate pure movement, collision, clock, sun, analytical geometry, spawn safety, death/reset, tutorial learning, and completion rules without WebGL or the DOM. Castle tests cover passable archways, solid piers and furniture, convex-volume projections, pitched roof ridges, and rectangular floor limits. Forest tests protect a full-day safe cave spawn, solid trunks/passable canopies, the rotated stone passage, and a simulated end-to-end shadow route at 16:00. Campaign tests cover a real dawn walk to the flag, footprint contact, death priority, safe stage arrival, resetting the active island, canceling pending advancement, ordered stage history, and normal-entry behavior with stale scene URLs. No appearance, layout, animation, rendering, or screenshot comparison tests are used; evaluate visuals by playing. Manual preview captures are local ignored artifacts, not tests or assets.
 
 ## Scene data and architecture
 
-`levels/first-shade.json` defines the grass island, central tree, dawn start, and touch-triggered flag. `levels/forest-entrance.json` defines island two's cave start, exit region, path, structures, trees, rocks, and decorations. `levels/castle-courtyard.json` preserves the courtyard. Vite reloads changes and ignores local preview artifacts. `game/campaign.js` owns the ordered stage list and pure progression; query parameters select direct previews. Earlier-stage scenery derives from that same list rather than an unrelated miniature.
+`levels/first-shade.json` defines the grass island, central tree, dawn start, and touch-triggered flag. `levels/forest-entrance.json` defines island two's cave start, exit region, path, structures, trees, rocks, and decorations. `levels/castle-courtyard.json` preserves the courtyard. Vite reloads changes and ignores local preview artifacts. `game/campaign.js` owns the ordered stage list and pure progression; only the explicit `preview` parameter selects direct previews. Earlier-stage scenery derives from that same list rather than an unrelated miniature.
 
 ```text
 src/

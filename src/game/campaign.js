@@ -11,6 +11,10 @@ export function resolveStageId(requested) {
   return Object.hasOwn(LEVELS, requested) ? requested : CAMPAIGN_STAGES[0];
 }
 
+export function resolveLaunchStageId(search = '') {
+  return resolveStageId(new URLSearchParams(search).get('preview'));
+}
+
 export function getPreviousStageIds(stageId) {
   const index = CAMPAIGN_STAGES.indexOf(stageId);
   return index < 0 ? [] : CAMPAIGN_STAGES.slice(0, index);

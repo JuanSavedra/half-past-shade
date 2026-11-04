@@ -3,7 +3,7 @@ import { VIEW, FOREST, ISLANDS } from './config.js';
 import { createKeyboard } from './input/keyboard.js';
 import { readClockInput } from './time/clock.js';
 import { readMovement } from './player/movement.js';
-import { LEVELS, resolveStageId, getPreviousStageIds, getNextStageId,
+import { LEVELS, resolveLaunchStageId, getPreviousStageIds, getNextStageId,
   createCampaign, stepCampaign, advanceCampaign } from './game/campaign.js';
 import { createLevelWorld } from './world/level.js';
 import { createStageScenery } from './world/stage-scenery.js';
@@ -36,7 +36,12 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1;
 
 const worlds = Object.fromEntries(Object.entries(LEVELS).map(([id, level]) => [id, createLevelWorld(level)]));
-let campaign = createCampaign(resolveStageId(new URLSearchParams(window.location.search).get('scene')), worlds);
+const launchUrl = new URL(window.location.href);
+let campaign = createCampaign(resolveLaunchStageId(launchUrl.search), worlds);
+if (launchUrl.searchParams.has('scene')) {
+  launchUrl.searchParams.delete('scene');
+  window.history.replaceState(null, '', launchUrl);
+}
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xd9bcaa, 72, 140);
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 250);
@@ -105,10 +110,6 @@ function mountStage() {
   daylight.update(campaign.session.clock.hour);
   hud = createHud(canvas, { sceneId: campaign.stageId, fixedCamera });
   keyboard.clear();
-  const url = new URL(window.location.href);
-  if (campaign.stageId === 'first-shade') url.searchParams.delete('scene');
-  else url.searchParams.set('scene', campaign.stageId);
-  window.history.replaceState(null, '', url);
   resize();
 }
 

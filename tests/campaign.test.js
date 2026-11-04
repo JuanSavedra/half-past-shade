@@ -1,12 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { CLOCK, PLAYER } from '../src/config.js';
-import { LEVELS, resolveStageId, getPreviousStageIds, createCampaign, stepCampaign, advanceCampaign } from '../src/game/campaign.js';
+import { LEVELS, resolveStageId, resolveLaunchStageId, getPreviousStageIds, createCampaign, stepCampaign, advanceCampaign } from '../src/game/campaign.js';
 import { createLevelWorld } from '../src/world/level.js';
 import { hasReachedExit } from '../src/game/objectives.js';
 import { isPointInShadow } from '../src/shadow/query.js';
 
 const idle = { movement: { x: 0, y: 0, timeMode: false }, advancingTime: false, restart: false };
 const worlds = () => Object.fromEntries(Object.entries(LEVELS).map(([id, level]) => [id, createLevelWorld(level)]));
+
+describe('campaign entry', () => {
+  it.each(['forest-entrance', 'castle-courtyard'])('ignores the stale scene parameter left by %s', (stageId) => {
+    const all = worlds();
+    const state = createCampaign(resolveLaunchStageId(`?scene=${stageId}`), all);
+    expect(state.stageId).toBe('first-shade');
+    expect(state.session.player).toMatchObject(LEVELS['first-shade'].start);
+  });
+
+  it('starts normal visits at island one with or without unrelated query parameters', () => {
+    expect(resolveLaunchStageId()).toBe('first-shade');
+    expect(resolveLaunchStageId('?utm_source=demo')).toBe('first-shade');
+  });
+
+  it('keeps the forest and preserved courtyard available through explicit preview links', () => {
+    expect(resolveLaunchStageId('?preview=forest-entrance')).toBe('forest-entrance');
+    expect(resolveLaunchStageId('?preview=castle-courtyard')).toBe('castle-courtyard');
+  });
+});
 
 describe('floating island progression', () => {
   it('starts the campaign in real tree shade, clear of solid footprints', () => {
