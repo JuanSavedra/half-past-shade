@@ -4,7 +4,6 @@ import { buildForestLayout } from '../src/world/forest-layout.js';
 import { createSession, stepSession } from '../src/game/session.js';
 import { createShadowField, isPointInShadow } from '../src/shadow/query.js';
 import { moveCircle } from '../src/player/collision.js';
-import { getSunState } from '../src/time/sun.js';
 import level from '../levels/forest-entrance.json';
 
 const idle = { movement: { x: 0, y: 0, timeMode: false }, advancingTime: false, restart: false };
@@ -42,18 +41,20 @@ describe('forest entrance mechanics', () => {
     expect(result.x).toBeLessThan(trunk.x - trunk.w / 2);
   });
 
-  it('keeps the rotated castle passage open between its solid piers', () => {
+  it('keeps the castle gate opening clear between its solid piers', () => {
     const world = forestWorld();
+    const arch = level.structures.find((part) => part.id === 'castle-path-arch');
     const piers = world.colliders.filter((part) => part.structureId === 'castle-path-arch');
-    expect(moveCircle({ x: -8, y: 5.5 }, { x: -5, y: 0 }, piers, PLAYER.radius).x).toBe(-13);
-    expect(moveCircle({ x: -8, y: 3.1 }, { x: -5, y: 0 }, piers, PLAYER.radius).x).toBeGreaterThan(-11);
+    expect(moveCircle({ x: arch.x, y: arch.y + 3 }, { x: 0, y: -6 }, piers, PLAYER.radius).y).toBe(arch.y - 3);
+    const pier = piers.find((part) => part.role === 'pier');
+    expect(moveCircle({ x: pier.x, y: arch.y + 3 }, { x: 0, y: -6 }, piers, PLAYER.radius).y).toBeGreaterThan(arch.y);
   });
 
-  it('provides a complete shadow route from the cave to the castle passage in late afternoon', () => {
+  it('provides a complete daylight shadow route from the cave to the gate with the central oak', () => {
     const world = forestWorld();
     let session = createSession(world);
-    for (let frame = 0; frame < 10 * 20; frame++) session = stepSession(session, shift, 1 / 20, world).session;
-    expect(session.clock.hour).toBeCloseTo(16);
+    expect(session.clock.hour).toBe(CLOCK.startHour);
+    expect(session.sun.isDaytime).toBe(true);
     expect(session.phase).toBe('alive');
     const shadows = session.shadows;
     const spacing = 0.3;

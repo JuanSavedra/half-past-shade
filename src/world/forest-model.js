@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CASTLE as C, FOREST as F, PLAYER } from '../config.js';
+import { CASTLE as C, FOREST as F, PLAYER, VIEW } from '../config.js';
 import { createCastleModels } from './castle-model.js';
 import { createCastleKit, variation } from './castle-kit.js';
 import { createNaturalMeshes } from './natural-meshes.js';
@@ -22,7 +22,8 @@ export function createForestModels(layout) {
     if (part.appearance === 'foliage') return F.foliage;
     if (part.appearance === 'rock') return F.rock;
     return isCaveArch(part) ? C.stone : null;
-  }, (part) => part.appearance === 'foliage' || part.structureId.startsWith('cave'));
+  }, (part) => part.appearance === 'foliage' || part.structureId.startsWith('cave'),
+  (part, index) => isCaveArch(part) ? `${part.structureId}:${index}` : part.structureId);
   root.add(nature.root);
   const naturalMaterials = nature.materials;
 
@@ -53,18 +54,30 @@ export function createForestModels(layout) {
       }
     }
   }
-  for (let index = 0; index < 25; index++) {
-    const x = -16 + variation(index + 6) * 32;
-    const y = index % 2 ? -10.5 + variation(index * 4) * 2 : 10.5 + variation(index * 3) * 2;
-    shrub(x, y, 0.8 + variation(index) * 0.6, index, index % 3 === 0);
-  }
+  for (const garden of layout.level.gardens) shrub(garden.x, garden.y, garden.radius, garden.seed, garden.flowers);
   for (const rock of layout.level.rocks) {
     if (rock.cutaway) continue;
-    const key = rock.id.startsWith('cave') ? 'cover:cave-shelter' : 'stone';
+    const key = rock.id.startsWith('cave') ? `cover:${rock.id}` : 'stone';
     shrub(rock.x - 0.1, rock.y + 0.1, rock.rx * 0.55, rock.seed, false, rock.z + rock.rz * 0.65, key);
     if (!rock.floating) shrub(rock.x - rock.rx * 0.6, rock.y + rock.ry * 0.7, 0.7, rock.seed, true, 0, key);
   }
   const materialMap = kit.finish();
+  const rockCovers = [...naturalMaterials.values()].filter(({ part }) => part.appearance === 'rock')
+    .map(({ material, part }) => ({ material, cover: materialMap.get(`cover:${part.structureId}`) })).filter(({ cover }) => cover);
+  const sightline = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(
+    VIEW.cameraOffset.x, VIEW.cameraOffset.y, VIEW.cameraOffset.z,
+  ).normalize());
+  const hit = new THREE.Vector3();
+  // Cut away only the visible volumes between the creature and the fixed camera.
+  // These bounds affect presentation alone; analytical shade remains unchanged.
+  function hidesPlayer(bounds, player) {
+    if (!Number.isFinite(player.x) || !Number.isFinite(player.y)) return false;
+    for (const height of [0.4, 1.2, 2]) {
+      sightline.origin.set(player.x, height, player.y);
+      if (sightline.intersectBox(bounds, hit)) return true;
+    }
+    return false;
+  }
   return {
     root,
     update(player, deltaSeconds, instant = false) {
@@ -77,15 +90,21 @@ export function createForestModels(layout) {
         caveRoof.opacity = instant ? target : THREE.MathUtils.damp(caveRoof.opacity, target, C.occlusionFadeRate, deltaSeconds);
         caveRoof.depthWrite = caveRoof.opacity > 0.99;
       }
-      for (const { material, part } of naturalMaterials.values()) {
+      for (const { material, part, bounds } of naturalMaterials.values()) {
         let target = 1;
-        if (part.structureId.startsWith('cave') && insideCave) target = F.caveCutawayOpacity;
+        if (part.structureId.startsWith('cave') && insideCave && hidesPlayer(bounds, player)) target = F.caveCutawayOpacity;
         if (part.appearance === 'foliage') {
           const tree = layout.level.trees.find((item) => item.id === part.structureId);
-          if (Math.hypot(player.x - tree.x, player.y - tree.y) < tree.radius * 0.87) target = F.canopyCutawayOpacity;
+          if (Math.hypot(player.x - tree.x, player.y - tree.y) < tree.radius * 0.87 || hidesPlayer(bounds, player)) {
+            target = F.canopyCutawayOpacity;
+          }
         }
         material.opacity = instant ? target : THREE.MathUtils.damp(material.opacity, target, C.occlusionFadeRate, deltaSeconds);
         material.depthWrite = material.opacity > 0.99;
+      }
+      for (const { material, cover } of rockCovers) {
+        cover.opacity = material.opacity;
+        cover.depthWrite = material.depthWrite;
       }
     },
   };

@@ -220,8 +220,14 @@ export function createCastleModels(layout) {
         [x + side * 0.15, height, vine.y + 0.16], [0.22, 0.29, 0.055], [0.1, side * 0.25, side * 0.55]);
     }
   }
-  for (let index = 0; index < 32; index++) kit.place('leaf', index % 3 ? C.leaves[2] : C.flowers[0],
-    [-15 + variation(index + 2) * 29, 0.018, -9 + variation(index * 9) * 21], [0.1, 0.015, 0.17], [0, index, 0]);
+  for (let index = 0; index < 32; index++) {
+    const x = -15 + variation(index + 2) * 29;
+    const y = -9 + variation(index * 9) * 21;
+    const island = layout.level.island;
+    if (island && Math.hypot(x / island.radiusX, y / island.radiusY) > 0.94) continue;
+    kit.place('leaf', index % 3 ? C.leaves[2] : C.flowers[0], [x, 0.018, y],
+      [0.1, 0.015, 0.17], [0, index, 0]);
+  }
 
   const materials = kit.finish();
   return {

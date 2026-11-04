@@ -39,7 +39,7 @@ export const COPY = {
     'forest-entrance': {
       subtitle: 'Forest Entrance', chapter: 'ISLAND II · THE PATH TO THE CASTLE', reset: 'Return to cave',
       area: 'Stay in shadow. Your first island is below.',
-      canvas: 'A low-poly forest clearing. Leave the cave and follow tree shadows toward the castle gateway. Use WASD or arrow keys to move and hold left Shift to advance time. The camera is fixed.',
+      canvas: 'A low-poly clearing with one central tree. Leave the cave and follow the shade toward the castle gateway. Use WASD or arrow keys to move and hold left Shift to advance time. The camera is fixed.',
     },
   },
   tutorial: {
@@ -47,7 +47,7 @@ export const COPY = {
     move: { number: '01', title: 'Out of the dark', text: 'Use WASD or the arrow keys to leave your shelter.' },
     shade: { number: '02', title: 'Stay in shadow', text: 'Sunlight makes you crumble. The cave is a safe place to plan.' },
     time: { number: '03', title: 'Turn the day', text: 'Hold Left Shift to move the sun. Release it to walk again.' },
-    gate: { number: '04', title: 'Follow the shade', text: 'Late afternoon brings shade toward the cave. Follow the trees to the stone passage on the left.' },
+    gate: { number: '04', title: 'Follow the shade', text: 'Watch the shade from the cave, central tree, and walls. Follow a safe path to the stone passage on the left.' },
     complete: { number: '✦', title: 'The castle awaits', text: 'You found the way through the forest. Press R to explore again.' },
   },
   noWebGL: 'Unable to start 3D rendering. Check that hardware acceleration is enabled in your browser.',
