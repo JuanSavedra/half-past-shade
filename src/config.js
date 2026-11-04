@@ -10,6 +10,20 @@ export const PLAYER = {
   initialHeading: 0.35,
 };
 
+export const STRUCTURES = {
+  postWidth: 0.35,
+  wallThickness: 0.45,
+  roofThickness: 0.35,
+};
+
+export const STRUCTURE_VIEW = {
+  colors: { block: 0xb7a18b, column: 0xb89876, roof: 0xb96d56, wall: 0xc7b695 },
+  roughness: 0.9,
+  coveredRoofOpacity: 0.18,
+  coveredWallOpacity: 0.4,
+  fadeRate: 12,
+};
+
 export const CLOCK = {
   startHour: 6,
   hoursPerSecond: 1,

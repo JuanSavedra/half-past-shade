@@ -1,4 +1,5 @@
 import { PLAYER, WORLD } from '../config.js';
+import { moveCircle } from './collision.js';
 
 export function createPlayer() {
   return {
@@ -24,7 +25,7 @@ export function readMovement(keys, cameraYaw = 0) {
   };
 }
 
-export function stepPlayer(state, input, deltaSeconds) {
+export function stepPlayer(state, input, deltaSeconds, colliders = []) {
   const next = { ...state, moving: false, timeMode: input.timeMode };
   const magnitude = Math.hypot(input.x, input.y);
   if (input.timeMode || magnitude === 0 || deltaSeconds <= 0) return next;
@@ -32,8 +33,13 @@ export function stepPlayer(state, input, deltaSeconds) {
   const step = PLAYER.speed * deltaSeconds;
   const limit = WORLD.size / 2 - PLAYER.radius;
   const clamp = (value) => Math.max(-limit, Math.min(limit, value));
-  next.x = clamp(state.x + input.x / magnitude * step);
-  next.y = clamp(state.y + input.y / magnitude * step);
+  const target = {
+    x: clamp(state.x + input.x / magnitude * step),
+    y: clamp(state.y + input.y / magnitude * step),
+  };
+  const position = moveCircle(state, { x: target.x - state.x, y: target.y - state.y }, colliders, PLAYER.radius);
+  next.x = position.x;
+  next.y = position.y;
   const distance = Math.hypot(next.x - state.x, next.y - state.y);
   next.moving = distance > 0;
   next.distance += distance;

@@ -1,7 +1,7 @@
 export const COPY = {
   title: 'Half Past Shade',
   subtitle: 'The test yard',
-  area: 'A whole little world to wander.',
+  area: 'Explore the blocks, canopies, and covered passage.',
   controls: 'Controls',
   move: 'move',
   hold: 'hold to advance time',
@@ -16,7 +16,7 @@ export const COPY = {
     label: 'Time of day',
     hint: 'to turn the day',
   },
-  canvas: 'A checkered test yard with a shadow creature. Use WASD or arrow keys to move.',
+  canvas: 'A checkered test yard with blocks, canopies, a covered passage, and a shadow creature. Use WASD or arrow keys to move.',
   noWebGL: 'Unable to start 3D rendering. Check that hardware acceleration is enabled in your browser.',
   debug: {
     title: 'F1 · DEBUG',
@@ -27,6 +27,7 @@ export const COPY = {
     sun: 'Sun azimuth / elevation',
     night: 'Night: ambient light only',
     shadows: 'Analytical shadows: not implemented',
+    collisions: 'Structure collisions: active; roofs remain passable underneath',
     contact: 'Contact shadow and splashes: visual only, not safe areas',
   },
 };

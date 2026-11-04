@@ -6,6 +6,9 @@ import { createPlayer, readMovement, stepPlayer } from './player/movement.js';
 import { createCreatureModel } from './player/model.js';
 import { createGround } from './world/ground.js';
 import { createDaylight } from './world/daylight.js';
+import { buildStructures } from './world/structures.js';
+import { createStructureModels } from './world/structure-render.js';
+import yard from '../levels/test-yard.json';
 import { createSplashEffects } from './fx/splashes.js';
 import { createHud } from './ui/hud.js';
 import { COPY } from './ui/copy.js';
@@ -38,6 +41,9 @@ camera.lookAt(cameraTarget);
 
 const daylight = createDaylight(scene, renderer);
 scene.add(createGround());
+const structures = buildStructures(yard.structures);
+const structureModels = createStructureModels(structures);
+scene.add(structureModels.root);
 
 const creature = createCreatureModel();
 scene.add(creature.root);
@@ -95,7 +101,8 @@ renderer.setAnimationLoop((time) => {
   const advancingTime = readClockInput(keyboard.keys);
   clock = stepClock(clock, advancingTime, deltaSeconds);
   const sun = daylight.update(clock.hour);
-  state = stepPlayer(state, readMovement(keyboard.keys, cameraYaw), deltaSeconds);
+  state = stepPlayer(state, readMovement(keyboard.keys, cameraYaw), deltaSeconds, structures.colliders);
+  structureModels.update(state, deltaSeconds);
   creature.update(state, elapsedSeconds, deltaSeconds);
   splashEffects.update(state, deltaSeconds);
   desiredTarget.set(state.x, 0.7, state.y);
