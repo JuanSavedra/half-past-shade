@@ -36,9 +36,14 @@ export const VIEW = {
   armRaiseRate: 12,
   armLowerRate: 7,
   armSwingAmplitude: 0.16,
+  contactShadowColor: 0x493b3e,
+  contactShadowOpacity: 0.2,
+  contactShadowRadius: 1.03,
+  contactShadowDepth: 0.8,
+  contactShadowHeight: 0.012,
 };
 
-export const MOVEMENT_FX = {
+export const SPLASH_FX = {
   dropletCapacity: 32,
   dropletInterval: 0.09,
   dropletMinRadius: 0.065,
@@ -50,10 +55,5 @@ export const MOVEMENT_FX = {
   dropletSidewaysSpeed: 1.15,
   dropletGravity: 10,
   dropletGroundLifetime: 0.3,
-  trailCapacity: 16,
-  trailInterval: 0.04,
-  trailLifetime: 0.2,
-  trailRadius: 1.15,
-  trailOpacity: 0.72,
-  trailHeight: 0.018,
+  groundOffset: 0.018,
 };

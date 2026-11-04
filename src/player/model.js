@@ -64,6 +64,19 @@ export function createCreatureModel() {
 
   blob(bodyRig, bodyMaterial, [0, 0.26, -0.66], [0.29, 0.18, 0.52]);
 
+  const contact = new THREE.Mesh(
+    new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({
+      color: VIEW.contactShadowColor,
+      transparent: true,
+      opacity: VIEW.contactShadowOpacity,
+      depthWrite: false,
+    }),
+  );
+  contact.position.y = VIEW.contactShadowHeight;
+  contact.scale.set(VIEW.contactShadowRadius, 1, VIEW.contactShadowDepth);
+  root.add(contact);
+
   let walkAmount = 0;
   let armAmount = 0;
 

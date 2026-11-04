@@ -4,7 +4,7 @@ import { createKeyboard } from './input/keyboard.js';
 import { createPlayer, readMovement, stepPlayer } from './player/movement.js';
 import { createCreatureModel } from './player/model.js';
 import { createGround } from './world/ground.js';
-import { createMovementEffects } from './fx/movement.js';
+import { createSplashEffects } from './fx/splashes.js';
 import { createHud } from './ui/hud.js';
 import { COPY } from './ui/copy.js';
 import { createDebugOverlay } from './debug/overlay.js';
@@ -43,15 +43,15 @@ scene.add(createGround());
 
 const creature = createCreatureModel();
 scene.add(creature.root);
-const movementEffects = createMovementEffects();
-scene.add(movementEffects.root);
+const splashEffects = createSplashEffects();
+scene.add(splashEffects.root);
 let state = createPlayer();
 const hud = createHud(canvas);
 const debug = import.meta.env.DEV ? createDebugOverlay(scene) : null;
 const keyboard = createKeyboard((code) => {
   if (code === 'KeyR') {
     state = createPlayer();
-    movementEffects.reset();
+    splashEffects.reset();
     cameraTarget.set(state.x, 0.7, state.y);
   }
   if (code === 'F1') debug?.toggle();
@@ -93,7 +93,7 @@ renderer.setAnimationLoop((time) => {
   elapsedSeconds += deltaSeconds;
   state = stepPlayer(state, readMovement(keyboard.keys, cameraYaw), deltaSeconds);
   creature.update(state, elapsedSeconds, deltaSeconds);
-  movementEffects.update(state, deltaSeconds);
+  splashEffects.update(state, deltaSeconds);
   desiredTarget.set(state.x, 0.7, state.y);
   cameraTarget.lerp(desiredTarget, 1 - Math.exp(-VIEW.cameraFollowRate * deltaSeconds));
   camera.position.copy(cameraTarget).add(cameraOffset);

@@ -18,6 +18,6 @@ export const COPY = {
     samples: 'samples: center + 4 edges',
     time: 'Time: not implemented',
     shadows: 'Analytical shadows: not implemented',
-    contact: 'Goo contact shadow: visual only, not a safe area',
+    contact: 'Contact shadow and splashes: visual only, not safe areas',
   },
 };

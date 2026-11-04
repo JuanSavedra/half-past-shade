@@ -10,9 +10,9 @@ The first character test yard features a flat, checkered 120 x 120-unit floor an
 
 The character moves at a constant speed, turns toward its movement direction, and stays within the floor boundaries. Decorative animations include a bouncy walk, breathing, and blinking. While walking, the arms rise and gently swing forward and backward in opposite phases; when movement stops, they ease back down. The small hops do not change the logical ground position and are not a jump mechanic. The orthographic camera follows the creature at approximately 38° above the ground and is **temporary**; the mouse wheel adjusts zoom.
 
-Goo continuously renews beneath the creature, including while idle or holding Shift. Its black ground marks are wider than the creature's body and fade over 0.2 seconds, leaving only a short extension behind it while moving. This effect replaces the original oval contact shadow. Droplets emit continuously, fly backward while walking and outward while idle, flatten on landing, and shrink away in about 0.3 seconds. Splashes can travel beyond the nearby ground marks; their lifetime is independent of distance from the creature. R clears the effects, which then resume emitting at the reset position. Both effects use fixed-size instance pools and remain in world space. Their settings live in `src/config.js`.
+The creature has a fixed oval contact shadow that follows its ground position with constant size, color, and opacity. The ground trail has been removed. Goo droplets still emit continuously, including while idle or holding Shift: they fly backward while walking and outward while idle, flatten on landing, and shrink away in about 0.3 seconds. Splashes have no distance cutoff. R clears them, and emission resumes at the reset position. Droplets use a fixed-size instance pool and remain in world space. Shadow and splash settings live in `src/config.js`.
 
-The yard allows free character testing: the clock, controllable sun, analytical shadows, obstacle collisions, death, and levels **are not implemented yet**. The goo serves as the creature's visual contact shadow, independently of gameplay shadows and safe areas. Its animation time is separate from the future world clock.
+The yard allows free character testing: the clock, controllable sun, analytical shadows, obstacle collisions, death, and levels **are not implemented yet**. The oval contact shadow and splashes are cosmetic and do not define safe areas. Their presentation is independent of the future world clock.
 
 The visual direction is an original, cheerful, cozy world with extremely simple low-poly models, predominantly warm colors, and subtle PS1 and CRT effects. This prototype uses a temporary warm palette; final art, retro filters, and the final camera still await validation, as described in PRD section 9.
 
@@ -101,7 +101,7 @@ half-past-shade/
       movement.js     # Pure state and movement, without Three.js or DOM
       model.js        # Procedural 3D model and decorative animations
     world/ground.js   # Instanced checkered floor
-    fx/movement.js    # World-space goo splashes and fading trail
+    fx/splashes.js    # Continuous world-space goo splashes
     ui/
       copy.js         # Player-facing text
       hud.js          # Instructions and character status
