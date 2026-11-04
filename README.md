@@ -54,7 +54,7 @@ Community agent skills used during development are committed in `.claude/skills/
 | `level-design`, `game-feel`, `audio-design`, `game-jam`, `itch-publish` | `gamedev-skills/awesome-gamedev-agent-skills` | Stage blockouts, feedback polish, audio mixing, jam scoping, itch.io release |
 | `vite`, `vitest` | `antfu/skills` | Build and test tooling |
 
-Skills are reference material. `AGENTS.md`, `CLAUDE.md`, and `PRD.md` take precedence; for example, visual tests and AI-generated art remain out of scope.
+Skills are reference material. `AGENTS.md` and `CLAUDE.md` take precedence; for example, visual tests and AI-generated art remain out of scope.
 
 ## Install and run
 
