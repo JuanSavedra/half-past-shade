@@ -77,9 +77,13 @@ npm test
 npm run test:watch
 npm run build
 npm run preview
+npm run lint
+npm run format
+npm run typecheck
+npm run check
 ```
 
-Run `npm test` and `npm run build` before finishing code changes. The suite must be nonempty. Tests validate pure movement, collision, clock, sun, analytical geometry, spawn safety, death/reset, and completion rules without WebGL or the DOM. Castle tests cover passable archways, solid piers and furniture, convex-volume projections, pitched roof ridges, and rectangular floor limits. Forest tests protect the redesigned cave start through a full day, solid trunks/passable canopies, the gate opening and solid piers, prevention of side/rear bypasses, and an actual end-to-end shadow traversal at 06:00 with the single central oak. Campaign tests protect failure of a direct frozen-dawn walk and a complete daylight route to the opposite flag using alternating movement and time changes. They also cover footprint contact, death priority, safe stage arrival, active-island reset, canceling pending advancement, ordered history, and normal-entry behavior with stale scene URLs. No appearance, layout, animation, rendering, or screenshot comparison tests are used; evaluate visuals by playing. Manual preview captures are local ignored artifacts, not tests or assets.
+`npm run check` runs lint, the Prettier check, type checking, the test suite, and the build; run it before finishing code changes. Pure modules start with `// @ts-check` and are type-checked from JSDoc annotations (`src/types.js` holds the shared typedefs); ESLint keeps them free of Three.js and browser globals. To skip the Prettier formatting pass in local blame, run `git config blame.ignoreRevsFile .git-blame-ignore-revs`. The suite must be nonempty. Tests validate pure movement, collision, clock, sun, analytical geometry, spawn safety, death/reset, and completion rules without WebGL or the DOM. Castle tests cover passable archways, solid piers and furniture, convex-volume projections, pitched roof ridges, and rectangular floor limits. Forest tests protect the redesigned cave start through a full day, solid trunks/passable canopies, the gate opening and solid piers, prevention of side/rear bypasses, and an actual end-to-end shadow traversal at 06:00 with the single central oak. Campaign tests protect failure of a direct frozen-dawn walk and a complete daylight route to the opposite flag using alternating movement and time changes. They also cover footprint contact, death priority, safe stage arrival, active-island reset, canceling pending advancement, ordered history, and normal-entry behavior with stale scene URLs. No appearance, layout, animation, rendering, or screenshot comparison tests are used; evaluate visuals by playing. Manual preview captures are local ignored artifacts, not tests or assets.
 
 ## Scene data and architecture
 

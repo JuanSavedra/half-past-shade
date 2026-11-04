@@ -1,5 +1,13 @@
+// @ts-check
 import { clipPolygonToBounds, pointInPolygon, projectDirectionalShadow, projectDirectionalVertices } from './geometry.js';
 
+/** @import { Bounds, OccluderPart, Point2, ShadowField, ShadowPolygon, SunState } from '../types.js' */
+
+/**
+ * @param {OccluderPart[]} parts
+ * @param {Bounds} bounds
+ * @returns {ShadowField}
+ */
 export function createShadowField(parts, bounds) {
   const occluders = parts.map((part) => ({
     ...part,
@@ -10,7 +18,9 @@ export function createShadowField(parts, bounds) {
       { x: part.x - part.w / 2, y: part.y + part.d / 2 },
     ],
   }));
+  /** @type {SunState | undefined} */
   let previousSun;
+  /** @type {ShadowPolygon[]} */
   let shadows = [];
 
   return {
@@ -32,6 +42,11 @@ export function createShadowField(parts, bounds) {
   };
 }
 
+/**
+ * @param {Point2} point
+ * @param {ShadowPolygon[]} shadows
+ * @returns {boolean}
+ */
 export function isPointInShadow(point, shadows) {
   return shadows.some(({ polygon }) => pointInPolygon(point, polygon));
 }

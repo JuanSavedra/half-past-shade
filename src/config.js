@@ -1,3 +1,4 @@
+// @ts-check
 export const WORLD = {
   size: 36,
   tileSize: 1.15,
