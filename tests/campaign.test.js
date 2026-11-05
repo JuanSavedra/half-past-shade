@@ -296,6 +296,7 @@ describe('campaign order', () => {
 
   it('rejects creating a campaign for a stage without a world', () => {
     const all = worlds();
-    expect(() => createCampaign('gatehouse', all)).toThrow('Unknown stage: gatehouse');
+    const missing = levelRegistry.pending[0] ?? 'missing-stage';
+    expect(() => createCampaign(missing, all)).toThrow(`Unknown stage: ${missing}`);
   });
 });
