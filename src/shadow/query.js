@@ -196,15 +196,24 @@ export function createLightField(parts, bounds) {
 const reaches = (reach, point) => reach === null || isPointInLightReach(point, reach);
 
 /**
- * Safety rule: union of shadows within a light, intersection across lights. A point is safe when every
- * active light that reaches it has a shadow containing it (edges and vertices count as inside); with no
- * active light every point is safe.
+ * The single definition of "lit": the light reaches the point (sun and moon reach everywhere; a lamp's reach
+ * disk edge counts as reached) and none of that light's shadows contains it (shadow edges and vertices count
+ * as inside, so as shaded).
+ * @param {Point2} point
+ * @param {Pick<LitRegion, 'reach' | 'shadows'>} light
+ * @returns {boolean}
+ */
+export function isPointLitBy(point, light) {
+  return reaches(light.reach, point) && !light.shadows.some(({ polygon }) => pointInPolygon(point, polygon));
+}
+
+/**
+ * Safety rule: union of shadows within a light, intersection across lights. A point is safe when no active
+ * light lights it (isPointLitBy); with no active light every point is safe.
  * @param {Point2} point
  * @param {Pick<LightField, 'lights'>} field
  * @returns {boolean}
  */
 export function isPointSafe(point, field) {
-  return field.lights.every(
-    (light) => !reaches(light.reach, point) || light.shadows.some(({ polygon }) => pointInPolygon(point, polygon)),
-  );
+  return !field.lights.some((light) => isPointLitBy(point, light));
 }

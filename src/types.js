@@ -80,6 +80,23 @@
  */
 
 /**
+ * Edge exposure of the creature (src/game/exposure.js): a warning signal only; death reads the center alone.
+ * @typedef {object} ExposureSample
+ * @property {number} dx Offset from the creature center, world units.
+ * @property {number} dy
+ * @property {boolean} lit At least one active light lights this sample.
+ * @property {string[]} lightIds Every light that lights this sample, in field order.
+ * @typedef {object} Exposure
+ * @property {number} fraction litCount / sampleCount, in [0, 1]; 0 when there are no samples.
+ * @property {number} litCount
+ * @property {number} sampleCount
+ * @property {boolean} centerLit Diagnostic only; equals !isPointSafe(center, field). The session never kills with it.
+ * @property {string | null} lightId Light lighting the most samples (ties: field order); null when nothing is lit.
+ * @property {LightKind | null} lightKind
+ * @property {readonly ExposureSample[]} samples Edge samples in offset order (+x first, counterclockwise).
+ */
+
+/**
  * @typedef {object} PlayerState
  * @property {number} x
  * @property {number} y
@@ -119,6 +136,8 @@
  * @property {Readonly<LevelRules>} rules Effective rules (src/game/rules.js): world.rules under ruleOverrides; the death rule reads only this.
  * @property {Readonly<RuleOverrides> | null} ruleOverrides Runtime overrides of this stage load, kept by R and death resets
  *   and independent of the clock (rewinding never revokes them); null when there are none.
+ * @property {Exposure} exposure Edge exposure after the last step; NO_EXPOSURE while dying, complete, or when light
+ *   is not lethal. A rule switch between steps takes effect on the next step.
  */
 
 /**
@@ -139,8 +158,15 @@
  * Rewinding past a toggle discards it without an event.
  * @typedef {{ type: 'lampToggled', lampId: string, hour: number, on: boolean }} LampToggledEvent
  *
+ * dangerStarted / dangerEnded fire on an alive-to-alive step whose edge exposure turns on / off, after every
+ * other event of the step. They never share a step with died, completed, or reset, which end any danger
+ * implicitly (after a reset, read session.exposure). A change of responsible light while the danger lasts emits
+ * nothing. Presentation signals only; gameplay never reads them.
+ * @typedef {{ type: 'dangerStarted', lightId: string, lightKind: LightKind }} DangerStartedEvent
+ * @typedef {{ type: 'dangerEnded' }} DangerEndedEvent
+ *
  * @typedef {DiedEvent | ResetEvent | CompletedEvent | HourCrossedEvent | TimeLimitReachedEvent
- *   | LampToggledEvent | PushedEvent | MechanismChangedEvent} SessionEvent
+ *   | LampToggledEvent | PushedEvent | MechanismChangedEvent | DangerStartedEvent | DangerEndedEvent} SessionEvent
  *
  * @typedef {{ session: Session, events: SessionEvent[] }} SessionStepResult
  */
