@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CASTLE as C, PLAYER } from '../config.js';
+import { CASTLE as C, PLAYER, VIEW } from '../config.js';
 import { createCastleKit, variation } from './castle-kit.js';
 import { createKitDecor } from './kit-decor.js';
 import { getKitView } from './kit-views/index.js';
@@ -27,11 +27,42 @@ export function createCastleModels(layout) {
   const kit = createCastleKit(root);
   let stoneIndex = 0;
   const tint = () => C.stone[Math.floor(variation(stoneIndex++) * C.stone.length)];
+  const occluders = new Map();
+  const coverBoxes = new Map();
+  const tallStructures = new Set(
+    layout.parts
+      .filter((part) => part.structureId && part.z0 <= 0.01 && part.z1 - part.z0 >= C.occluderMinHeight)
+      .map((part) => part.structureId),
+  );
+
+  // Sightline bounds of one structure's parts; pitched roofs reach above z1.
+  function partBoxes(structureId) {
+    return layout.parts
+      .filter((part) => part.structureId === structureId)
+      .map((part) => {
+        const halfW = part.yaw === undefined ? part.w / 2 : Math.hypot(part.w, part.d) / 2;
+        const halfD = part.yaw === undefined ? part.d / 2 : halfW;
+        const top = part.z1 + (part.appearance === 'roof' ? C.roofPitch + 0.3 : 0);
+        return new THREE.Box3(
+          new THREE.Vector3(part.x - halfW, part.z0, part.y - halfD),
+          new THREE.Vector3(part.x + halfW, top, part.y + halfD),
+        );
+      });
+  }
+
+  // Tall grounded structures get their own fading material so they can be cut away when they hide the creature.
+  function occluderKey(structureId, glow = false) {
+    if (!tallStructures.has(structureId)) return glow ? 'glow' : 'stone';
+    const key = `cover:occluder:${structureId}${glow ? ':glow' : ''}`;
+    if (!occluders.has(key)) occluders.set(key, partBoxes(structureId));
+    return key;
+  }
 
   function masonry(part) {
     const frame = createPartFrame(kit, part);
     const height = part.z1 - part.z0;
-    frame.box(0, (part.z0 + part.z1) / 2, 0, part.w, height, part.d, C.mortar);
+    const key = occluderKey(part.structureId);
+    frame.box(0, (part.z0 + part.z1) / 2, 0, part.w, height, part.d, C.mortar, key);
     const rows = Math.max(1, Math.ceil(height / C.masonryRowHeight));
     const horizontal = part.w >= part.d;
     const length = horizontal ? part.w : part.d;
@@ -53,11 +84,12 @@ export function createCastleModels(layout) {
             h - C.stoneGap,
             horizontal ? 0.12 : end - start - C.stoneGap,
             tint(),
+            key,
           );
         }
       }
     }
-    frame.box(0, part.z1 + 0.04, 0, part.w + 0.08, 0.14, part.d + 0.08, C.trim);
+    frame.box(0, part.z1 + 0.04, 0, part.w + 0.08, 0.14, part.d + 0.08, C.trim, key);
   }
 
   /** Pitched roof drawn along its ridge: the yaw when present, else the axis of its ridge vertices. */
@@ -95,13 +127,22 @@ export function createCastleModels(layout) {
   for (const part of layout.parts) {
     if (part.appearance === 'masonry') masonry(part);
     else if (part.appearance === 'trim')
-      createPartFrame(kit, part).box(0, (part.z0 + part.z1) / 2, 0, part.w, part.z1 - part.z0, part.d, C.trim);
+      createPartFrame(kit, part).box(
+        0,
+        (part.z0 + part.z1) / 2,
+        0,
+        part.w,
+        part.z1 - part.z0,
+        part.d,
+        C.trim,
+        occluderKey(part.structureId),
+      );
     else if (part.appearance === 'roof') roof(part);
     else if (part.appearance === 'arch') kit.mesh(wedgeGeometry(part.vertices), tint());
   }
 
   const { flowers, chair } = createKitDecor(kit);
-  const ctx = { kit, tint, masonry, flowers, chair, level: layout.level, compiled: layout, root };
+  const ctx = { kit, tint, masonry, occluderKey, flowers, chair, level: layout.level, compiled: layout, root };
   const views = [];
   for (const s of layout.level.structures) {
     const view = getKitView(s.type)?.build(s, ctx);
@@ -188,6 +229,24 @@ export function createCastleModels(layout) {
   }
 
   const materials = kit.finish();
+  const offset = layout.level.camera?.offset ?? VIEW.cameraOffset;
+  const sightline = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(offset.x, offset.y, offset.z).normalize());
+  const hit = new THREE.Vector3();
+  // Presentation only: analytical shade and collision never read these opacities.
+  function hidesPlayer(boxes, player) {
+    if (!Number.isFinite(player.x) || !Number.isFinite(player.y)) return false;
+    for (const height of C.occluderSightHeights) {
+      sightline.origin.set(player.x, height, player.y);
+      if (boxes.some((box) => !box.containsPoint(sightline.origin) && sightline.intersectBox(box, hit))) return true;
+    }
+    return false;
+  }
+  function fade(material, target, deltaSeconds, instant) {
+    material.opacity = instant
+      ? target
+      : THREE.MathUtils.damp(material.opacity, target, C.occlusionFadeRate, deltaSeconds);
+    material.depthWrite = material.opacity > 0.99;
+  }
   return {
     root,
     views,
@@ -198,11 +257,18 @@ export function createCastleModels(layout) {
         const underneath =
           Math.abs(player.x - cover.x) < cover.w / 2 + PLAYER.radius &&
           Math.abs(player.y - cover.y) < cover.d / 2 + PLAYER.radius;
-        const target = underneath ? C.coveredRoofOpacity : 1;
-        material.opacity = instant
-          ? target
-          : THREE.MathUtils.damp(material.opacity, target, C.occlusionFadeRate, deltaSeconds);
-        material.depthWrite = material.opacity > 0.99;
+        if (!coverBoxes.has(cover.structureId)) coverBoxes.set(cover.structureId, partBoxes(cover.structureId));
+        const hidden = !underneath && hidesPlayer(coverBoxes.get(cover.structureId), player);
+        fade(
+          material,
+          underneath ? C.coveredRoofOpacity : hidden ? C.occluderCutawayOpacity : 1,
+          deltaSeconds,
+          instant,
+        );
+      }
+      for (const [key, boxes] of occluders) {
+        const material = materials.get(key);
+        if (material) fade(material, hidesPlayer(boxes, player) ? C.occluderCutawayOpacity : 1, deltaSeconds, instant);
       }
     },
   };
