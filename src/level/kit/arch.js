@@ -29,8 +29,8 @@ export function compile(s) {
     });
   }
   for (let step = 0; step < CASTLE.archSegments; step++) {
-    const a = (step / CASTLE.archSegments) * Math.PI + 0.008;
-    const b = ((step + 1) / CASTLE.archSegments) * Math.PI - 0.008;
+    const a = (step / CASTLE.archSegments) * Math.PI;
+    const b = ((step + 1) / CASTLE.archSegments) * Math.PI;
     /** @type {Point3[]} */
     const vertices = [];
     for (const y of [s.y - s.d / 2, s.y + s.d / 2]) {
