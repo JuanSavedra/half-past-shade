@@ -12,7 +12,7 @@ import {
   advanceCampaign,
 } from '../src/game/campaign.js';
 import { levelRegistry } from '../src/level/registry.js';
-import { createLevelWorld } from '../src/world/level.js';
+import { createWorld } from '../src/level/world.js';
 import { clockHour, hourToClockStep } from '../src/time/clock.js';
 import { hasReachedExit } from '../src/game/objectives.js';
 import { hasEvent } from '../src/game/events.js';
@@ -22,7 +22,7 @@ const idle = { movement: { x: 0, y: 0, timeMode: false }, timeDirection: 0, rest
 const hourOf = (state, all) => clockHour(state.session.clock, all[state.stageId].time);
 const { order } = levelRegistry;
 const level = (id) => levelRegistry.getLevel(id);
-const worlds = () => Object.fromEntries(levelRegistry.allIds.map((id) => [id, createLevelWorld(level(id))]));
+const worlds = () => Object.fromEntries(levelRegistry.allIds.map((id) => [id, createWorld(level(id))]));
 
 describe('floating island progression', () => {
   it('keeps the opening stages daytime-only within explicit windows', () => {

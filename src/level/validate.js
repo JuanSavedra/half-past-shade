@@ -12,7 +12,7 @@ import { TREE_KEYS, ROCK_KEYS, validateTree, validateRock } from './natural.js';
  *   schemaVersion  required  1
  *   id             required  kebab-case stage id; also the key of COPY.stages
  *   theme          required  one of LEVEL_THEMES
- *   camera         optional  { focus: {x,y,z}, offset?: {x,y,z}, verticalSpan > 0, horizontalSpan > 0 };
+ *   camera         optional  { focus: {x,y,z}, offset?: {x, y > 0, z}, verticalSpan > 0, horizontalSpan > 0 };
  *                            absent = the following, zoomable courtyard camera
  *   island         optional  { radiusX > 0, radiusY > 0, depth > 0, seed } (decorative)
  *   bounds         required  { minX, maxX, minY, maxY }, each span > 2 * PLAYER.radius
@@ -293,6 +293,9 @@ export function validateLevel(level, { kit = KIT } = {}) {
     checkKeys(camera, ['focus', 'offset', 'verticalSpan', 'horizontalSpan'], 'camera');
     point(camera, 'focus', 'camera', ['x', 'y', 'z']);
     point(camera, 'offset', 'camera', ['x', 'y', 'z'], true);
+    if (isPlainObject(camera.offset) && Number.isFinite(camera.offset.y)) {
+      checker(camera.offset, 'camera.offset').number('y', { gt: 0 });
+    }
     const check = checker(camera, 'camera');
     check.number('verticalSpan', { gt: 0 });
     check.number('horizontalSpan', { gt: 0 });

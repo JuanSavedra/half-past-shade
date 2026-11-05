@@ -48,7 +48,7 @@
  */
 
 /**
- * Input consumed by stepSession, built in src/main.js from the resolved Intent.
+ * Input consumed by stepSession, built in src/app/app.js from the resolved Intent.
  * @typedef {{ movement: MovementInput, timeDirection: TimeDirection, restart: boolean }} SessionInput
  */
 
@@ -93,7 +93,8 @@
  */
 
 /**
- * Compiled world passed to the session (built by createLevelWorld in src/world/level.js).
+ * Compiled world passed to the session (built by createWorld in src/level/world.js).
+ * Worlds built from a level also carry the CompiledLevel fields (parts, covers, level) read by scenery.
  * @typedef {object} World
  * @property {Point2} start
  * @property {Bounds} bounds
@@ -102,6 +103,10 @@
  * @property {ShadowField} shadowField
  * @property {TimeWindow} [time] Defaults to CLOCK.defaultWindow.
  * @property {SunSettings} [sun] Defaults to SUN.
+ * @property {LevelRules} [rules]
+ * @property {Part[]} [parts]
+ * @property {Cover[]} [covers]
+ * @property {Level} [level]
  */
 
 /**
@@ -206,7 +211,7 @@
  */
 
 /**
- * Input contract produced by resolveActions (src/input/actions.js) and consumed by src/main.js.
+ * Input contract produced by resolveActions (src/input/actions.js) and consumed by src/app/app.js.
  * move is screen space (x: +1 right, y: +1 down) and is zero whenever timeDirection is nonzero.
  * timeDirection: 0 outside time mode, +1 advances, -1 rewinds. The remaining fields are fresh-press edges.
  * @typedef {object} Intent

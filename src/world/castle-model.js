@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { CASTLE as C, PLAYER } from '../config.js';
 import { createCastleKit, variation } from './castle-kit.js';
+import { createKitDecor } from './kit-decor.js';
+import { getKitView } from './kit-views/index.js';
 
 function wedgeGeometry(vertices) {
   const geometry = new THREE.BufferGeometry();
@@ -96,142 +98,12 @@ export function createCastleModels(layout) {
     } else if (part.appearance === 'arch') kit.mesh(wedgeGeometry(part.vertices), tint());
   }
 
-  function flowers(x, y, z, width, depth, flowerIndex, seed) {
-    for (let index = 0; index < 28; index++) {
-      const angle = index * 2.399963;
-      const radius = Math.sqrt(variation(index + seed));
-      const px = x + Math.cos(angle) * width * 0.52 * radius;
-      const py = y + Math.sin(angle) * depth * 0.6 * radius;
-      const h = z + 0.25 + variation(index * 3 + seed) * 0.6;
-      kit.place('leaf', C.leaves[index % C.leaves.length], [px, h, py], [0.38, 0.15, 0.25], [angle * 0.25, angle, 0.6]);
-      if (index % 2 === 0) {
-        for (let petal = 0; petal < 5; petal++) {
-          const a = (petal / 5) * Math.PI * 2;
-          kit.place(
-            'bloom',
-            C.flowers[(flowerIndex + (index % 3)) % C.flowers.length],
-            [px + Math.cos(a) * 0.12, h + 0.2, py + Math.sin(a) * 0.12],
-            [0.17, 0.12, 0.17],
-          );
-        }
-        kit.place('bloom', C.cream, [px, h + 0.27, py], [0.065, 0.07, 0.065]);
-      }
-    }
-  }
-
-  function chair(x, y, rotation) {
-    const c = Math.cos(rotation);
-    const s = Math.sin(rotation);
-    const box = (dx, h, dy, w, height, d, color) =>
-      kit.place('box', color, [x + dx * c + dy * s, h, y + dy * c - dx * s], [w, height, d], [0, rotation, 0]);
-    box(0, 0.75, 0, 0.95, 0.15, 0.9, C.wood);
-    for (const dx of [-0.34, 0.34]) for (const dy of [-0.3, 0.3]) box(dx, 0.35, dy, 0.13, 0.7, 0.13, C.wood);
-    for (const dx of [-0.38, 0.38]) box(dx, 1.3, -0.38, 0.15, 1.4, 0.15, C.wood);
-    for (const h of [1.1, 1.75]) box(0, h, -0.38, 0.9, 0.18, 0.12, C.woodLight);
-  }
-
-  function table(s) {
-    const round = s.type === 'round-table';
-    const w = s.w ?? s.radius * 2;
-    const d = s.d ?? s.radius * 2;
-    if (round) kit.place('cylinder', C.woodLight, [s.x, s.h - 0.1, s.y], [s.radius, 0.2, s.radius]);
-    else
-      for (let index = 0; index < 5; index++)
-        kit.box(s.x, s.h - 0.09, s.y + ((index - 2) * d) / 5, w, 0.18, d / 5 - 0.025, index % 2 ? C.wood : C.woodLight);
-    for (const dx of [-w * 0.34, w * 0.34])
-      for (const dy of [-d * 0.3, d * 0.3]) kit.box(s.x + dx, s.h / 2, s.y + dy, 0.18, s.h, 0.18, C.wood);
-    kit.box(s.x, s.h + 0.025, s.y, w * 0.85, 0.035, 0.56, C.cloth);
-    for (const sign of [-1, 1]) {
-      kit.box(s.x + sign * w * 0.43, s.h - 0.3, s.y, 0.035, 0.66, 0.56, C.cloth);
-      kit.box(s.x + sign * w * 0.43, s.h - 0.57, s.y, 0.06, 0.055, 0.6, C.gold);
-    }
-    if (round) {
-      chair(s.x - 2.2, s.y, Math.PI / 2);
-      chair(s.x + 2.2, s.y, -Math.PI / 2);
-    } else {
-      for (const sign of [-1, 1]) {
-        kit.box(s.x, 0.75, s.y + sign * 1.65, w + 0.2, 0.18, 0.65, C.wood);
-        for (const dx of [-1.5, 1.5]) kit.box(s.x + dx, 0.37, s.y + sign * 1.65, 0.18, 0.74, 0.5, C.wood);
-      }
-      kit.place('cylinder', C.cream, [s.x + 1.3, s.h + 0.04, s.y + 0.2], [0.35, 0.06, 0.35]);
-      kit.place('cylinder', 0x9a6a77, [s.x + 0.5, s.h + 0.35, s.y], [0.25, 0.65, 0.25]);
-      flowers(s.x + 0.5, s.y, s.h + 0.6, 0.8, 0.7, 1, 6);
-    }
-  }
-
-  function tower(s) {
-    kit.place('cylinder', C.stone[1], [s.x, s.h / 2, s.y], [s.radius, s.h, s.radius]);
-    for (let row = 0; row < Math.ceil(s.h / 0.65); row++)
-      for (let index = 0; index < 12; index++) {
-        const angle = ((index + (row % 2) * 0.5) / 12) * Math.PI * 2;
-        kit.place(
-          'box',
-          tint(),
-          [s.x + Math.cos(angle) * s.radius * 0.97, row * 0.65 + 0.32, s.y + Math.sin(angle) * s.radius * 0.97],
-          [1.15, 0.6, 0.27],
-          [0, -angle + Math.PI / 2, 0],
-        );
-      }
-    for (let tier = 0; tier < 5; tier++) {
-      const fraction = tier / 5;
-      kit.place(
-        'cone',
-        C.roof[tier % C.roof.length],
-        [s.x, s.h + fraction * s.roofHeight + (s.roofHeight * (1 - fraction)) / 2, s.y],
-        [s.radius * 1.23 * (1 - fraction), s.roofHeight * (1 - fraction), s.radius * 1.23 * (1 - fraction)],
-      );
-    }
-    kit.place('cone', C.gold, [s.x, s.h + s.roofHeight + 0.4, s.y], [0.13, 0.9, 0.13]);
-    kit.place('leaf', C.gold, [s.x, s.h + s.roofHeight + 0.83, s.y], [0.16, 0.25, 0.16]);
-    for (const angle of [0.7, 1.6]) {
-      const x = s.x + Math.cos(angle) * (s.radius + 0.08);
-      const y = s.y + Math.sin(angle) * (s.radius + 0.08);
-      kit.place('box', C.metal, [x, 3.2, y], [0.95, 1.6, 0.16], [0, Math.PI / 2 - angle, 0]);
-      kit.place(
-        'box',
-        C.lantern,
-        [x + Math.cos(angle) * 0.05, 3.2, y + Math.sin(angle) * 0.05],
-        [0.65, 1.25, 0.17],
-        [0, Math.PI / 2 - angle, 0],
-        'glow',
-      );
-      kit.place(
-        'box',
-        C.stone[3],
-        [x + Math.cos(angle) * 0.15, 3.2, y + Math.sin(angle) * 0.15],
-        [0.11, 1.4, 0.16],
-        [0, Math.PI / 2 - angle, 0],
-      );
-    }
-  }
-
-  function barrel(s) {
-    kit.place('cylinder', C.woodLight, [s.x, s.h / 2, s.y], [s.radius * 0.89, s.h, s.radius * 0.89]);
-    for (let index = 0; index < 12; index++) {
-      const angle = (index / 12) * Math.PI * 2;
-      kit.place(
-        'box',
-        index % 3 === 0 ? C.wood : C.woodLight,
-        [s.x + Math.cos(angle) * s.radius * 0.83, s.h / 2, s.y + Math.sin(angle) * s.radius * 0.83],
-        [s.radius * 0.36, s.h * 0.94, 0.16],
-        [0, -angle + Math.PI / 2, 0],
-      );
-    }
-    for (const fraction of [0.12, 0.5, 0.87])
-      kit.place('cylinder', C.metal, [s.x, s.h * fraction, s.y], [s.radius * 1.01, 0.1, s.radius * 1.01]);
-    kit.place('cylinder', C.wood, [s.x, s.h + 0.015, s.y], [s.radius * 0.88, 0.045, s.radius * 0.88]);
-  }
-
+  const { flowers, chair } = createKitDecor(kit);
+  const ctx = { kit, tint, masonry, flowers, chair, level: layout.level, compiled: layout, root };
+  const views = [];
   for (const s of layout.level.structures) {
-    if (s.type === 'tower') tower(s);
-    if (s.type === 'barrel') barrel(s);
-    if (s.type === 'table' || s.type === 'round-table') table(s);
-    if (s.type === 'planter') {
-      masonry({ ...s, z0: 0, z1: s.h });
-      kit.box(s.x, s.h, s.y, s.w + 0.2, 0.18, s.d + 0.2, C.trim);
-      kit.box(s.x, s.h + 0.1, s.y, s.w * 0.88, 0.06, s.d * 0.8, 0x594c3b);
-      flowers(s.x, s.y, s.h, s.w, s.d, s.flowerColor, s.x * 7);
-    }
+    const view = getKitView(s.type)?.build(s, ctx);
+    if (view) views.push(view);
   }
 
   for (const b of layout.level.banners) {
@@ -295,6 +167,7 @@ export function createCastleModels(layout) {
   const materials = kit.finish();
   return {
     root,
+    views,
     update(player, deltaSeconds, instant = false) {
       for (const cover of layout.covers) {
         const material = materials.get(`cover:${cover.structureId}`);

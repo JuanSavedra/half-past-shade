@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER, SIM } from '../src/config.js';
-import { createLevelWorld } from '../src/world/level.js';
+import { createWorld } from '../src/level/world.js';
 import { clockHour, getClockMaxStep } from '../src/time/clock.js';
 import { createSession, stepSession } from '../src/game/session.js';
 import { isPointInShadow } from '../src/shadow/query.js';
@@ -10,7 +10,7 @@ import level from '../levels/01-forest-entrance.json';
 const idle = { movement: { x: 0, y: 0, timeMode: false }, timeDirection: 0, restart: false };
 const shift = { ...idle, movement: { x: 1, y: 0, timeMode: true }, timeDirection: 1 };
 const rewind = { ...shift, timeDirection: -1 };
-const forestWorld = () => createLevelWorld(level);
+const forestWorld = () => createWorld(level);
 
 describe('forest entrance mechanics', () => {
   it('starts inside a roofed, collision-free cave and remains safe throughout its whole time window', () => {
