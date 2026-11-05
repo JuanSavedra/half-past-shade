@@ -113,6 +113,7 @@ export function createForestModels(layout) {
   }
   return {
     root,
+    views: stonework.views,
     update(player, deltaSeconds, instant = false) {
       stonework.update(player, deltaSeconds, instant);
       const insideCave = caveCovers.some(

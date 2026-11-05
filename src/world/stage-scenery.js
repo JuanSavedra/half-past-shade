@@ -5,21 +5,43 @@ import { createForestGround } from './forest-ground.js';
 import { createForestModels } from './forest-model.js';
 import { createGround } from './ground.js';
 import { createCastleModels } from './castle-model.js';
+import { createBackdrop } from './backdrop.js';
 
+// The only place that maps a level theme to its ground, models, and optional standalone backdrop.
+const THEMES = {
+  meadow: {
+    ground: (level) => [createFloatingIsland(level.island, { grass: true })],
+    models: createMeadowModels,
+  },
+  forest: {
+    ground: (level) => [createFloatingIsland(level.island), createForestGround(level)],
+    models: createForestModels,
+  },
+  castle: {
+    ground: (level) => [createGround(level.bounds)],
+    models: createCastleModels,
+    standaloneBackdrop: createBackdrop,
+  },
+};
+
+function themeOf(name) {
+  const theme = THEMES[name];
+  if (!theme) throw new Error(`Unknown level theme: ${name}`);
+  return theme;
+}
+
+/** Scenery shared by the active stage and the earlier-island copies. */
 export function createStageScenery(world) {
-  const root = new THREE.Group();
   const { level } = world;
-  let models;
-  if (level.id === 'first-shade') {
-    root.add(createFloatingIsland(level.island, { grass: true }));
-    models = createMeadowModels(world);
-  } else if (level.id === 'forest-entrance') {
-    root.add(createFloatingIsland(level.island), createForestGround(level));
-    models = createForestModels(world);
-  } else {
-    root.add(createGround(level.bounds));
-    models = createCastleModels(world);
-  }
+  const theme = themeOf(level.theme);
+  const root = new THREE.Group();
+  root.add(...theme.ground(level));
+  const models = theme.models(world);
   root.add(models.root);
-  return { root, update: models.update };
+  return { root, update: models.update, views: models.views };
+}
+
+/** Distant scenery for a stage shown outside the campaign, or null when the theme has none. */
+export function getStandaloneBackdrop(theme) {
+  return themeOf(theme).standaloneBackdrop ?? null;
 }

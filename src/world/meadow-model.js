@@ -62,6 +62,7 @@ export function createMeadowModels(layout) {
   kit.finish();
   return {
     root,
+    views: [],
     update(player, deltaSeconds, instant = false) {
       for (const { material, part } of nature.materials.values()) {
         if (part.appearance !== 'foliage') continue;

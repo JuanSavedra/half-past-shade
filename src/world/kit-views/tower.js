@@ -1,0 +1,50 @@
+import { CASTLE as C } from '../../config.js';
+
+export const types = ['tower'];
+
+export function build(s, ctx) {
+  const { kit, tint } = ctx;
+  kit.place('cylinder', C.stone[1], [s.x, s.h / 2, s.y], [s.radius, s.h, s.radius]);
+  for (let row = 0; row < Math.ceil(s.h / 0.65); row++)
+    for (let index = 0; index < 12; index++) {
+      const angle = ((index + (row % 2) * 0.5) / 12) * Math.PI * 2;
+      kit.place(
+        'box',
+        tint(),
+        [s.x + Math.cos(angle) * s.radius * 0.97, row * 0.65 + 0.32, s.y + Math.sin(angle) * s.radius * 0.97],
+        [1.15, 0.6, 0.27],
+        [0, -angle + Math.PI / 2, 0],
+      );
+    }
+  for (let tier = 0; tier < 5; tier++) {
+    const fraction = tier / 5;
+    kit.place(
+      'cone',
+      C.roof[tier % C.roof.length],
+      [s.x, s.h + fraction * s.roofHeight + (s.roofHeight * (1 - fraction)) / 2, s.y],
+      [s.radius * 1.23 * (1 - fraction), s.roofHeight * (1 - fraction), s.radius * 1.23 * (1 - fraction)],
+    );
+  }
+  kit.place('cone', C.gold, [s.x, s.h + s.roofHeight + 0.4, s.y], [0.13, 0.9, 0.13]);
+  kit.place('leaf', C.gold, [s.x, s.h + s.roofHeight + 0.83, s.y], [0.16, 0.25, 0.16]);
+  for (const angle of [0.7, 1.6]) {
+    const x = s.x + Math.cos(angle) * (s.radius + 0.08);
+    const y = s.y + Math.sin(angle) * (s.radius + 0.08);
+    kit.place('box', C.metal, [x, 3.2, y], [0.95, 1.6, 0.16], [0, Math.PI / 2 - angle, 0]);
+    kit.place(
+      'box',
+      C.lantern,
+      [x + Math.cos(angle) * 0.05, 3.2, y + Math.sin(angle) * 0.05],
+      [0.65, 1.25, 0.17],
+      [0, Math.PI / 2 - angle, 0],
+      'glow',
+    );
+    kit.place(
+      'box',
+      C.stone[3],
+      [x + Math.cos(angle) * 0.15, 3.2, y + Math.sin(angle) * 0.15],
+      [0.11, 1.4, 0.16],
+      [0, Math.PI / 2 - angle, 0],
+    );
+  }
+}

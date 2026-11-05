@@ -1,34 +1,64 @@
 import { COPY } from './copy.js';
 import { createClockDisplay } from './clock.js';
 import { flourish, mouseIcon } from './ornaments.js';
+import { HUD_WIDGETS } from './hud-widgets.js';
 
-export function createHud(canvas, { sceneId, fixedCamera } = {}) {
-  const sceneCopy = { ...COPY, ...COPY.scenes[sceneId] };
-  canvas.setAttribute('aria-label', sceneCopy.canvas);
+export function createHud(canvas) {
   const hud = document.createElement('div');
   hud.className = 'hud';
   hud.innerHTML = `
     <header class="heading">
       <p class="eyebrow">${COPY.title}</p>
-      <h1>${sceneCopy.subtitle}</h1>
+      <h1 data-stage-subtitle></h1>
       <div class="heading-flourish">${flourish}</div>
-      <p class="description">${sceneCopy.area}</p>
-      <p class="chapter">${sceneCopy.chapter}</p>
+      <p class="description" data-stage-area></p>
+      <p class="chapter" data-stage-chapter></p>
     </header>
     <footer class="controls" aria-label="${COPY.controls}">
       <span class="control-ornament" aria-hidden="true">❧</span>
       <span><span class="key-group"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span class="alternate"> / ↑←↓→</span> ${COPY.move}</span>
       <span><kbd>${COPY.leftShift}</kbd> ${COPY.hold}</span>
-      <span><kbd>R</kbd> ${sceneCopy.reset}</span>
-      ${fixedCamera ? '' : `<span>${mouseIcon} ${COPY.zoom}</span>`}
+      <span><kbd>R</kbd> <span data-stage-reset></span></span>
+      <span data-zoom-hint hidden>${mouseIcon} ${COPY.zoom}</span>
       <span class="control-ornament" aria-hidden="true">❧</span>
     </footer>`;
   document.body.append(hud);
+  const field = (name) => hud.querySelector(`[data-${name}]`);
+  const subtitle = field('stage-subtitle');
+  const area = field('stage-area');
+  const chapter = field('stage-chapter');
+  const reset = field('stage-reset');
+  const zoomHint = field('zoom-hint');
   const clockDisplay = createClockDisplay(hud);
+  let widgets = [];
+
+  function unmountLevel() {
+    for (const widget of widgets) widget.dispose();
+    widgets = [];
+  }
 
   return {
-    update: clockDisplay.update,
+    mountLevel(ctx) {
+      unmountLevel();
+      const { stageCopy } = ctx;
+      subtitle.textContent = stageCopy.subtitle;
+      area.textContent = stageCopy.area;
+      chapter.textContent = stageCopy.chapter;
+      reset.textContent = stageCopy.reset;
+      canvas.setAttribute('aria-label', stageCopy.canvas);
+      zoomHint.hidden = ctx.cameraMode !== 'follow';
+      for (const widget of HUD_WIDGETS) {
+        const instance = widget.mount(hud, ctx);
+        if (instance) widgets.push(instance);
+      }
+    },
+    unmountLevel,
+    update(frame) {
+      clockDisplay.update(frame.hour, frame.advancingTime);
+      for (const widget of widgets) widget.update(frame);
+    },
     dispose() {
+      unmountLevel();
       hud.remove();
     },
   };

@@ -1,0 +1,60 @@
+import * as THREE from 'three';
+import { COPY } from '../ui/copy.js';
+import { disposeObject3D } from '../app/dispose.js';
+import { createShadowRenderer } from '../shadow/render.js';
+import { createStageScenery, getStandaloneBackdrop } from './stage-scenery.js';
+import { createIslandBackdrop } from './island-backdrop.js';
+import { createCameraRig } from './camera-rig.js';
+
+function createStageBackdrop(stage) {
+  if (stage.inCampaign) return createIslandBackdrop(stage.history);
+  const standalone = getStandaloneBackdrop(stage.level.theme);
+  return standalone ? { root: standalone(), update() {} } : createIslandBackdrop([]);
+}
+
+/**
+ * Builds the presentation of one loaded stage. Everything it owns lives below `root`, which is
+ * added to the scene only once fully built and removed and disposed by `dispose()`.
+ * @param {import('../app/scene-manager.js').StageData} stage
+ * @param {{ scene: THREE.Scene, camera: THREE.OrthographicCamera, hud: ReturnType<typeof import('../ui/hud.js').createHud> }} host
+ */
+export function buildLevelView(stage, { scene, camera, hud }) {
+  const root = new THREE.Group();
+  let scenery, backdrop, shadowRenderer, cameraRig;
+  try {
+    scenery = createStageScenery(stage.world);
+    backdrop = createStageBackdrop(stage);
+    shadowRenderer = createShadowRenderer();
+    root.add(scenery.root, backdrop.root, shadowRenderer.root);
+    cameraRig = createCameraRig(camera, stage.level.camera);
+    const stageCopy = { ...COPY, ...COPY.scenes[stage.levelId] };
+    hud.mountLevel({ level: stage.level, levelId: stage.levelId, stageCopy, cameraMode: cameraRig.mode });
+  } catch (error) {
+    hud.unmountLevel();
+    for (const part of [scenery?.root, backdrop?.root, shadowRenderer?.root]) if (part) root.add(part);
+    disposeObject3D(root);
+    throw error;
+  }
+  scene.add(root);
+  let disposed = false;
+
+  return {
+    root,
+    cameraRig,
+    update(frame) {
+      const { session, deltaSeconds, instant } = frame;
+      shadowRenderer.update(session.shadows);
+      backdrop.update(session.sun);
+      scenery.update(session.player, deltaSeconds, instant);
+      cameraRig.update(session.player, deltaSeconds);
+      for (const view of scenery.views) view.update?.(frame);
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      for (const view of scenery.views) view.dispose?.();
+      hud.unmountLevel();
+      disposeObject3D(root);
+    },
+  };
+}

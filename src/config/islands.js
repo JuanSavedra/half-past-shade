@@ -1,12 +1,6 @@
 // @ts-check
-// Floating islands: fixed opening camera, ascent transition, and island palettes.
+// Floating islands: ascent transition, earlier-island placement, and island palettes.
 export const ISLANDS = {
-  meadowCamera: {
-    cameraFocus: { x: -3, y: -2, z: 0 },
-    cameraOffset: { x: 24, y: 26, z: 36 },
-    verticalSpan: 40,
-    horizontalSpan: 68,
-  },
   transitionSeconds: 0.6,
   historyOffset: { x: -40, y: -18, z: -13 },
   historyScale: 0.38,

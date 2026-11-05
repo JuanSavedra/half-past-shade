@@ -4,12 +4,12 @@ import { variation } from './castle-kit.js';
 import { createStageScenery } from './stage-scenery.js';
 import { createShadowRenderer } from '../shadow/render.js';
 
-export function createIslandBackdrop(previousIds, worlds) {
+/** @param {object[]} history Earlier campaign worlds, oldest first; may be empty (clouds only). */
+export function createIslandBackdrop(history) {
   const root = new THREE.Group();
   const islands = [];
   // Earlier stages keep their own data, shapes, and shadows, below the current island.
-  for (const [index, id] of [...previousIds].reverse().entries()) {
-    const world = worlds[id];
+  for (const [index, world] of [...history].reverse().entries()) {
     const scenery = createStageScenery(world);
     const shadows = createShadowRenderer({ stencilRef: index + 2 });
     scenery.root.add(shadows.root);

@@ -158,6 +158,9 @@ h1 {
   gap: 7px;
   white-space: nowrap;
 }
+.controls > span[hidden] {
+  display: none;
+}
 .controls .control-ornament {
   color: #9b7455;
   font:
