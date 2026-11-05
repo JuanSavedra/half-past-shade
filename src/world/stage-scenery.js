@@ -18,7 +18,7 @@ const THEMES = {
     models: createForestModels,
   },
   castle: {
-    ground: (level) => [createGround(level.bounds)],
+    ground: (level, world) => [createGround(level.bounds, { voids: world.voids })],
     models: createCastleModels,
     standaloneBackdrop: createBackdrop,
   },
@@ -35,7 +35,7 @@ export function createStageScenery(world) {
   const { level } = world;
   const theme = themeOf(level.theme);
   const root = new THREE.Group();
-  root.add(...theme.ground(level));
+  root.add(...theme.ground(level, world));
   const models = theme.models(world);
   root.add(models.root);
   return { root, update: models.update, views: models.views };
