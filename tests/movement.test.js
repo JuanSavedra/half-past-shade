@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER, WORLD } from '../src/config.js';
-import { createPlayer, readMovement, stepPlayer } from '../src/player/movement.js';
+import { resolveActions } from '../src/input/actions.js';
+import { cameraRelativeMovement, createPlayer, stepPlayer } from '../src/player/movement.js';
+
+function keyboardMovement(codes) {
+  const actions = resolveActions({ keys: { down: new Set(codes), pressed: new Set() } });
+  return { ...cameraRelativeMovement(actions.move), timeMode: actions.timeDirection !== 0 };
+}
 
 describe('player movement', () => {
   it('keeps diagonal speed equal to cardinal speed', () => {
@@ -25,26 +31,26 @@ describe('player movement', () => {
     expect(slow.distance).toBeCloseTo(fast.distance);
   });
 
-  it.each(['ShiftLeft', 'ShiftRight'])('freezes position and facing while %s is held', (shift) => {
+  it('freezes position and facing while left Shift is held', () => {
     const state = { ...createPlayer(), x: 8, y: -3, distance: 12, moving: true };
-    const next = stepPlayer(state, readMovement(new Set([shift, 'KeyD'])), 1);
+    const next = stepPlayer(state, keyboardMovement(['ShiftLeft', 'KeyD']), 1);
     expect(next).toEqual({ ...state, moving: false, timeMode: true });
   });
 
   it('stops immediately when movement input is released', () => {
-    const moving = stepPlayer(createPlayer(), readMovement(new Set(['KeyD'])), 0.2);
-    const stopped = stepPlayer(moving, readMovement(new Set()), 0.2);
+    const moving = stepPlayer(createPlayer(), keyboardMovement(['KeyD']), 0.2);
+    const stopped = stepPlayer(moving, keyboardMovement([]), 0.2);
     expect(stopped).toEqual({ ...moving, moving: false });
   });
 
   it('does not double movement when equivalent keys are pressed together', () => {
-    expect(readMovement(new Set(['KeyW', 'ArrowUp']))).toEqual(readMovement(new Set(['KeyW'])));
-    const opposed = readMovement(new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD']));
+    expect(keyboardMovement(['KeyW', 'ArrowUp'])).toEqual(keyboardMovement(['KeyW']));
+    const opposed = keyboardMovement(['KeyW', 'KeyS', 'KeyA', 'KeyD']);
     expect(Math.hypot(opposed.x, opposed.y)).toBe(0);
   });
 
   it('maps the up arrow to the camera forward direction', () => {
-    const input = readMovement(new Set(['ArrowUp']), Math.PI / 2);
+    const input = cameraRelativeMovement({ x: 0, y: -1 }, Math.PI / 2);
     expect(input.x).toBeCloseTo(-1);
     expect(input.y).toBeCloseTo(0);
   });
@@ -63,7 +69,7 @@ describe('player movement', () => {
 
   it('creates an independent initial state for reset without mutating previous state', () => {
     const initial = createPlayer();
-    const moved = stepPlayer(initial, readMovement(new Set(['KeyD'])), 1);
+    const moved = stepPlayer(initial, keyboardMovement(['KeyD']), 1);
     expect(initial.x).toBe(PLAYER.start.x);
     expect(moved.x).not.toBe(initial.x);
     const reset = createPlayer();

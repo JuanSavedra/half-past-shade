@@ -9,14 +9,6 @@ export function createClock() {
 }
 
 /**
- * @param {Set<string>} keys
- * @returns {boolean}
- */
-export function readClockInput(keys) {
-  return keys.has('ShiftLeft');
-}
-
-/**
  * @param {Clock} state
  * @param {boolean} advancing
  * @param {number} deltaSeconds
