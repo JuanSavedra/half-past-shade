@@ -30,8 +30,8 @@ export function createForestGround(level) {
   earth.rotation.y = -Math.atan2(dy, dx);
   earth.position.set((level.path.from.x + level.path.to.x) / 2, -0.02, (level.path.from.y + level.path.to.y) / 2);
   root.add(earth);
-  const cave = level.structures.find((part) => part.id === 'cave-shelter');
-  const gate = level.structures.find((part) => part.id === 'gate-vault');
+  const cave = level.structures.find((part) => part.type === 'tunnel' && part.appearance === 'cave');
+  const gate = level.structures.find((part) => part.appearance === 'vault');
   let index = 0;
   for (
     let row = Math.floor(level.bounds.minY / C.paverDepth) - 2;
@@ -48,9 +48,9 @@ export function createForestGround(level) {
       if (Math.hypot(x / level.island.radiusX, y / level.island.radiusY) > 0.94) continue;
       const distance = pathDistance(x, y, level.path);
       const cavePaving =
-        Math.abs(x - cave.x) < cave.w / 2 + 0.5 && y > cave.y - cave.d / 2 && y < cave.y + cave.d / 2 + 2;
+        cave && Math.abs(x - cave.x) < cave.w / 2 + 0.5 && y > cave.y - cave.d / 2 && y < cave.y + cave.d / 2 + 2;
       const gatePaving =
-        Math.abs(x - gate.x) < gate.w / 2 + 0.8 && y > gate.y - gate.d / 2 && y < gate.y + gate.d / 2 + 2;
+        gate && Math.abs(x - gate.x) < gate.w / 2 + 0.8 && y > gate.y - gate.d / 2 && y < gate.y + gate.d / 2 + 2;
       if (distance < level.path.halfWidth - 0.35 + variation(index) * 0.7 || cavePaving || gatePaving) {
         kit.box(
           x,

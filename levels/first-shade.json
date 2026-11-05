@@ -1,10 +1,13 @@
 {
+  "schemaVersion": 1,
   "id": "first-shade",
-  "name": "The First Shade",
+  "theme": "meadow",
+  "camera": { "focus": { "x": -3, "y": -2, "z": 0 }, "offset": { "x": 24, "y": 26, "z": 36 }, "verticalSpan": 40, "horizontalSpan": 68 },
   "bounds": { "minX": -23, "maxX": 23, "minY": -7, "maxY": 7 },
   "start": { "x": -20, "y": 2.5 },
   "exit": { "kind": "flag", "x": 20, "y": -2.5, "radius": 0.65 },
   "time": { "min": 6, "max": 17.75 },
+  "rules": { "lethalLight": true },
   "island": { "radiusX": 26, "radiusY": 18, "depth": 10, "seed": 7 },
   "structures": [],
   "trees": [

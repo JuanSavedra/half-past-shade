@@ -5,7 +5,7 @@ import { hasEvent } from '../src/game/events.js';
 import { createShadowField, isPointInShadow } from '../src/shadow/query.js';
 import { getSunState } from '../src/time/sun.js';
 import { clockHour, getClockMaxStep, hourToClockStep } from '../src/time/clock.js';
-import { buildCastleLayout } from '../src/world/castle-layout.js';
+import { compileLevel } from '../src/level/compile.js';
 import yard from '../levels/castle-courtyard.json';
 
 const shelterShadow = {
@@ -45,7 +45,7 @@ function exposedSession(world) {
 
 describe('safe castle courtyard start', () => {
   it('starts beneath a roof, inside the dawn shadow, and clear of all solid footprints', () => {
-    const structures = buildCastleLayout(yard);
+    const structures = compileLevel(yard);
     const shadowField = createShadowField(structures.parts, yard.bounds);
     const world = { start: yard.start, bounds: yard.bounds, colliders: structures.colliders, shadowField };
     const session = createSession(world);

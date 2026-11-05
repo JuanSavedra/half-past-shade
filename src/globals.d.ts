@@ -5,3 +5,8 @@ declare class URLSearchParams {
   get(name: string): string | null;
   has(name: string): boolean;
 }
+
+// Vite build-time helper used by pure modules, declared here so jsconfig.json keeps the DOM library out.
+interface ImportMeta {
+  glob(pattern: string, options?: { eager?: boolean; import?: string }): Record<string, unknown>;
+}

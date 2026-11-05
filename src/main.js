@@ -16,6 +16,7 @@ import {
 } from './game/campaign.js';
 import { EVENT, hasEvent } from './game/events.js';
 import { createLevelWorld } from './world/level.js';
+import { assertValidLevel } from './level/validate.js';
 import { clockHour } from './time/clock.js';
 import { createStageScenery } from './world/stage-scenery.js';
 import { createIslandBackdrop } from './world/island-backdrop.js';
@@ -45,6 +46,19 @@ try {
 }
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1;
+
+if (import.meta.env.DEV) {
+  try {
+    for (const level of Object.values(LEVELS)) assertValidLevel(level);
+  } catch (error) {
+    const message = document.createElement('pre');
+    message.className = 'render-error';
+    message.textContent = error instanceof Error ? error.message : String(error);
+    document.body.append(message);
+    console.error(error);
+    throw error;
+  }
+}
 
 const worlds = Object.fromEntries(Object.entries(LEVELS).map(([id, level]) => [id, createLevelWorld(level)]));
 const launchUrl = new URL(window.location.href);
@@ -229,7 +243,7 @@ renderer.setAnimationLoop((time) => {
   const nextStage = getNextStageId(campaign.stageId);
   if (campaign.session.phase === 'complete' && nextStage) {
     transitionElapsed += steps * SIM.stepSeconds;
-    transition.show(LEVELS[nextStage].name);
+    transition.show(COPY.stages[nextStage]?.name ?? nextStage);
     if (transitionElapsed >= ISLANDS.transitionSeconds) {
       campaign = advanceCampaign(campaign, worlds);
       mountStage();

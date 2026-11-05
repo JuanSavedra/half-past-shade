@@ -1,0 +1,596 @@
+// @ts-check
+import { CLOCK, PLAYER, SUN } from '../config.js';
+import { compileLevel } from './compile.js';
+import { KIT } from './kit.js';
+import { TREE_KEYS, ROCK_KEYS, validateTree, validateRock } from './natural.js';
+
+/** @import { KitPiece, LevelIssue, NumberRule, PieceCheck } from '../types.js' */
+
+/*
+ * Level schema, version 1. Top-level keys (any other key is an error):
+ *
+ *   schemaVersion  required  1
+ *   id             required  kebab-case stage id; also the key of COPY.stages
+ *   theme          required  one of LEVEL_THEMES
+ *   camera         optional  { focus: {x,y,z}, offset?: {x,y,z}, verticalSpan > 0, horizontalSpan > 0 };
+ *                            absent = the following, zoomable courtyard camera
+ *   island         optional  { radiusX > 0, radiusY > 0, depth > 0, seed } (decorative)
+ *   bounds         required  { minX, maxX, minY, maxY }, each span > 2 * PLAYER.radius
+ *   start          required  { x, y }: inside bounds by PLAYER.radius and clear of colliders
+ *   exit           optional  { kind?: 'rect', x, y, w > 0, d > 0 } (center entry) or
+ *                            { kind: 'flag', x, y, radius > 0 } (contact includes the creature radius);
+ *                            inside bounds with a reachable center
+ *   time           required  { min, max } unwrapped hours: 0 <= min < 24, min < max <= CLOCK.maxHour,
+ *                            max - min <= CLOCK.hoursPerDay
+ *   sun            optional  { azimuthOffsetDegrees?, maxElevationDegrees? in (SUN.minElevationDegrees, 90] }
+ *   moon           optional  null (stage without a moon); moon settings are not supported yet
+ *   lamps          optional  [{ id, x, y, h > 0, radius > 0, initiallyOn: boolean }], (x, y) inside bounds;
+ *                            not simulated yet
+ *   mechanisms     optional  [{ id, type }]; no mechanism type is registered yet, so any entry is an error
+ *   rules          required  { lethalLight: boolean }
+ *   solution       optional  array of objects (step format not validated yet)
+ *   structures     required  [{ id, type, x, y, rotationDegrees?: 0|90|180|270, appearance?: 'cave'|'vault',
+ *                            ...keys of the kit piece named by type }]; may lie outside bounds (scenery)
+ *   trees          optional  [{ id, x, y, height > 0, radius > 0, seed }]
+ *   rocks          optional  [{ id, x, y, z >= 0, rx, ry, rz > 0, seed, floating?, cutaway?, appearance?: 'cave' }]
+ *   path           optional  { from: {x,y}, to: {x,y}, halfWidth > 0 } (decorative)
+ *   gardens        optional  [{ x, y, radius > 0, seed, flowers?: boolean }] (decorative)
+ *   banners        optional  [{ x, y, z, w > 0, h > 0 }] (decorative)
+ *   lanterns       optional  [{ x, y, z }] (decorative; not gameplay lights)
+ *   ivy            optional  [{ x, y, z, length > 0 }] (decorative)
+ *
+ * Structures, trees, rocks, lamps and mechanisms share one id space. Every number must be finite.
+ */
+
+export const LEVEL_SCHEMA_VERSION = 1;
+export const LEVEL_THEMES = Object.freeze(['meadow', 'forest', 'castle']);
+
+const TOP_LEVEL_KEYS = Object.freeze([
+  'schemaVersion',
+  'id',
+  'theme',
+  'camera',
+  'island',
+  'bounds',
+  'start',
+  'exit',
+  'time',
+  'sun',
+  'moon',
+  'lamps',
+  'mechanisms',
+  'rules',
+  'solution',
+  'structures',
+  'trees',
+  'rocks',
+  'path',
+  'gardens',
+  'banners',
+  'lanterns',
+  'ivy',
+]);
+const STRUCTURE_COMMON_KEYS = Object.freeze(['id', 'type', 'x', 'y', 'rotationDegrees', 'appearance']);
+const STRUCTURE_ROTATIONS = Object.freeze([0, 90, 180, 270]);
+const STRUCTURE_APPEARANCES = Object.freeze(['cave', 'vault']);
+const EXIT_KINDS = Object.freeze(['rect', 'flag']);
+const EXIT_KEYS = Object.freeze({ rect: ['kind', 'x', 'y', 'w', 'd'], flag: ['kind', 'x', 'y', 'radius'] });
+const LAMP_KEYS = Object.freeze(['id', 'x', 'y', 'h', 'radius', 'initiallyOn']);
+const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const MAX_VALUE_LENGTH = 40;
+
+/** @param {unknown} value @returns {value is Record<string, any>} */
+const isPlainObject = (value) =>
+  typeof value === 'object' &&
+  value !== null &&
+  !Array.isArray(value) &&
+  Object.getPrototypeOf(value) === Object.prototype;
+
+/** @param {unknown} value @returns {value is number} */
+const isFiniteNumber = (value) => typeof value === 'number' && Number.isFinite(value);
+
+/** @param {unknown} value */
+function describeValue(value) {
+  if (value === undefined) return '(missing)';
+  let text;
+  if (typeof value === 'number') text = String(value);
+  else {
+    try {
+      text = JSON.stringify(value) ?? String(value);
+    } catch {
+      text = String(value);
+    }
+  }
+  return text.length > MAX_VALUE_LENGTH ? `${text.slice(0, MAX_VALUE_LENGTH - 3)}...` : text;
+}
+
+/** @param {string} base @param {string} key */
+const join = (base, key) => (base ? `${base}.${key}` : key);
+
+/** @param {NumberRule} rule */
+function describeNumberRule(rule) {
+  const limits = [];
+  if (rule.gt !== undefined) limits.push(`> ${rule.gt}`);
+  if (rule.gte !== undefined) limits.push(`>= ${rule.gte}`);
+  if (rule.lt !== undefined) limits.push(`< ${rule.lt}`);
+  if (rule.lte !== undefined) limits.push(`<= ${rule.lte}`);
+  return [rule.integer ? 'an integer' : 'a finite number', ...limits].join(' ');
+}
+
+/** @param {number} value @param {NumberRule} rule */
+const satisfies = (value, rule) =>
+  (!rule.integer || Number.isInteger(value)) &&
+  (rule.gt === undefined || value > rule.gt) &&
+  (rule.gte === undefined || value >= rule.gte) &&
+  (rule.lt === undefined || value < rule.lt) &&
+  (rule.lte === undefined || value <= rule.lte);
+
+/**
+ * Pure static validation of one level. Never throws for bad data; collects every issue with a readable path.
+ * Geometric checks (start, exit, lamps) run only when the data is structurally valid, so invalid data is never compiled.
+ * @param {unknown} level
+ * @param {{ kit?: Readonly<Record<string, KitPiece>> }} [options]
+ * @returns {{ ok: boolean, errors: LevelIssue[] }}
+ */
+export function validateLevel(level, { kit = KIT } = {}) {
+  /** @type {LevelIssue[]} */
+  const errors = [];
+  const reported = new Set();
+  /** @param {string} path @param {string} message */
+  const report = (path, message) => {
+    errors.push({ path, message });
+    reported.add(path);
+  };
+
+  if (!isPlainObject(level)) {
+    report('', `level must be an object (got ${describeValue(level)})`);
+    return { ok: false, errors };
+  }
+
+  /** @type {Map<string, string>} */
+  const ids = new Map();
+  /** @type {{ path: string, prefix: string, key: string, value: string }[]} */
+  const refs = [];
+
+  /**
+   * @param {Record<string, any>} target
+   * @param {string} base
+   * @param {string} [label]
+   * @returns {PieceCheck}
+   */
+  const checker = (target, base, label) => {
+    const prefix = label ? `${JSON.stringify(label)}: ` : '';
+    /** @param {string} key @param {string} message */
+    const fail = (key, message) => report(join(base, key), `${prefix}${message}`);
+    return {
+      number(key, rule = {}) {
+        const value = target[key];
+        if (value === undefined && rule.optional) return;
+        if (!isFiniteNumber(value) || !satisfies(value, rule)) {
+          fail(key, `${key} must be ${describeNumberRule(rule)} (got ${describeValue(value)})`);
+        }
+      },
+      boolean(key, { optional = false } = {}) {
+        const value = target[key];
+        if (value === undefined && optional) return;
+        if (typeof value !== 'boolean') fail(key, `${key} must be true or false (got ${describeValue(value)})`);
+      },
+      oneOf(key, values, { optional = false } = {}) {
+        const value = target[key];
+        if (value === undefined && optional) return;
+        if (!values.includes(value)) {
+          fail(
+            key,
+            `${key} must be one of ${values.map((item) => JSON.stringify(item)).join(', ')} (got ${describeValue(value)})`,
+          );
+        }
+      },
+      ref(key, { optional = false } = {}) {
+        const value = target[key];
+        if (value === undefined && optional) return;
+        if (typeof value !== 'string' || value === '') {
+          fail(key, `${key} must be the id of another level item (got ${describeValue(value)})`);
+          return;
+        }
+        refs.push({ path: join(base, key), prefix, key, value });
+      },
+      fail,
+    };
+  };
+
+  /** @param {Record<string, any>} target @param {readonly string[]} allowed @param {string} base @param {string} [label] */
+  const checkKeys = (target, allowed, base, label) => {
+    const prefix = label ? `${JSON.stringify(label)}: ` : '';
+    for (const key of Object.keys(target)) {
+      if (!allowed.includes(key)) {
+        report(join(base, key), `${prefix}unknown key ${JSON.stringify(key)} (allowed: ${allowed.join(', ')})`);
+      }
+    }
+  };
+
+  /**
+   * @param {string} path
+   * @param {boolean} required
+   * @returns {Record<string, any> | null}
+   */
+  const objectAt = (path, required) => {
+    const value = /** @type {Record<string, any>} */ (level)[path];
+    if (value === undefined && !required) return null;
+    if (!isPlainObject(value)) {
+      report(path, `${path} must be an object (got ${describeValue(value)})`);
+      return null;
+    }
+    return value;
+  };
+
+  /** @param {Record<string, any>} target @param {string} key @param {string} base @param {readonly string[]} axes @param {boolean} [optional] */
+  const point = (target, key, base, axes, optional = false) => {
+    const value = target[key];
+    if (value === undefined && optional) return;
+    const path = join(base, key);
+    if (!isPlainObject(value)) {
+      report(path, `${path} must be an object with ${axes.join(', ')} (got ${describeValue(value)})`);
+      return;
+    }
+    checkKeys(value, axes, path);
+    const check = checker(value, path);
+    for (const axis of axes) check.number(axis);
+  };
+
+  /**
+   * @param {string} key
+   * @param {boolean} required
+   * @param {(item: Record<string, any>, path: string) => void} visit
+   */
+  const listAt = (key, required, visit) => {
+    const value = /** @type {Record<string, any>} */ (level)[key];
+    if (value === undefined && !required) return;
+    if (!Array.isArray(value)) {
+      report(key, `${key} must be an array (got ${describeValue(value)})`);
+      return;
+    }
+    value.forEach((item, index) => {
+      const path = `${key}[${index}]`;
+      if (!isPlainObject(item)) report(path, `${path} must be an object (got ${describeValue(item)})`);
+      else visit(item, path);
+    });
+  };
+
+  /** @param {Record<string, any>} item @param {string} path @returns {string | undefined} */
+  const registerId = (item, path) => {
+    const id = item.id;
+    if (typeof id !== 'string' || id === '') {
+      report(`${path}.id`, `id must be a non-empty string (got ${describeValue(id)})`);
+      return undefined;
+    }
+    const previous = ids.get(id);
+    if (previous) report(`${path}.id`, `id ${JSON.stringify(id)} is already used by ${previous}`);
+    else ids.set(id, path);
+    return id;
+  };
+
+  const root = /** @type {Record<string, any>} */ (level);
+  const top = checker(root, '');
+
+  if (root.schemaVersion === undefined) {
+    report('schemaVersion', `schemaVersion is missing; add "schemaVersion": ${LEVEL_SCHEMA_VERSION}`);
+  } else if (root.schemaVersion !== LEVEL_SCHEMA_VERSION) {
+    report(
+      'schemaVersion',
+      `schemaVersion ${describeValue(root.schemaVersion)} is not supported (expected ${LEVEL_SCHEMA_VERSION})`,
+    );
+  }
+
+  checkKeys(root, TOP_LEVEL_KEYS, '');
+
+  if (typeof root.id !== 'string' || !ID_PATTERN.test(root.id)) {
+    report('id', `id must be a kebab-case string such as "forest-entrance" (got ${describeValue(root.id)})`);
+  }
+  top.oneOf('theme', LEVEL_THEMES);
+
+  const camera = objectAt('camera', false);
+  if (camera) {
+    checkKeys(camera, ['focus', 'offset', 'verticalSpan', 'horizontalSpan'], 'camera');
+    point(camera, 'focus', 'camera', ['x', 'y', 'z']);
+    point(camera, 'offset', 'camera', ['x', 'y', 'z'], true);
+    const check = checker(camera, 'camera');
+    check.number('verticalSpan', { gt: 0 });
+    check.number('horizontalSpan', { gt: 0 });
+  }
+
+  const island = objectAt('island', false);
+  if (island) {
+    checkKeys(island, ['radiusX', 'radiusY', 'depth', 'seed'], 'island');
+    const check = checker(island, 'island');
+    check.number('radiusX', { gt: 0 });
+    check.number('radiusY', { gt: 0 });
+    check.number('depth', { gt: 0 });
+    check.number('seed');
+  }
+
+  const bounds = objectAt('bounds', true);
+  if (bounds) {
+    const axes = ['minX', 'maxX', 'minY', 'maxY'];
+    checkKeys(bounds, axes, 'bounds');
+    const check = checker(bounds, 'bounds');
+    for (const axis of axes) check.number(axis);
+    const span = 2 * PLAYER.radius;
+    if (isFiniteNumber(bounds.minX) && isFiniteNumber(bounds.maxX) && !(bounds.maxX - bounds.minX > span)) {
+      check.fail('maxX', `maxX - minX must be greater than ${span} (got ${bounds.maxX - bounds.minX})`);
+    }
+    if (isFiniteNumber(bounds.minY) && isFiniteNumber(bounds.maxY) && !(bounds.maxY - bounds.minY > span)) {
+      check.fail('maxY', `maxY - minY must be greater than ${span} (got ${bounds.maxY - bounds.minY})`);
+    }
+  }
+
+  point(root, 'start', '', ['x', 'y']);
+
+  const exit = objectAt('exit', false);
+  if (exit) {
+    const kind = exit.kind ?? 'rect';
+    const check = checker(exit, 'exit');
+    if (!EXIT_KINDS.includes(kind)) check.oneOf('kind', EXIT_KINDS);
+    else {
+      checkKeys(exit, EXIT_KEYS[/** @type {'rect' | 'flag'} */ (kind)], 'exit');
+      check.number('x');
+      check.number('y');
+      if (kind === 'flag') check.number('radius', { gt: 0 });
+      else {
+        check.number('w', { gt: 0 });
+        check.number('d', { gt: 0 });
+      }
+    }
+  }
+
+  const time = objectAt('time', true);
+  if (time) {
+    checkKeys(time, ['min', 'max'], 'time');
+    const check = checker(time, 'time');
+    check.number('min');
+    check.number('max');
+    const { min, max } = time;
+    if (isFiniteNumber(min)) {
+      if (min < 0) check.fail('min', `time.min (${min}) must be >= 0`);
+      else if (min >= CLOCK.hoursPerDay) check.fail('min', `time.min (${min}) must be < ${CLOCK.hoursPerDay}`);
+    }
+    if (isFiniteNumber(max)) {
+      if (max > CLOCK.maxHour) check.fail('max', `time.max (${max}) must be <= ${CLOCK.maxHour} (unwrapped hours)`);
+      else if (isFiniteNumber(min)) {
+        if (max <= min) check.fail('max', `time.max (${max}) must be greater than time.min (${min})`);
+        else if (max - min > CLOCK.hoursPerDay) {
+          check.fail('max', `time window (${min} to ${max}) must span at most ${CLOCK.hoursPerDay} hours`);
+        }
+      }
+    }
+  }
+
+  const sun = objectAt('sun', false);
+  if (sun) {
+    checkKeys(sun, ['azimuthOffsetDegrees', 'maxElevationDegrees'], 'sun');
+    const check = checker(sun, 'sun');
+    check.number('azimuthOffsetDegrees', { optional: true });
+    check.number('maxElevationDegrees', { optional: true, gt: SUN.minElevationDegrees, lte: 90 });
+  }
+
+  if (root.moon !== undefined && root.moon !== null) {
+    report(
+      'moon',
+      `moon settings are not supported yet; use null for a stage without a moon (got ${describeValue(root.moon)})`,
+    );
+  }
+
+  const rules = objectAt('rules', true);
+  if (rules) {
+    checkKeys(rules, ['lethalLight'], 'rules');
+    checker(rules, 'rules').boolean('lethalLight');
+  }
+
+  listAt('solution', false, () => {});
+
+  const knownTypes = Object.keys(kit).sort();
+  listAt('structures', true, (structure, path) => {
+    const id = registerId(structure, path);
+    const check = checker(structure, path, id);
+    const piece = typeof structure.type === 'string' ? kit[structure.type] : undefined;
+    if (piece) checkKeys(structure, [...STRUCTURE_COMMON_KEYS, ...piece.keys], path, id);
+    else {
+      check.fail('type', `unknown structure type ${describeValue(structure.type)} (known: ${knownTypes.join(', ')})`);
+    }
+    check.number('x');
+    check.number('y');
+    check.oneOf('rotationDegrees', STRUCTURE_ROTATIONS, { optional: true });
+    check.oneOf('appearance', STRUCTURE_APPEARANCES, { optional: true });
+    if (piece) piece.validate(/** @type {any} */ (structure), check);
+  });
+
+  listAt('trees', false, (tree, path) => {
+    const id = registerId(tree, path);
+    checkKeys(tree, ['id', ...TREE_KEYS], path, id);
+    validateTree(/** @type {any} */ (tree), checker(tree, path, id));
+  });
+
+  listAt('rocks', false, (rock, path) => {
+    const id = registerId(rock, path);
+    checkKeys(rock, ['id', ...ROCK_KEYS], path, id);
+    validateRock(/** @type {any} */ (rock), checker(rock, path, id));
+  });
+
+  /** @type {Record<string, any>[]} */
+  const lamps = [];
+  listAt('lamps', false, (lamp, path) => {
+    const id = registerId(lamp, path);
+    checkKeys(lamp, LAMP_KEYS, path, id);
+    const check = checker(lamp, path, id);
+    check.number('x');
+    check.number('y');
+    check.number('h', { gt: 0 });
+    check.number('radius', { gt: 0 });
+    check.boolean('initiallyOn');
+    lamps.push(lamp);
+  });
+
+  listAt('mechanisms', false, (mechanism, path) => {
+    const id = registerId(mechanism, path);
+    const prefix = id ? `${JSON.stringify(id)}: ` : '';
+    if (typeof mechanism.type !== 'string') {
+      report(`${path}.type`, `${prefix}type must be a string (got ${describeValue(mechanism.type)})`);
+    } else {
+      report(
+        `${path}.type`,
+        `${prefix}unknown mechanism type ${JSON.stringify(mechanism.type)}; no mechanism types are registered yet`,
+      );
+    }
+  });
+
+  const path = objectAt('path', false);
+  if (path) {
+    checkKeys(path, ['from', 'to', 'halfWidth'], 'path');
+    point(path, 'from', 'path', ['x', 'y']);
+    point(path, 'to', 'path', ['x', 'y']);
+    checker(path, 'path').number('halfWidth', { gt: 0 });
+  }
+
+  listAt('gardens', false, (garden, itemPath) => {
+    checkKeys(garden, ['x', 'y', 'radius', 'seed', 'flowers'], itemPath);
+    const check = checker(garden, itemPath);
+    check.number('x');
+    check.number('y');
+    check.number('radius', { gt: 0 });
+    check.number('seed');
+    check.boolean('flowers', { optional: true });
+  });
+
+  listAt('banners', false, (banner, itemPath) => {
+    checkKeys(banner, ['x', 'y', 'z', 'w', 'h'], itemPath);
+    const check = checker(banner, itemPath);
+    for (const key of ['x', 'y', 'z']) check.number(key);
+    check.number('w', { gt: 0 });
+    check.number('h', { gt: 0 });
+  });
+
+  listAt('lanterns', false, (lantern, itemPath) => {
+    checkKeys(lantern, ['x', 'y', 'z'], itemPath);
+    const check = checker(lantern, itemPath);
+    for (const key of ['x', 'y', 'z']) check.number(key);
+  });
+
+  listAt('ivy', false, (ivy, itemPath) => {
+    checkKeys(ivy, ['x', 'y', 'z', 'length'], itemPath);
+    const check = checker(ivy, itemPath);
+    for (const key of ['x', 'y', 'z']) check.number(key);
+    check.number('length', { gt: 0 });
+  });
+
+  for (const ref of refs) {
+    if (!ids.has(ref.value)) {
+      report(ref.path, `${ref.prefix}${JSON.stringify(ref.key)} references unknown id ${JSON.stringify(ref.value)}`);
+    }
+  }
+
+  findNonFiniteNumbers(level, '', reported, report);
+
+  if (errors.length === 0) checkGeometry(/** @type {any} */ (level), lamps, kit, report);
+  return { ok: errors.length === 0, errors };
+}
+
+/**
+ * Reports NaN and infinities anywhere in the level, including keys no rule declares.
+ * @param {unknown} value @param {string} path @param {Set<string>} reported
+ * @param {(path: string, message: string) => void} report
+ */
+function findNonFiniteNumbers(value, path, reported, report) {
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value) && !reported.has(path)) {
+      report(path, `${path} must be a finite number (got ${describeValue(value)})`);
+    }
+  } else if (Array.isArray(value)) {
+    value.forEach((item, index) => findNonFiniteNumbers(item, `${path}[${index}]`, reported, report));
+  } else if (typeof value === 'object' && value !== null) {
+    for (const [key, item] of Object.entries(value)) findNonFiniteNumbers(item, join(path, key), reported, report);
+  }
+}
+
+/**
+ * @param {import('../types.js').Level & { start: { x: number, y: number } }} level
+ * @param {Record<string, any>[]} lamps
+ * @param {Readonly<Record<string, KitPiece>>} kit
+ * @param {(path: string, message: string) => void} report
+ */
+function checkGeometry(level, lamps, kit, report) {
+  const { colliders } = compileLevel(level, { kit });
+  const { bounds, start, exit } = level;
+  const radius = PLAYER.radius;
+  /** @param {number} x @param {number} y */
+  const blockedBy = (x, y) =>
+    colliders.find(
+      (collider) =>
+        Math.hypot(
+          Math.max(0, Math.abs(x - collider.x) - collider.w / 2),
+          Math.max(0, Math.abs(y - collider.y) - collider.d / 2),
+        ) < radius,
+    );
+  /** @param {number} x @param {number} y @param {number} margin */
+  const inside = (x, y, margin) =>
+    bounds.minX + margin <= x && x <= bounds.maxX - margin && bounds.minY + margin <= y && y <= bounds.maxY - margin;
+
+  if (!inside(start.x, start.y, radius)) {
+    report('start', `start (${start.x}, ${start.y}) must be inside bounds by at least the creature radius ${radius}`);
+  }
+  const startBlocker = blockedBy(start.x, start.y);
+  if (startBlocker) {
+    report(
+      'start',
+      `start (${start.x}, ${start.y}) overlaps collider ${JSON.stringify(startBlocker.structureId)} (role ${startBlocker.role})`,
+    );
+  }
+
+  if (exit) {
+    if (exit.kind === 'flag') {
+      if (!inside(exit.x, exit.y, exit.radius)) {
+        report('exit', `flag exit circle at (${exit.x}, ${exit.y}) with radius ${exit.radius} must lie inside bounds`);
+      }
+    } else if (
+      exit.x - exit.w / 2 < bounds.minX ||
+      exit.x + exit.w / 2 > bounds.maxX ||
+      exit.y - exit.d / 2 < bounds.minY ||
+      exit.y + exit.d / 2 > bounds.maxY
+    ) {
+      report('exit', `exit rectangle at (${exit.x}, ${exit.y}) must lie inside bounds`);
+    }
+    const exitBlocker = blockedBy(exit.x, exit.y);
+    if (exitBlocker) {
+      report(
+        'exit',
+        `exit center (${exit.x}, ${exit.y}) overlaps collider ${JSON.stringify(exitBlocker.structureId)} (role ${exitBlocker.role})`,
+      );
+    }
+  }
+
+  lamps.forEach((lamp, index) => {
+    if (!inside(lamp.x, lamp.y, 0)) {
+      report(`lamps[${index}]`, `${JSON.stringify(lamp.id)}: lamp (${lamp.x}, ${lamp.y}) must be inside bounds`);
+    }
+  });
+}
+
+/**
+ * @param {string} levelId
+ * @param {LevelIssue[]} errors
+ */
+export function formatLevelErrors(levelId, errors) {
+  const count = `${errors.length} error${errors.length === 1 ? '' : 's'}`;
+  const lines = errors.map(({ path, message }) => `  - ${path ? `${path}: ` : ''}${message}`);
+  return [`Invalid level ${JSON.stringify(levelId)} (${count}):`, ...lines].join('\n');
+}
+
+/**
+ * Throws an Error listing every issue when the level is invalid.
+ * @param {unknown} level
+ * @param {{ kit?: Readonly<Record<string, KitPiece>> }} [options]
+ */
+export function assertValidLevel(level, options) {
+  const { ok, errors } = validateLevel(level, options);
+  if (ok) return;
+  const id = isPlainObject(level) && typeof level.id === 'string' ? level.id : '(unknown)';
+  throw new Error(formatLevelErrors(id, errors));
+}

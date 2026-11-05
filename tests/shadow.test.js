@@ -4,7 +4,7 @@ import { convexHull, projectDirectionalShadow, pointInPolygon, clipPolygonToBoun
 import { createShadowField, isPointInShadow } from '../src/shadow/query.js';
 import { CLOCK_STEPS_PER_HOUR, clockHour, createClock, stepClock } from '../src/time/clock.js';
 import { getSunState } from '../src/time/sun.js';
-import { buildStructures } from '../src/world/structures.js';
+import { buildStructures } from '../src/level/structures.js';
 
 const square = [
   { x: 0, y: 0 },

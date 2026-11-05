@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PLAYER } from '../src/config.js';
 import { moveCircle } from '../src/player/collision.js';
 import { createPlayer, stepPlayer } from '../src/player/movement.js';
-import { buildStructures } from '../src/world/structures.js';
+import { buildStructures } from '../src/level/structures.js';
 
 describe('circle movement against rectangular structures', () => {
   const block = { x: 0, y: 0, w: 2, d: 2 };

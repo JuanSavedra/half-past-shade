@@ -85,7 +85,7 @@ export function createDebugOverlay(scene, { stages, onSelectStage }) {
   const buttons = stages.map((stage) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = stage.name;
+    button.textContent = COPY.stages[stage.id]?.name ?? stage.id;
     const select = () => onSelectStage(stage.id);
     button.addEventListener('click', select);
     stageButtons.append(button);
