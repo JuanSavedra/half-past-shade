@@ -14,7 +14,11 @@ import { formatLevelErrors, validateLevel } from '../../src/level/validate.js';
 import { createWorld } from '../../src/level/world.js';
 import { fullShadeLightField } from './light-fixtures.js';
 import { AWNING_FABRIC_ROLE } from '../../src/mechanisms/awning.js';
-import { collectMarks, mechanismRegistry as defaultMechanismRegistry } from '../../src/mechanisms/registry.js';
+import {
+  collectMarks,
+  mechanismRegistry as defaultMechanismRegistry,
+  prepareMechanisms,
+} from '../../src/mechanisms/registry.js';
 import { CLOCK_STEPS_PER_HOUR, clockHour, getClockMaxStep, hourToClockStep } from '../../src/time/clock.js';
 
 /** @typedef {{ x: number, y: number }} Point */
@@ -197,7 +201,7 @@ function buildFixture(id, number, level, { mechanismRegistry, startPolicy, kit }
     world = {
       ...createWorld(level, { ...compiled, mechanisms: [] }),
       mechanisms: createMechanismSystem({
-        specs: compiled.mechanisms,
+        specs: prepareMechanisms(compiled.mechanisms, level, mechanismRegistry),
         registry: mechanismRegistry,
         staticColliders: compiled.colliders,
       }),
