@@ -80,6 +80,14 @@ export const SCENES_COPY = {
     canvas:
       "A low-poly tower hall split by a long wall, with a narrow bay whose east and south windows have night shutters. Cross the hall in the late afternoon gap, wait at the bay's doorway through sunset and moonrise, and enter the bay while its shutters are closed to reach the trapdoor. Use WASD or arrow keys to move, hold right Shift to rewind time, and hold left Shift to advance it, including while moving. The camera is fixed.",
   },
+  'summit-approach': {
+    subtitle: 'Summit Approach',
+    chapter: 'THE UPPER CASTLE',
+    reset: 'Return to lodge',
+    area: 'Stay in shadow. The lamp, the gate, and the sunrise each want a different hour.',
+    canvas:
+      "A low-poly castle approach at night, split by a rampart whose only passage is a gate tower with a timed portcullis. Put out the courtyard lamp from behind its pier, wait in the gate tower until the portcullis rises, shelter in the niche through moonset, and run along the keep's sunrise shadow to the summit stair. Use WASD or arrow keys to move, hold right Shift to rewind time, hold left Shift to advance it, and press E beside a lamp post with time still to toggle it. The camera is fixed.",
+  },
   'lower-courtyard': {
     subtitle: 'Lower Courtyard',
     chapter: 'THE LOWER CASTLE',
