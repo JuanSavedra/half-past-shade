@@ -214,6 +214,7 @@
  * @property {number} [yaw] Radians; only on parts of a structure rotated by a non-right angle. Such parts always
  *   carry rotated vertices, and their x/y/w/d (local size around the rotated center) are not an axis-aligned footprint.
  * @property {number} [seed]
+ * @property {number} [index] Position of a repeated mechanism part (a windmill sail) within its mechanism.
  * @property {boolean} [cutaway]
  * @typedef {{ structureId: string, x: number, y: number, w: number, d: number }} Cover
  * A rectangle drawn as a drop in the ground (chasm). Presentation only; never an occluder.
@@ -269,6 +270,14 @@
  * @typedef {{ id: string, type: 'clock-hand', pivot: Point2, z0: number, z1: number, length: number, width: number, angleAtMidnightDegrees: number, degreesPerHour?: number, towerId?: string, cosmeticMinuteHand?: boolean }} ClockHandDef
  * @typedef {{ type: 'clock-hand', hour: number, angleDegrees: number, nextChangeHour: null }} ClockHandState
  *   nextChangeHour is always null: the hand turns continuously and has no discrete change hour.
+ * Windmill (src/mechanisms/windmill.js): sails turn in the vertical plane across the horizontal hub axis (axisDegrees
+ * from +x toward +y). Sail i angle = phase0 + i·360/count + rate × hour (unwrapped), normalized to [0, 360);
+ * 0° points along (sin axis, −cos axis) on the ground and 90° points up. Only the optional body collides.
+ * @typedef {{ x: number, y: number, w: number, d: number, h: number }} WindmillBody
+ * @typedef {{ count: number, innerRadius: number, length: number, width: number, thickness: number }} WindmillBlades
+ * @typedef {{ id: string, type: 'windmill', hub: Point3, axisDegrees: number, body?: WindmillBody, blades: WindmillBlades, phase0: number, rate: number }} WindmillDef
+ * @typedef {{ type: 'windmill', hour: number, angleDegrees: number, nextChangeHour: null }} WindmillState
+ *   angleDegrees: sail 0; nextChangeHour is always null because the rotor turns continuously.
  * @typedef {{ mechanismId: string, mechanismType: string, state: MechanismState, previous: MechanismState }} MechanismChange
  * @typedef {object} MechanismSystem
  * @property {readonly MechanismData[]} specs
