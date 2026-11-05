@@ -195,10 +195,12 @@
  * @typedef {MechanismMark & { mechanismId: string, mechanismType: string }} CollectedMark
  * @typedef {{ colliders: readonly Collider[], bounds: Bounds, playerRadius: number }} ResolveContext
  *   colliders: static plus every mechanism collider at the new hour.
+ * @typedef {{ registry: MechanismRegistry, kit?: Readonly<Record<string, KitPiece>> }} MechanismValidateOptions
+ *   registry: the registry validating the level; kit: the structure kit it compiles with (the default kit when absent).
  * @typedef {object} MechanismType
  * @property {string} type Equals the file name without .js.
- * @property {(spec: any, level: any) => string[]} validate Messages without path or id prefix; [] when valid; never throws.
- *   Must reject keys the type does not know.
+ * @property {(spec: any, level: any, options: MechanismValidateOptions) => string[]} validate Messages without path or id
+ *   prefix; [] when valid; never throws. Must reject keys the type does not know. `level` is raw, possibly invalid data.
  * @property {(spec: any, hour: number) => MechanismOutput} evaluate Pure: the same hour always yields deeply equal output.
  * @property {(spec: any, player: Point2, prevHour: number, hour: number, context: ResolveContext) => (Point2 | null)} [resolvePlayer]
  *   Called only when the hour changed (either direction); returns the new creature center or null.
@@ -214,6 +216,10 @@
  * @property {readonly Collider[]} solidColliders Static plus mechanism colliders; the static array itself when there are none.
  * @property {Readonly<Record<string, MechanismState>>} states By mechanism id.
  * @typedef {{ mechanismId: string, from: Point2, to: Point2 }} MechanismPush
+ * Portcullis gate (src/mechanisms/gate.js): w !== d; the smaller side is the thickness and pushTo lies on its axis.
+ * Open while openFrom <= hour < openTo.
+ * @typedef {{ id: string, type: 'gate', x: number, y: number, w: number, d: number, h: number, openFrom: number, openTo: number, pushTo: '+x' | '-x' | '+y' | '-y', bars?: number }} GateDef
+ * @typedef {{ open: boolean, lift: number }} GateState lift: cosmetic bar lift in [0, 1].
  * @typedef {{ mechanismId: string, mechanismType: string, state: MechanismState, previous: MechanismState }} MechanismChange
  * @typedef {object} MechanismSystem
  * @property {readonly MechanismData[]} specs
