@@ -123,7 +123,9 @@
  * @typedef {{ lethalLight: boolean }} LevelRules
  * @typedef {{ id: string, x: number, y: number, h: number, radius: number, initiallyOn: boolean }} Lamp
  * @typedef {{ id: string, type: string, [key: string]: unknown }} MechanismData
- * @typedef {{ id: string, type: string, x: number, y: number, rotationDegrees?: 0 | 90 | 180 | 270, appearance?: 'cave' | 'vault' | 'masonry' | 'trim', [key: string]: any }} Structure
+ * @typedef {{ id: string, type: string, x: number, y: number, rotationDegrees?: number, collision?: 'none', appearance?: 'cave' | 'vault' | 'masonry' | 'trim', [key: string]: any }} Structure
+ * rotationDegrees: any finite angle about (x, y); colliders stay exact only at multiples of 90 degrees, so
+ * any other angle requires collision: 'none' and compiles to scenery (see src/level/rotation.js).
  * @typedef {{ id: string, x: number, y: number, height: number, radius: number, seed: number }} Tree
  * @typedef {{ id: string, x: number, y: number, z: number, rx: number, ry: number, rz: number, seed: number, floating?: boolean, cutaway?: boolean, appearance?: 'cave' }} Rock
  * One solution operation: exactly one of advanceTo/rewindTo (unwrapped hour), walkTo ([x, y]), interact (lamp id)
@@ -169,6 +171,8 @@
  * @property {string} [appearance] 'masonry' | 'trim' | 'roof' | 'arch' | 'cave-wall' | 'cave-roof' | 'forest-vault' | 'bark' | 'foliage' | 'rock' | ...
  * @property {Point3[]} [vertices]
  * @property {boolean} [collidable]
+ * @property {number} [yaw] Radians; only on parts of a structure rotated by a non-right angle. Such parts always
+ *   carry rotated vertices, and their x/y/w/d (local size around the rotated center) are not an axis-aligned footprint.
  * @property {number} [seed]
  * @property {boolean} [cutaway]
  * @typedef {{ structureId: string, x: number, y: number, w: number, d: number }} Cover
