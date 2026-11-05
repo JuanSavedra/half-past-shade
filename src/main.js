@@ -15,6 +15,7 @@ import {
   advanceCampaign,
 } from './game/campaign.js';
 import { createLevelWorld } from './world/level.js';
+import { clockHour } from './time/clock.js';
 import { createStageScenery } from './world/stage-scenery.js';
 import { createIslandBackdrop } from './world/island-backdrop.js';
 import { createBackdrop } from './world/backdrop.js';
@@ -128,7 +129,7 @@ function mountStage() {
   scenery.update(campaign.session.player, 0, true);
   shadowRenderer.update(campaign.session.shadows);
   backdrop.update(campaign.session.sun);
-  daylight.update(campaign.session.clock.hour);
+  daylight.update(campaign.session.sun);
   hud = createHud(canvas, { sceneId: campaign.stageId, fixedCamera });
   debug?.setStage(campaign.stageId);
   keyboard.clear();
@@ -200,12 +201,10 @@ renderer.setAnimationLoop((time) => {
     ({ steps, acc: accumulator } = advance(accumulator, rawSeconds, SIM.stepSeconds, SIM.maxSubsteps));
   const timeMode = actions.timeDirection !== 0;
   const movement = { ...cameraRelativeMovement(actions.move, cameraYaw), timeMode };
-  // Rewind intent (-1) holds the clock still until the clock supports moving backward.
-  const advancingTimeInput = actions.timeDirection === 1;
   let died = false;
   let reset = switchedStage;
   for (let i = 0; i < steps; i += 1) {
-    const input = { movement, advancingTime: advancingTimeInput, restart: i === 0 && pendingEdges.restart };
+    const input = { movement, timeDirection: actions.timeDirection, restart: i === 0 && pendingEdges.restart };
     const result = stepCampaign(campaign, input, SIM.stepSeconds, worlds);
     campaign = result.campaign;
     died ||= result.died;
@@ -250,8 +249,9 @@ renderer.setAnimationLoop((time) => {
       );
   }
   const alive = phase !== 'dying';
-  const advancingTime = phase === 'alive' && advancingTimeInput && !reset;
-  daylight.update(clock.hour);
+  const timeTurning = phase === 'alive' && timeMode && !reset;
+  const hour = clockHour(clock, worlds[campaign.stageId].time);
+  daylight.update(sun);
   shadowRenderer.update(shadows);
   backdrop.update(sun);
   scenery.update(state, renderSeconds, reset);
@@ -269,8 +269,8 @@ renderer.setAnimationLoop((time) => {
     camera.position.copy(cameraTarget).add(cameraOffset);
     camera.lookAt(cameraTarget);
   }
-  hud.update(clock, advancingTime);
-  debug?.update(state, clock, sun, shadows, phase);
+  hud.update(hour, timeTurning);
+  debug?.update(state, hour, sun, shadows, phase);
   renderer.render(scene, camera);
 });
 

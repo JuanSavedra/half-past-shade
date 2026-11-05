@@ -13,7 +13,7 @@ The castle now rises across a chain of **floating islands**. Each completed isla
 
 Both stages have faceted rocky undersides and a fixed orthographic camera: movement, death, reset, and wheel input do not move or zoom it. Framing changes only on stage entry or viewport resize. In the forest, cave stones and canopy batches between the creature and camera fade selectively to keep it visible. These cutaways never change collision or analytical safety. The current island stays at the simulation's local ground height; older islands are rendered lower and farther away. The steps beyond the forest gate are scenery after its completion region, not a traversable elevation mechanic.
 
-The HUD shows a circular sun/moon dial, the location heading, and keyboard controls. The dial has no numeric time or text below it; the status messages and tutorial system have been removed. The development-only F1 overlay still reports simulation time. R restarts the **current island**, including during the flag fade. Entering island two resets the clock to 06:00, places the creature safely inside the cave, and clears held keys/effects. Completing the forest gate still ends the available sequence until R; a third campaign stage and saved progress are not implemented.
+The HUD shows a circular sun/moon dial, the location heading, and keyboard controls. The dial has no numeric time or text below it; the status messages and tutorial system have been removed. The development-only F1 overlay still reports simulation time. R restarts the **current island**, including during the flag fade. Entering island two resets the clock to its window start (06:00), places the creature safely inside the cave, and clears held keys/effects. Completing the forest gate still ends the available sequence until R; a third campaign stage and saved progress are not implemented.
 
 Normal visits always start on **The First Shade**. Advancing between islands does not write the active stage into the URL, so reloading the normal game starts at island one. Legacy `scene` parameters are ignored and removed to prevent older links from reopening island two.
 
@@ -24,12 +24,12 @@ All models use simple procedural low-poly geometry with flat shading and warm ca
 ## Playable mechanics
 
 - **Movement:** WASD or arrow keys, relative to the camera. Diagonals have the same speed as cardinal movement. The creature collides with solid footprints and stays inside the active scene's rectangular bounds.
-- **Time:** the clock starts at **06:00**. Hold **left Shift** to stand still and advance time at a configurable one in-game hour per second. Release it to freeze time. A complete day wraps at 24 hours.
+- **Time:** each stage has a time window and starts at its lower bound. Hold **left Shift** to stand still and advance time at a configurable one in-game hour per second; hold **left Shift + A / ←** to rewind at the same rate. Release it to freeze time. The clock stops at both ends of the window and never wraps. The First Shade runs from 06:00 to 17:45, Forest Entrance from 06:00 to 17:30, and the archived courtyard one full day from 06:00 to the next 06:00.
 - **Environment:** the sun direction, ambient lighting, background, fog color, and analytical shadows come from the clock. Night uses ambient illumination; point-light mechanics remain deferred.
 - **Shadows:** convex ground polygons are projected from each structural prism or convex volume, including individual arch stones, pitched roof ridges, branches, rocks, and elevated tree canopies. The same polygons drive rendering, shadow queries, and sun death. The daytime minimum elevation prevents infinite shadows. Floating roofs keep detached projections; open archways are not filled by bounding-box shadows. Polygons are clipped to the active stage and disappear at night.
 - **Shadow presentation:** a translucent batch preserves paving detail. A stencil mask shades each ground pixel once so overlaps do not accumulate darkness. This is presentation of analytical polygons, not a GPU shadow map. Shadows currently fall on the ground only.
-- **Safe start:** the first island starts in the central tree's projected dawn shade, without an invisible safety exemption or extra shelter. Advancing time can expose that start. The forest cave and archived courtyard cloister remain protected through a full clock cycle. All starts have collision-clearance checks. Cutaway transparency never changes collision or shadow geometry.
-- **Death:** exposing the creature's **center** to sunlight starts a **0.28-second** crumbling effect, then resets to the sheltered start and 06:00. Movement and clock input freeze during death. Exposed edge probes alone do not kill. There is no automatic blocking at shadow boundaries.
+- **Safe start:** the first island starts in the central tree's projected dawn shade, without an invisible safety exemption or extra shelter. Advancing time can expose that start. The first island's start is guaranteed only at 06:00. The forest cave and archived courtyard cloister remain protected throughout their whole time windows. All starts have collision-clearance checks. Cutaway transparency never changes collision or shadow geometry.
+- **Death:** exposing the creature's **center** to sunlight starts a **0.28-second** crumbling effect, then resets to the sheltered start and the window start. Movement and clock input freeze during death. Exposed edge probes alone do not kill. There is no automatic blocking at shadow boundaries.
 - **Reset:** **R** restores position, heading, movement state, clock, sun, and shadows, including during death. Character animation, fragments, and splashes reset together. Both campaign cameras remain fixed.
 
 The creature remains procedural, with walking hops, arm motion, breathing, blinking, a fixed cosmetic contact shadow, and continuous cosmetic goo while alive. These effects do not create safe areas. Edge danger feedback, audio, and nighttime lamp safety are not implemented yet.
@@ -40,11 +40,12 @@ The creature remains procedural, with walking hops, arm motion, breathing, blink
 |---|---|
 | Move | WASD / arrow keys |
 | Advance time while standing still | Hold left Shift |
-| Restart the active scene at 06:00 | R |
+| Rewind time while standing still | Hold left Shift + A / ← |
+| Restart the active stage at its window start | R |
 | Zoom in the archived courtyard only | Mouse wheel |
 | Development overlay | F1 |
 
-F1 is available only in development. Its stage buttons switch directly between The First Shade, Forest Entrance, and the preserved Sunlit Court. The current stage is highlighted. Switching creates fresh 06:00 state at that stage's safe start, clears held input/effects and any pending transition, and keeps the overlay open. It does not change the launch URL or campaign order; a normal reload still starts on island one.
+F1 is available only in development. Its stage buttons switch directly between The First Shade, Forest Entrance, and the preserved Sunlit Court. The current stage is highlighted. Switching creates fresh state at the window start at that stage's safe start, clears held input/effects and any pending transition, and keeps the overlay open. It does not change the launch URL or campaign order; a normal reload still starts on island one.
 
 The overlay also displays time, sun angles, shadow polygon outlines, collision status, center/edge queries, and the alive/crumbling/complete state. Green probes are in shadow, red outside, and gray indicates that solar queries are inactive at night. Edge probes are diagnostic only. Keyboard state clears on focus loss or a hidden tab.
 
@@ -101,7 +102,7 @@ src/
   player/movement.js       # Pure state and movement
   player/collision.js      # Circle sweeps against solid rectangle footprints
   player/model.js          # Procedural creature and animation
-  time/clock.js            # Pure player-controlled clock
+  time/clock.js            # Pure per-stage clock window
   time/sun.js              # Pure sun geometry
   world/level.js           # Pure level compilation and shadow fields
   world/stage-scenery.js   # Shared scenery for active and earlier islands

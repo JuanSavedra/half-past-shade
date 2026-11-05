@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SUN } from '../src/config.js';
 import { convexHull, projectDirectionalShadow, pointInPolygon, clipPolygonToBounds } from '../src/shadow/geometry.js';
 import { createShadowField, isPointInShadow } from '../src/shadow/query.js';
-import { createClock, stepClock } from '../src/time/clock.js';
+import { CLOCK_STEPS_PER_HOUR, clockHour, createClock, stepClock } from '../src/time/clock.js';
 import { getSunState } from '../src/time/sun.js';
 import { buildStructures } from '../src/world/structures.js';
 
@@ -195,11 +195,12 @@ describe('clock-driven structure shadow field', () => {
 
   it('freezes with a released clock and recreates the same geometry after reset or another day', () => {
     const field = createShadowField([prism], bounds);
-    const initial = field.update(getSunState(createClock().hour));
-    const advanced = stepClock(createClock(), true, 6);
-    const paused = stepClock(advanced, false, 10);
-    expect(field.update(getSunState(paused.hour))).toEqual(field.update(getSunState(advanced.hour)));
-    expect(field.update(getSunState(createClock().hour))).toEqual(initial);
+    const initial = field.update(getSunState(clockHour(createClock())));
+    const advanced = stepClock(createClock(), 1, 6 * CLOCK_STEPS_PER_HOUR);
+    const paused = stepClock(advanced, 0, 10 * CLOCK_STEPS_PER_HOUR);
+    expect(paused.step).toBe(advanced.step);
+    expect(field.update(getSunState(clockHour(paused)))).toEqual(field.update(getSunState(clockHour(advanced))));
+    expect(field.update(getSunState(clockHour(createClock())))).toEqual(initial);
     expect(field.update(getSunState(30))).toEqual(initial);
   });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLOCK, PLAYER } from '../src/config.js';
+import { PLAYER, SIM, SUN } from '../src/config.js';
 import {
   LEVELS,
   resolveStageId,
@@ -10,10 +10,12 @@ import {
   advanceCampaign,
 } from '../src/game/campaign.js';
 import { createLevelWorld } from '../src/world/level.js';
+import { clockHour, hourToClockStep } from '../src/time/clock.js';
 import { hasReachedExit } from '../src/game/objectives.js';
 import { isPointInShadow } from '../src/shadow/query.js';
 
-const idle = { movement: { x: 0, y: 0, timeMode: false }, advancingTime: false, restart: false };
+const idle = { movement: { x: 0, y: 0, timeMode: false }, timeDirection: 0, restart: false };
+const hourOf = (state, all) => clockHour(state.session.clock, all[state.stageId].time);
 const worlds = () => Object.fromEntries(Object.entries(LEVELS).map(([id, level]) => [id, createLevelWorld(level)]));
 
 describe('campaign entry', () => {
@@ -36,11 +38,21 @@ describe('campaign entry', () => {
 });
 
 describe('floating island progression', () => {
+  it('keeps the opening stages daytime-only within explicit windows', () => {
+    for (const id of ['first-shade', 'forest-entrance']) {
+      const { time } = LEVELS[id];
+      expect(time, id).toBeDefined();
+      expect(time.min).toBeGreaterThanOrEqual(SUN.sunriseHour);
+      expect(time.max).toBeLessThan(SUN.sunsetHour);
+    }
+  });
+
   it('starts the campaign in real tree shade, clear of solid footprints', () => {
     const all = worlds();
     const state = createCampaign(undefined, all);
     expect(state.stageId).toBe('first-shade');
-    expect(state.session.clock.hour).toBe(CLOCK.startHour);
+    expect(state.session.clock.step).toBe(0);
+    expect(hourOf(state, all)).toBe(all['first-shade'].time.min);
     expect(isPointInShadow(state.session.player, state.session.shadows)).toBe(true);
     expect(
       all[state.stageId].colliders.every(
@@ -75,7 +87,7 @@ describe('floating island progression', () => {
       ).campaign;
     }
     expect(state.session.phase).toBe('dying');
-    expect(state.session.clock.hour).toBe(CLOCK.startHour);
+    expect(hourOf(state, all)).toBe(all['first-shade'].time.min);
     expect(advanceCampaign(state, all)).toBe(state);
   });
 
@@ -86,7 +98,7 @@ describe('floating island progression', () => {
     const expectAlive = (action) =>
       expect(
         state.session.phase,
-        JSON.stringify({ action, hour: state.session.clock.hour, player: state.session.player }),
+        JSON.stringify({ action, hour: hourOf(state, all), player: state.session.player }),
       ).toBe('alive');
     function walkTo(x, y) {
       for (let frame = 0; frame < 3000 && state.session.phase === 'alive'; frame++) {
@@ -102,7 +114,7 @@ describe('floating island progression', () => {
         ).campaign;
         expect(
           state.session.phase,
-          JSON.stringify({ target: { x, y }, hour: state.session.clock.hour, player: state.session.player }),
+          JSON.stringify({ target: { x, y }, hour: hourOf(state, all), player: state.session.player }),
         ).not.toBe('dying');
       }
       if (state.session.phase !== 'complete') {
@@ -110,16 +122,18 @@ describe('floating island progression', () => {
       }
     }
     function advanceTo(hour) {
-      for (let frame = 0; frame < 2000 && state.session.clock.hour < hour - 1e-8; frame++) {
+      const target = hourToClockStep(hour, all[state.stageId].time);
+      for (let frame = 0; frame < 2000 && state.session.clock.step < target; frame++) {
         state = stepCampaign(
           state,
-          { ...idle, movement: { x: 0, y: 0, timeMode: true }, advancingTime: true },
-          Math.min(1 / 60, (hour - state.session.clock.hour) / CLOCK.hoursPerSecond),
+          { ...idle, movement: { x: 0, y: 0, timeMode: true }, timeDirection: 1 },
+          SIM.stepSeconds,
           all,
         ).campaign;
         expectAlive(`advance to ${hour}`);
       }
-      expect(state.session.clock.hour).toBeCloseTo(hour);
+      expect(state.session.clock.step).toBe(target);
+      expect(hourOf(state, all)).toBe(hour);
     }
     // Bring the broad canopy shadow inward, turn it around the tree, then stretch it east.
     walkTo(-20, -1);
@@ -140,7 +154,7 @@ describe('floating island progression', () => {
     expect(state.session.phase).toBe('complete');
     expect(state.session.sun.isDaytime).toBe(true);
     expect(state.session.sun.direction.x).toBeLessThan(0);
-    expect(state.session.clock.hour).toBeGreaterThan(CLOCK.startHour);
+    expect(hourOf(state, all)).toBeGreaterThan(all['first-shade'].time.min);
     // Contact counts before the center reaches the cloth's own footprint.
     expect(Math.hypot(state.session.player.x - goal.x, state.session.player.y - goal.y)).toBeGreaterThan(goal.radius);
     const next = advanceCampaign(state, all);
@@ -148,7 +162,8 @@ describe('floating island progression', () => {
     expect(next.session.phase).toBe('alive');
     expect(next.session.player).toMatchObject(LEVELS['forest-entrance'].start);
     expect(next.session.player.distance).toBe(0);
-    expect(next.session.clock.hour).toBe(CLOCK.startHour);
+    expect(next.session.clock.step).toBe(0);
+    expect(hourOf(next, all)).toBe(all['forest-entrance'].time.min);
     expect(isPointInShadow(next.session.player, next.session.shadows)).toBe(true);
     expect(advanceCampaign(next, all)).toBe(next);
   });
@@ -166,13 +181,15 @@ describe('floating island progression', () => {
     const second = createCampaign('forest-entrance', all);
     const shifted = stepCampaign(
       second,
-      { ...idle, advancingTime: true, movement: { x: 0, y: 0, timeMode: true } },
+      { ...idle, timeDirection: 1, movement: { x: 0, y: 0, timeMode: true } },
       1,
       all,
     ).campaign;
     const resetSecond = stepCampaign(shifted, { ...idle, restart: true }, 0, all).campaign;
     expect(resetSecond.stageId).toBe('forest-entrance');
-    expect(resetSecond.session.clock.hour).toBe(CLOCK.startHour);
+    expect(shifted.session.clock.step).toBeGreaterThan(0);
+    expect(resetSecond.session.clock.step).toBe(0);
+    expect(hourOf(resetSecond, all)).toBe(all['forest-entrance'].time.min);
     expect(resetSecond.session.player).toMatchObject(LEVELS['forest-entrance'].start);
   });
 

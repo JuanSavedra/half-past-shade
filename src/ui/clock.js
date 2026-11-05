@@ -23,8 +23,8 @@ export function createClockDisplay(parent) {
   const moon = panel.querySelector('[data-moon]');
 
   return {
-    update(state, advancing) {
-      const angle = (state.hour / CLOCK.hoursPerDay) * Math.PI * 2 - Math.PI / 2;
+    update(hour, advancing) {
+      const angle = (hour / CLOCK.hoursPerDay) * Math.PI * 2 - Math.PI / 2;
       const x = Math.cos(angle) * 36;
       const y = Math.sin(angle) * 36;
       sun.setAttribute('transform', `translate(${56 - x} ${56 - y})`);
