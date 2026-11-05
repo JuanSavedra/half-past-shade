@@ -45,7 +45,7 @@ export function createCastleKit(root) {
           color: 0xffffff,
           flatShading: true,
           roughness: 0.95,
-          ...(key === 'glow' ? { emissive: 0xffb852, emissiveIntensity: 1.6 } : {}),
+          ...(key === 'glow' || key.endsWith(':glow') ? { emissive: 0xffb852, emissiveIntensity: 1.6 } : {}),
           ...(key.startsWith('cover:') ? { transparent: true } : {}),
         }),
       );

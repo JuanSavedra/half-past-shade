@@ -34,29 +34,30 @@ export function createCastleModels(layout) {
       .map((part) => part.structureId),
   );
 
-  // Tall grounded stonework gets its own fading material so it can be cut away when it hides the creature.
-  function occluderKey(part) {
-    if (!tallStructures.has(part.structureId)) return 'stone';
-    const key = `cover:occluder:${part.structureId}`;
-    const reach = Math.hypot(part.w, part.d) / 2;
-    const box = new THREE.Box3(
-      new THREE.Vector3(part.x - reach, part.z0, part.y - reach),
-      new THREE.Vector3(part.x + reach, part.z1, part.y + reach),
-    );
-    if (part.yaw === undefined) {
-      box.min.set(part.x - part.w / 2, part.z0, part.y - part.d / 2);
-      box.max.set(part.x + part.w / 2, part.z1, part.y + part.d / 2);
+  // Tall grounded structures get their own fading material so they can be cut away when they hide the creature.
+  function occluderKey(structureId, glow = false) {
+    if (!tallStructures.has(structureId)) return glow ? 'glow' : 'stone';
+    const key = `cover:occluder:${structureId}${glow ? ':glow' : ''}`;
+    if (!occluders.has(key)) {
+      const boxes = layout.parts
+        .filter((part) => part.structureId === structureId)
+        .map((part) => {
+          const half =
+            part.yaw === undefined ? { w: part.w / 2, d: part.d / 2 } : { w: Math.hypot(part.w, part.d) / 2 };
+          return new THREE.Box3(
+            new THREE.Vector3(part.x - half.w, part.z0, part.y - (half.d ?? half.w)),
+            new THREE.Vector3(part.x + half.w, part.z1, part.y + (half.d ?? half.w)),
+          );
+        });
+      occluders.set(key, boxes);
     }
-    const boxes = occluders.get(key) ?? [];
-    boxes.push(box);
-    occluders.set(key, boxes);
     return key;
   }
 
   function masonry(part) {
     const frame = createPartFrame(kit, part);
     const height = part.z1 - part.z0;
-    const key = occluderKey(part);
+    const key = occluderKey(part.structureId);
     frame.box(0, (part.z0 + part.z1) / 2, 0, part.w, height, part.d, C.mortar, key);
     const rows = Math.max(1, Math.ceil(height / C.masonryRowHeight));
     const horizontal = part.w >= part.d;
@@ -130,14 +131,14 @@ export function createCastleModels(layout) {
         part.z1 - part.z0,
         part.d,
         C.trim,
-        occluderKey(part),
+        occluderKey(part.structureId),
       );
     else if (part.appearance === 'roof') roof(part);
     else if (part.appearance === 'arch') kit.mesh(wedgeGeometry(part.vertices), tint());
   }
 
   const { flowers, chair } = createKitDecor(kit);
-  const ctx = { kit, tint, masonry, flowers, chair, level: layout.level, compiled: layout, root };
+  const ctx = { kit, tint, masonry, occluderKey, flowers, chair, level: layout.level, compiled: layout, root };
   const views = [];
   for (const s of layout.level.structures) {
     const view = getKitView(s.type)?.build(s, ctx);
