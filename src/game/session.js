@@ -10,9 +10,9 @@ import {
   stepClock,
 } from '../time/clock.js';
 import { getSunState } from '../time/sun.js';
-import { isPointInShadow } from '../shadow/query.js';
 import { hasReachedExit } from './objectives.js';
 import { NO_MECHANISMS } from './mechanisms.js';
+import { isExposed } from './exposure.js';
 
 /** @import { MechanismFrame, Session, SessionEvent, SessionInput, SessionStepResult, World } from '../types.js' */
 
@@ -97,7 +97,7 @@ export function stepSession(session, input, deltaSeconds, world) {
     sun === session.sun && mechanisms === session.mechanisms
       ? session.shadows
       : world.shadowField.update(sun, mechanisms.parts);
-  const died = sun.isDaytime && !isPointInShadow(player, shadows);
+  const died = isExposed(player, { sun, shadows });
   const complete = !died && hasReachedExit(player, world.exit);
   if (died) events.push({ type: 'died' });
   else if (complete) events.push({ type: 'completed' });
