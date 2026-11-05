@@ -24,6 +24,7 @@ export const CASTLE = {
   stoneGap: 0.035,
   coveredRoofOpacity: 0.18,
   occlusionFadeRate: 10,
+  hatchScale: 0.72,
 };
 
 // Chasm presentation: a stepped stone pit below the ground opening (prototype values).
