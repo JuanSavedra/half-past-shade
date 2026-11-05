@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AWNING, PLAYER, SIM } from '../src/config.js';
-import { createSession, stepSession } from '../src/game/session.js';
+import { stepSession } from '../src/game/session.js';
 import { validateLevel } from '../src/level/validate.js';
 import awningType, {
   AWNING_FABRIC_ROLE,
@@ -14,6 +14,8 @@ import awningType, {
 import { assertMechanismOutput, collectMarks } from '../src/mechanisms/registry.js';
 import { moveCircle } from '../src/player/collision.js';
 import { createShadowField, isPointInShadow } from '../src/shadow/query.js';
+import { sessionAtHour } from './helpers/light-fixtures.js';
+
 import { pointInPolygon } from '../src/shadow/geometry.js';
 import { clockHour, hourToClockStep } from '../src/time/clock.js';
 import { getSunState } from '../src/time/sun.js';
@@ -327,21 +329,7 @@ describe('awning in the session', () => {
   const rewind = { ...advance, timeDirection: -1 };
 
   /** Real session at an exact clock hour with the creature at `position`. */
-  function sessionAt(world, hour, position) {
-    const initial = createSession(world);
-    const clock = { step: hourToClockStep(hour, world.time), limit: null };
-    const exact = clockHour(clock, world.time);
-    const sun = getSunState(exact, world.sun);
-    const mechanisms = world.mechanisms.frameAt(exact);
-    return {
-      ...initial,
-      player: { ...initial.player, ...position },
-      clock,
-      sun,
-      mechanisms,
-      shadows: world.shadowField.update(sun, mechanisms.parts),
-    };
-  }
+  const sessionAt = sessionAtHour;
 
   /** Steps time in one direction for up to `ticks` ticks, stopping at the first death. */
   function run(world, session, input, ticks) {

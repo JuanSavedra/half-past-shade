@@ -11,8 +11,10 @@ import {
   assertSolutionCompletes,
   assertStartClearAndCovered,
   assertStartSafeThroughWindow,
+  assertNoUnlitSteps,
   assertStartSurvivesClockSweep,
   expectRouteBand,
+  findUnlitSteps,
   fixtureFromLevel,
   replaySolution,
   sampleWorld,
@@ -71,7 +73,8 @@ const OPEN_START = { safety: 'window', requireCover: false };
 
 describe('level harness start checks', () => {
   it('reports the first exposed hour when the start leaves shadow inside the window', () => {
-    const night = fixture({ structures: [], time: { min: 4, max: 8 } }, { startPolicy: OPEN_START });
+    // Without a moon, the night before 06:00 has no active light, so the first exposed tick is sunrise.
+    const night = fixture({ structures: [], time: { min: 4, max: 8 }, moon: null }, { startPolicy: OPEN_START });
     expect(() => assertStartSafeThroughWindow(night)).toThrow(/\[start-safe\] at 06:00 \(6\) point \(-8, 0\)/);
   });
 
@@ -84,7 +87,7 @@ describe('level harness start checks', () => {
 
   it('checks only min for a min-only start policy and still rejects a start exposed at min', () => {
     const minOnly = { safety: 'min-only', requireCover: false };
-    const nightStart = fixture({ structures: [], time: { min: 4, max: 8 } }, { startPolicy: minOnly });
+    const nightStart = fixture({ structures: [], time: { min: 4, max: 8 }, moon: null }, { startPolicy: minOnly });
     expect(() => assertStartSafeThroughWindow(nightStart)).not.toThrow();
     expect(() => assertStartSurvivesClockSweep(nightStart)).not.toThrow();
     const exposed = fixture({ structures: [] }, { startPolicy: minOnly });
@@ -121,7 +124,7 @@ describe('level harness start checks', () => {
   });
 
   it('fails the clock sweep when holding time kills the creature at the start', () => {
-    const dawn = fixture({ structures: [], time: { min: 4, max: 8 } }, { startPolicy: OPEN_START });
+    const dawn = fixture({ structures: [], time: { min: 4, max: 8 }, moon: null }, { startPolicy: OPEN_START });
     expect(() => assertStartSurvivesClockSweep(dawn)).toThrow(/\[start-sweep\] at 06:00 \(6\).*died/);
   });
 
@@ -152,6 +155,45 @@ describe('level harness start checks', () => {
     }
     expect(exposed).toBeGreaterThan(0);
     expect(exposed).toBeLessThan(compared);
+  });
+});
+
+describe('level harness lighting checks', () => {
+  it('reports unlit steps for a night window without moon', () => {
+    const dark = fixture({ time: { min: 20, max: 22 }, moon: null });
+    const unlit = findUnlitSteps(dark);
+    expect(unlit.length).toBe(hourToClockStep(22, dark.window) + 1);
+    expect(unlit[0]).toBe(20);
+    expect(unlit.at(-1)).toBe(22);
+    expect(() => assertNoUnlitSteps(dark)).toThrow(/\[unlit-steps\]: no active light at 20:00-22:00$/);
+    const dusk = fixture({ time: { min: 16, max: 20 }, moon: null });
+    expect(() => assertNoUnlitSteps(dusk)).toThrow(/no active light at 18:00-20:00$/);
+    expect(findUnlitSteps(fixture({ time: { min: 20, max: 22 }, moon: null, rules: { lethalLight: false } }))).toEqual(
+      [],
+    );
+  });
+
+  it('reports no unlit steps for a window crossing dusk with the default moon', () => {
+    const dusk = fixture({ time: { min: 15, max: 21 } });
+    expect(findUnlitSteps(dusk)).toEqual([]);
+    expect(() => assertNoUnlitSteps(dusk)).not.toThrow();
+  });
+
+  it('checks an until-moonrise start only through the sunlit ticks before moonrise', () => {
+    // A wall west of the start shades it from the afternoon sun; the eastern moon lights it from 18:00.
+    const westWall = { id: 'west-wall', type: 'wall', x: -9.2, y: 1, w: 0.6, d: 3, h: 4 };
+    const level = { structures: [westWall], time: { min: 15, max: 21 } };
+    const untilMoonrise = fixture(level, { startPolicy: { safety: 'until-moonrise', requireCover: false } });
+    expect(sampleWorld(untilMoonrise, 18).isSafe(untilMoonrise.world.start)).toBe(false);
+    expect(() => assertStartSafeThroughWindow(untilMoonrise)).not.toThrow();
+    expect(() => assertStartSurvivesClockSweep(untilMoonrise)).not.toThrow();
+    const wholeWindow = fixture(level, { startPolicy: OPEN_START });
+    expect(() => assertStartSafeThroughWindow(wholeWindow)).toThrow(/\[start-safe\] at 18:00 \(18\)/);
+    const exposedBeforeMoonrise = fixture(
+      { structures: [], time: { min: 15, max: 21 } },
+      { startPolicy: { safety: 'until-moonrise', requireCover: false } },
+    );
+    expect(() => assertStartSafeThroughWindow(exposedBeforeMoonrise)).toThrow(/\[start-safe\] at 15:00 \(15\)/);
   });
 });
 

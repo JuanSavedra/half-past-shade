@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { CLOCK, DEATH, PLAYER, SIM, SUN } from '../src/config.js';
 import { createSession, stepSession } from '../src/game/session.js';
 import { hasEvent } from '../src/game/events.js';
-import { isPointInShadow } from '../src/shadow/query.js';
+import { createLightField, isPointInShadow } from '../src/shadow/query.js';
 import { getSunState } from '../src/time/sun.js';
+import { DEFAULT_SKY, getLighting } from '../src/time/lighting.js';
 import { clockHour, hourToClockStep } from '../src/time/clock.js';
 import { resolveActions } from '../src/input/actions.js';
 
@@ -19,8 +20,25 @@ const idleInput = { movement: { x: 0, y: 0, timeMode: false }, timeDirection: 0,
 const shiftInput = { ...idleInput, movement: { x: 0, y: 0, timeMode: true }, timeDirection: 1 };
 const rewindInput = { ...shiftInput, timeDirection: -1 };
 
+/**
+ * Light-field stub: every active light casts `shadowsAt(lighting.sun, lighting)`.
+ * @param {(sun: any, lighting: any) => any[]} shadowsAt
+ */
+function stubLightField(shadowsAt) {
+  return {
+    update(lighting) {
+      const shadows = shadowsAt(lighting.sun, lighting);
+      return {
+        hour: lighting.hour,
+        lights: lighting.lights.map(({ id, kind, reach }) => ({ id, kind, reach, shadows })),
+        directionalShadows: shadows,
+      };
+    },
+  };
+}
+
 function testWorld(shadowsAt = () => [shelterShadow], extra = {}) {
-  return { start: { x: 0, y: 0 }, colliders: [], shadowField: { update: shadowsAt }, ...extra };
+  return { start: { x: 0, y: 0 }, colliders: [], lightField: stubLightField(shadowsAt), ...extra };
 }
 
 /** Session state at an unwrapped hour of the world window. */
@@ -28,8 +46,9 @@ function sessionAt(world, hour) {
   const initial = createSession(world);
   const window = world.time ?? CLOCK.defaultWindow;
   const clock = { step: hourToClockStep(hour, window), limit: null };
-  const sun = getSunState(clockHour(clock, window), world.sun);
-  return { ...initial, clock, sun, shadows: world.shadowField.update(sun) };
+  const lighting = getLighting(clockHour(clock, window), world.sky);
+  const field = world.lightField.update(lighting);
+  return { ...initial, clock, lighting, field, sun: lighting.sun, shadows: field.directionalShadows };
 }
 
 /** Edge of the time limit event in a step result, or null. */
@@ -154,17 +173,6 @@ describe('sun exposure and death', () => {
     expect(result.session.sun).toBe(death.session.sun);
     expect(result.session.shadows).toBe(death.session.shadows);
     expect(result.events).toEqual([]);
-  });
-
-  it('does not kill the player without a sun at night, but does at the next exposed sunrise', () => {
-    const world = testWorld(() => [], { time: { min: 4, max: 8 } });
-    const night = createSession(world);
-    expect(night.sun.isDaytime).toBe(false);
-    expect(stepSession(night, idleInput, 0.1, world).session.phase).toBe('alive');
-    const beforeDawn = sessionAt(world, 6 - 1 / 60);
-    expect(beforeDawn.sun.isDaytime).toBe(false);
-    expect(stepSession(beforeDawn, idleInput, 0.1, world).events).toEqual([]);
-    expect(hasEvent(stepSession(beforeDawn, shiftInput, SIM.stepSeconds, world).events, 'died')).toBe(true);
   });
 
   it('keeps a started death irreversible even if a later shadow query would be safe', () => {
@@ -305,7 +313,7 @@ describe('stage time window in the session', () => {
         received.push(state);
         return [shelterShadow];
       },
-      { sun },
+      { sky: { ...DEFAULT_SKY, sun } },
     );
     createSession(world);
     stepSession(createSession(world), shiftInput, SIM.stepSeconds * 120, world);
@@ -315,6 +323,78 @@ describe('stage time window in the session', () => {
     expect(rotated).toEqual(getSunState(hour, sun));
     expect(rotated.direction.x).toBeCloseTo(-original.direction.y);
     expect(rotated.direction.y).toBeCloseTo(original.direction.x);
+  });
+});
+
+describe('moonlight exposure and lighting handovers', () => {
+  const NO_MOON_SKY = { ...DEFAULT_SKY, moon: null };
+  // A north-south wall: the low western sun shades x > 0, the low eastern moon shades x < 0.
+  const wall = { structureId: 'wall', role: 'wall', x: 0, y: 0, w: 1, d: 6, z0: 0, z1: 3 };
+  const bounds = { minX: -30, maxX: 30, minY: -30, maxY: 30 };
+  /** World with the real light field over the wall, the creature parked at `position`. */
+  function wallWorld(time, position, extra = {}) {
+    return { start: position, colliders: [], lightField: createLightField([wall], bounds), time, ...extra };
+  }
+  const lightIds = (session) => session.lighting.lights.map((light) => light.id);
+
+  it('kills an exposed player under the moon and spares a player in moon shadow', () => {
+    const world = testWorld(undefined, { time: { min: 20, max: 22 } });
+    const sheltered = createSession(world);
+    expect(lightIds(sheltered)).toEqual(['moon']);
+    expect(stepSession(sheltered, idleInput, 0.1, world).session.phase).toBe('alive');
+    expect(stepSession(sheltered, shiftInput, SIM.stepSeconds * 30, world).session.phase).toBe('alive');
+    expect(stepSession(exposedSession(world), idleInput, 0, world).events).toEqual([{ type: 'died' }]);
+  });
+
+  it('keeps an exposed player alive at night when the stage has no moon', () => {
+    const world = testWorld(() => [], { time: { min: 20, max: 22 }, sky: NO_MOON_SKY });
+    const night = createSession(world);
+    expect(night.lighting.moon).toBe(null);
+    expect(night.field.lights).toEqual([]);
+    expect(stepSession(exposedSession(world), idleInput, 0.1, world).events).toEqual([]);
+    expect(stepSession(night, shiftInput, SIM.stepSeconds * 60, world).session.phase).toBe('alive');
+  });
+
+  it('kills a player sheltered only from the setting sun on the step that crosses 18:00', () => {
+    const world = wallWorld({ min: 17, max: 19 }, { x: 3, y: 0 });
+    const dusk = sessionAt(world, 18 - 1 / 60);
+    expect(lightIds(dusk)).toEqual(['sun']);
+    expect(stepSession(dusk, idleInput, SIM.stepSeconds, world).events).toEqual([]);
+    const result = stepSession(dusk, shiftInput, SIM.stepSeconds, world);
+    expect(clockHour(result.session.clock, world.time)).toBe(18);
+    expect(lightIds(result.session)).toEqual(['moon']);
+    expect(result.events).toEqual([{ type: 'hourCrossed', hour: 18, direction: 1 }, { type: 'died' }]);
+  });
+
+  it('kills a player sheltered only from the moon when rewinding or advancing across 06:00', () => {
+    const time = { min: 5, max: 7 };
+    // West of the wall: shaded from the rising sun, lit by the setting moon.
+    const westWorld = wallWorld(time, { x: -3, y: 0 });
+    const dawn = sessionAt(westWorld, 6);
+    expect(lightIds(dawn)).toEqual(['sun']);
+    expect(stepSession(dawn, idleInput, SIM.stepSeconds, westWorld).events).toEqual([]);
+    const rewound = stepSession(dawn, rewindInput, SIM.stepSeconds, westWorld);
+    expect(lightIds(rewound.session)).toEqual(['moon']);
+    expect(rewound.events).toEqual([{ type: 'hourCrossed', hour: 6, direction: -1 }, { type: 'died' }]);
+    // East of the wall: shaded from the setting moon, lit by the rising sun.
+    const eastWorld = wallWorld(time, { x: 3, y: 0 });
+    const beforeDawn = sessionAt(eastWorld, 6 - 1 / 60);
+    expect(lightIds(beforeDawn)).toEqual(['moon']);
+    expect(stepSession(beforeDawn, idleInput, SIM.stepSeconds, eastWorld).events).toEqual([]);
+    const advanced = stepSession(beforeDawn, shiftInput, SIM.stepSeconds, eastWorld);
+    expect(advanced.events).toEqual([{ type: 'hourCrossed', hour: 6, direction: 1 }, { type: 'died' }]);
+  });
+
+  it('never starts dying when lethal light is disabled', () => {
+    for (const hour of [12, 24]) {
+      const world = testWorld(() => [], { time: { min: hour, max: hour + 1 }, rules: { lethalLight: false } });
+      const exposed = exposedSession(world);
+      expect(exposed.field.lights).toHaveLength(1);
+      const result = stepSession(exposed, shiftInput, SIM.stepSeconds * 30, world);
+      expect(result.session.phase).toBe('alive');
+      expect(result.events.some((event) => event.type === 'died')).toBe(false);
+      expect(result.session.lighting.hour).toBeGreaterThan(hour);
+    }
   });
 });
 
@@ -349,7 +429,7 @@ describe('session events', () => {
   });
 
   it('emits hourCrossed with unwrapped hour and direction when advancing and rewinding', () => {
-    const world = testWorld(() => [], { time: { min: 20, max: 28 } });
+    const world = testWorld(undefined, { time: { min: 20, max: 28 } });
     const lateNight = sessionAt(world, 23 + 59 / 60);
     expect(stepSession(lateNight, shiftInput, SIM.stepSeconds, world).events).toEqual([
       { type: 'hourCrossed', hour: 24, direction: 1 },

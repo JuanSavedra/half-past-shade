@@ -4,6 +4,7 @@ import {
   START_POLICIES,
   allLampMasks,
   assertMechanismFramesDeterministic,
+  assertNoUnlitSteps,
   assertPushFreeSides,
   assertPushReplays,
   assertReplayDeterministic,
@@ -36,6 +37,12 @@ for (const { id } of loadAllRegisteredLevels()) {
     it(
       'starts clear of colliders and under the required cover',
       () => assertStartClearAndCovered(fixture()),
+      LEVEL_TEST_BUDGET_MS.start,
+    );
+
+    it(
+      'has an active light at every tick of its window',
+      () => assertNoUnlitSteps(fixture()),
       LEVEL_TEST_BUDGET_MS.start,
     );
 

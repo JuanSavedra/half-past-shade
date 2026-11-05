@@ -339,9 +339,30 @@ describe('level validation', () => {
     expect(paths({ ...baseLevel(), structures: {} })).toEqual(['structures']);
   });
 
-  it('accepts moon null and rejects reserved moon settings', () => {
+  it('accepts an absent moon, a null moon, and a moon with offset and phase', () => {
+    expect(validateLevel(baseLevel()).ok).toBe(true);
     expect(validateLevel({ ...baseLevel(), moon: null }).ok).toBe(true);
-    expect(paths({ ...baseLevel(), moon: { phase: 0.5 } })).toEqual(['moon']);
+    expect(validateLevel({ ...baseLevel(), moon: {} }).ok).toBe(true);
+    expect(validateLevel({ ...baseLevel(), moon: { azimuthOffsetDegrees: -30, phase: 0 } }).ok).toBe(true);
+    expect(validateLevel({ ...baseLevel(), moon: { phase: 0.999 } }).ok).toBe(true);
+  });
+
+  it('rejects a non-object moon, unknown moon fields, non-finite offsets, and phases outside [0, 1)', () => {
+    for (const moon of [false, 0, 'full', [], { phase: 0.5, glow: 1 }]) {
+      expect(validateLevel({ ...baseLevel(), moon }).ok, JSON.stringify(moon)).toBe(false);
+    }
+    expect(paths({ ...baseLevel(), moon: 'full' })).toEqual(['moon']);
+    expect(paths({ ...baseLevel(), moon: { glow: 1 } })).toEqual(['moon.glow']);
+    expect(paths({ ...baseLevel(), moon: { azimuthOffsetDegrees: Infinity } })).toEqual(['moon.azimuthOffsetDegrees']);
+    expect(paths({ ...baseLevel(), moon: { azimuthOffsetDegrees: '10' } })).toEqual(['moon.azimuthOffsetDegrees']);
+    for (const phase of [1, -0.1, 1.5, NaN, '0.5']) {
+      expect(paths({ ...baseLevel(), moon: { phase } }), String(phase)).toEqual(['moon.phase']);
+    }
+  });
+
+  it('rejects a per-stage moon rise hour', () => {
+    const result = validateLevel({ ...baseLevel(), moon: { riseHour: 17 } });
+    expect(result.errors).toEqual([{ path: 'moon.riseHour', message: expect.stringContaining('unknown key') }]);
   });
 
   it('validates lamps against the frozen lamp contract', () => {

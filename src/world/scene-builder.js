@@ -50,7 +50,7 @@ export function buildLevelView(stage, { scene, camera, hud }) {
     update(frame) {
       const { session, deltaSeconds, instant } = frame;
       shadowRenderer.update(session.shadows);
-      backdrop.update(session.sun);
+      backdrop.update(session.lighting);
       scenery.update(session.player, deltaSeconds, instant);
       cameraRig.update(session.player, deltaSeconds);
       mechanismViews?.update(session);

@@ -25,7 +25,8 @@ import { mechanismRegistry, validateMechanisms } from '../mechanisms/registry.js
  *   time           required  { min, max } unwrapped hours: 0 <= min < 24, min < max <= CLOCK.maxHour,
  *                            max - min <= CLOCK.hoursPerDay
  *   sun            optional  { azimuthOffsetDegrees?, maxElevationDegrees? in (SUN.minElevationDegrees, 90] }
- *   moon           optional  null (stage without a moon); moon settings are not supported yet
+ *   moon           optional  absent = default moon; null = stage without a moon; or
+ *                            { azimuthOffsetDegrees?, phase? in [0, 1) (cosmetic only) }; rise/set hours are global
  *   lamps          optional  [{ id, x, y, h > 0, radius > 0, initiallyOn: boolean }], (x, y) inside bounds;
  *                            not simulated yet
  *   mechanisms     optional  [{ id, type, ...keys validated by the type in src/mechanisms/<type>.js }]
@@ -387,10 +388,13 @@ export function validateLevel(level, { kit = KIT, mechanisms = mechanismRegistry
   }
 
   if (root.moon !== undefined && root.moon !== null) {
-    report(
-      'moon',
-      `moon settings are not supported yet; use null for a stage without a moon (got ${describeValue(root.moon)})`,
-    );
+    const moon = objectAt('moon', false);
+    if (moon) {
+      checkKeys(moon, ['azimuthOffsetDegrees', 'phase'], 'moon');
+      const check = checker(moon, 'moon');
+      check.number('azimuthOffsetDegrees', { optional: true });
+      check.number('phase', { optional: true, gte: 0, lt: 1 });
+    }
   }
 
   const rules = objectAt('rules', true);

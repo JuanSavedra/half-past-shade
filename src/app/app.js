@@ -223,7 +223,7 @@ export function createApp(canvas) {
     transition.hide();
     stage.view.cameraRig.resize(...viewportSize());
     resetPresentation(session.player);
-    daylight.update(session.sun);
+    daylight.update(session.lighting);
     stage.view.update({ session, deltaSeconds: 0, instant: true });
     hud.update({ session, hour: hourOf(), advancingTime: false, events: [] });
     debug?.setStage(levelId);
@@ -303,7 +303,7 @@ export function createApp(canvas) {
     const resetThisFrame = stageEntered || hasEvent(frameEvents, EVENT.reset);
     if (resetThisFrame || hasEvent(frameEvents, EVENT.died)) actionMemory = clearActionLatch(actionMemory);
 
-    const { player: state, sun, shadows, phase, deathElapsed } = session;
+    const { player: state, lighting, field, phase, deathElapsed } = session;
     for (const event of frameEvents) {
       if (event.type === EVENT.died) {
         splashEffects.reset();
@@ -315,14 +315,14 @@ export function createApp(canvas) {
     const alive = phase !== 'dying';
     const advancingTime = phase === 'alive' && timeMode && !resetThisFrame;
     const hour = hourOf();
-    daylight.update(sun);
+    daylight.update(lighting);
     current().view.update({ session, deltaSeconds: renderSeconds, instant: resetThisFrame });
     creature.root.visible = alive;
     creature.update(state, elapsedSeconds, renderSeconds);
     splashEffects.update(state, renderSeconds, alive);
     crumbleEffects.update(deathElapsed);
     hud.update({ session, hour, advancingTime, events: frameEvents });
-    debug?.update(state, hour, sun, shadows, phase);
+    debug?.update(state, hour, lighting, field, phase);
     renderer.render(scene, camera);
   }
 
