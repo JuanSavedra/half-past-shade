@@ -108,4 +108,12 @@
  * @property {boolean} debug
  */
 
+/**
+ * Player-facing text for one stage (en-US). File: src/ui/copy/stages/<stageId>.js.
+ * @typedef {object} StageCopy
+ * @property {string} name
+ * @property {string} [chapter]
+ * @property {string[]} [hints] Progressive: [vague, direct].
+ */
+
 export {};

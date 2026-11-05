@@ -1,0 +1,27 @@
+// @ts-check
+// Castle kit palette and modeling parameters.
+export const CASTLE = {
+  stone: [0xbfa18a, 0xc8ab90, 0xd6b89b, 0xb99a84, 0xdcc1a3, 0xc5a48d],
+  mortar: 0x8b756d,
+  paving: [0xc8ad99, 0xd2b69e, 0xc1a28e, 0xd9bca0, 0xcbb09a, 0xbda18e],
+  pavingJoint: 0x9c837b,
+  trim: 0xe6c6a1,
+  roof: [0x98494d, 0xac5351, 0xbd6659, 0xa1474d],
+  wood: 0x76503c,
+  woodLight: 0xa2744d,
+  metal: 0x3b353b,
+  gold: 0xd1a155,
+  cloth: 0x7e3043,
+  cream: 0xf4dcb8,
+  leaves: [0x657345, 0x7c884a, 0x99964d, 0x4a6140, 0xadb45d],
+  flowers: [0xe4a3bb, 0xf2d1c0, 0xc2a2d2, 0xd18fa9, 0xeedabb],
+  lantern: 0xffce79,
+  archSegments: 13,
+  roofPitch: 1.1,
+  masonryRowHeight: 0.56,
+  masonryBlockWidth: 1.05,
+  paverDepth: 0.8,
+  stoneGap: 0.035,
+  coveredRoofOpacity: 0.18,
+  occlusionFadeRate: 10,
+};

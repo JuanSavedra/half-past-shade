@@ -1,58 +1,26 @@
+// Single import point for player-facing text (en-US).
+// Namespaces live in src/ui/copy/ (see README.md);
+// per-stage names and hints live in src/ui/copy/stages/<stageId>.js.
+import { HUD_COPY } from './copy/hud.js';
+import { SCREENS_COPY } from './copy/screens.js';
+import { CLOCK_COPY } from './copy/clock.js';
+import { SCENES_COPY } from './copy/scenes.js';
+import { DEBUG_COPY } from './copy/debug.js';
+import { HINTS_COPY } from './copy/hints.js';
+import { REWIND_CARD_COPY } from './copy/rewind-card.js';
+import { SAVE_COPY } from './copy/save.js';
+import { ENDING_COPY } from './copy/ending.js';
+import { STAGES_COPY } from './copy/stages/index.js';
+
 export const COPY = {
-  title: 'Half Past Shade',
-  subtitle: 'The Sunlit Court',
-  chapter: 'THE LOWER CASTLE',
-  area: 'Stay in shadow. Sunlight makes you crumble.',
-  controls: 'Controls',
-  move: 'Move',
-  hold: 'hold to advance time',
-  leftShift: 'Left Shift',
-  reset: 'Reset court',
-  zoom: 'Scroll to zoom',
-  clock: {
-    label: 'Sun and moon clock',
-  },
-  canvas:
-    'A low-poly castle courtyard with stone arcades, gardens, and a shadow creature. Use WASD or arrow keys to move. Hold left Shift to advance time.',
-  ascending: 'ASCENDING TO THE NEXT ISLAND',
-  scenes: {
-    'first-shade': {
-      subtitle: 'The First Shade',
-      chapter: 'ISLAND I · THE BEGINNING',
-      reset: 'Reset island',
-      area: 'Turn the shadow. Reach the banner across the island.',
-      canvas:
-        'A floating grass island with one central tree and a fallen banner. Stay in shadow and touch the banner to reach the forest island. Use WASD or arrow keys to move. The camera is fixed.',
-    },
-    'forest-entrance': {
-      subtitle: 'Forest Entrance',
-      chapter: 'ISLAND II · THE PATH TO THE CASTLE',
-      reset: 'Return to cave',
-      area: 'Stay in shadow. Your first island is below.',
-      canvas:
-        'A low-poly clearing with one central tree. Leave the cave and follow the shade toward the castle gateway. Use WASD or arrow keys to move and hold left Shift to advance time. The camera is fixed.',
-    },
-  },
-  noWebGL: 'Unable to start 3D rendering. Check that hardware acceleration is enabled in your browser.',
-  debug: {
-    title: 'F1 · DEBUG',
-    stages: 'Stages',
-    stageNote: 'Selecting a stage starts it at 06:00.',
-    radius: 'Radius',
-    samples: 'shadow probes: center + 4 edges',
-    time: 'Time',
-    lighting: 'Time-dependent lighting: active',
-    sun: 'Sun azimuth / elevation',
-    night: 'Night: ambient light only',
-    shadows: 'Analytical ground shadow polygons',
-    centerQuery: 'Center shadow query',
-    inside: 'inside shadow',
-    outside: 'outside shadow',
-    queryInactive: 'not evaluated at night',
-    safety: 'Center-based sun death: active; edge danger warnings: not implemented',
-    phase: 'Player state',
-    phases: { alive: 'alive', dying: 'crumbling', complete: 'castle path reached' },
-    collisions: 'Structure collisions: active; roofs remain passable underneath',
-    contact: 'Contact shadow and splashes: visual only, not safe areas',
-  },
+  ...HUD_COPY,
+  ...SCREENS_COPY,
+  clock: CLOCK_COPY,
+  scenes: SCENES_COPY,
+  debug: DEBUG_COPY,
+  hints: HINTS_COPY,
+  rewindCard: REWIND_CARD_COPY,
+  save: SAVE_COPY,
+  ending: ENDING_COPY,
+  stages: STAGES_COPY,
 };
