@@ -61,9 +61,28 @@
  * @property {ShadowPolygon[]} shadows
  * @property {SessionPhase} phase
  * @property {number} deathElapsed Seconds since death started.
- * Current return of stepSession; the booleans and timeLimitReached are temporary signals.
- * timeLimitReached reports a clock bound on the first step that pushes into it.
- * @typedef {{ session: Session, died: boolean, reset: boolean, timeLimitReached: TimeLimit }} SessionStepResult
+ */
+
+/**
+ * Discrete simulation changes returned by stepSession, in causal order within a step.
+ * hourCrossed.hour is the unwrapped whole hour (0-48) whose boundary was crossed; direction is -1 when rewinding.
+ * timeLimitReached fires once per push against a window bound.
+ * @typedef {{ type: 'died' }} DiedEvent
+ * @typedef {{ type: 'reset', cause: 'restart' | 'death' }} ResetEvent
+ * @typedef {{ type: 'completed' }} CompletedEvent
+ * @typedef {{ type: 'hourCrossed', hour: number, direction: 1 | -1 }} HourCrossedEvent
+ * @typedef {{ type: 'timeLimitReached', edge: 'min' | 'max' }} TimeLimitReachedEvent
+ *
+ * Reserved, not emitted yet; their owners may adjust the payload but not the type.
+ * @typedef {{ type: 'lampToggled', lampId: string, hour: number, on: boolean }} LampToggledEvent
+ * @typedef {{ type: 'pushed', mechanismId: string, from: Point2, to: Point2 }} PushedEvent
+ * @typedef {Record<string, number | string | boolean | null>} MechanismStateRecord
+ * @typedef {{ type: 'mechanismChanged', mechanismId: string, mechanismType: string, state: MechanismStateRecord, previous: MechanismStateRecord }} MechanismChangedEvent
+ *
+ * @typedef {DiedEvent | ResetEvent | CompletedEvent | HourCrossedEvent | TimeLimitReachedEvent
+ *   | LampToggledEvent | PushedEvent | MechanismChangedEvent} SessionEvent
+ *
+ * @typedef {{ session: Session, events: SessionEvent[] }} SessionStepResult
  */
 
 /**
@@ -104,7 +123,7 @@
 /**
  * Current campaign state (src/game/campaign.js). F-09 replaces the hard-coded stage list with the registry.
  * @typedef {{ stageId: string, session: Session }} CampaignState
- * @typedef {SessionStepResult & { campaign: CampaignState }} CampaignStepResult
+ * @typedef {{ campaign: CampaignState, events: SessionEvent[] }} CampaignStepResult
  */
 
 /**

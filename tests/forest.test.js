@@ -38,7 +38,7 @@ describe('forest entrance mechanics', () => {
       for (let frame = 0; frame <= maxStep + 1 && !reached; frame++) {
         const result = stepSession(session, input, SIM.stepSeconds, world);
         session = result.session;
-        reached = result.timeLimitReached;
+        reached = result.events.find((event) => event.type === 'timeLimitReached')?.edge ?? null;
         expect(session.phase, `hour ${clockHour(session.clock, world.time)}`).toBe('alive');
       }
       expect(reached).toBe(bound);

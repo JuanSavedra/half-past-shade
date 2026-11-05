@@ -6,6 +6,7 @@ import {
   createClock,
   getClockMaxStep,
   getTimeLimitReached,
+  hourCrossings,
   hourToClockStep,
   resolveTimeWindow,
   secondsToClockSteps,
@@ -210,5 +211,19 @@ describe('stage clock window', () => {
     const start = { step: 137, limit: null };
     const back = stepEach(stepEach(start, 1, 333, day), -1, 333, day);
     expect(getSunState(clockHour(back, day))).toEqual(getSunState(clockHour(start, day)));
+  });
+});
+
+describe('hour crossings', () => {
+  const crossed = (hours, direction) => hours.map((hour) => ({ type: 'hourCrossed', hour, direction }));
+
+  it('hourCrossings returns boundaries in traversal order with direction', () => {
+    expect(hourCrossings(6.9, 7)).toEqual(crossed([7], 1));
+    expect(hourCrossings(7, 6.9)).toEqual(crossed([7], -1));
+    expect(hourCrossings(7, 7.5)).toEqual([]);
+    expect(hourCrossings(7.5, 7)).toEqual([]);
+    expect(hourCrossings(7, 7)).toEqual([]);
+    expect(hourCrossings(5.5, 8.2)).toEqual(crossed([6, 7, 8], 1));
+    expect(hourCrossings(25.1, 23.9)).toEqual(crossed([25, 24], -1));
   });
 });
