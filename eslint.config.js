@@ -5,6 +5,7 @@ import globals from 'globals';
 // Renderer-independent modules: no Three.js, DOM, or browser storage.
 const PURE_MODULES = [
   'src/types.js',
+  'src/app/fixed-step.js',
   'src/config.js',
   'src/config/**/*.js',
   'src/game/**/*.js',
