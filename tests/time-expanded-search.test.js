@@ -101,4 +101,46 @@ describe('time-expanded search', () => {
     const late = searchTimeExpanded(forwardYard, { hourMin: 7.5, hourMax: 9.5 });
     expect(late.path.every((node) => node.hour >= 7.5 && node.hour <= 9.5)).toBe(true);
   });
+
+  describe('with lamps', () => {
+    // A moonless night corridor: the lit lamp's disk spans its whole width, and the cells just outside the disk
+    // (2.4 < distance <= 2.6) can still reach its post. Outside the disk no light is active, so they are safe.
+    const lampYard = fixtureFromLevel({
+      schemaVersion: 1,
+      id: 'synthetic-lamp-yard',
+      theme: 'castle',
+      bounds: { minX: -6, maxX: 6, minY: -2, maxY: 2 },
+      start: { x: -4.75, y: 0 },
+      exit: { x: 4.75, y: 0, w: 1, d: 1 },
+      time: { min: 20, max: 22 },
+      moon: null,
+      rules: { lethalLight: true },
+      lamps: [{ id: 'yard-lamp', x: 0, y: 0, h: 2, radius: 2.4, initiallyOn: true }],
+      structures: [],
+    });
+
+    it('keeps a fixed lamp state, starting from the level state unless lampMask is given', () => {
+      expect(searchTimeExpanded(lampYard).found).toBe(false);
+      const dark = searchTimeExpanded(lampYard, { lampMask: 0 });
+      expect(dark.found).toBe(true);
+      expect(dark.path.every((node) => node.lampMask === 0)).toBe(true);
+    });
+
+    it('toggles the nearest lamp in reach with the clock still when toggleLamps is set', () => {
+      const result = searchTimeExpanded(lampYard, { forwardOnly: true, toggleLamps: true });
+      expect(result.found).toBe(true);
+      const toggle = result.path.findIndex(
+        (node, index) => index > 0 && node.lampMask !== result.path[index - 1].lampMask,
+      );
+      expect(toggle).toBeGreaterThan(0);
+      const [before, after] = [result.path[toggle - 1], result.path[toggle]];
+      expect([before.lampMask, after.lampMask]).toEqual([1, 0]);
+      expect([after.x, after.y, after.hour]).toEqual([before.x, before.y, before.hour]);
+      expect(Math.hypot(after.x, after.y)).toBeLessThanOrEqual(2.6);
+    });
+
+    it('refuses lamp toggles when rewinding is allowed', () => {
+      expect(() => searchTimeExpanded(lampYard, { toggleLamps: true })).toThrow(/forwardOnly/);
+    });
+  });
 });

@@ -2,7 +2,8 @@
 // creature may walk between open cells at a fixed hour or stand still while the clock moves to the next node.
 // Built on the harness's sampleWorld so the safety rule stays the session's own death predicate.
 import { PLAYER } from '../../src/config.js';
-import { sampleWorld } from './level-harness.js';
+import { findInteractableLamp } from '../../src/game/lamps.js';
+import { initialLampMask, sampleWorld } from './level-harness.js';
 
 /**
  * @typedef {{ x: number, y: number, w: number, d: number }} Rect
@@ -15,10 +16,12 @@ import { sampleWorld } from './level-harness.js';
  *   startHour?: number,
  *   start?: { x: number, y: number },
  *   forwardOnly?: boolean,
+ *   lampMask?: number,
+ *   toggleLamps?: boolean,
  * }} TimeSearchOptions
  * @typedef {{
  *   found: boolean,
- *   path: Array<{ x: number, y: number, hour: number }> | null,
+ *   path: Array<{ x: number, y: number, hour: number, lampMask: number }> | null,
  *   expandedNodes: number,
  * }} TimeSearchResult
  */
@@ -49,15 +52,27 @@ const distanceToCollider = (point, collider) =>
  * - A clock change stays in a cell open at both nodes and safe at every tick in between, because the creature
  *   stands still and exposed while the clock moves. Rewinding is allowed unless `forwardOnly`.
  * - A goal is any cell whose center lies inside a goal rectangle, at any node.
+ * - Lamps start in `lampMask` (bit i lights lamps[i]; default: the level's initial states) and stay that way,
+ *   unless `toggleLamps` is set: then, with the clock still, the creature may toggle the lamp the session would
+ *   (the nearest post within LAMP.interactRadius of the cell center) when the cell is open in the new state.
+ *   Toggles require `forwardOnly`, because rewinding before a toggle undoes it and a lamp state per search node
+ *   cannot model that log; a fixed mask is exact with rewinding.
  *
- * Pure apart from the harness sample cache. Lamp-free levels only.
+ * Pure apart from the harness sample cache.
  * @param {import('./level-harness.js').LevelFixture | any} fixture
  * @param {TimeSearchOptions} [options]
  * @returns {TimeSearchResult}
  */
 export function searchTimeExpanded(fixture, options = {}) {
-  if (fixture.lampIds.length > 0) throw new Error('searchTimeExpanded supports lamp-free levels only');
   const { window, tickHours } = fixture;
+  const lamps = fixture.world.lamps ?? [];
+  const toggleLamps = options.toggleLamps ?? false;
+  if (toggleLamps && !options.forwardOnly) throw new Error('searchTimeExpanded toggleLamps requires forwardOnly');
+  const startMask = options.lampMask ?? initialLampMask(fixture);
+  const masks = 2 ** lamps.length;
+  if (!(Number.isInteger(startMask) && startMask >= 0 && startMask < masks)) {
+    throw new Error(`lampMask ${startMask} is outside [0, ${masks - 1}]`);
+  }
   const { bounds } = fixture.world;
   const cell = options.cell ?? 0.25;
   if (!(cell > 0 && cell <= 0.25)) throw new Error('searchTimeExpanded cell must be in (0, 0.25]');
@@ -117,25 +132,35 @@ export function searchTimeExpanded(fixture, options = {}) {
     freeMasks.set(colliders, mask);
     return mask;
   };
-  const sampleAtTick = (/** @type {number} */ tick) => sampleWorld(fixture, hourOf(tick));
+  const sampleAtTick = (/** @type {number} */ tick, /** @type {number} */ mask) =>
+    sampleWorld(fixture, hourOf(tick), mask);
 
-  const openMemo = new Int8Array(cells * nodes.length).fill(-1);
-  const open = (/** @type {number} */ index, /** @type {number} */ k) => {
-    const key = k * cells + index;
+  // A state packs (lamp mask, clock node, cell); the mask slot stays 0 for lamp-free levels.
+  const layer = cells * nodes.length;
+  const keyOf = (/** @type {number} */ mask, /** @type {number} */ k, /** @type {number} */ index) =>
+    mask * layer + k * cells + index;
+  const openMemo = new Int8Array(layer * masks).fill(-1);
+  const open = (/** @type {number} */ index, /** @type {number} */ k, /** @type {number} */ mask) => {
+    const key = keyOf(mask, k, index);
     if (openMemo[key] < 0) {
-      const sample = sampleAtTick(nodes[k]);
+      const sample = sampleAtTick(nodes[k], mask);
       openMemo[key] = freeMask(sample.colliders)[index] && sample.isSafe(centerOf(index)) ? 1 : 0;
     }
     return openMemo[key] === 1;
   };
   /** Standing still from node k to node next: open at both ends and safe at every tick in between. */
-  const canWait = (/** @type {number} */ index, /** @type {number} */ k, /** @type {number} */ next) => {
-    if (next < 0 || next >= nodes.length || !open(index, next)) return false;
+  const canWait = (
+    /** @type {number} */ index,
+    /** @type {number} */ k,
+    /** @type {number} */ next,
+    /** @type {number} */ mask,
+  ) => {
+    if (next < 0 || next >= nodes.length || !open(index, next, mask)) return false;
     const center = centerOf(index);
     const from = Math.min(nodes[k], nodes[next]);
     const to = Math.max(nodes[k], nodes[next]);
     for (let tick = from + 1; tick < to; tick++) {
-      const sample = sampleAtTick(tick);
+      const sample = sampleAtTick(tick, mask);
       if (!freeMask(sample.colliders)[index] || !sample.isSafe(center)) return false;
     }
     return true;
@@ -149,48 +174,69 @@ export function searchTimeExpanded(fixture, options = {}) {
     Math.min(size - 1, Math.max(0, Math.round(value)));
   const first =
     clampIndex((start.y - originY) / cell, rows) * columns + clampIndex((start.x - originX) / cell, columns);
-  if (!open(first, startNode)) return { found: false, path: null, expandedNodes: 0 };
+  if (!open(first, startNode, startMask)) return { found: false, path: null, expandedNodes: 0 };
 
-  const parents = new Int32Array(cells * nodes.length).fill(-1);
-  const firstKey = startNode * cells + first;
+  /** @param {number} key */
+  const unpack = (key) => {
+    const mask = Math.floor(key / layer);
+    const rest = key - mask * layer;
+    const k = Math.floor(rest / cells);
+    return { mask, k, index: rest - k * cells };
+  };
+  // Each cell's toggle target (lamp index or -1), resolved lazily with the session's own nearest-lamp rule.
+  const toggleMemo = new Int8Array(toggleLamps ? cells : 0).fill(-2);
+  const toggleTarget = (/** @type {number} */ index) => {
+    if (toggleMemo[index] === -2) {
+      const lamp = findInteractableLamp(lamps, centerOf(index));
+      toggleMemo[index] = lamp ? lamps.indexOf(lamp) : -1;
+    }
+    return toggleMemo[index];
+  };
+
+  const parents = new Int32Array(layer * masks).fill(-1);
+  const firstKey = keyOf(startMask, startNode, first);
   parents[firstKey] = firstKey;
   const queue = [firstKey];
   const directions = options.forwardOnly ? [1] : [1, -1];
   for (let head = 0; head < queue.length; head++) {
     const state = queue[head];
-    const k = Math.floor(state / cells);
-    const index = state - k * cells;
+    const { mask, k, index } = unpack(state);
     if (atGoal(index)) {
-      /** @type {Array<{ x: number, y: number, hour: number }>} */
+      /** @type {Array<{ x: number, y: number, hour: number, lampMask: number }>} */
       const path = [];
       for (let node = state; ; node = parents[node]) {
-        const nodeK = Math.floor(node / cells);
-        path.push({ ...centerOf(node - nodeK * cells), hour: hourOf(nodes[nodeK]) });
+        const at = unpack(node);
+        path.push({ ...centerOf(at.index), hour: hourOf(nodes[at.k]), lampMask: at.mask });
         if (node === firstKey) break;
       }
       return { found: true, path: path.reverse(), expandedNodes: head + 1 };
     }
-    const visit = (/** @type {number} */ nextIndex, /** @type {number} */ nextK) => {
-      const key = nextK * cells + nextIndex;
+    const visit = (/** @type {number} */ key) => {
       if (parents[key] >= 0) return;
       parents[key] = state;
       queue.push(key);
     };
     for (const direction of directions) {
-      if (parents[(k + direction) * cells + index] < 0 && canWait(index, k, k + direction)) visit(index, k + direction);
+      const key = keyOf(mask, k + direction, index);
+      if (parents[key] < 0 && canWait(index, k, k + direction, mask)) visit(key);
+    }
+    if (toggleLamps) {
+      const lamp = toggleTarget(index);
+      const toggled = mask ^ (1 << lamp);
+      if (lamp >= 0 && open(index, k, toggled)) visit(keyOf(toggled, k, index));
     }
     const column = index % columns;
     const row = Math.floor(index / columns);
     const center = centerOf(index);
-    const sample = sampleAtTick(nodes[k]);
+    const sample = sampleAtTick(nodes[k], mask);
     for (const [dc, dr] of NEIGHBORS) {
       const nc = column + dc;
       const nr = row + dr;
       if (nc < 0 || nr < 0 || nc >= columns || nr >= rows) continue;
       const next = nr * columns + nc;
-      if (parents[k * cells + next] >= 0 || !open(next, k)) continue;
+      if (parents[keyOf(mask, k, next)] >= 0 || !open(next, k, mask)) continue;
       if (!sample.isSafe({ x: center.x + (dc * cell) / 2, y: center.y + (dr * cell) / 2 })) continue;
-      visit(next, k);
+      visit(keyOf(mask, k, next));
     }
   }
   return { found: false, path: null, expandedNodes: queue.length };
