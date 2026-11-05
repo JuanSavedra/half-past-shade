@@ -28,3 +28,25 @@ export const AWNING_VIEW = {
   hemDepth: 0.12, // darker hem strip along the free edge, inside the slab
   hemColor: 0x9c3f43,
 };
+
+// Clock hand: the floating hour hand of a clock tower; an occluder only, never a collider.
+export const CLOCK_HAND = {
+  defaultDegreesPerHour: 30, // a real hour hand: twice the sun's 15°/h
+  maxDegreesPerHour: 30, // faster rates (a minute hand) strobe at fast-forward and are rejected
+  pivotTolerance: 1e-6, // how far the pivot may sit from the center of its tower
+};
+
+// Clock hand view (cosmetic only). Hour marks and the minute hand never cast analytical shadow.
+export const CLOCK_HAND_VIEW = {
+  color: 0xd1a155, // gilded hand; same as CASTLE.gold
+  markColor: 0xf4e3b5, // hour marks on the spire eave
+  markInnerRadius: 1.02, // fraction of the tower radius where a mark starts
+  markOuterRadius: 1.22, // fraction of the tower radius where a mark ends; inside the 1.23 spire ring
+  markWidth: 0.12,
+  markNoonWidth: 0.24, // the mark at the hand's midnight/noon position is larger
+  markHeight: 0.06, // rises this far above the eave
+  minuteHandLengthFraction: 1.15, // of the tower radius, so it stays inside the mark ring
+  minuteHandWidth: 0.18,
+  minuteHandThickness: 0.04,
+  minuteHandGap: 0.02, // below the hour hand's underside
+};
