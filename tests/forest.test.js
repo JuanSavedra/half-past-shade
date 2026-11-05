@@ -5,7 +5,7 @@ import { clockHour, getClockMaxStep } from '../src/time/clock.js';
 import { createSession, stepSession } from '../src/game/session.js';
 import { isPointInShadow } from '../src/shadow/query.js';
 import { moveCircle } from '../src/player/collision.js';
-import level from '../levels/forest-entrance.json';
+import level from '../levels/01-forest-entrance.json';
 
 const idle = { movement: { x: 0, y: 0, timeMode: false }, timeDirection: 0, restart: false };
 const shift = { ...idle, movement: { x: 1, y: 0, timeMode: true }, timeDirection: 1 };
