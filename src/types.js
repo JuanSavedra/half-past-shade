@@ -177,9 +177,32 @@
  */
 
 /**
- * Current campaign state (src/game/campaign.js). F-09 replaces the hard-coded stage list with the registry.
+ * Current campaign state (src/game/campaign.js). The stage order comes from the level registry.
  * @typedef {{ stageId: string, session: Session }} CampaignState
  * @typedef {{ campaign: CampaignState, events: SessionEvent[] }} CampaignStepResult
+ */
+
+/**
+ * One registered level (src/level/registry.js).
+ * @typedef {object} LevelEntry
+ * @property {string} id Level id (equals the JSON "id").
+ * @property {number | null} number Campaign stage number (NN file prefix), null for extra levels.
+ * @property {boolean} inCampaign True for campaign stages, false for extras such as the courtyard.
+ * @property {Level} level The raw level JSON as imported; never mutated.
+ */
+
+/**
+ * Which levels exist and the order the campaign follows them in.
+ * @typedef {object} LevelRegistry
+ * @property {readonly string[]} plannedOrder Every id in levels/campaign.json, in order.
+ * @property {readonly string[]} order Campaign ids that have a file, in campaign order.
+ * @property {readonly string[]} pending Campaign ids without a file, in campaign order.
+ * @property {readonly string[]} allIds order followed by extra ids sorted alphabetically.
+ * @property {string} defaultLevelId order[0].
+ * @property {(id: string) => boolean} has True for available campaign stages and extras.
+ * @property {(id: string) => boolean} isPending
+ * @property {(id: string) => LevelEntry | undefined} getEntry Undefined for unknown and pending ids.
+ * @property {(id: string) => Level} getLevel Throws for ids that has() rejects.
  */
 
 /**

@@ -5,8 +5,8 @@ import { buildKit } from '../src/level/kit.js';
 import { moveCircle } from '../src/player/collision.js';
 import { createShadowField } from '../src/shadow/query.js';
 import { clipPolygonToBounds, projectDirectionalShadow } from '../src/shadow/geometry.js';
-import firstShade from '../levels/first-shade.json';
-import forestEntrance from '../levels/forest-entrance.json';
+import firstShade from '../levels/00-first-shade.json';
+import forestEntrance from '../levels/01-forest-entrance.json';
 import castleCourtyard from '../levels/castle-courtyard.json';
 
 const GEOMETRY_KEYS = ['structureId', 'role', 'x', 'y', 'w', 'd', 'z0', 'z1'];

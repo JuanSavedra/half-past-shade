@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { assertValidLevel, formatLevelErrors, validateLevel } from '../src/level/validate.js';
 import { KIT } from '../src/level/kit.js';
-import firstShade from '../levels/first-shade.json';
-import forestEntrance from '../levels/forest-entrance.json';
+import firstShade from '../levels/00-first-shade.json';
+import forestEntrance from '../levels/01-forest-entrance.json';
 import castleCourtyard from '../levels/castle-courtyard.json';
 
 const baseLevel = () => ({

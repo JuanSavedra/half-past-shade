@@ -1,58 +1,74 @@
 // @ts-check
-import meadow from '../../levels/first-shade.json';
-import forest from '../../levels/forest-entrance.json';
-import courtyard from '../../levels/castle-courtyard.json';
 import { createSession, stepSession } from './session.js';
 
 /** @import { CampaignState, CampaignStepResult, SessionInput, World } from '../types.js' */
 
-export const CAMPAIGN_STAGES = [meadow.id, forest.id];
-export const LEVELS = { [meadow.id]: meadow, [forest.id]: forest, [courtyard.id]: courtyard };
+// Order functions take the available campaign order (levelRegistry.order in the game) as a parameter.
 
 /**
- * @param {string | null | undefined} requested
- * @returns {string}
+ * @param {readonly string[]} order
+ * @param {string} id
+ * @returns {number} Index in order, or -1.
  */
-export function resolveStageId(requested) {
-  return Object.hasOwn(LEVELS, /** @type {PropertyKey} */ (requested))
-    ? /** @type {string} */ (requested)
-    : CAMPAIGN_STAGES[0];
+export function indexOfStage(order, id) {
+  return order.indexOf(id);
 }
 
 /**
- * @param {string} [search]
- * @returns {string}
+ * @param {readonly string[]} order
+ * @param {string} id
+ * @returns {boolean}
  */
-export function resolveLaunchStageId(search = '') {
-  return resolveStageId(new URLSearchParams(search).get('preview'));
+export function isCampaignStage(order, id) {
+  return order.includes(id);
 }
 
 /**
- * @param {string} stageId
- * @returns {string[]}
- */
-export function getPreviousStageIds(stageId) {
-  const index = CAMPAIGN_STAGES.indexOf(stageId);
-  return index < 0 ? [] : CAMPAIGN_STAGES.slice(0, index);
-}
-
-/**
- * @param {string} stageId
+ * @param {readonly string[]} order
  * @returns {string | null}
  */
-export function getNextStageId(stageId) {
-  const index = CAMPAIGN_STAGES.indexOf(stageId);
-  return index < 0 ? null : (CAMPAIGN_STAGES[index + 1] ?? null);
+export function firstStageId(order) {
+  return order[0] ?? null;
 }
 
 /**
- * @param {string | null | undefined} stageId
+ * @param {readonly string[]} order
+ * @param {string} id
+ * @returns {string | null} Null when id is last or outside the campaign.
+ */
+export function nextStageId(order, id) {
+  const index = order.indexOf(id);
+  return index < 0 ? null : (order[index + 1] ?? null);
+}
+
+/**
+ * @param {readonly string[]} order
+ * @param {string} id
+ * @returns {string | null} Null when id is first or outside the campaign.
+ */
+export function previousStageId(order, id) {
+  const index = order.indexOf(id);
+  return index > 0 ? order[index - 1] : null;
+}
+
+/**
+ * @param {readonly string[]} order
+ * @param {string} id
+ * @returns {string[]} Earlier stages, oldest first; empty when id is first or outside the campaign.
+ */
+export function previousStageIds(order, id) {
+  const index = order.indexOf(id);
+  return index < 0 ? [] : order.slice(0, index);
+}
+
+/**
+ * @param {string} stageId
  * @param {Record<string, World>} worlds
  * @returns {CampaignState}
  */
 export function createCampaign(stageId, worlds) {
-  const id = resolveStageId(stageId);
-  return { stageId: id, session: createSession(worlds[id]) };
+  if (!Object.hasOwn(worlds, stageId)) throw new Error(`Unknown stage: ${stageId}`);
+  return { stageId, session: createSession(worlds[stageId]) };
 }
 
 /**
@@ -68,12 +84,14 @@ export function stepCampaign(state, input, deltaSeconds, worlds) {
 }
 
 /**
+ * Returns state unchanged unless its session is complete and the order has a next stage.
  * @param {CampaignState} state
  * @param {Record<string, World>} worlds
+ * @param {readonly string[]} order
  * @returns {CampaignState}
  */
-export function advanceCampaign(state, worlds) {
-  const next = getNextStageId(state.stageId);
+export function advanceCampaign(state, worlds, order) {
+  const next = nextStageId(order, state.stageId);
   if (state.session.phase !== 'complete' || !next) return state;
   return createCampaign(next, worlds);
 }

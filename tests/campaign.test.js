@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER, SIM, SUN } from '../src/config.js';
 import {
-  LEVELS,
-  resolveStageId,
-  resolveLaunchStageId,
-  getPreviousStageIds,
+  indexOfStage,
+  isCampaignStage,
+  firstStageId,
+  nextStageId,
+  previousStageId,
+  previousStageIds,
   createCampaign,
   stepCampaign,
   advanceCampaign,
 } from '../src/game/campaign.js';
+import { levelRegistry } from '../src/level/registry.js';
 import { createLevelWorld } from '../src/world/level.js';
 import { clockHour, hourToClockStep } from '../src/time/clock.js';
 import { hasReachedExit } from '../src/game/objectives.js';
@@ -17,31 +20,14 @@ import { isPointInShadow } from '../src/shadow/query.js';
 
 const idle = { movement: { x: 0, y: 0, timeMode: false }, timeDirection: 0, restart: false };
 const hourOf = (state, all) => clockHour(state.session.clock, all[state.stageId].time);
-const worlds = () => Object.fromEntries(Object.entries(LEVELS).map(([id, level]) => [id, createLevelWorld(level)]));
-
-describe('campaign entry', () => {
-  it.each(['forest-entrance', 'castle-courtyard'])('ignores the stale scene parameter left by %s', (stageId) => {
-    const all = worlds();
-    const state = createCampaign(resolveLaunchStageId(`?scene=${stageId}`), all);
-    expect(state.stageId).toBe('first-shade');
-    expect(state.session.player).toMatchObject(LEVELS['first-shade'].start);
-  });
-
-  it('starts normal visits at island one with or without unrelated query parameters', () => {
-    expect(resolveLaunchStageId()).toBe('first-shade');
-    expect(resolveLaunchStageId('?utm_source=demo')).toBe('first-shade');
-  });
-
-  it('keeps the forest and preserved courtyard available through explicit preview links', () => {
-    expect(resolveLaunchStageId('?preview=forest-entrance')).toBe('forest-entrance');
-    expect(resolveLaunchStageId('?preview=castle-courtyard')).toBe('castle-courtyard');
-  });
-});
+const { order } = levelRegistry;
+const level = (id) => levelRegistry.getLevel(id);
+const worlds = () => Object.fromEntries(levelRegistry.allIds.map((id) => [id, createLevelWorld(level(id))]));
 
 describe('floating island progression', () => {
   it('keeps the opening stages daytime-only within explicit windows', () => {
     for (const id of ['first-shade', 'forest-entrance']) {
-      const { time } = LEVELS[id];
+      const { time } = level(id);
       expect(time, id).toBeDefined();
       expect(time.min).toBeGreaterThanOrEqual(SUN.sunriseHour);
       expect(time.max).toBeLessThan(SUN.sunsetHour);
@@ -50,7 +36,7 @@ describe('floating island progression', () => {
 
   it('starts the campaign in real tree shade, clear of solid footprints', () => {
     const all = worlds();
-    const state = createCampaign(undefined, all);
+    const state = createCampaign(levelRegistry.defaultLevelId, all);
     expect(state.stageId).toBe('first-shade');
     expect(state.session.clock.step).toBe(0);
     expect(hourOf(state, all)).toBe(all['first-shade'].time.min);
@@ -64,14 +50,14 @@ describe('floating island progression', () => {
           ) >= PLAYER.radius,
       ),
     ).toBe(true);
-    expect(advanceCampaign(state, all)).toBe(state);
-    expect(resolveStageId('unknown')).toBe('first-shade');
+    expect(advanceCampaign(state, all, order)).toBe(state);
+    expect(() => createCampaign('unknown', all)).toThrow();
   });
 
   it('does not let a direct walk at dawn skip the shadow-turning puzzle', () => {
     const all = worlds();
-    let state = createCampaign(undefined, all);
-    const goal = LEVELS['first-shade'].exit;
+    let state = createCampaign(levelRegistry.defaultLevelId, all);
+    const goal = level('first-shade').exit;
     for (let frame = 0; frame < 1200 && state.session.phase === 'alive'; frame++) {
       state = stepCampaign(
         state,
@@ -89,13 +75,13 @@ describe('floating island progression', () => {
     }
     expect(state.session.phase).toBe('dying');
     expect(hourOf(state, all)).toBe(all['first-shade'].time.min);
-    expect(advanceCampaign(state, all)).toBe(state);
+    expect(advanceCampaign(state, all, order)).toBe(state);
   });
 
   it('reaches the opposite flag by turning the tree shadow during daylight, then safely enters the forest', () => {
     const all = worlds();
-    let state = createCampaign(undefined, all);
-    const goal = LEVELS['first-shade'].exit;
+    let state = createCampaign(levelRegistry.defaultLevelId, all);
+    const goal = level('first-shade').exit;
     const expectAlive = (action) =>
       expect(
         state.session.phase,
@@ -156,28 +142,28 @@ describe('floating island progression', () => {
     expect(hourOf(state, all)).toBeGreaterThan(all['first-shade'].time.min);
     // Contact counts before the center reaches the cloth's own footprint.
     expect(Math.hypot(state.session.player.x - goal.x, state.session.player.y - goal.y)).toBeGreaterThan(goal.radius);
-    const next = advanceCampaign(state, all);
+    const next = advanceCampaign(state, all, order);
     expect(next.stageId).toBe('forest-entrance');
     expect(next.session.phase).toBe('alive');
-    expect(next.session.player).toMatchObject(LEVELS['forest-entrance'].start);
+    expect(next.session.player).toMatchObject(level('forest-entrance').start);
     expect(next.session.player.distance).toBe(0);
     expect(next.session.clock.step).toBe(0);
     expect(hourOf(next, all)).toBe(all['forest-entrance'].time.min);
     expect(isPointInShadow(next.session.player, next.session.shadows)).toBe(true);
-    expect(advanceCampaign(next, all)).toBe(next);
+    expect(advanceCampaign(next, all, order)).toBe(next);
   });
 
   it('keeps death and reset on the active island instead of advancing or returning to island one', () => {
     const all = worlds();
-    let first = createCampaign(undefined, all);
+    let first = createCampaign(levelRegistry.defaultLevelId, all);
     first.session.player = { ...first.session.player, x: 5, y: 5 };
     const died = stepCampaign(first, idle, 0, all);
     expect(died.events).toContainEqual({ type: 'died' });
     expect(died.events).not.toContainEqual({ type: 'completed' });
-    expect(advanceCampaign(died.campaign, all)).toBe(died.campaign);
+    expect(advanceCampaign(died.campaign, all, order)).toBe(died.campaign);
     const resetFirst = stepCampaign(died.campaign, { ...idle, restart: true }, 0, all).campaign;
     expect(resetFirst.stageId).toBe('first-shade');
-    expect(resetFirst.session.player).toMatchObject(LEVELS['first-shade'].start);
+    expect(resetFirst.session.player).toMatchObject(level('first-shade').start);
     const second = createCampaign('forest-entrance', all);
     const shifted = stepCampaign(
       second,
@@ -190,28 +176,28 @@ describe('floating island progression', () => {
     expect(shifted.session.clock.step).toBeGreaterThan(0);
     expect(resetSecond.session.clock.step).toBe(0);
     expect(hourOf(resetSecond, all)).toBe(all['forest-entrance'].time.min);
-    expect(resetSecond.session.player).toMatchObject(LEVELS['forest-entrance'].start);
+    expect(resetSecond.session.player).toMatchObject(level('forest-entrance').start);
   });
 
   it('lets reset cancel a completed flag before the next island is entered', () => {
     const all = worlds();
-    const state = createCampaign(undefined, all);
+    const state = createCampaign(levelRegistry.defaultLevelId, all);
     state.session.phase = 'complete';
     const reset = stepCampaign(state, { ...idle, restart: true }, 0, all).campaign;
     expect(reset.session.phase).toBe('alive');
     expect(reset.stageId).toBe('first-shade');
-    expect(advanceCampaign(reset, all)).toBe(reset);
+    expect(advanceCampaign(reset, all, order)).toBe(reset);
   });
 
   it('reconstructs only earlier campaign islands and keeps the courtyard outside the sequence', () => {
-    expect(getPreviousStageIds('first-shade')).toEqual([]);
-    expect(getPreviousStageIds('forest-entrance')).toEqual(['first-shade']);
-    expect(getPreviousStageIds('castle-courtyard')).toEqual([]);
+    expect(previousStageIds(order, 'first-shade')).toEqual([]);
+    expect(previousStageIds(order, 'forest-entrance')).toEqual(['first-shade']);
+    expect(previousStageIds(order, 'castle-courtyard')).toEqual([]);
     const all = worlds();
     const last = createCampaign('forest-entrance', all);
     last.session.phase = 'complete';
-    expect(advanceCampaign(last, all)).toBe(last);
-    expect(resolveStageId('castle-courtyard')).toBe('castle-courtyard');
+    expect(advanceCampaign(last, all, ['first-shade', 'forest-entrance'])).toBe(last);
+    expect(createCampaign('castle-courtyard', all).stageId).toBe('castle-courtyard');
   });
 });
 
@@ -225,14 +211,71 @@ describe('flag contact', () => {
 
   it('does not advance from flag contact in sunlight', () => {
     const all = worlds();
-    const state = createCampaign(undefined, all);
-    const { x, y } = LEVELS['first-shade'].exit;
+    const state = createCampaign(levelRegistry.defaultLevelId, all);
+    const { x, y } = level('first-shade').exit;
     state.session.player = { ...state.session.player, x, y };
     state.session.shadows = [];
     const result = stepCampaign(state, idle, 0, all);
     expect(result.events).toContainEqual({ type: 'died' });
     expect(result.events).not.toContainEqual({ type: 'completed' });
     expect(result.campaign.session.phase).toBe('dying');
-    expect(advanceCampaign(result.campaign, all)).toBe(result.campaign);
+    expect(advanceCampaign(result.campaign, all, order)).toBe(result.campaign);
+  });
+});
+
+describe('campaign order', () => {
+  const planned = ['meadow', 'forest', 'gate'];
+
+  it('returns the index of a stage and -1 for an id outside the campaign', () => {
+    expect(indexOfStage(planned, 'forest')).toBe(1);
+    expect(indexOfStage(planned, 'courtyard')).toBe(-1);
+    expect(isCampaignStage(planned, 'gate')).toBe(true);
+    expect(isCampaignStage(planned, 'courtyard')).toBe(false);
+  });
+
+  it('returns the next stage and null after the last stage', () => {
+    expect(nextStageId(planned, 'meadow')).toBe('forest');
+    expect(nextStageId(planned, 'gate')).toBeNull();
+  });
+
+  it('returns the previous stage and null before the first stage', () => {
+    expect(previousStageId(planned, 'gate')).toBe('forest');
+    expect(previousStageId(planned, 'meadow')).toBeNull();
+  });
+
+  it('lists earlier stages oldest first and none outside the campaign', () => {
+    expect(previousStageIds(planned, 'gate')).toEqual(['meadow', 'forest']);
+    expect(previousStageIds(planned, 'meadow')).toEqual([]);
+    expect(previousStageIds(planned, 'courtyard')).toEqual([]);
+  });
+
+  it('skips pending stages because the order contains only available stages', () => {
+    const available = ['meadow', 'gate'];
+    expect(nextStageId(available, 'meadow')).toBe('gate');
+    expect(previousStageId(available, 'gate')).toBe('meadow');
+    expect(previousStageIds(available, 'gate')).toEqual(['meadow']);
+  });
+
+  it('returns null neighbors for a level outside the campaign such as the courtyard', () => {
+    expect(nextStageId(order, 'castle-courtyard')).toBeNull();
+    expect(previousStageId(order, 'castle-courtyard')).toBeNull();
+  });
+
+  it('returns null as the first stage of an empty order', () => {
+    expect(firstStageId([])).toBeNull();
+    expect(firstStageId(planned)).toBe('meadow');
+  });
+
+  it('does not advance from the last stage of the given order', () => {
+    const all = worlds();
+    const first = createCampaign('first-shade', all);
+    first.session.phase = 'complete';
+    expect(advanceCampaign(first, all, ['first-shade'])).toBe(first);
+    expect(advanceCampaign(first, all, ['first-shade', 'forest-entrance']).stageId).toBe('forest-entrance');
+  });
+
+  it('rejects creating a campaign for a stage without a world', () => {
+    const all = worlds();
+    expect(() => createCampaign('gatehouse', all)).toThrow('Unknown stage: gatehouse');
   });
 });

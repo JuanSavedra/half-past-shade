@@ -5,15 +5,9 @@ import { createKeyboard } from './input/keyboard.js';
 import { createBindings, DEFAULT_INPUT_PREFS } from './input/bindings.js';
 import { createActionMemory, clearActionLatch, resolveActions } from './input/actions.js';
 import { cameraRelativeMovement } from './player/movement.js';
-import {
-  LEVELS,
-  resolveLaunchStageId,
-  getPreviousStageIds,
-  getNextStageId,
-  createCampaign,
-  stepCampaign,
-  advanceCampaign,
-} from './game/campaign.js';
+import { levelRegistry } from './level/registry.js';
+import { selectLevelId } from './level/select.js';
+import { previousStageIds, nextStageId, createCampaign, stepCampaign, advanceCampaign } from './game/campaign.js';
 import { EVENT, hasEvent } from './game/events.js';
 import { createLevelWorld } from './world/level.js';
 import { assertValidLevel } from './level/validate.js';
@@ -49,7 +43,7 @@ renderer.toneMappingExposure = 1;
 
 if (import.meta.env.DEV) {
   try {
-    for (const level of Object.values(LEVELS)) assertValidLevel(level);
+    for (const id of levelRegistry.allIds) assertValidLevel(levelRegistry.getLevel(id));
   } catch (error) {
     const message = document.createElement('pre');
     message.className = 'render-error';
@@ -60,9 +54,18 @@ if (import.meta.env.DEV) {
   }
 }
 
-const worlds = Object.fromEntries(Object.entries(LEVELS).map(([id, level]) => [id, createLevelWorld(level)]));
+const worlds = Object.fromEntries(levelRegistry.allIds.map((id) => [id, createLevelWorld(levelRegistry.getLevel(id))]));
 const launchUrl = new URL(window.location.href);
-let campaign = createCampaign(resolveLaunchStageId(launchUrl.search), worlds);
+const selection = selectLevelId(launchUrl.search, levelRegistry, { allowPreview: import.meta.env.DEV });
+if (import.meta.env.DEV) {
+  if (levelRegistry.pending.length > 0)
+    console.warn(`Pending campaign levels (no file yet): ${levelRegistry.pending.join(', ')}`);
+  if (selection.warning)
+    console.warn(
+      `?preview=${selection.warning.requested}: ${selection.warning.code}; starting ${selection.levelId} instead`,
+    );
+}
+let campaign = createCampaign(selection.levelId, worlds);
 if (launchUrl.searchParams.has('scene')) {
   launchUrl.searchParams.delete('scene');
   window.history.replaceState(null, '', launchUrl);
@@ -86,7 +89,7 @@ const transition = createStageTransition();
 let requestedStageId = null;
 const debug = import.meta.env.DEV
   ? createDebugOverlay(scene, {
-      stages: Object.values(LEVELS),
+      stages: levelRegistry.allIds.map((id) => levelRegistry.getLevel(id)),
       onSelectStage(stageId) {
         requestedStageId = stageId;
       },
@@ -136,7 +139,7 @@ function mountStage() {
   stageRoot = new THREE.Group();
   scenery = createStageScenery(world);
   backdrop = fixedCamera
-    ? createIslandBackdrop(getPreviousStageIds(campaign.stageId), worlds)
+    ? createIslandBackdrop(previousStageIds(levelRegistry.order, campaign.stageId), worlds)
     : { root: createBackdrop(), update() {} };
   shadowRenderer = createShadowRenderer();
   stageRoot.add(scenery.root, backdrop.root, shadowRenderer.root);
@@ -240,12 +243,12 @@ renderer.setAnimationLoop((time) => {
     frameEvents.push(...result.events);
     if (i === 0) clearPendingEdges();
   }
-  const nextStage = getNextStageId(campaign.stageId);
+  const nextStage = nextStageId(levelRegistry.order, campaign.stageId);
   if (campaign.session.phase === 'complete' && nextStage) {
     transitionElapsed += steps * SIM.stepSeconds;
     transition.show(COPY.stages[nextStage]?.name ?? nextStage);
     if (transitionElapsed >= ISLANDS.transitionSeconds) {
-      campaign = advanceCampaign(campaign, worlds);
+      campaign = advanceCampaign(campaign, worlds, levelRegistry.order);
       mountStage();
       transitionElapsed = 0;
       transition.hide();
