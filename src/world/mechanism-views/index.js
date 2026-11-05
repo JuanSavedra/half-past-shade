@@ -1,5 +1,6 @@
 // Visual registry for mechanism types: every other file in this folder default-exports
-// { type, create(spec) } whose `type` equals its file name; create returns
+// { type, create(spec, context) } whose `type` equals its file name; context is { level } (the raw level,
+// for views that dress a referenced structure); create returns
 // { root, update(state, frame), dispose() }. Types without a view use the fallback.
 // Views draw the resolved frame only and never interpolate by real time.
 import * as THREE from 'three';
@@ -21,12 +22,13 @@ const defaultViews = viewsFromGlob(import.meta.glob(['./*.js', '!./index.js', '!
 
 /**
  * @param {readonly { id: string, type: string }[]} specs
- * @param {Map<string, { create(spec: any): any }>} [views]
+ * @param {{ level?: any, views?: Map<string, { create(spec: any, context: any): any }> }} [options]
  */
-export function createMechanismViews(specs, views = defaultViews) {
+export function createMechanismViews(specs, { level, views = defaultViews } = {}) {
   const root = new THREE.Group();
+  const context = { level };
   const instances = specs.map((spec) => {
-    const instance = (views.get(spec.type) ?? fallbackView).create(spec);
+    const instance = (views.get(spec.type) ?? fallbackView).create(spec, context);
     root.add(instance.root);
     return { id: spec.id, instance };
   });
