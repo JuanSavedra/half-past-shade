@@ -49,3 +49,14 @@ export const KIT_VIEW = {
   wellShaft: 0x3a3238,
   trellisLeafSpacing: 0.55,
 };
+
+// Presentation of the window wall and its shutters (prototype values; cosmetic only, never occluders).
+export const WINDOW_VIEW = {
+  frameColor: 0xe6c6a1, // light stone lining the opening reveals; same as CASTLE.trim
+  frameThickness: 0.05, // lining depth inside the opening, so nothing leaves the wall footprint
+  shutterColors: [0x8a5a3c, 0xa2744d], // alternating planks
+  shutterBraceColor: 0x5e3d2c, // horizontal braces across each leaf
+  shutterPlanks: 3, // planks per leaf; a closed shutter has two leaves
+  shutterThickness: 0.12, // panel thickness, centered in the wall thickness
+  shutterGap: 0.03, // gap between planks and between the two leaves
+};
