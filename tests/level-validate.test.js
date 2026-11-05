@@ -128,6 +128,30 @@ describe('level validation', () => {
     expect(paths(rectWithRadius)).toEqual(['exit.radius']);
   });
 
+  it('rejects a fixed camera without positive spans', () => {
+    const camera = { focus: { x: 0, y: 0, z: 0 }, verticalSpan: 0, horizontalSpan: -4 };
+    expect(paths({ ...baseLevel(), camera })).toEqual(['camera.verticalSpan', 'camera.horizontalSpan']);
+    const missing = { focus: { x: 0, y: 0, z: 0 } };
+    expect(paths({ ...baseLevel(), camera: missing })).toEqual(['camera.verticalSpan', 'camera.horizontalSpan']);
+  });
+
+  it('rejects a camera offset at or below the ground', () => {
+    const camera = (y) => ({
+      focus: { x: 0, y: 0, z: 0 },
+      offset: { x: 24, y, z: 36 },
+      verticalSpan: 30,
+      horizontalSpan: 50,
+    });
+    expect(paths({ ...baseLevel(), camera: camera(0) })).toEqual(['camera.offset.y']);
+    expect(paths({ ...baseLevel(), camera: camera(-5) })).toEqual(['camera.offset.y']);
+    expect(validateLevel({ ...baseLevel(), camera: camera(26) }).ok).toBe(true);
+  });
+
+  it('accepts a level without camera as the follow courtyard', () => {
+    expect(castleCourtyard.camera).toBeUndefined();
+    expect(validateLevel(baseLevel())).toEqual({ ok: true, errors: [] });
+  });
+
   it('rejects mechanisms while no mechanism type is registered', () => {
     const level = { ...baseLevel(), mechanisms: [{ id: 'yard-gate', type: 'gate' }] };
     expect(messageAt(level, 'mechanisms[0].type')).toMatch(/^"yard-gate": unknown mechanism type "gate"/);
