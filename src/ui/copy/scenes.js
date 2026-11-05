@@ -40,6 +40,14 @@ export const SCENES_COPY = {
     canvas:
       'A low-poly castle terrace split by a long wall, with a cloister in the middle. Take the shaded lane, wait in the cloister, and take the other lane to the exit. Use WASD or arrow keys to move, hold right Shift to rewind time, and hold left Shift to advance it, including while moving. The camera is fixed.',
   },
+  'sundial-court': {
+    subtitle: 'The Sundial Court',
+    chapter: 'THE LOWER CASTLE',
+    reset: 'Return to alcove',
+    area: "Stay in shadow. Cross on the clock hand's shadow when it points your way.",
+    canvas:
+      "A low-poly castle court with a clock tower whose giant hour hand casts a turning bridge of shade between two alcoves. Leave the west alcove on the hand's shadow, wait in the nook at the foot of the tower, and cross again to the east alcove. Use WASD or arrow keys to move, hold right Shift to rewind time, and hold left Shift to advance it, including while moving. The camera is fixed.",
+  },
   'lower-courtyard': {
     subtitle: 'Lower Courtyard',
     chapter: 'THE LOWER CASTLE',

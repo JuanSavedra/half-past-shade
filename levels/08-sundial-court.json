@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "sundial-court",
+  "theme": "castle",
+  "camera": {
+    "focus": { "x": 0, "y": 0.5, "z": 0 },
+    "offset": { "x": 0, "y": 34, "z": -40 },
+    "verticalSpan": 36,
+    "horizontalSpan": 50
+  },
+  "bounds": { "minX": -17, "maxX": 17, "minY": -12, "maxY": 13 },
+  "start": { "x": -13.5, "y": 4 },
+  "exit": { "x": 13.5, "y": 4, "w": 2, "d": 2 },
+  "time": { "min": 7.5, "max": 16.5 },
+  "rules": { "lethalLight": true },
+  "structures": [
+    { "id": "clock-tower", "type": "tower", "x": 0, "y": -2, "radius": 1.2, "h": 3, "roofHeight": 0.5 },
+    { "id": "tower-nook", "type": "tunnel", "x": 0, "y": -5.3, "w": 6, "d": 3, "clearance": 2.8 },
+    { "id": "tower-nook-back", "type": "block", "x": 0, "y": -3.5, "w": 6, "d": 0.6, "h": 2.8 },
+    { "id": "west-alcove-west", "type": "wall", "x": -15.7, "y": 3, "w": 0.6, "d": 4.6, "h": 2.8 },
+    { "id": "west-alcove-east", "type": "wall", "x": -11.3, "y": 3, "w": 0.6, "d": 4.6, "h": 2.8 },
+    { "id": "west-alcove-back", "type": "wall", "x": -13.5, "y": 5.2, "w": 5, "d": 0.6, "h": 2.8 },
+    { "id": "west-alcove-roof", "type": "roof", "x": -13.5, "y": 3, "w": 5, "d": 5, "z0": 2.8, "z1": 3.1 },
+    { "id": "east-alcove-west", "type": "wall", "x": 11.3, "y": 3, "w": 0.6, "d": 4.6, "h": 2.8 },
+    { "id": "east-alcove-east", "type": "wall", "x": 15.7, "y": 3, "w": 0.6, "d": 4.6, "h": 2.8 },
+    { "id": "east-alcove-back", "type": "wall", "x": 13.5, "y": 5.2, "w": 5, "d": 0.6, "h": 2.8 },
+    { "id": "east-alcove-roof", "type": "roof", "x": 13.5, "y": 3, "w": 5, "d": 5, "z0": 2.8, "z1": 3.1 }
+  ],
+  "mechanisms": [
+    {
+      "id": "hour-hand",
+      "type": "clock-hand",
+      "pivot": { "x": 0, "y": -2 },
+      "z0": 3.6,
+      "z1": 3.9,
+      "length": 11,
+      "width": 3.4,
+      "angleAtMidnightDegrees": 270,
+      "degreesPerHour": 30,
+      "towerId": "clock-tower"
+    }
+  ],
+  "solution": [
+    { "advanceTo": 8 },
+    { "walkTo": [-13.5, -0.1] },
+    { "walkTo": [-5.6, -4.65] },
+    { "walkTo": [-3.4, -7.55] },
+    { "walkTo": [-1.8, -7.55] },
+    { "walkTo": [0, -5.2] },
+    { "advanceTo": 16 },
+    { "walkTo": [1.8, -7.55] },
+    { "walkTo": [3.4, -7.55] },
+    { "walkTo": [5.6, -4.65] },
+    { "walkTo": [13.5, -0.1] },
+    { "walkTo": [13.5, 4] }
+  ]
+}
