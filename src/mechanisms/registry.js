@@ -2,7 +2,7 @@
 // Clock-driven mechanism types. Every other file in this folder (subfolders excluded) default-exports
 // one MechanismType whose `type` equals its file name; see README.md for the contract.
 
-/** @import { CollectedMark, LevelIssue, MechanismOutput, MechanismRegistry, MechanismType, TimeWindow } from '../types.js' */
+/** @import { CollectedMark, KitPiece, LevelIssue, MechanismOutput, MechanismRegistry, MechanismType, TimeWindow } from '../types.js' */
 
 const OPTIONAL_HOOKS = /** @type {const} */ (['resolvePlayer', 'marks', 'pushProbes']);
 
@@ -75,9 +75,10 @@ export const mechanismRegistry = registryFromGlob(import.meta.glob(['./*.js', '!
  * Never throws.
  * @param {unknown} level
  * @param {MechanismRegistry} [registry]
+ * @param {{ kit?: Readonly<Record<string, KitPiece>> }} [options] Structure kit the level compiles with.
  * @returns {LevelIssue[]}
  */
-export function validateMechanisms(level, registry = mechanismRegistry) {
+export function validateMechanisms(level, registry = mechanismRegistry, { kit } = {}) {
   /** @type {LevelIssue[]} */
   const issues = [];
   const specs = isPlainObject(level) ? level.mechanisms : undefined;
@@ -100,7 +101,7 @@ export function validateMechanisms(level, registry = mechanismRegistry) {
     /** @type {unknown} */
     let messages;
     try {
-      messages = definition.validate(spec, level);
+      messages = definition.validate(spec, level, { registry, kit });
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       issues.push({ path, message: `${label}: validator threw: ${reason}` });

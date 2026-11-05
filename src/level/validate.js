@@ -450,7 +450,7 @@ export function validateLevel(level, { kit = KIT, mechanisms = mechanismRegistry
   });
 
   listAt('mechanisms', false, (mechanism, path) => registerId(mechanism, path));
-  for (const issue of validateMechanisms(level, mechanisms)) report(issue.path, issue.message);
+  for (const issue of validateMechanisms(level, mechanisms, { kit })) report(issue.path, issue.message);
 
   const window = time && isFiniteNumber(time.min) && isFiniteNumber(time.max) ? time : null;
   const walkable =
