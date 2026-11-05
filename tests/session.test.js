@@ -5,6 +5,7 @@ import { hasEvent } from '../src/game/events.js';
 import { isPointInShadow } from '../src/shadow/query.js';
 import { getSunState } from '../src/time/sun.js';
 import { clockHour, hourToClockStep } from '../src/time/clock.js';
+import { resolveActions } from '../src/input/actions.js';
 
 const shelterShadow = {
   polygon: [
@@ -15,7 +16,7 @@ const shelterShadow = {
   ],
 };
 const idleInput = { movement: { x: 0, y: 0, timeMode: false }, timeDirection: 0, restart: false };
-const shiftInput = { ...idleInput, movement: { x: 1, y: 0, timeMode: true }, timeDirection: 1 };
+const shiftInput = { ...idleInput, movement: { x: 0, y: 0, timeMode: true }, timeDirection: 1 };
 const rewindInput = { ...shiftInput, timeDirection: -1 };
 
 function testWorld(shadowsAt = () => [shelterShadow], extra = {}) {
@@ -40,6 +41,68 @@ function exposedSession(world) {
   const initial = createSession(world);
   return { ...initial, player: { ...initial.player, x: 3 } };
 }
+
+describe('simultaneous movement and time changes', () => {
+  function walkingInput(shift) {
+    const actions = resolveActions({ keys: { down: new Set([shift, 'KeyD']) } });
+    return {
+      movement: { ...actions.move, timeMode: actions.timeDirection !== 0 },
+      timeDirection: actions.timeDirection,
+      restart: actions.restart,
+    };
+  }
+
+  it.each([
+    ['ShiftRight', -1],
+    ['ShiftLeft', 1],
+  ])('moves and changes the world clock together with %s', (shift, direction) => {
+    const world = testWorld();
+    const initial = sessionAt(world, 9.5);
+    const { session, events } = stepSession(initial, walkingInput(shift), SIM.stepSeconds * 6, world);
+    expect(session.clock.step).toBe(initial.clock.step + direction * 6);
+    expect(session.sun.hour).toBeCloseTo(clockHour(session.clock));
+    expect(session.player.x).toBeCloseTo(PLAYER.speed * SIM.stepSeconds * 6);
+    expect(session.player.moving).toBe(true);
+    expect(session.phase).toBe('alive');
+    expect(events).toEqual([]);
+  });
+
+  it.each([
+    ['ShiftRight', 6, 'min'],
+    ['ShiftLeft', 12, 'max'],
+  ])('keeps walking when %s reaches its clock limit', (shift, hour, edge) => {
+    const world = testWorld(undefined, { time: { min: 6, max: 12 } });
+    const initial = sessionAt(world, hour);
+    const { session, events } = stepSession(initial, walkingInput(shift), SIM.stepSeconds, world);
+    expect(session.clock.step).toBe(initial.clock.step);
+    expect(session.player.x).toBeGreaterThan(initial.player.x);
+    expect(events).toEqual([{ type: 'timeLimitReached', edge }]);
+  });
+
+  it.each(['ShiftRight', 'ShiftLeft'])('preserves solid collisions while %s changes time', (shift) => {
+    const world = testWorld(undefined, { colliders: [{ x: PLAYER.radius + 0.1, y: 0, w: 0.2, d: 4 }] });
+    const initial = sessionAt(world, 9.5);
+    const { session } = stepSession(initial, walkingInput(shift), SIM.stepSeconds * 6, world);
+    expect(session.player.x).toBeCloseTo(0);
+    expect(session.player.y).toBe(0);
+    expect(session.clock.step).not.toBe(initial.clock.step);
+    expect(session.phase).toBe('alive');
+  });
+
+  it.each(['ShiftRight', 'ShiftLeft'])('checks sunlight at the new position and hour while holding %s', (shift) => {
+    const world = testWorld((sun) =>
+      sun.hour === 9.5
+        ? [shelterShadow]
+        : [{ polygon: shelterShadow.polygon.map(({ x, y }) => ({ x: Math.min(x, 0.01), y })) }],
+    );
+    const initial = sessionAt(world, 9.5);
+    const { session, events } = stepSession(initial, walkingInput(shift), SIM.stepSeconds, world);
+    expect(session.player.x).toBeGreaterThan(0.01);
+    expect(session.clock.step).not.toBe(initial.clock.step);
+    expect(session.phase).toBe('dying');
+    expect(events).toEqual([{ type: 'died' }]);
+  });
+});
 
 describe('sun exposure and death', () => {
   it('allows entering sunlight, then starts death as soon as the center is outside shadow', () => {
@@ -79,7 +142,12 @@ describe('sun exposure and death', () => {
   it('locks movement and the world clock during death and emits the death event only once', () => {
     const world = testWorld();
     const death = stepSession(exposedSession(world), idleInput, 0, world);
-    const result = stepSession(death.session, shiftInput, DEATH.durationSeconds / 2, world);
+    const result = stepSession(
+      death.session,
+      { ...shiftInput, movement: { x: 1, y: 0, timeMode: true } },
+      DEATH.durationSeconds / 2,
+      world,
+    );
     expect(result.session.phase).toBe('dying');
     expect(result.session.player).toEqual(death.session.player);
     expect(result.session.clock).toEqual(death.session.clock);

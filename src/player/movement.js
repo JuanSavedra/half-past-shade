@@ -54,7 +54,7 @@ export function stepPlayer(
 ) {
   const next = { ...state, moving: false, timeMode: input.timeMode };
   const magnitude = Math.hypot(input.x, input.y);
-  if (input.timeMode || magnitude === 0 || deltaSeconds <= 0) return next;
+  if (magnitude === 0 || deltaSeconds <= 0) return next;
 
   const step = PLAYER.speed * deltaSeconds;
   /** @type {(value: number, min: number, max: number) => number} */

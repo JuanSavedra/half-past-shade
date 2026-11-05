@@ -5,10 +5,12 @@ export const HUD_COPY = {
   area: 'Stay in shadow. Sunlight makes you crumble.',
   controls: 'Controls',
   move: 'Move',
-  hold: 'hold to advance time',
+  rewindTime: 'hold to rewind time',
+  advanceTime: 'hold to advance time',
   leftShift: 'Left Shift',
+  rightShift: 'Right Shift',
   reset: 'Reset court',
   zoom: 'Scroll to zoom',
   canvas:
-    'A low-poly castle courtyard with stone arcades, gardens, and a shadow creature. Use WASD or arrow keys to move. Hold left Shift to advance time.',
+    'A low-poly castle courtyard with stone arcades, gardens, and a shadow creature. Use WASD or arrow keys to move. Hold right Shift to rewind time or left Shift to advance it, including while moving.',
 };

@@ -31,10 +31,13 @@ describe('player movement', () => {
     expect(slow.distance).toBeCloseTo(fast.distance);
   });
 
-  it('freezes position and facing while left Shift is held', () => {
+  it.each(['ShiftLeft', 'ShiftRight'])('walks at normal speed and updates facing while %s is held', (shift) => {
     const state = { ...createPlayer(), x: 8, y: -3, distance: 12, moving: true };
-    const next = stepPlayer(state, keyboardMovement(['ShiftLeft', 'KeyD']), 1);
-    expect(next).toEqual({ ...state, moving: false, timeMode: true });
+    const next = stepPlayer(state, keyboardMovement([shift, 'KeyD']), 1);
+    const walking = stepPlayer(state, keyboardMovement(['KeyD']), 1);
+    expect(next).toEqual({ ...walking, timeMode: true });
+    expect(next.x - state.x).toBeCloseTo(PLAYER.speed);
+    expect(next.heading).toBeCloseTo(Math.PI / 2);
   });
 
   it('stops immediately when movement input is released', () => {

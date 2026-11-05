@@ -278,7 +278,7 @@
 
 /**
  * Input contract produced by resolveActions (src/input/actions.js) and consumed by src/app/app.js.
- * move is screen space (x: +1 right, y: +1 down) and is zero whenever timeDirection is nonzero.
+ * move is screen space (x: +1 right, y: +1 down), independent of timeDirection.
  * timeDirection: 0 outside time mode, +1 advances, -1 rewinds. The remaining fields are fresh-press edges.
  * @typedef {object} Intent
  * @property {Point2} move Movement vector.

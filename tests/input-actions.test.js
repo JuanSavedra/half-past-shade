@@ -28,46 +28,53 @@ describe('input action bindings', () => {
     expect(resolveActions(raw({ down: ['KeyW', 'KeyS', 'KeyA', 'KeyD'] })).move).toEqual({ x: 0, y: 0 });
   });
 
-  it('keeps time frozen and movement free without left Shift', () => {
+  it('keeps time frozen and movement free without either Shift', () => {
     const actions = resolveActions(raw({ down: ['KeyA'] }));
     expect(actions.timeDirection).toBe(0);
     expect(actions.move).toEqual({ x: -1, y: 0 });
   });
-
-  it('does not treat right Shift as a time or freeze binding', () => {
-    const actions = resolveActions(raw({ down: ['ShiftRight', 'KeyD'], pressed: ['ShiftRight'] }));
-    expect(actions.timeDirection).toBe(0);
-    expect(actions.move.x).toBe(1);
-    expect(resolveActions(raw({ pressed: ['ShiftRight'] }), DEFAULT_BINDINGS, TOGGLE).timeDirection).toBe(0);
-  });
 });
 
-describe('input time mode and rewind', () => {
-  it('advances time with left Shift alone and zeroes movement', () => {
-    const actions = resolveActions(raw({ down: ['ShiftLeft'] }));
-    expect(actions.timeDirection).toBe(1);
+describe('independent movement and time controls', () => {
+  it.each([
+    ['ShiftRight', -1],
+    ['ShiftLeft', 1],
+  ])('changes time with %s alone in direction %s', (code, direction) => {
+    const actions = resolveActions(raw({ down: [code] }));
+    expect(actions.timeDirection).toBe(direction);
     expect(actions.move).toEqual({ x: 0, y: 0 });
   });
 
-  it.each(['KeyA', 'ArrowLeft'])('rewinds with left Shift plus A or left arrow (%s)', (code) => {
-    const actions = resolveActions(raw({ down: ['ShiftLeft', code] }));
-    expect(actions.timeDirection).toBe(-1);
-    expect(actions.move).toEqual({ x: 0, y: 0 });
+  it.each(['ShiftRight', 'ShiftLeft'])('preserves every movement direction while holding %s', (shift) => {
+    for (const codes of [
+      ['KeyW'],
+      ['KeyA'],
+      ['KeyS'],
+      ['KeyD'],
+      ['ArrowUp'],
+      ['ArrowLeft'],
+      ['ArrowDown'],
+      ['ArrowRight'],
+      ['KeyW', 'KeyD'],
+    ]) {
+      const actions = resolveActions(raw({ down: [shift, ...codes] }));
+      expect(actions.timeDirection).toBe(shift === 'ShiftRight' ? -1 : 1);
+      expect(actions.move).toEqual(resolveActions(raw({ down: codes })).move);
+    }
   });
 
-  it('gives rewind priority over D or right arrow while in time mode', () => {
-    expect(resolveActions(raw({ down: ['ShiftLeft', 'KeyA', 'KeyD'] })).timeDirection).toBe(-1);
-    expect(resolveActions(raw({ down: ['ShiftLeft', 'ArrowLeft', 'ArrowRight'] })).timeDirection).toBe(-1);
+  it('freezes time while both Shifts are held and resumes the remaining direction on release', () => {
+    const both = resolveActions(raw({ down: ['ShiftRight', 'ShiftLeft', 'KeyD'] }));
+    expect(both.timeDirection).toBe(0);
+    expect(both.move).toEqual({ x: 1, y: 0 });
+    expect(
+      resolveActions(raw({ down: ['ShiftRight'] }), DEFAULT_BINDINGS, DEFAULT_INPUT_PREFS, both.memory).timeDirection,
+    ).toBe(-1);
+    expect(
+      resolveActions(raw({ down: ['ShiftLeft'] }), DEFAULT_BINDINGS, DEFAULT_INPUT_PREFS, both.memory).timeDirection,
+    ).toBe(1);
+    expect(resolveActions(raw(), DEFAULT_BINDINGS, DEFAULT_INPUT_PREFS, both.memory).timeDirection).toBe(0);
   });
-
-  it.each(['KeyW', 'KeyS', 'KeyD', 'ArrowRight'])(
-    'keeps advancing with left Shift plus W, S, D or right arrow (%s)',
-    (code) => {
-      const actions = resolveActions(raw({ down: ['ShiftLeft', code] }));
-      expect(actions.timeDirection).toBe(1);
-      expect(actions.move).toEqual({ x: 0, y: 0 });
-    },
-  );
 });
 
 describe('input edge actions', () => {
@@ -84,32 +91,47 @@ describe('input edge actions', () => {
   });
 
   it('fires restart even while time mode is active', () => {
-    const actions = resolveActions(raw({ down: ['ShiftLeft', 'KeyR'], pressed: ['KeyR'] }));
+    const actions = resolveActions(raw({ down: ['ShiftRight', 'KeyR'], pressed: ['KeyR'] }));
     expect(actions.restart).toBe(true);
-    expect(actions.timeDirection).toBe(1);
+    expect(actions.timeDirection).toBe(-1);
   });
 });
 
 describe('input hold and toggle modes', () => {
   it('defaults to hold mode', () => {
     expect(DEFAULT_INPUT_PREFS.shiftMode).toBe('hold');
-    const pressed = resolveActions(raw({ down: ['ShiftLeft'], pressed: ['ShiftLeft'] }));
-    expect(pressed.timeDirection).toBe(1);
+    const pressed = resolveActions(raw({ down: ['ShiftRight'], pressed: ['ShiftRight'] }));
+    expect(pressed.timeDirection).toBe(-1);
     expect(resolveActions(raw(), DEFAULT_BINDINGS, DEFAULT_INPUT_PREFS, pressed.memory).timeDirection).toBe(0);
   });
 
-  it('toggle mode latches time on press and keeps it without holding Shift', () => {
-    const latched = resolveActions(raw({ down: ['ShiftLeft'], pressed: ['ShiftLeft'] }), DEFAULT_BINDINGS, TOGGLE);
-    expect(latched.timeDirection).toBe(1);
-    const released = resolveActions(raw(), DEFAULT_BINDINGS, TOGGLE, latched.memory);
-    expect(released.timeDirection).toBe(1);
-    expect(released.move).toEqual({ x: 0, y: 0 });
-    expect(resolveActions(raw({ down: ['KeyA'] }), DEFAULT_BINDINGS, TOGGLE, released.memory).timeDirection).toBe(-1);
+  it.each([
+    ['ShiftRight', -1],
+    ['ShiftLeft', 1],
+  ])('toggle mode latches %s without blocking movement', (code, direction) => {
+    const latched = resolveActions(raw({ down: [code], pressed: [code] }), DEFAULT_BINDINGS, TOGGLE);
+    expect(latched.timeDirection).toBe(direction);
+    const released = resolveActions(raw({ down: ['KeyA'] }), DEFAULT_BINDINGS, TOGGLE, latched.memory);
+    expect(released.timeDirection).toBe(direction);
+    expect(released.move).toEqual({ x: -1, y: 0 });
+  });
+
+  it('toggle mode switches direction on the opposite Shift and cancels simultaneous presses', () => {
+    const rewind = resolveActions(raw({ pressed: ['ShiftRight'] }), DEFAULT_BINDINGS, TOGGLE);
+    const advance = resolveActions(raw({ pressed: ['ShiftLeft'] }), DEFAULT_BINDINGS, TOGGLE, rewind.memory);
+    expect(advance.timeDirection).toBe(1);
+    const both = resolveActions(
+      raw({ pressed: ['ShiftRight', 'ShiftLeft'] }),
+      DEFAULT_BINDINGS,
+      TOGGLE,
+      advance.memory,
+    );
+    expect(both.timeDirection).toBe(0);
   });
 
   it('toggle mode releases the latch on the next press', () => {
-    const latched = resolveActions(raw({ pressed: ['ShiftLeft'] }), DEFAULT_BINDINGS, TOGGLE);
-    const unlatched = resolveActions(raw({ pressed: ['ShiftLeft'] }), DEFAULT_BINDINGS, TOGGLE, latched.memory);
+    const latched = resolveActions(raw({ pressed: ['ShiftRight'] }), DEFAULT_BINDINGS, TOGGLE);
+    const unlatched = resolveActions(raw({ pressed: ['ShiftRight'] }), DEFAULT_BINDINGS, TOGGLE, latched.memory);
     expect(unlatched.timeDirection).toBe(0);
     expect(resolveActions(raw({ down: ['KeyD'] }), DEFAULT_BINDINGS, TOGGLE, unlatched.memory).move).toEqual({
       x: 1,
@@ -118,32 +140,37 @@ describe('input hold and toggle modes', () => {
   });
 
   it('toggle mode clears the latch on focus loss', () => {
-    const latched = resolveActions(raw({ pressed: ['ShiftLeft'] }), DEFAULT_BINDINGS, TOGGLE);
+    const latched = resolveActions(raw({ pressed: ['ShiftRight'] }), DEFAULT_BINDINGS, TOGGLE);
     const afterBlur = resolveActions(raw({ focusLost: true }), DEFAULT_BINDINGS, TOGGLE, latched.memory);
     expect(afterBlur.timeDirection).toBe(0);
-    expect(afterBlur.memory.timeLatched).toBe(false);
+    expect(afterBlur.memory.timeLatched).toBe(0);
   });
 
   it('clearActionLatch stops latched time', () => {
-    const latched = resolveActions(raw({ pressed: ['ShiftLeft'] }), DEFAULT_BINDINGS, TOGGLE);
+    const latched = resolveActions(raw({ pressed: ['ShiftRight'] }), DEFAULT_BINDINGS, TOGGLE);
     const cleared = clearActionLatch(latched.memory);
     expect(cleared).toEqual(createActionMemory());
-    expect(latched.memory.timeLatched).toBe(true);
+    expect(latched.memory.timeLatched).toBe(-1);
     expect(resolveActions(raw(), DEFAULT_BINDINGS, TOGGLE, cleared).timeDirection).toBe(0);
   });
 
   it('switching from toggle to hold drops the latch', () => {
-    const latched = resolveActions(raw({ pressed: ['ShiftLeft'] }), DEFAULT_BINDINGS, TOGGLE);
+    const latched = resolveActions(raw({ pressed: ['ShiftRight'] }), DEFAULT_BINDINGS, TOGGLE);
     const hold = resolveActions(raw(), DEFAULT_BINDINGS, DEFAULT_INPUT_PREFS, latched.memory);
     expect(hold.timeDirection).toBe(0);
-    expect(hold.memory.timeLatched).toBe(false);
+    expect(hold.memory.timeLatched).toBe(0);
   });
 });
 
 describe('input binding maps', () => {
   it('player overrides replace an action default bindings', () => {
-    const bindings = createBindings({ timeMode: [{ device: 'keyboard', code: 'Space' }] });
+    const bindings = createBindings({
+      timeAdvance: [{ device: 'keyboard', code: 'Space' }],
+      timeRewind: [{ device: 'keyboard', code: 'KeyQ' }],
+    });
     expect(resolveActions(raw({ down: ['Space'] }), bindings).timeDirection).toBe(1);
+    expect(resolveActions(raw({ down: ['KeyQ'] }), bindings).timeDirection).toBe(-1);
+    expect(resolveActions(raw({ down: ['ShiftRight'] }), bindings).timeDirection).toBe(0);
     expect(resolveActions(raw({ down: ['ShiftLeft'] }), bindings).timeDirection).toBe(0);
     expect(bindings.moveUp).toEqual(DEFAULT_BINDINGS.moveUp);
   });
@@ -186,17 +213,17 @@ describe('input binding maps', () => {
     expect(Object.isFrozen(bindings.interact)).toBe(true);
     expect(Object.isFrozen(DEFAULT_BINDINGS.moveUp[0])).toBe(true);
 
-    const state = raw({ down: ['ShiftLeft', 'KeyA'], pressed: ['ShiftLeft'] });
-    const memory = { timeLatched: false };
+    const state = raw({ down: ['ShiftRight', 'KeyA'], pressed: ['ShiftRight'] });
+    const memory = { timeLatched: 0 };
     resolveActions(state, bindings, TOGGLE, memory);
-    expect(memory).toEqual({ timeLatched: false });
-    expect([...state.keys.down]).toEqual(['ShiftLeft', 'KeyA']);
-    expect([...state.keys.pressed]).toEqual(['ShiftLeft']);
+    expect(memory).toEqual({ timeLatched: 0 });
+    expect([...state.keys.down]).toEqual(['ShiftRight', 'KeyA']);
+    expect([...state.keys.pressed]).toEqual(['ShiftRight']);
   });
 
   it('ignores gamepad bindings when no gamepad state is present', () => {
     const bindings = createBindings({
-      timeMode: [{ device: 'gamepad', button: 0 }],
+      timeAdvance: [{ device: 'gamepad', button: 0 }],
       moveRight: [{ device: 'gamepad', axis: 0, direction: 1 }],
     });
     const actions = resolveActions(raw({ down: ['ShiftLeft', 'KeyD'] }), bindings);
@@ -209,8 +236,8 @@ describe('input binding maps', () => {
     for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) {
       expect(codes).toContain(code);
     }
-    for (const code of ['ShiftLeft', 'KeyE', 'KeyR', 'Escape', 'KeyP', 'F1']) expect(codes).toContain(code);
-    expect(codes).not.toContain('ShiftRight');
+    for (const code of ['ShiftRight', 'ShiftLeft', 'KeyE', 'KeyR', 'Escape', 'KeyP', 'F1'])
+      expect(codes).toContain(code);
     expect(boundKeyCodes(createBindings({ interact: [{ device: 'gamepad', button: 0 }] }))).not.toContain('KeyE');
   });
 });
@@ -218,10 +245,10 @@ describe('input binding maps', () => {
 describe('input determinism', () => {
   it('returns equal actions for equal inputs', () => {
     const args = () => [
-      raw({ down: ['ShiftLeft', 'KeyA'], pressed: ['KeyR'] }),
+      raw({ down: ['ShiftRight', 'KeyA'], pressed: ['KeyR'] }),
       DEFAULT_BINDINGS,
       TOGGLE,
-      { timeLatched: true },
+      { timeLatched: 1 },
     ];
     expect(resolveActions(...args())).toEqual(resolveActions(...args()));
   });

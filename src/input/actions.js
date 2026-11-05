@@ -10,7 +10,7 @@ import { DEFAULT_BINDINGS, DEFAULT_INPUT_PREFS } from './bindings.js';
  *   down: codes currently held; pressed: codes with a non-repeat keydown since the previous snapshot.
  * @property {boolean} [focusLost] Window blur or hidden tab since the previous snapshot.
  * @property {null} [gamepad] Reserved for gamepad state; gamepad bindings are ignored while absent.
- * @typedef {{ timeLatched: boolean }} ActionMemory
+ * @typedef {{ timeLatched: -1 | 0 | 1 }} ActionMemory
  */
 
 /** @type {ReadonlySet<string>} */
@@ -18,7 +18,7 @@ const NO_KEYS = new Set();
 
 /** @returns {ActionMemory} */
 export function createActionMemory() {
-  return { timeLatched: false };
+  return { timeLatched: 0 };
 }
 
 /**
@@ -26,7 +26,7 @@ export function createActionMemory() {
  * @returns {ActionMemory}
  */
 export function clearActionLatch(memory) {
-  return { ...memory, timeLatched: false };
+  return { ...memory, timeLatched: 0 };
 }
 
 /**
@@ -59,21 +59,25 @@ export function resolveActions(
   const wasPressed = (action) => matches(action, pressed);
 
   const toggle = prefs.shiftMode === 'toggle';
-  let timeLatched = false;
-  if (toggle) {
-    timeLatched = rawState.focusLost ? false : prev.timeLatched;
-    if (wasPressed('timeMode')) timeLatched = !timeLatched;
+  /** @type {-1 | 0 | 1} */
+  let timeLatched = 0;
+  if (toggle && !rawState.focusLost) {
+    timeLatched = prev.timeLatched;
+    const advancePressed = wasPressed('timeAdvance');
+    const rewindPressed = wasPressed('timeRewind');
+    if (advancePressed && rewindPressed) timeLatched = 0;
+    else if (advancePressed) timeLatched = timeLatched === 1 ? 0 : 1;
+    else if (rewindPressed) timeLatched = timeLatched === -1 ? 0 : -1;
   }
 
-  const timeActive = toggle ? timeLatched : isDown('timeMode');
   /** @type {-1 | 0 | 1} */
-  const timeDirection = !timeActive ? 0 : isDown('timeRewind') ? -1 : 1;
-  const move = timeActive
-    ? { x: 0, y: 0 }
-    : {
-        x: Number(isDown('moveRight')) - Number(isDown('moveLeft')) || 0,
-        y: Number(isDown('moveDown')) - Number(isDown('moveUp')) || 0,
-      };
+  const timeDirection = toggle
+    ? timeLatched
+    : /** @type {-1 | 0 | 1} */ (Number(isDown('timeAdvance')) - Number(isDown('timeRewind')));
+  const move = {
+    x: Number(isDown('moveRight')) - Number(isDown('moveLeft')) || 0,
+    y: Number(isDown('moveDown')) - Number(isDown('moveUp')) || 0,
+  };
 
   return {
     move,

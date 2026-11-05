@@ -17,7 +17,8 @@ export function createHud(canvas) {
     <footer class="controls" aria-label="${COPY.controls}">
       <span class="control-ornament" aria-hidden="true">❧</span>
       <span><span class="key-group"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span class="alternate"> / ↑←↓→</span> ${COPY.move}</span>
-      <span><kbd>${COPY.leftShift}</kbd> ${COPY.hold}</span>
+      <span><kbd>${COPY.leftShift}</kbd> ${COPY.advanceTime}</span>
+      <span><kbd>${COPY.rightShift}</kbd> ${COPY.rewindTime}</span>
       <span><kbd>R</kbd> <span data-stage-reset></span></span>
       <span data-zoom-hint hidden>${mouseIcon} ${COPY.zoom}</span>
       <span class="control-ornament" aria-hidden="true">❧</span>

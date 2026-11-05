@@ -6,7 +6,7 @@ export const SCENES_COPY = {
     reset: 'Reset island',
     area: 'Turn the shadow. Reach the banner across the island.',
     canvas:
-      'A floating grass island with one central tree and a fallen banner. Stay in shadow and touch the banner to reach the forest island. Use WASD or arrow keys to move. The camera is fixed.',
+      'A floating grass island with one central tree and a fallen banner. Stay in shadow and touch the banner to reach the forest island. Use WASD or arrow keys to move. Hold right Shift to rewind time or left Shift to advance it, including while moving. The camera is fixed.',
   },
   'forest-entrance': {
     subtitle: 'Forest Entrance',
@@ -14,7 +14,7 @@ export const SCENES_COPY = {
     reset: 'Return to cave',
     area: 'Stay in shadow. Your first island is below.',
     canvas:
-      'A low-poly clearing with one central tree. Leave the cave and follow the shade toward the castle gateway. Use WASD or arrow keys to move and hold left Shift to advance time. The camera is fixed.',
+      'A low-poly clearing with one central tree. Leave the cave and follow the shade toward the castle gateway. Use WASD or arrow keys to move. Hold right Shift to rewind time or left Shift to advance it, including while moving. The camera is fixed.',
   },
   gatehouse: {
     subtitle: 'The Gatehouse',
@@ -22,7 +22,7 @@ export const SCENES_COPY = {
     reset: 'Return to niche',
     area: 'Stay in shadow. Pass the portcullis while it is raised.',
     canvas:
-      'A low-poly castle courtyard before a gatehouse with a timed portcullis. Leave the niche, wait in the shade, and pass the gate while it is raised. Use WASD or arrow keys to move, hold left Shift to advance time, and hold left Shift with A or the left arrow to rewind it. The camera is fixed.',
+      'A low-poly castle courtyard before a gatehouse with a timed portcullis. Leave the niche, wait in the shade, and pass the gate while it is raised. Use WASD or arrow keys to move, hold right Shift to rewind time, and hold left Shift to advance it, including while moving. The camera is fixed.',
   },
   'covered-walk': {
     subtitle: 'Covered Walk',
@@ -30,7 +30,7 @@ export const SCENES_COPY = {
     reset: 'Return to chapel',
     area: 'Stay in shadow. Follow the roofs and awnings to the hatch.',
     canvas:
-      'A low-poly castle walk with market roofs and striped awnings that unroll at set hours. Leave the chapel and follow the shade to the hatch. Use WASD or arrow keys to move, hold left Shift to advance time, and hold left Shift with A or the left arrow to rewind it. The camera is fixed.',
+      'A low-poly castle walk with market roofs and striped awnings that unroll at set hours. Leave the chapel and follow the shade to the hatch. Use WASD or arrow keys to move, hold right Shift to rewind time, and hold left Shift to advance it, including while moving. The camera is fixed.',
   },
   'noon-terrace': {
     subtitle: 'The Noon Terrace',
@@ -38,7 +38,7 @@ export const SCENES_COPY = {
     reset: 'Return to hut',
     area: 'Stay in shadow. Morning and afternoon shade fall on opposite sides.',
     canvas:
-      'A low-poly castle terrace split by a long wall, with a cloister in the middle. Take the shaded lane, wait in the cloister, and take the other lane to the exit. Use WASD or arrow keys to move, hold left Shift to advance time, and hold left Shift with A or the left arrow to rewind it. The camera is fixed.',
+      'A low-poly castle terrace split by a long wall, with a cloister in the middle. Take the shaded lane, wait in the cloister, and take the other lane to the exit. Use WASD or arrow keys to move, hold right Shift to rewind time, and hold left Shift to advance it, including while moving. The camera is fixed.',
   },
   'lower-courtyard': {
     subtitle: 'Lower Courtyard',
@@ -46,7 +46,7 @@ export const SCENES_COPY = {
     reset: 'Return to cloister',
     area: 'Stay in shadow. Reach the hatch at the foot of the arches.',
     canvas:
-      'A low-poly castle courtyard with stone arcades and a tall garden obelisk. Leave the cloister and follow the shade to the hatch. Use WASD or arrow keys to move and hold left Shift to advance time. The camera is fixed.',
+      'A low-poly castle courtyard with stone arcades and a tall garden obelisk. Leave the cloister and follow the shade to the hatch. Use WASD or arrow keys to move. Hold right Shift to rewind time or left Shift to advance it, including while moving. The camera is fixed.',
   },
   arcade: {
     subtitle: 'The Arcade',
@@ -54,6 +54,6 @@ export const SCENES_COPY = {
     reset: 'Return to porch',
     area: 'Stay in shadow. Reach the north room past the arches.',
     canvas:
-      'A low-poly castle courtyard beside a tall arcade wall with low and tall arches. Leave the south porch and reach the north room in the shade. Use WASD or arrow keys to move, hold left Shift to advance time, and hold left Shift with A or the left arrow to rewind it. The camera is fixed.',
+      'A low-poly castle courtyard beside a tall arcade wall with low and tall arches. Leave the south porch and reach the north room in the shade. Use WASD or arrow keys to move, hold right Shift to rewind time, and hold left Shift to advance it, including while moving. The camera is fixed.',
   },
 };
