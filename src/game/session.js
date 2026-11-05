@@ -1,3 +1,4 @@
+// @ts-check
 import { DEATH } from '../config.js';
 import { createPlayer, stepPlayer } from '../player/movement.js';
 import { createClock, stepClock } from '../time/clock.js';
@@ -5,6 +6,12 @@ import { getSunState } from '../time/sun.js';
 import { isPointInShadow } from '../shadow/query.js';
 import { hasReachedExit } from './objectives.js';
 
+/** @import { Session, SessionInput, SessionStepResult, World } from '../types.js' */
+
+/**
+ * @param {World} world
+ * @returns {Session}
+ */
 export function createSession(world) {
   const clock = createClock();
   const sun = getSunState(clock.hour);
@@ -18,6 +25,13 @@ export function createSession(world) {
   };
 }
 
+/**
+ * @param {Session} session
+ * @param {SessionInput} input
+ * @param {number} deltaSeconds
+ * @param {World} world
+ * @returns {SessionStepResult}
+ */
 export function stepSession(session, input, deltaSeconds, world) {
   if (input.restart) return { session: createSession(world), died: false, reset: true };
   const delta = Math.max(0, deltaSeconds);

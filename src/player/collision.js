@@ -1,11 +1,24 @@
+// @ts-check
 // Sweep each axis against the exact rounded rectangle boundary of a circle.
 // Sweeping the full displacement prevents tunneling through thin obstacles.
+/** @import { Point2, Rect } from '../types.js' */
+
+/**
+ * @param {Point2} position
+ * @param {Point2} displacement
+ * @param {Rect[]} colliders
+ * @param {number} radius
+ * @returns {Point2}
+ */
 export function moveCircle(position, displacement, colliders, radius) {
   const result = { x: position.x, y: position.y };
 
-  for (const axis of ['x', 'y']) {
+  for (const axis of /** @type {Array<'x' | 'y'>} */ (['x', 'y'])) {
+    /** @type {'x' | 'y'} */
     const other = axis === 'x' ? 'y' : 'x';
+    /** @type {'w' | 'd'} */
     const size = axis === 'x' ? 'w' : 'd';
+    /** @type {'w' | 'd'} */
     const otherSize = axis === 'x' ? 'd' : 'w';
     const start = result[axis];
     const movement = displacement[axis];

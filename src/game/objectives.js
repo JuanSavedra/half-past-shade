@@ -1,5 +1,13 @@
+// @ts-check
 import { PLAYER } from '../config.js';
 
+/** @import { LevelExit, Point2 } from '../types.js' */
+
+/**
+ * @param {Point2} player
+ * @param {LevelExit} [exit]
+ * @returns {boolean}
+ */
 export function hasReachedExit(player, exit) {
   if (!exit) return false;
   if (exit.kind === 'flag') {

@@ -3,8 +3,15 @@ import { VIEW, FOREST, ISLANDS } from './config.js';
 import { createKeyboard } from './input/keyboard.js';
 import { readClockInput } from './time/clock.js';
 import { readMovement } from './player/movement.js';
-import { LEVELS, resolveLaunchStageId, getPreviousStageIds, getNextStageId,
-  createCampaign, stepCampaign, advanceCampaign } from './game/campaign.js';
+import {
+  LEVELS,
+  resolveLaunchStageId,
+  getPreviousStageIds,
+  getNextStageId,
+  createCampaign,
+  stepCampaign,
+  advanceCampaign,
+} from './game/campaign.js';
 import { createLevelWorld } from './world/level.js';
 import { createStageScenery } from './world/stage-scenery.js';
 import { createIslandBackdrop } from './world/island-backdrop.js';
@@ -59,10 +66,14 @@ const crumbleEffects = createCrumbleEffects();
 scene.add(creature.root, splashEffects.root, crumbleEffects.root);
 const transition = createStageTransition();
 let requestedStageId = null;
-const debug = import.meta.env.DEV ? createDebugOverlay(scene, {
-  stages: Object.values(LEVELS),
-  onSelectStage(stageId) { requestedStageId = stageId; },
-}) : null;
+const debug = import.meta.env.DEV
+  ? createDebugOverlay(scene, {
+      stages: Object.values(LEVELS),
+      onSelectStage(stageId) {
+        requestedStageId = stageId;
+      },
+    })
+  : null;
 let restartRequested = false;
 let transitionElapsed = 0;
 const keyboard = createKeyboard((code) => {
@@ -77,8 +88,8 @@ function resize() {
   const verticalSpan = fixedCamera
     ? Math.max(cameraProfile.verticalSpan, cameraProfile.horizontalSpan / aspect)
     : cameraSpan / Math.min(aspect, 1);
-  camera.left = -verticalSpan * aspect / 2;
-  camera.right = verticalSpan * aspect / 2;
+  camera.left = (-verticalSpan * aspect) / 2;
+  camera.right = (verticalSpan * aspect) / 2;
   camera.top = verticalSpan / 2;
   camera.bottom = -verticalSpan / 2;
   camera.updateProjectionMatrix();
@@ -97,13 +108,18 @@ function mountStage() {
   cameraOffset.set(offset.x, offset.y, offset.z);
   cameraSpan = VIEW.cameraSpan;
   cameraTarget.set(focus.x, focus.y, focus.z);
-  if (!fixedCamera) cameraTarget.add(new THREE.Vector3(campaign.session.player.x, 0, campaign.session.player.y)
-    .multiplyScalar(VIEW.cameraFollowInfluence));
+  if (!fixedCamera)
+    cameraTarget.add(
+      new THREE.Vector3(campaign.session.player.x, 0, campaign.session.player.y).multiplyScalar(
+        VIEW.cameraFollowInfluence,
+      ),
+    );
   camera.position.copy(cameraTarget).add(cameraOffset);
   camera.lookAt(cameraTarget);
   stageRoot = new THREE.Group();
   scenery = createStageScenery(world);
-  backdrop = fixedCamera ? createIslandBackdrop(getPreviousStageIds(campaign.stageId), worlds)
+  backdrop = fixedCamera
+    ? createIslandBackdrop(getPreviousStageIds(campaign.stageId), worlds)
     : { root: createBackdrop(), update() {} };
   shadowRenderer = createShadowRenderer();
   stageRoot.add(scenery.root, backdrop.root, shadowRenderer.root);
@@ -121,8 +137,11 @@ function mountStage() {
 function zoom(event) {
   event.preventDefault();
   if (fixedCamera) return;
-  cameraSpan = THREE.MathUtils.clamp(cameraSpan * Math.exp(Math.sign(event.deltaY) * 0.08),
-    VIEW.minCameraSpan, VIEW.maxCameraSpan);
+  cameraSpan = THREE.MathUtils.clamp(
+    cameraSpan * Math.exp(Math.sign(event.deltaY) * 0.08),
+    VIEW.minCameraSpan,
+    VIEW.maxCameraSpan,
+  );
   resize();
 }
 
@@ -146,9 +165,13 @@ renderer.setAnimationLoop((time) => {
     mountStage();
     canvas.focus({ preventScroll: true });
   }
-  const input = { movement: readMovement(keyboard.keys, cameraYaw),
-    advancingTime: readClockInput(keyboard.keys), restart: restartRequested };
-  let result = switchedStage ? { campaign, died: false, reset: true }
+  const input = {
+    movement: readMovement(keyboard.keys, cameraYaw),
+    advancingTime: readClockInput(keyboard.keys),
+    restart: restartRequested,
+  };
+  let result = switchedStage
+    ? { campaign, died: false, reset: true }
     : stepCampaign(campaign, input, deltaSeconds, worlds);
   campaign = result.campaign;
   restartRequested = false;
@@ -178,8 +201,12 @@ renderer.setAnimationLoop((time) => {
     crumbleEffects.reset();
     creature.reset(state);
     elapsedSeconds = 0;
-    if (!fixedCamera) cameraTarget.set(focus.x + state.x * VIEW.cameraFollowInfluence,
-      focus.y, focus.z + state.y * VIEW.cameraFollowInfluence);
+    if (!fixedCamera)
+      cameraTarget.set(
+        focus.x + state.x * VIEW.cameraFollowInfluence,
+        focus.y,
+        focus.z + state.y * VIEW.cameraFollowInfluence,
+      );
   }
   const alive = phase !== 'dying';
   const advancingTime = phase === 'alive' && input.advancingTime && !result.reset;
@@ -192,8 +219,11 @@ renderer.setAnimationLoop((time) => {
   splashEffects.update(state, deltaSeconds, alive);
   crumbleEffects.update(deathElapsed);
   if (!fixedCamera) {
-    desiredTarget.set(focus.x + state.x * VIEW.cameraFollowInfluence,
-      focus.y, focus.z + state.y * VIEW.cameraFollowInfluence);
+    desiredTarget.set(
+      focus.x + state.x * VIEW.cameraFollowInfluence,
+      focus.y,
+      focus.z + state.y * VIEW.cameraFollowInfluence,
+    );
     cameraTarget.lerp(desiredTarget, 1 - Math.exp(-VIEW.cameraFollowRate * deltaSeconds));
     camera.position.copy(cameraTarget).add(cameraOffset);
     camera.lookAt(cameraTarget);

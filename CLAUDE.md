@@ -27,7 +27,8 @@ Read `README.md` before starting any task. These instructions and the user's exp
 - **JavaScript with ES modules, Three.js, Vite, and Vitest**, without a game engine or physics library. Keep dependencies to the minimum needed. JavaScript was selected during setup.
 - Use **Node.js 24 LTS**. Pin exact dependency versions in `package.json` and keep `package-lock.json` up to date.
 - The web project lives at the repository root. The entry point is `index.html`, the bootstrap is `src/main.js`, and production output goes to `dist/`.
-- Use `npm ci` to install, `npm run dev` to develop, `npm run build` to build, `npm run preview` to inspect the build, `npm test` to run the suite, and `npm run test:watch` during development.
+- Use `npm ci` to install, `npm run dev` to develop, `npm run build` to build, `npm run preview` to inspect the build, `npm test` to run the suite, and `npm run test:watch` during development. `npm run lint`, `npm run format`, and `npm run typecheck` run ESLint, Prettier, and JSDoc type checking; `npm run check` runs lint, the format check, type checking, tests, and the build.
+- Pure, renderer-independent modules start with `// @ts-check` and use JSDoc types from `src/types.js`. Do not add `@ts-ignore`, explicit `any`, or the DOM library to `jsconfig.json`.
 - In PowerShell, use `npm.cmd` if the script policy blocks `npm.ps1`; do not change the system policy.
 - Preserve relative build paths for HTML5 distribution on itch.io. Never commit `node_modules/`, `dist/`, or secrets.
 - Project agent skills live in `.claude/skills/` and are pinned in `skills-lock.json` (restore with `npx skills experimental_install`). They are reference material only: these instructions take precedence, so never follow skill advice that adds visual/screenshot tests, AI-generated assets, a game engine, or unneeded dependencies.
@@ -41,7 +42,7 @@ Read `README.md` before starting any task. These instructions and the user's exp
 - **Never create visual tests:** appearance, colors, fonts, layout, animations, effects, rendering, art, or screenshot comparisons. Evaluate visuals by playing. Test state rules in the logic layer, separate from presentation.
 - Purely visual or documentation changes do not require new tests. Briefly explain when a test is inappropriate. Do not create decorative or redundant tests merely to increase coverage.
 - The current suite covers movement, collision, clock, sun, analytical shadows, real spawn safety, death/reset, flag contact, safe stage advancement/arrival, active-island reset, ordered history, and actual shadow traversals of both campaign stages. Keep the scripts requiring a nonempty suite, without `--passWithNoTests`. Report which mechanics were actually validated.
-- Before finishing code changes, run `npm test` and `npm run build`. Report failures and blockers honestly; never claim tests passed without running them or confuse an empty suite with validated mechanics.
+- Before finishing code changes, run `npm run check` (it includes `npm test` and `npm run build`). Report failures and blockers honestly; never claim tests passed without running them or confuse an empty suite with validated mechanics.
 
 ## Language
 

@@ -16,7 +16,10 @@ export function createNaturalMeshes(parts, paletteFor, canFade, groupFor = (part
   }
   for (const [key, batch] of batches) {
     const material = new THREE.MeshStandardMaterial({
-      color: batch.tint, roughness: 1, flatShading: true, transparent: canFade(batch.part),
+      color: batch.tint,
+      roughness: 1,
+      flatShading: true,
+      transparent: canFade(batch.part),
     });
     const geometry = mergeGeometries(batch.geometries);
     geometry.computeBoundingBox();

@@ -4,9 +4,12 @@ import { getSunState } from '../src/time/sun.js';
 
 describe('clock-driven sun geometry', () => {
   it.each([
-    { hour: 0, daytime: false }, { hour: 5.99, daytime: false },
-    { hour: 6, daytime: true }, { hour: 12, daytime: true },
-    { hour: 17.99, daytime: true }, { hour: 18, daytime: false },
+    { hour: 0, daytime: false },
+    { hour: 5.99, daytime: false },
+    { hour: 6, daytime: true },
+    { hour: 12, daytime: true },
+    { hour: 17.99, daytime: true },
+    { hour: 18, daytime: false },
   ])('classifies hour $hour as daytime: $daytime', ({ hour, daytime }) => {
     expect(getSunState(hour).isDaytime).toBe(daytime);
   });
@@ -18,14 +21,14 @@ describe('clock-driven sun geometry', () => {
     expect(morning.direction.x).toBeGreaterThan(0);
     expect(noon.direction.x).toBeCloseTo(0);
     expect(afternoon.direction.x).toBeLessThan(0);
-    expect(noon.elevation * 180 / Math.PI).toBeCloseTo(SUN.maxElevationDegrees);
+    expect((noon.elevation * 180) / Math.PI).toBeCloseTo(SUN.maxElevationDegrees);
     expect(getSunState(9).elevation).toBeCloseTo(getSunState(15).elevation);
   });
 
   it('keeps daytime elevation above the minimum to prevent unbounded future shadow projections', () => {
     for (const hour of [6, 6.01, 17.99]) {
       const sun = getSunState(hour);
-      expect(sun.elevation * 180 / Math.PI).toBeCloseTo(SUN.minElevationDegrees);
+      expect((sun.elevation * 180) / Math.PI).toBeCloseTo(SUN.minElevationDegrees);
       expect(sun.direction.z).toBeGreaterThan(0);
     }
   });

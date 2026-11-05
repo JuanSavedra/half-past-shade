@@ -1,0 +1,7 @@
+// Web-platform globals available in both browsers and Node 24 that pure modules may use.
+// The DOM library stays out of jsconfig.json so pure modules cannot reach window or document.
+declare class URLSearchParams {
+  constructor(init?: string);
+  get(name: string): string | null;
+  has(name: string): boolean;
+}

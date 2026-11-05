@@ -36,8 +36,7 @@ export function createDaylight(scene, renderer) {
       ambient.groundColor.copy(from.ambientGround).lerp(to.ambientGround, blend);
       ambient.intensity = THREE.MathUtils.lerp(from.ambientIntensity, to.ambientIntensity, blend);
       sunlight.color.copy(from.sunColor).lerp(to.sunColor, blend);
-      sunlight.intensity = sun.isDaytime
-        ? THREE.MathUtils.lerp(from.sunIntensity, to.sunIntensity, blend) : 0;
+      sunlight.intensity = sun.isDaytime ? THREE.MathUtils.lerp(from.sunIntensity, to.sunIntensity, blend) : 0;
       sunlight.position.set(
         sun.direction.x * DAYLIGHT.sunDistance,
         sun.direction.z * DAYLIGHT.sunDistance,

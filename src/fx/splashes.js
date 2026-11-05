@@ -44,8 +44,8 @@ export function createSplashEffects() {
       velocityY: directionY * FX.dropletHorizontalSpeed - directionX * lateral,
       upwardSpeed,
       radius: THREE.MathUtils.lerp(FX.dropletMinRadius, FX.dropletMaxRadius, (Math.cos(phase) + 1) / 2),
-      flightTime: (upwardSpeed + Math.sqrt(upwardSpeed ** 2 + 2 * FX.dropletGravity * FX.dropletHeight))
-        / FX.dropletGravity,
+      flightTime:
+        (upwardSpeed + Math.sqrt(upwardSpeed ** 2 + 2 * FX.dropletGravity * FX.dropletHeight)) / FX.dropletGravity,
       age: 0,
     };
     cursor = (cursor + 1) % FX.dropletCapacity;
@@ -63,8 +63,10 @@ export function createSplashEffects() {
         continue;
       }
       const flightAge = Math.min(particle.age, particle.flightTime);
-      const height = Math.max(0, FX.dropletHeight + particle.upwardSpeed * flightAge
-        - 0.5 * FX.dropletGravity * flightAge ** 2);
+      const height = Math.max(
+        0,
+        FX.dropletHeight + particle.upwardSpeed * flightAge - 0.5 * FX.dropletGravity * flightAge ** 2,
+      );
       transform.rotation.set(0, 0, 0);
       if (landedAge < 0) {
         transform.scale.set(particle.radius, particle.radius * 1.35, particle.radius);
@@ -108,7 +110,8 @@ export function createSplashEffects() {
         emit(
           THREE.MathUtils.lerp(previousPosition.x, state.x, fraction),
           THREE.MathUtils.lerp(previousPosition.y, state.y, fraction),
-          velocityX, velocityY,
+          velocityX,
+          velocityY,
         );
       }
       previousPosition = { x: state.x, y: state.y };

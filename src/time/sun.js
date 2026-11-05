@@ -1,5 +1,13 @@
+// @ts-check
 import { CLOCK, SUN } from '../config.js';
 
+/** @import { SunState } from '../types.js' */
+
+/**
+ * @param {number} hour
+ * @param {typeof SUN} [settings]
+ * @returns {SunState}
+ */
 export function getSunState(hour, settings = SUN) {
   const normalizedHour = ((hour % CLOCK.hoursPerDay) + CLOCK.hoursPerDay) % CLOCK.hoursPerDay;
   const progress = (normalizedHour - settings.sunriseHour) / (settings.sunsetHour - settings.sunriseHour);

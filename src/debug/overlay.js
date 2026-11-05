@@ -18,7 +18,13 @@ export function createDebugOverlay(scene, { stages, onSelectStage }) {
   const pointGeometry = new THREE.SphereGeometry(0.05, 8, 6);
   const samples = [];
   const sampleRadius = PLAYER.sampleRadiusFactor * PLAYER.radius;
-  for (const [x, y] of [[0, 0], [sampleRadius, 0], [-sampleRadius, 0], [0, sampleRadius], [0, -sampleRadius]]) {
+  for (const [x, y] of [
+    [0, 0],
+    [sampleRadius, 0],
+    [-sampleRadius, 0],
+    [0, sampleRadius],
+    [0, -sampleRadius],
+  ]) {
     const point = new THREE.Mesh(pointGeometry, material);
     point.position.set(x, 0, y);
     point.renderOrder = 10;
@@ -28,7 +34,9 @@ export function createDebugOverlay(scene, { stages, onSelectStage }) {
 
   const polygonGeometry = new THREE.BufferGeometry();
   const polygonMaterial = new THREE.LineBasicMaterial({
-    color: SHADOW_VIEW.debugPolygonColor, depthTest: false, depthWrite: false,
+    color: SHADOW_VIEW.debugPolygonColor,
+    depthTest: false,
+    depthWrite: false,
   });
   const polygons = new THREE.LineSegments(polygonGeometry, polygonMaterial);
   polygons.visible = false;
@@ -119,10 +127,13 @@ export function createDebugOverlay(scene, { stages, onSelectStage }) {
         sample.point.material = !sun.isDaytime ? inactiveMaterial : shaded ? insideMaterial : material;
       }
       const sunDescription = sun.isDaytime
-        ? `${COPY.debug.sun}: ${(sun.azimuth * 180 / Math.PI).toFixed(1)}° / ${(sun.elevation * 180 / Math.PI).toFixed(1)}°`
+        ? `${COPY.debug.sun}: ${((sun.azimuth * 180) / Math.PI).toFixed(1)}° / ${((sun.elevation * 180) / Math.PI).toFixed(1)}°`
         : COPY.debug.night;
-      const centerQuery = !sun.isDaytime ? COPY.debug.queryInactive
-        : isPointInShadow(state, shadows) ? COPY.debug.inside : COPY.debug.outside;
+      const centerQuery = !sun.isDaytime
+        ? COPY.debug.queryInactive
+        : isPointInShadow(state, shadows)
+          ? COPY.debug.inside
+          : COPY.debug.outside;
       label.textContent = `x: ${state.x.toFixed(2)}  y: ${state.y.toFixed(2)}\n${COPY.debug.radius}: ${PLAYER.radius} · ${COPY.debug.samples}\n${COPY.debug.time}: ${clock.hour.toFixed(2)}\n${COPY.debug.lighting}\n${sunDescription}\n${COPY.debug.collisions}\n${COPY.debug.shadows}: ${shadows.length}\n${COPY.debug.centerQuery}: ${centerQuery}\n${COPY.debug.phase}: ${COPY.debug.phases[phase]}\n${COPY.debug.safety}\n${COPY.debug.contact}`;
     },
     dispose() {

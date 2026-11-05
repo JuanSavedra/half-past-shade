@@ -38,7 +38,10 @@ export function createCrumbleEffects() {
       const size = piece.size * (1 - progress) ** 0.7;
       transform.position.set(
         piece.x + piece.velocityX * elapsedSeconds,
-        Math.max(size / 2 + FX.groundHeight, piece.y + piece.velocityY * elapsedSeconds - FX.gravity * elapsedSeconds ** 2 / 2),
+        Math.max(
+          size / 2 + FX.groundHeight,
+          piece.y + piece.velocityY * elapsedSeconds - (FX.gravity * elapsedSeconds ** 2) / 2,
+        ),
         piece.z + piece.velocityZ * elapsedSeconds,
       );
       transform.rotation.set(piece.angle + elapsedSeconds * FX.spinSpeed, piece.angle, elapsedSeconds * FX.spinSpeed);

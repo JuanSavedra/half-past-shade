@@ -20,17 +20,23 @@ describe('castle structure mechanics', () => {
 
   it('projects individual arch stones without filling the empty opening with shadow', () => {
     const layout = buildCastleLayout({ bounds, structures: [arch] });
-    const shadows = createShadowField(layout.parts, bounds).update({ isDaytime: true, direction: { x: 0, y: 1, z: 1 } });
+    const shadows = createShadowField(layout.parts, bounds).update({
+      isDaytime: true,
+      direction: { x: 0, y: 1, z: 1 },
+    });
     expect(isPointInShadow({ x: 0, y: 0 }, shadows)).toBe(false);
     expect(isPointInShadow({ x: 0, y: -3 }, shadows)).toBe(false);
     expect(isPointInShadow({ x: 0, y: -5.1 }, shadows)).toBe(true);
   });
 
   it('blocks low furniture while leaving a high roof passable underneath', () => {
-    const layout = buildCastleLayout({ bounds, structures: [
-      { id: 'table', type: 'table', x: 0, y: 0, w: 4, d: 2, h: 1.5 },
-      { id: 'roof', type: 'roof', x: 0, y: 6, w: 4, d: 2, z0: 5, z1: 5.4 },
-    ] });
+    const layout = buildCastleLayout({
+      bounds,
+      structures: [
+        { id: 'table', type: 'table', x: 0, y: 0, w: 4, d: 2, h: 1.5 },
+        { id: 'roof', type: 'roof', x: 0, y: 6, w: 4, d: 2, z0: 5, z1: 5.4 },
+      ],
+    });
     expect(moveCircle({ x: 0, y: -4 }, { x: 0, y: 8 }, layout.colliders, PLAYER.radius).y).toBeLessThan(-1);
     expect(moveCircle({ x: -4, y: 6 }, { x: 8, y: 0 }, layout.colliders, PLAYER.radius).x).toBe(4);
   });
@@ -48,23 +54,35 @@ describe('castle structure mechanics', () => {
 
 describe('directional projection of convex castle volumes', () => {
   it('matches prism projection when supplied the same eight box vertices', () => {
-    const footprint = [{ x: -1, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 }];
+    const footprint = [
+      { x: -1, y: -1 },
+      { x: 1, y: -1 },
+      { x: 1, y: 1 },
+      { x: -1, y: 1 },
+    ];
     const vertices = [2, 4].flatMap((z) => footprint.map((point) => ({ ...point, z })));
     const direction = { x: 1, y: 0.5, z: 1 };
-    expect(projectDirectionalVertices(vertices, direction)).toEqual(projectDirectionalShadow(footprint, 2, 4, direction));
+    expect(projectDirectionalVertices(vertices, direction)).toEqual(
+      projectDirectionalShadow(footprint, 2, 4, direction),
+    );
   });
 
   it('includes a pitched roof ridge in the projected shadow', () => {
-    const layout = buildCastleLayout({ bounds, structures: [
-      { id: 'roof', type: 'roof', x: 0, y: 0, w: 4, d: 2, z0: 4, z1: 4.3 },
-    ] });
+    const layout = buildCastleLayout({
+      bounds,
+      structures: [{ id: 'roof', type: 'roof', x: 0, y: 0, w: 4, d: 2, z0: 4, z1: 4.3 }],
+    });
     const part = layout.parts[0];
     const shadow = projectDirectionalVertices(part.vertices, { x: 1, y: 0, z: 1 });
     expect(Math.min(...shadow.map((point) => point.x))).toBeLessThan(-2 - part.z1);
   });
 
   it('does not project a convex volume with horizontal or downward sunlight', () => {
-    const vertices = [{ x: 0, y: 0, z: 1 }, { x: 1, y: 0, z: 2 }, { x: 0, y: 1, z: 3 }];
+    const vertices = [
+      { x: 0, y: 0, z: 1 },
+      { x: 1, y: 0, z: 2 },
+      { x: 0, y: 1, z: 3 },
+    ];
     expect(projectDirectionalVertices(vertices, { x: 1, y: 0, z: 0 })).toEqual([]);
     expect(projectDirectionalVertices(vertices, { x: 1, y: 0, z: -1 })).toEqual([]);
   });

@@ -6,7 +6,12 @@ import { createClock, stepClock } from '../src/time/clock.js';
 import { getSunState } from '../src/time/sun.js';
 import { buildStructures } from '../src/world/structures.js';
 
-const square = [{ x: 0, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 2 }, { x: 0, y: 2 }];
+const square = [
+  { x: 0, y: 0 },
+  { x: 2, y: 0 },
+  { x: 2, y: 2 },
+  { x: 0, y: 2 },
+];
 const diagonalSun = { x: 1, y: 0, z: 1 };
 const bounds = { minX: -60, maxX: 60, minY: -60, maxY: 60 };
 const prism = { structureId: 'block', role: 'block', x: 0, y: 0, w: 2, d: 2, z0: 0, z1: 4 };
@@ -21,23 +26,46 @@ describe('convex hulls', () => {
 
   it('handles empty, single-point, and fully collinear inputs without inventing an area', () => {
     expect(convexHull([])).toEqual([]);
-    expect(convexHull([{ x: 1, y: 2 }, { x: 1, y: 2 }])).toEqual([{ x: 1, y: 2 }]);
-    expect(convexHull([{ x: 2, y: 0 }, { x: 0, y: 0 }, { x: 1, y: 0 }]))
-      .toEqual([{ x: 0, y: 0 }, { x: 2, y: 0 }]);
+    expect(
+      convexHull([
+        { x: 1, y: 2 },
+        { x: 1, y: 2 },
+      ]),
+    ).toEqual([{ x: 1, y: 2 }]);
+    expect(
+      convexHull([
+        { x: 2, y: 0 },
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+      ]),
+    ).toEqual([
+      { x: 0, y: 0 },
+      { x: 2, y: 0 },
+    ]);
   });
 });
 
 describe('directional prism projection', () => {
   it('joins the ground footprint to the top projection opposite the sun', () => {
     const shadow = projectDirectionalShadow(square, 0, 4, diagonalSun);
-    expect(shadow).toEqual([{ x: -4, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 2 }, { x: -4, y: 2 }]);
+    expect(shadow).toEqual([
+      { x: -4, y: 0 },
+      { x: 2, y: 0 },
+      { x: 2, y: 2 },
+      { x: -4, y: 2 },
+    ]);
     expect(pointInPolygon({ x: -3, y: 1 }, shadow)).toBe(true);
     expect(pointInPolygon({ x: 3, y: 1 }, shadow)).toBe(false);
   });
 
   it('projects a floating roof from both heights without connecting its shadow to the ground footprint', () => {
     const shadow = projectDirectionalShadow(square, 4, 5, diagonalSun);
-    expect(shadow).toEqual([{ x: -5, y: 0 }, { x: -2, y: 0 }, { x: -2, y: 2 }, { x: -5, y: 2 }]);
+    expect(shadow).toEqual([
+      { x: -5, y: 0 },
+      { x: -2, y: 0 },
+      { x: -2, y: 2 },
+      { x: -5, y: 2 },
+    ]);
     expect(pointInPolygon({ x: 1, y: 1 }, shadow)).toBe(false);
     expect(pointInPolygon({ x: -3, y: 1 }, shadow)).toBe(true);
   });
@@ -51,12 +79,18 @@ describe('directional prism projection', () => {
 
   it('keeps the footprint under an overhead sun and is independent of direction-vector magnitude', () => {
     expect(projectDirectionalShadow(square, 2, 4, { x: 0, y: 0, z: 1 })).toEqual(square);
-    expect(projectDirectionalShadow(square, 0, 4, { x: 2, y: 0, z: 2 }))
-      .toEqual(projectDirectionalShadow(square, 0, 4, diagonalSun));
+    expect(projectDirectionalShadow(square, 0, 4, { x: 2, y: 0, z: 2 })).toEqual(
+      projectDirectionalShadow(square, 0, 4, diagonalSun),
+    );
   });
 
   it('keeps a real corner when rounding noise separates projected x values near noon', () => {
-    const roof = [{ x: -5, y: 9 }, { x: -1.1, y: 9 }, { x: -1.1, y: 12 }, { x: -5, y: 12 }];
+    const roof = [
+      { x: -5, y: 9 },
+      { x: -1.1, y: 9 },
+      { x: -1.1, y: 12 },
+      { x: -5, y: 12 },
+    ];
     const exact = projectDirectionalShadow(roof, 4.6, 5, { x: 0, y: -0.42, z: 0.9 });
     const noisy = projectDirectionalShadow(roof, 4.6, 5, { x: 1.6e-14, y: -0.42, z: 0.9 });
     const nearLowerCorner = { x: -4.9, y: 11.2 };
@@ -65,8 +99,12 @@ describe('directional prism projection', () => {
   });
 
   it('casts a shadow for a zero-thickness elevated surface', () => {
-    expect(projectDirectionalShadow(square, 3, 3, diagonalSun))
-      .toEqual([{ x: -3, y: 0 }, { x: -1, y: 0 }, { x: -1, y: 2 }, { x: -3, y: 2 }]);
+    expect(projectDirectionalShadow(square, 3, 3, diagonalSun)).toEqual([
+      { x: -3, y: 0 },
+      { x: -1, y: 0 },
+      { x: -1, y: 2 },
+      { x: -3, y: 2 },
+    ]);
   });
 
   it.each([0, -1])('rejects horizontal or downward light with vertical component %s', (z) => {
@@ -75,7 +113,18 @@ describe('directional prism projection', () => {
 
   it('does not create shadow areas from degenerate footprints or reversed heights', () => {
     expect(projectDirectionalShadow(square.slice(0, 2), 0, 4, diagonalSun)).toEqual([]);
-    expect(projectDirectionalShadow([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }], 0, 4, diagonalSun)).toEqual([]);
+    expect(
+      projectDirectionalShadow(
+        [
+          { x: 0, y: 0 },
+          { x: 1, y: 0 },
+          { x: 2, y: 0 },
+        ],
+        0,
+        4,
+        diagonalSun,
+      ),
+    ).toEqual([]);
     expect(projectDirectionalShadow(square, 4, 2, diagonalSun)).toEqual([]);
   });
 
@@ -83,7 +132,7 @@ describe('directional prism projection', () => {
     const sun = getSunState(6);
     const shadow = projectDirectionalShadow(square, 0, 4, sun.direction);
     const minX = Math.min(...shadow.map((point) => point.x));
-    expect(minX).toBeCloseTo(-4 / Math.tan(SUN.minElevationDegrees * Math.PI / 180));
+    expect(minX).toBeCloseTo(-4 / Math.tan((SUN.minElevationDegrees * Math.PI) / 180));
     for (const point of shadow) {
       expect(Number.isFinite(point.x)).toBe(true);
       expect(Number.isFinite(point.y)).toBe(true);
@@ -94,7 +143,11 @@ describe('directional prism projection', () => {
 describe('shadow containment and ground bounds', () => {
   it('includes the interior, edges, and vertices in either polygon winding', () => {
     for (const polygon of [square, [...square].reverse()]) {
-      for (const point of [{ x: 1, y: 1 }, { x: 0, y: 1 }, { x: 2, y: 0 }]) {
+      for (const point of [
+        { x: 1, y: 1 },
+        { x: 0, y: 1 },
+        { x: 2, y: 0 },
+      ]) {
         expect(pointInPolygon(point, polygon)).toBe(true);
       }
       expect(pointInPolygon({ x: 2.001, y: 1 }, polygon)).toBe(false);
@@ -105,10 +158,20 @@ describe('shadow containment and ground bounds', () => {
   });
 
   it('clips shadow areas to all four floor edges without changing its input', () => {
-    const polygon = [{ x: -5, y: -5 }, { x: 5, y: -5 }, { x: 5, y: 5 }, { x: -5, y: 5 }];
+    const polygon = [
+      { x: -5, y: -5 },
+      { x: 5, y: -5 },
+      { x: 5, y: 5 },
+      { x: -5, y: 5 },
+    ];
     const original = structuredClone(polygon);
     const clipped = clipPolygonToBounds(polygon, { minX: -1, maxX: 1, minY: -2, maxY: 2 });
-    expect(clipped).toEqual([{ x: -1, y: -2 }, { x: 1, y: -2 }, { x: 1, y: 2 }, { x: -1, y: 2 }]);
+    expect(clipped).toEqual([
+      { x: -1, y: -2 },
+      { x: 1, y: -2 },
+      { x: 1, y: 2 },
+      { x: -1, y: 2 },
+    ]);
     expect(polygon).toEqual(original);
   });
 
@@ -156,7 +219,10 @@ describe('clock-driven structure shadow field', () => {
 
   it('queries the union of overlapping shadows and the same clipped floor areas', () => {
     const field = createShadowField([prism, { ...prism, structureId: 'neighbor', x: 1 }], {
-      minX: -2, maxX: 2, minY: -2, maxY: 2,
+      minX: -2,
+      maxX: 2,
+      minY: -2,
+      maxY: 2,
     });
     const shadows = field.update(getSunState(6));
     expect(isPointInShadow({ x: -1, y: 0 }, shadows)).toBe(true);
@@ -166,9 +232,7 @@ describe('clock-driven structure shadow field', () => {
   });
 
   it('casts shadows from the roof as well as its ground-level supports', () => {
-    const { parts } = buildStructures([
-      { id: 'canopy', type: 'canopy', x: 0, y: 0, w: 6, d: 6, clearance: 4 },
-    ]);
+    const { parts } = buildStructures([{ id: 'canopy', type: 'canopy', x: 0, y: 0, w: 6, d: 6, clearance: 4 }]);
     const field = createShadowField(parts, bounds);
     const shadows = field.update({ isDaytime: true, direction: diagonalSun });
     const roofShadows = shadows.filter((shadow) => shadow.role === 'roof');

@@ -1,0 +1,9 @@
+dist/
+node_modules/
+coverage/
+artifacts/
+.claude/
+levels/
+*.md
+package-lock.json
+skills-lock.json

@@ -1,0 +1,53 @@
+import js from '@eslint/js';
+import { defineConfig } from 'eslint/config';
+import globals from 'globals';
+
+// Renderer-independent modules: no Three.js, DOM, or browser storage.
+const PURE_MODULES = [
+  'src/types.js',
+  'src/config.js',
+  'src/config/**/*.js',
+  'src/game/**/*.js',
+  'src/time/**/*.js',
+  'src/shadow/geometry.js',
+  'src/shadow/query.js',
+  'src/player/movement.js',
+  'src/player/collision.js',
+];
+
+const PURE_MESSAGE = 'Pure modules must stay independent of Three.js and the browser.';
+
+export default defineConfig([
+  { ignores: ['dist/', 'node_modules/', 'coverage/', 'artifacts/', '.claude/'] },
+  js.configs.recommended,
+  {
+    files: ['**/*.js'],
+    languageOptions: { ecmaVersion: 'latest', sourceType: 'module' },
+    linterOptions: { reportUnusedDisableDirectives: 'error' },
+    rules: {
+      eqeqeq: ['error', 'always'],
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrors: 'all' }],
+    },
+  },
+  { files: ['src/**/*.js'], languageOptions: { globals: globals.browser } },
+  { files: ['tests/**/*.js', '*.config.js'], languageOptions: { globals: globals.node } },
+  {
+    files: PURE_MODULES,
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [{ name: 'three', message: PURE_MESSAGE }],
+          patterns: [{ group: ['three/*'], message: PURE_MESSAGE }],
+        },
+      ],
+      'no-restricted-globals': [
+        'error',
+        ...['window', 'document', 'localStorage', 'sessionStorage', 'navigator'].map((name) => ({
+          name,
+          message: PURE_MESSAGE,
+        })),
+      ],
+    },
+  },
+]);

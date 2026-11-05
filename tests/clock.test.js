@@ -13,14 +13,15 @@ describe('player-controlled clock', () => {
   });
 
   it.each([
-    { codes: [] }, { codes: ['ShiftRight'] }, { codes: ['KeyA'] },
-    { codes: ['KeyD'] }, { codes: ['ArrowRight'] },
-  ])(
-    'keeps time frozen without left Shift (keys: $codes)', ({ codes }) => {
-      const state = createClock();
-      expect(stepClock(state, readClockInput(new Set(codes)), 10)).toEqual(state);
-    },
-  );
+    { codes: [] },
+    { codes: ['ShiftRight'] },
+    { codes: ['KeyA'] },
+    { codes: ['KeyD'] },
+    { codes: ['ArrowRight'] },
+  ])('keeps time frozen without left Shift (keys: $codes)', ({ codes }) => {
+    const state = createClock();
+    expect(stepClock(state, readClockInput(new Set(codes)), 10)).toEqual(state);
+  });
 
   it('advances continuously with left Shift alone and stops immediately on release', () => {
     const keys = new Set(['ShiftLeft']);
@@ -56,7 +57,11 @@ describe('player-controlled clock', () => {
   it('produces the same time for held and released durations across frame rates', () => {
     function simulate(frameRate) {
       let state = createClock();
-      for (const [advancing, seconds] of [[true, 20], [false, 5], [true, 7]]) {
+      for (const [advancing, seconds] of [
+        [true, 20],
+        [false, 5],
+        [true, 7],
+      ]) {
         for (let frame = 0; frame < frameRate * seconds; frame++) {
           state = stepClock(state, advancing, 1 / frameRate);
         }
