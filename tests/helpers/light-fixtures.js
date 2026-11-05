@@ -1,11 +1,12 @@
 // Shared light-field helpers for session tests.
 import { createSession } from '../../src/game/session.js';
+import { sessionExposure } from '../../src/game/exposure.js';
 import { getLighting } from '../../src/time/lighting.js';
 import { clockHour, hourToClockStep } from '../../src/time/clock.js';
 
 /**
  * Real initial session moved to the clock step nearest `hour`, with the creature at `position` and
- * lighting, field, and mechanisms evaluated at that step.
+ * lighting, field, mechanisms, and edge exposure evaluated at that step.
  * @param {any} world @param {number} hour @param {{ x: number, y: number }} [position]
  */
 export function sessionAtHour(world, hour, position = world.start) {
@@ -15,15 +16,17 @@ export function sessionAtHour(world, hour, position = world.start) {
   const lighting = getLighting(exact, world.sky, initial.lamps);
   const mechanisms = world.mechanisms.frameAt(exact);
   const field = world.lightField.update(lighting, mechanisms.parts);
+  const player = { ...initial.player, ...position };
   return {
     ...initial,
-    player: { ...initial.player, ...position },
+    player,
     clock,
     lighting,
     field,
     sun: lighting.sun,
     mechanisms,
     shadows: field.directionalShadows,
+    exposure: sessionExposure(player, field, initial.rules),
   };
 }
 
