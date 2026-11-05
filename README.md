@@ -17,7 +17,7 @@ The HUD shows a circular sun/moon dial, the location heading, and keyboard contr
 
 Normal visits always start on **The First Shade**. Advancing between islands does not write the active stage into the URL, so reloading the normal game starts at island one. Legacy `scene` parameters are ignored and removed to prevent older links from reopening island two.
 
-Explicit previews use `?preview=first-shade` or `?preview=forest-entrance`. **The Sunlit Court remains preserved** at `?preview=castle-courtyard`, outside the campaign. Its data, architecture, furniture, gardens, follow camera, and zoom remain available for future reuse. The forest shares its procedural castle kit and interface.
+In development builds, explicit previews use `?preview=<id>`, such as `?preview=first-shade` or `?preview=forest-entrance`; production builds ignore `?preview=` and always start the normal launch. **The Sunlit Court remains preserved** at `?preview=castle-courtyard`, outside the campaign. Its data, architecture, furniture, gardens, follow camera, and zoom remain available for future reuse. The forest shares its procedural castle kit and interface.
 
 All models use simple procedural low-poly geometry with flat shading and warm cartoon colors. No generated images, external models, textures, or dependencies were added. This remains a PS1-inspired visual prototype; CRT and hardware-specific PS1 effects are pending.
 
@@ -83,11 +83,11 @@ npm run typecheck
 npm run check
 ```
 
-`npm run check` runs lint, the Prettier check, type checking, the test suite, and the build; run it before finishing code changes. Pure modules start with `// @ts-check` and are type-checked from JSDoc annotations (`src/types.js` holds the shared typedefs); ESLint keeps them free of Three.js and browser globals. To skip the Prettier formatting pass in local blame, run `git config blame.ignoreRevsFile .git-blame-ignore-revs`. The suite must be nonempty. Tests validate the fixed-step accumulator, pure movement, collision, clock, sun, analytical geometry, spawn safety, death/reset, and completion rules without WebGL or the DOM. Level tests cover the schema rules, the compiled geometry of the three existing stages, quarter-turn rotation of colliders and covers, and the prism shadows of cave and vault roofs. Castle tests cover passable archways, solid piers and furniture, convex-volume projections, pitched roof ridges, and rectangular floor limits. Forest tests protect the redesigned cave start through a full day, solid trunks/passable canopies, the gate opening and solid piers, prevention of side/rear bypasses, and an actual end-to-end shadow traversal at 06:00 with the single central oak. Campaign tests protect failure of a direct frozen-dawn walk and a complete daylight route to the opposite flag using alternating movement and time changes. They also cover footprint contact, death priority, safe stage arrival, active-island reset, canceling pending advancement, ordered history, and normal-entry behavior with stale scene URLs. No appearance, layout, animation, rendering, or screenshot comparison tests are used; evaluate visuals by playing. Manual preview captures are local ignored artifacts, not tests or assets.
+`npm run check` runs lint, the Prettier check, type checking, the test suite, and the build; run it before finishing code changes. Pure modules start with `// @ts-check` and are type-checked from JSDoc annotations (`src/types.js` holds the shared typedefs); ESLint keeps them free of Three.js and browser globals. To skip the Prettier formatting pass in local blame, run `git config blame.ignoreRevsFile .git-blame-ignore-revs`. The suite must be nonempty. Tests validate the fixed-step accumulator, pure movement, collision, clock, sun, analytical geometry, spawn safety, death/reset, and completion rules without WebGL or the DOM. Level tests cover the schema rules, the compiled geometry of the three existing stages, quarter-turn rotation of colliders and covers, and the prism shadows of cave and vault roofs. Castle tests cover passable archways, solid piers and furniture, convex-volume projections, pitched roof ridges, and rectangular floor limits. Forest tests protect the redesigned cave start through a full day, solid trunks/passable canopies, the gate opening and solid piers, prevention of side/rear bypasses, and an actual end-to-end shadow traversal at 06:00 with the single central oak. Campaign tests protect failure of a direct frozen-dawn walk and a complete daylight route to the opposite flag using alternating movement and time changes. They also cover footprint contact, death priority, safe stage arrival, active-island reset, canceling pending advancement, and ordered history over explicit stage orders. Registry tests protect campaign order, pending ids, and the consistency of file names, JSON ids, and stage-number prefixes; selection tests protect normal entry, ignored legacy `scene`/`level` parameters, and development-only `?preview=` links. No appearance, layout, animation, rendering, or screenshot comparison tests are used; evaluate visuals by playing. Manual preview captures are local ignored artifacts, not tests or assets.
 
 ## Scene data and architecture
 
-`levels/first-shade.json` defines the grass island, central tree, dawn start, and touch-triggered flag. `levels/forest-entrance.json` defines island two's cave start, exit region, path, structures, trees, rocks, and decorations. `levels/castle-courtyard.json` preserves the courtyard. Vite reloads changes and ignores local preview artifacts. `game/campaign.js` owns the ordered stage list and pure progression; only the explicit `preview` parameter selects direct previews. Earlier-stage scenery derives from that same list rather than an unrelated miniature.
+`levels/00-first-shade.json` defines the grass island, central tree, dawn start, and touch-triggered flag. `levels/01-forest-entrance.json` defines island two's cave start, exit region, path, structures, trees, rocks, and decorations. `levels/castle-courtyard.json` preserves the courtyard. Vite reloads changes and ignores local preview artifacts. `levels/campaign.json` lists every campaign id in order; campaign stage files are named `levels/NN-id.json`, where NN is the stage number and must equal the id's position in that list. `level/registry.js` discovers those files, exposes the available stages in campaign order, keeps ids without a file pending, and registers the courtyard as an extra outside the campaign. `level/select.js` resolves the starting level: only the `preview` parameter selects one, and only in development. `game/campaign.js` holds pure progression over that available order. Earlier-stage scenery derives from the same order rather than an unrelated miniature.
 
 ```text
 src/
@@ -95,7 +95,7 @@ src/
   app/fixed-step.js        # Pure 60 Hz fixed-step accumulator
   config.js                # Index: re-exports every domain file in config/
   config/                  # Tunable constants by domain (closed list below)
-  game/campaign.js         # Ordered stages, history, advancement, and active-stage reset
+  game/campaign.js         # Pure order helpers, history, advancement, and active-stage reset
   game/objectives.js       # Flag footprint contact and rectangle-center exit rules
   game/session.js          # Renderer-independent lifecycle, reset, and exit completion
   input/keyboard.js        # Input and focus cleanup
@@ -104,6 +104,8 @@ src/
   player/model.js          # Procedural creature and animation
   time/clock.js            # Pure per-stage clock window
   time/sun.js              # Pure sun geometry
+  level/registry.js        # Campaign order plus discovered levels/NN-id.json files and extras
+  level/select.js          # Pure ?preview= level selection (development only)
   level/validate.js        # Pure level schema (documented here) and static validator
   level/compile.js         # Pure compileLevel: parts, colliders, and cutaway covers
   level/kit.js             # Structure kit registry built from level/kit/
