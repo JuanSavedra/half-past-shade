@@ -27,3 +27,7 @@ export const VIEW = {
   contactShadowDepth: 0.8,
   contactShadowHeight: 0.012,
 };
+
+export const MECHANISM_VIEW = {
+  fallbackColor: 0xd94fd0, // development placeholder, deliberately outside the palette
+};

@@ -6,7 +6,7 @@
 /**
  * @param {Point2} position
  * @param {Point2} displacement
- * @param {Rect[]} colliders
+ * @param {readonly Rect[]} colliders
  * @param {number} radius
  * @returns {Point2}
  */

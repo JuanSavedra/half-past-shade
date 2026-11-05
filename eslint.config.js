@@ -9,6 +9,7 @@ const PURE_MODULES = [
   'src/config.js',
   'src/config/**/*.js',
   'src/game/**/*.js',
+  'src/mechanisms/**/*.js',
   'src/level/registry.js',
   'src/level/world.js',
   'src/app/scene-manager.js',

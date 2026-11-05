@@ -3,8 +3,9 @@ import { CLOCK, PLAYER, SUN } from '../config.js';
 import { compileLevel } from './compile.js';
 import { KIT } from './kit.js';
 import { TREE_KEYS, ROCK_KEYS, validateTree, validateRock } from './natural.js';
+import { mechanismRegistry, validateMechanisms } from '../mechanisms/registry.js';
 
-/** @import { KitPiece, LevelIssue, NumberRule, PieceCheck } from '../types.js' */
+/** @import { KitPiece, LevelIssue, MechanismRegistry, NumberRule, PieceCheck } from '../types.js' */
 
 /*
  * Level schema, version 1. Top-level keys (any other key is an error):
@@ -26,7 +27,7 @@ import { TREE_KEYS, ROCK_KEYS, validateTree, validateRock } from './natural.js';
  *   moon           optional  null (stage without a moon); moon settings are not supported yet
  *   lamps          optional  [{ id, x, y, h > 0, radius > 0, initiallyOn: boolean }], (x, y) inside bounds;
  *                            not simulated yet
- *   mechanisms     optional  [{ id, type }]; no mechanism type is registered yet, so any entry is an error
+ *   mechanisms     optional  [{ id, type, ...keys validated by the type in src/mechanisms/<type>.js }]
  *   rules          required  { lethalLight: boolean }
  *   solution       optional  array of objects (step format not validated yet)
  *   structures     required  [{ id, type, x, y, rotationDegrees?: 0|90|180|270, appearance?: 'cave'|'vault',
@@ -129,10 +130,10 @@ const satisfies = (value, rule) =>
  * Pure static validation of one level. Never throws for bad data; collects every issue with a readable path.
  * Geometric checks (start, exit, lamps) run only when the data is structurally valid, so invalid data is never compiled.
  * @param {unknown} level
- * @param {{ kit?: Readonly<Record<string, KitPiece>> }} [options]
+ * @param {{ kit?: Readonly<Record<string, KitPiece>>, mechanisms?: MechanismRegistry }} [options]
  * @returns {{ ok: boolean, errors: LevelIssue[] }}
  */
-export function validateLevel(level, { kit = KIT } = {}) {
+export function validateLevel(level, { kit = KIT, mechanisms = mechanismRegistry } = {}) {
   /** @type {LevelIssue[]} */
   const errors = [];
   const reported = new Set();
@@ -432,18 +433,8 @@ export function validateLevel(level, { kit = KIT } = {}) {
     lamps.push(lamp);
   });
 
-  listAt('mechanisms', false, (mechanism, path) => {
-    const id = registerId(mechanism, path);
-    const prefix = id ? `${JSON.stringify(id)}: ` : '';
-    if (typeof mechanism.type !== 'string') {
-      report(`${path}.type`, `${prefix}type must be a string (got ${describeValue(mechanism.type)})`);
-    } else {
-      report(
-        `${path}.type`,
-        `${prefix}unknown mechanism type ${JSON.stringify(mechanism.type)}; no mechanism types are registered yet`,
-      );
-    }
-  });
+  listAt('mechanisms', false, (mechanism, path) => registerId(mechanism, path));
+  for (const issue of validateMechanisms(level, mechanisms)) report(issue.path, issue.message);
 
   const path = objectAt('path', false);
   if (path) {

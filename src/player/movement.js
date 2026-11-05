@@ -36,7 +36,7 @@ export function cameraRelativeMovement(move, cameraYaw = 0) {
  * @param {PlayerState} state
  * @param {MovementInput} input
  * @param {number} deltaSeconds
- * @param {Rect[]} [colliders]
+ * @param {readonly Rect[]} [colliders]
  * @param {Bounds} [bounds]
  * @returns {PlayerState}
  */
