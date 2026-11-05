@@ -92,7 +92,8 @@ npm run check
 ```text
 src/
   main.js                  # Bootstrap and presentation loop
-  config.js                # Tunable mechanics, camera, materials, and lighting
+  config.js                # Index: re-exports every domain file in config/
+  config/                  # Tunable constants by domain (closed list below)
   game/campaign.js         # Ordered stages, history, advancement, and active-stage reset
   game/objectives.js       # Flag footprint contact and rectangle-center exit rules
   game/session.js          # Renderer-independent lifecycle, reset, and exit completion
@@ -123,10 +124,14 @@ src/
   shadow/query.js          # Shared ground polygons and queries
   shadow/render.js         # Analytical polygon presentation
   fx/                      # Goo and short crumbling effect
-  ui/                      # Localizable copy and SVG/CSS interface
+  ui/copy.js               # Index: builds COPY from ui/copy/ (en-US)
+  ui/copy/                 # Player-facing text by namespace; stages/<stageId>.js per stage
+  ui/                      # SVG/CSS interface
   debug/overlay.js         # Development-only diagnostics
 tests/                     # Essential logic regression tests
 ```
+
+Tunable constants live in a closed list of domain files under `src/config/`: `world`, `player`, `time`, `sim`, `sun`, `shadow`, `view`, `islands`, `forest`, `castle`, `fx`, `input`, `mechanisms`, `lamps`, `night`, `crt`, `settings`, `flow`, `hints`, `audio`, `graphics`, and `ending` (some are still empty). Add a new constant to the matching domain file and import it from `src/config.js`; each name is exported by exactly one file, and domain files hold only data with no imports. Player-facing text lives in the namespaces under `src/ui/copy/`: `hud`, `screens`, `clock`, `scenes` (legacy per-scene overrides), `debug`, `hints`, `rewind-card`, `save`, and `ending`; import it through `COPY` from `src/ui/copy.js`. Per-stage names, chapters, and hints go in `src/ui/copy/stages/<stageId>.js`, named after the stage `id` in its level JSON, and are collected automatically into `COPY.stages`. Adding a domain or namespace file requires updating this list and the matching index in the same change.
 
 Simulation uses `x`/`y` for the ground and `z` for height. Three.js maps those to `x`/`z` for the ground and `y` for height. Broad collision footprints remain axis-aligned rectangles; shadows can use the actual vertices of convex volumes. Fine masonry, plants, and furniture details use simplified analytical occluders. Ground shadows and safety queries always share the exact resulting polygons.
 

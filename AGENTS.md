@@ -61,7 +61,7 @@ Read `README.md` before starting any task. These instructions and the user's exp
 ## Architecture and tracking
 
 - Separate simulation, data, and presentation. Essential mechanics must be pure, testable modules; Three.js presents the state computed by the logic.
-- Centralize tunable constants in `src/config.js` as needed. Levels live in JSON files under `levels/`, with HMR updates as they are implemented.
+- Tunable constants live in domain files under `src/config/` and are imported only through the `src/config.js` index. Player-facing text lives in `src/ui/copy/`, with per-stage names and hints in `src/ui/copy/stages/<stageId>.js`, and is imported only through the `src/ui/copy.js` index. Use the closed list of domain files documented in `README.md`; adding a domain file requires updating that list and the index in the same change. Levels live in JSON files under `levels/`, with HMR updates as they are implemented.
 - Keep materials, lighting, and filters configurable within the defined visual direction. Continue the user-authorized low-poly castle/UI prototype while playable puzzle stages are built; final art/filter validation remains pending. Do not use AI-generated art for the main visuals.
 - Provide the F1 overlay only in development, with shadow polygons, creature samples, time, and buttons for every registered stage, including the preserved courtyard. Stage selection creates fresh 06:00 state, clears input/effects and pending ascent, keeps the debug panel open, and never rewrites the normal launch URL or campaign order. Explicitly identify information that is not implemented yet.
 - Protect progress reads and writes in `localStorage` with `try/catch` when implemented.
