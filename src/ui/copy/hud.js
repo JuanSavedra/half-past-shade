@@ -11,6 +11,8 @@ export const HUD_COPY = {
   rightShift: 'Right Shift',
   reset: 'Reset court',
   zoom: 'Scroll to zoom',
+  interactKey: 'E',
+  toggleLamp: 'toggle a lamp (time still)',
   canvas:
     'A low-poly castle courtyard with stone arcades, gardens, and a shadow creature. Use WASD or arrow keys to move. Hold right Shift to rewind time or left Shift to advance it, including while moving.',
 };

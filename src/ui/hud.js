@@ -19,6 +19,7 @@ export function createHud(canvas) {
       <span><span class="key-group"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span class="alternate"> / ↑←↓→</span> ${COPY.move}</span>
       <span><kbd>${COPY.leftShift}</kbd> ${COPY.advanceTime}</span>
       <span><kbd>${COPY.rightShift}</kbd> ${COPY.rewindTime}</span>
+      <span data-lamp-hint hidden><kbd>${COPY.interactKey}</kbd> ${COPY.toggleLamp}</span>
       <span><kbd>R</kbd> <span data-stage-reset></span></span>
       <span data-zoom-hint hidden>${mouseIcon} ${COPY.zoom}</span>
       <span class="control-ornament" aria-hidden="true">❧</span>
@@ -30,6 +31,7 @@ export function createHud(canvas) {
   const chapter = field('stage-chapter');
   const reset = field('stage-reset');
   const zoomHint = field('zoom-hint');
+  const lampHint = field('lamp-hint');
   const clockDisplay = createClockDisplay(hud);
   let widgets = [];
 
@@ -48,6 +50,7 @@ export function createHud(canvas) {
       reset.textContent = stageCopy.reset;
       canvas.setAttribute('aria-label', stageCopy.canvas);
       zoomHint.hidden = ctx.cameraMode !== 'follow';
+      lampHint.hidden = !(ctx.level.lamps?.length > 0);
       for (const widget of HUD_WIDGETS) {
         const instance = widget.mount(hud, ctx);
         if (instance) widgets.push(instance);
