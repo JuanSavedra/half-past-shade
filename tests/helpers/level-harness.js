@@ -1,0 +1,937 @@
+// Shared level test harness: the only adapter between level tests and the simulation modules.
+// Every check runs the real compileLevel/createWorld/stepSession and the session's own death predicate.
+import { isDeepStrictEqual } from 'node:util';
+import { PLAYER, SIM } from '../../src/config.js';
+import { advance } from '../../src/app/fixed-step.js';
+import { exposureAt, isExposed } from '../../src/game/exposure.js';
+import { createMechanismSystem } from '../../src/game/mechanisms.js';
+import { hasReachedExit } from '../../src/game/objectives.js';
+import { createSession, stepSession } from '../../src/game/session.js';
+import { compileLevel } from '../../src/level/compile.js';
+import { levelRegistry } from '../../src/level/registry.js';
+import { formatLevelErrors, validateLevel } from '../../src/level/validate.js';
+import { createWorld } from '../../src/level/world.js';
+import { collectMarks, mechanismRegistry as defaultMechanismRegistry } from '../../src/mechanisms/registry.js';
+import { CLOCK_STEPS_PER_HOUR, clockHour, getClockMaxStep, hourToClockStep } from '../../src/time/clock.js';
+
+/** @typedef {{ x: number, y: number }} Point */
+/** @typedef {{ minX: number, maxX: number, minY: number, maxY: number }} Bounds */
+/** @typedef {{ x: number, y: number, w: number, d: number }} Collider */
+
+/**
+ * A world snapshot at a fixed hour and lamp state. Pure and cacheable.
+ * @typedef {{
+ *   hour: number,
+ *   lampMask: number,
+ *   colliders: readonly Collider[],
+ *   isSafe: (point: Point) => boolean,
+ * }} WorldSample
+ * lampMask: bit i means lamps[i] is on; always 0 while lamps are not simulated.
+ * colliders: static plus mechanism colliders at that hour.
+ * isSafe: !isExposed(point, exposureAt(world, hour)), the session's own death rule.
+ */
+
+/**
+ * @typedef {'window' | 'min-only'} StartSafety
+ * @typedef {{ safety: StartSafety, requireCover: boolean, reason?: string }} StartPolicy
+ */
+
+/**
+ * @typedef {{
+ *   id: string,
+ *   number: number | null,
+ *   level: any,
+ *   compiled: any,
+ *   world: any,
+ *   window: { min: number, max: number },
+ *   tickHours: number,
+ *   lampIds: string[],
+ *   startPolicy: StartPolicy,
+ *   mechanismRegistry: any,
+ *   kit: any,
+ * }} LevelFixture
+ * number: campaign stage number from the registry; null for extras and synthetic levels.
+ */
+
+/**
+ * One solution operation; see the README section "Level tests".
+ * @typedef {{ advanceTo?: number, rewindTo?: number, walkTo?: [number, number], interact?: string, wait?: number, expectPush?: true }} SolutionStep
+ */
+
+/**
+ * @typedef {{
+ *   completed: boolean,
+ *   died: boolean,
+ *   events: Array<{ tick: number, hour: number, type: string, [key: string]: unknown }>,
+ *   ticks: number,
+ *   hourTrace: number[],
+ *   final: { x: number, y: number, step: number, hour: number, lampLog: Array<{ lampId: string, step: number }> },
+ *   warnings: string[],
+ *   failure: null | { stepIndex: number, reason: string, hour: number, position: Point },
+ *   session: any,
+ * }} ReplayResult
+ */
+
+export const FIXED_STEP_SECONDS = SIM.stepSeconds;
+
+/** Per-case Vitest timeouts in milliseconds. */
+export const LEVEL_TEST_BUDGET_MS = Object.freeze({ start: 1000, replay: 3000, sweep: 3000, sweepWithLamps: 6000 });
+
+/** @type {StartPolicy} */
+export const DEFAULT_START_POLICY = Object.freeze({ safety: 'window', requireCover: true });
+
+/** Start policy exceptions by level id. Every key must be a registered level. */
+export const START_POLICIES = Object.freeze({
+  'first-shade': Object.freeze({
+    safety: 'min-only',
+    requireCover: false,
+    reason: 'Stage 0 starts in real projected tree shade with no roof; it is only guaranteed at min (see CLAUDE.md).',
+  }),
+});
+
+/** Registered levels outside the campaign, alphabetically. */
+export const EXTRA_LEVEL_IDS = Object.freeze(
+  levelRegistry.allIds.filter((id) => !levelRegistry.getEntry(id)?.inCampaign).sort(),
+);
+
+const DEFAULT_CELL = 0.25;
+const DEFAULT_SWEEP_STEP_HOURS = 0.25;
+const DEFAULT_MAX_TICKS = 60 * 60 * 10;
+const BLOCKED_TICKS = 30;
+const CLOCK_SWEEP_EXTRA_TICKS = 5;
+const PUSH_TOLERANCE = 1e-6;
+const CELL_CLEARANCE = 1e-3;
+const HOUR_EPSILON = 1e-9;
+const NEUTRAL = Object.freeze({
+  move: Object.freeze({ x: 0, y: 0 }),
+  timeDirection: 0,
+  interact: false,
+  restart: false,
+  pause: false,
+  debug: false,
+});
+
+/** @param {Partial<typeof NEUTRAL>} overrides */
+const intent = (overrides) => ({ ...NEUTRAL, ...overrides });
+
+/**
+ * Converts a frozen-contract intent into the input stepSession accepts today. World-plane movement only.
+ * @param {typeof NEUTRAL} value
+ */
+function toSessionInput(value) {
+  return {
+    movement: { x: value.move.x, y: value.move.y, timeMode: value.timeDirection !== 0 },
+    timeDirection: value.timeDirection,
+    interact: value.interact,
+    restart: value.restart,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Formatting
+
+/**
+ * "17:30 (17.5)"; hours >= 24 read as the next day, e.g. "01:30 +1d (25.5)".
+ * @param {number} hour
+ */
+export function formatHour(hour) {
+  const minutes = Math.round(hour * 60);
+  const day = Math.floor(minutes / (24 * 60));
+  const inDay = minutes - day * 24 * 60;
+  const clock = `${String(Math.floor(inDay / 60)).padStart(2, '0')}:${String(inDay % 60).padStart(2, '0')}`;
+  return `${clock}${day > 0 ? ` +${day}d` : ''} (${Number(hour.toFixed(4))})`;
+}
+
+/** @param {Point} point */
+const formatPoint = (point) => `(${Number(point.x.toFixed(3))}, ${Number(point.y.toFixed(3))})`;
+
+/**
+ * @param {LevelFixture} fixture @param {string} check @param {string} message
+ * @param {{ hour?: number, point?: Point }} [where]
+ */
+function levelError(fixture, check, message, { hour, point } = {}) {
+  const at = [hour === undefined ? '' : ` at ${formatHour(hour)}`, point ? ` point ${formatPoint(point)}` : ''].join(
+    '',
+  );
+  return new Error(`level "${fixture.id}" [${check}]${at}: ${message}`);
+}
+
+// ---------------------------------------------------------------------------
+// Loading
+
+/** @type {Map<string, LevelFixture>} */
+const registeredFixtures = new Map();
+/** @type {WeakMap<LevelFixture, Map<string, any>>} */
+const sampleCaches = new WeakMap();
+
+/** @returns {readonly string[]} Campaign ids with a level file, in campaign order. */
+export function campaignIds() {
+  return levelRegistry.order;
+}
+
+/**
+ * @param {string} id @param {number | null} number @param {any} level
+ * @param {{ mechanismRegistry?: any, startPolicy?: StartPolicy, kit?: any }} options
+ * @returns {LevelFixture}
+ */
+function buildFixture(id, number, level, { mechanismRegistry, startPolicy, kit } = {}) {
+  const compiled = compileLevel(level, kit ? { kit } : undefined);
+  let world;
+  if (mechanismRegistry) {
+    world = {
+      ...createWorld(level, { ...compiled, mechanisms: [] }),
+      mechanisms: createMechanismSystem({
+        specs: compiled.mechanisms,
+        registry: mechanismRegistry,
+        staticColliders: compiled.colliders,
+      }),
+    };
+  } else world = createWorld(level, compiled);
+  return {
+    id,
+    number,
+    level,
+    compiled,
+    world,
+    window: world.time,
+    tickHours: 1 / CLOCK_STEPS_PER_HOUR,
+    lampIds: (level.lamps ?? []).map((/** @type {{ id: string }} */ lamp) => lamp.id),
+    startPolicy: startPolicy ?? /** @type {Record<string, StartPolicy>} */ (START_POLICIES)[id] ?? DEFAULT_START_POLICY,
+    mechanismRegistry: mechanismRegistry ?? defaultMechanismRegistry,
+    kit,
+  };
+}
+
+/**
+ * @param {string} id
+ * @returns {LevelFixture}
+ */
+export function loadRegisteredLevel(id) {
+  const cached = registeredFixtures.get(id);
+  if (cached) return cached;
+  const entry = levelRegistry.getEntry(id);
+  if (!entry) throw new Error(`Unknown level: ${id}`);
+  const fixture = buildFixture(id, entry.number, entry.level, {});
+  registeredFixtures.set(id, fixture);
+  return fixture;
+}
+
+/** @returns {LevelFixture[]} Campaign levels in order, then extras. */
+export function loadAllRegisteredLevels() {
+  return [...campaignIds(), ...EXTRA_LEVEL_IDS].map(loadRegisteredLevel);
+}
+
+/**
+ * Fixture for a synthetic test level. A custom kit or mechanism registry replaces the real one for
+ * validation, compilation, and the world's mechanism system.
+ * @param {any} level
+ * @param {{ mechanismRegistry?: any, startPolicy?: StartPolicy, kit?: any }} [options]
+ * @returns {LevelFixture}
+ */
+export function fixtureFromLevel(level, options = {}) {
+  return buildFixture(level.id ?? 'synthetic', null, level, options);
+}
+
+// ---------------------------------------------------------------------------
+// World sampling
+
+/** @param {LevelFixture} fixture @param {number} hour */
+const clampHour = (fixture, hour) => Math.min(fixture.window.max, Math.max(fixture.window.min, hour));
+
+/**
+ * @param {LevelFixture} fixture @param {number} hour
+ * @returns {readonly Collider[]}
+ */
+function collidersAt(fixture, hour) {
+  const { world } = fixture;
+  return world.mechanisms ? world.mechanisms.frameAt(hour).solidColliders : world.colliders;
+}
+
+/** @param {Point[]} polygon */
+function boxOf(polygon) {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const { x, y } of polygon) {
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+  return { minX, maxX, minY, maxY };
+}
+
+/** @param {LevelFixture} fixture @param {number} lampMask */
+function assertLampMask(fixture, lampMask) {
+  if (lampMask !== 0) {
+    throw levelError(fixture, 'sample', `lamp mask ${lampMask} requested, but lamps are not simulated yet`);
+  }
+}
+
+/**
+ * @param {LevelFixture} fixture @param {number} hour @param {number} lampMask
+ * @returns {WorldSample}
+ */
+function buildSample(fixture, hour, lampMask) {
+  const exposure = exposureAt(fixture.world, hour);
+  const boxes = exposure.shadows.map((shadow) => boxOf(shadow.polygon));
+  const colliders = fixture.world.mechanisms ? exposure.mechanisms.solidColliders : fixture.world.colliders;
+  /** @param {Point} point */
+  const isSafe = (point) => {
+    if (!exposure.sun.isDaytime) return !isExposed(point, exposure);
+    const candidates = exposure.shadows.filter((_, index) => {
+      const box = boxes[index];
+      return point.x >= box.minX && point.x <= box.maxX && point.y >= box.minY && point.y <= box.maxY;
+    });
+    return !isExposed(point, { sun: exposure.sun, shadows: candidates });
+  };
+  return { hour, lampMask, colliders, isSafe };
+}
+
+/**
+ * Cached world snapshot at an hour (clamped to the window).
+ * @param {LevelFixture} fixture
+ * @param {number} hour
+ * @param {number} [lampMask]
+ * @returns {WorldSample}
+ */
+export function sampleWorld(fixture, hour, lampMask = 0) {
+  assertLampMask(fixture, lampMask);
+  const clamped = clampHour(fixture, hour);
+  let cache = sampleCaches.get(fixture);
+  if (!cache) sampleCaches.set(fixture, (cache = new Map()));
+  const key = `${clamped.toFixed(6)}:${lampMask}`;
+  let sample = cache.get(key);
+  if (!sample) cache.set(key, (sample = buildSample(fixture, clamped, lampMask)));
+  return sample;
+}
+
+/** Uncached snapshot for checks that visit every tick exactly once. */
+function sampleOnce(/** @type {LevelFixture} */ fixture, /** @type {number} */ hour, lampMask = 0) {
+  assertLampMask(fixture, lampMask);
+  return buildSample(fixture, clampHour(fixture, hour), lampMask);
+}
+
+/** @param {LevelFixture} fixture @returns {number[]} */
+export function allLampMasks(fixture) {
+  return Array.from({ length: 2 ** fixture.lampIds.length }, (_, mask) => mask);
+}
+
+/** @param {LevelFixture} fixture @returns {number} */
+export function allLampsOnMask(fixture) {
+  return 2 ** fixture.lampIds.length - 1;
+}
+
+/** @param {LevelFixture} fixture @returns {number[]} Every clock tick hour from min to the last step. */
+export function windowTicks(fixture) {
+  const maxStep = getClockMaxStep(fixture.window);
+  return Array.from({ length: maxStep + 1 }, (_, step) => clockHour({ step }, fixture.window));
+}
+
+/** @param {LevelFixture} fixture */
+const startHours = (fixture) =>
+  fixture.startPolicy.safety === 'min-only' ? [fixture.window.min] : windowTicks(fixture);
+
+/** @param {Point} point @param {Collider} collider */
+const distanceToCollider = (point, collider) =>
+  Math.hypot(
+    Math.max(0, Math.abs(point.x - collider.x) - collider.w / 2),
+    Math.max(0, Math.abs(point.y - collider.y) - collider.d / 2),
+  );
+
+/** @param {Point} point @param {Bounds} bounds @param {number} margin @param {number} [tolerance] */
+const insideBounds = (point, bounds, margin, tolerance = 0) =>
+  point.x >= bounds.minX + margin - tolerance &&
+  point.x <= bounds.maxX - margin + tolerance &&
+  point.y >= bounds.minY + margin - tolerance &&
+  point.y <= bounds.maxY - margin + tolerance;
+
+// ---------------------------------------------------------------------------
+// Shared checks
+
+/** @param {LevelFixture} fixture */
+export function assertValid(fixture) {
+  const options = { mechanisms: fixture.mechanismRegistry, ...(fixture.kit ? { kit: fixture.kit } : {}) };
+  const { ok, errors } = validateLevel(fixture.level, options);
+  if (!ok) throw new Error(formatLevelErrors(fixture.id, errors));
+}
+
+/** Start circle inside bounds and clear of every collider at each required tick; roofed when the policy says so. */
+export function assertStartClearAndCovered(/** @type {LevelFixture} */ fixture) {
+  const { start, bounds } = fixture.world;
+  if (!insideBounds(start, bounds, PLAYER.radius)) {
+    throw levelError(fixture, 'start-clear', 'start circle leaves the stage bounds', { point: start });
+  }
+  let checked = null;
+  for (const hour of startHours(fixture)) {
+    const colliders = collidersAt(fixture, hour);
+    if (colliders === checked) continue;
+    checked = colliders;
+    const blocker = colliders.find((collider) => distanceToCollider(start, collider) < PLAYER.radius);
+    if (blocker) {
+      const label = /** @type {any} */ (blocker).structureId ?? `${blocker.x}, ${blocker.y}`;
+      throw levelError(fixture, 'start-clear', `start circle overlaps collider ${JSON.stringify(label)}`, {
+        hour,
+        point: start,
+      });
+    }
+  }
+  if (!fixture.startPolicy.requireCover) return;
+  const covered = fixture.compiled.parts.some(
+    (/** @type {any} */ part) =>
+      part.role === 'roof' && Math.abs(start.x - part.x) < part.w / 2 && Math.abs(start.y - part.y) < part.d / 2,
+  );
+  if (!covered) {
+    throw levelError(fixture, 'start-cover', 'start is not under a static roof part, but its policy requires cover', {
+      point: start,
+    });
+  }
+}
+
+/** Start safe at every tick its policy requires, statically, with every lamp on. */
+export function assertStartSafeThroughWindow(/** @type {LevelFixture} */ fixture) {
+  const { start } = fixture.world;
+  const mask = allLampsOnMask(fixture);
+  for (const hour of startHours(fixture)) {
+    if (!sampleOnce(fixture, hour, mask).isSafe(start)) {
+      throw levelError(fixture, 'start-safe', 'start is exposed to light', { hour, point: start });
+    }
+  }
+}
+
+/** Real stepSession sweep from the start: forward to max and back to min (or one idle tick for min-only). */
+export function assertStartSurvivesClockSweep(/** @type {LevelFixture} */ fixture) {
+  const { world, window } = fixture;
+  let session = createSession(world);
+  const { start } = world;
+  if (session.clock.step !== 0 || session.player.x !== start.x || session.player.y !== start.y) {
+    throw levelError(fixture, 'start-sweep', 'session does not begin at min on the level start', { point: start });
+  }
+  /** @param {number} timeDirection */
+  const tick = (timeDirection) => {
+    const result = stepSession(session, toSessionInput(intent({ timeDirection })), FIXED_STEP_SECONDS, world);
+    session = result.session;
+    const hour = clockHour(session.clock, window);
+    const bad = result.events.find((event) => ['died', 'reset', 'pushed'].includes(event.type));
+    if (bad || session.phase !== 'alive') {
+      throw levelError(fixture, 'start-sweep', `${bad?.type ?? session.phase} while holding time at the start`, {
+        hour,
+        point: session.player,
+      });
+    }
+    if (session.player.x !== start.x || session.player.y !== start.y) {
+      throw levelError(fixture, 'start-sweep', 'creature moved while holding time at the start', {
+        hour,
+        point: session.player,
+      });
+    }
+  };
+  if (fixture.startPolicy.safety === 'min-only') {
+    tick(0);
+    return;
+  }
+  const maxStep = getClockMaxStep(window);
+  for (const [direction, target] of /** @type {const} */ ([
+    [1, maxStep],
+    [-1, 0],
+  ])) {
+    for (let guard = 0; session.clock.step !== target; guard++) {
+      if (guard > maxStep + 1) throw levelError(fixture, 'start-sweep', `clock never reached step ${target}`);
+      tick(direction);
+    }
+    for (let extra = 0; extra < CLOCK_SWEEP_EXTRA_TICKS; extra++) tick(direction);
+  }
+}
+
+/**
+ * Hours checked around each pushing mechanism's marks (with the neighboring ticks), or every tick
+ * when a pushing type exports no marks.
+ * @param {LevelFixture} fixture @param {any[]} specs
+ */
+function pushHours(fixture, specs) {
+  const registry = fixture.mechanismRegistry;
+  if (specs.some((spec) => !registry.get(spec.type).marks)) return windowTicks(fixture);
+  const maxStep = getClockMaxStep(fixture.window);
+  const steps = new Set();
+  for (const mark of collectMarks(specs, fixture.window, registry)) {
+    const step = hourToClockStep(mark.hour, fixture.window);
+    for (const near of [step - 1, step, step + 1]) steps.add(Math.min(maxStep, Math.max(0, near)));
+  }
+  return [...steps].sort((a, b) => a - b).map((step) => clockHour({ step }, fixture.window));
+}
+
+/**
+ * Every push target a mechanism can produce must fit the creature inside bounds and clear of all colliders.
+ * @param {LevelFixture} fixture
+ * @param {number[]} [hours]
+ */
+export function assertPushFreeSides(fixture, hours) {
+  const registry = fixture.mechanismRegistry;
+  const specs = (fixture.world.mechanisms?.specs ?? []).filter(
+    (/** @type {any} */ spec) => typeof registry.get(spec.type)?.pushProbes === 'function',
+  );
+  if (specs.length === 0) return;
+  const { bounds } = fixture.world;
+  for (const hour of hours ?? pushHours(fixture, specs)) {
+    const colliders = collidersAt(fixture, hour);
+    for (const spec of specs) {
+      for (const { from, to } of registry.get(spec.type).pushProbes(spec, hour)) {
+        const where = `mechanism "${spec.id}" pushes ${formatPoint(from)} to ${formatPoint(to)}`;
+        if (!insideBounds(to, bounds, PLAYER.radius, PUSH_TOLERANCE)) {
+          throw levelError(fixture, 'push-free-side', `${where}, outside the stage bounds`, { hour, point: to });
+        }
+        const blocker = colliders.find((collider) => distanceToCollider(to, collider) < PLAYER.radius - PUSH_TOLERANCE);
+        if (blocker) {
+          const label = /** @type {any} */ (blocker).structureId ?? `${blocker.x}, ${blocker.y}`;
+          throw levelError(fixture, 'push-free-side', `${where}, inside collider ${JSON.stringify(label)}`, {
+            hour,
+            point: to,
+          });
+        }
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Solution replay
+
+/** @param {SolutionStep} step */
+const describeStep = (step) => JSON.stringify(step);
+
+/**
+ * Drives stepSession one fixed step at a time from the level solution (or options.solution).
+ * With frameSeconds other than one step, each frame goes through the fixed-step accumulator and one
+ * intent is decided per frame, as the real loop does.
+ * @param {LevelFixture} fixture
+ * @param {{ solution?: SolutionStep[], frameSeconds?: number, maxTicks?: number }} [options]
+ * @returns {ReplayResult}
+ */
+export function replaySolution(fixture, options = {}) {
+  const {
+    solution = fixture.level.solution ?? [],
+    frameSeconds = FIXED_STEP_SECONDS,
+    maxTicks = DEFAULT_MAX_TICKS,
+  } = options;
+  const { world, window } = fixture;
+  const fixedMode = frameSeconds === FIXED_STEP_SECONDS;
+  const stepDistance = PLAYER.speed * FIXED_STEP_SECONDS;
+  let session = createSession(world);
+  let acc = 0;
+  let ticks = 0;
+  let index = 0;
+  let completed = false;
+  /** @type {ReplayResult['events']} */
+  const events = [];
+  /** @type {number[]} */
+  const hourTrace = [];
+  /** @type {string[]} */
+  const warnings = [];
+  /** @type {ReplayResult['failure']} */
+  let failure = null;
+  /** @type {any} */
+  let op = null;
+
+  const hourNow = () => clockHour(session.clock, window);
+  /** @param {string} reason @returns {null} */
+  const fail = (reason) => {
+    failure = { stepIndex: index, reason, hour: hourNow(), position: { x: session.player.x, y: session.player.y } };
+    return null;
+  };
+
+  /** Decides the frame intent for the current step, or null when the step is already done. */
+  const decide = (/** @type {number} */ frameSteps) => {
+    const step = solution[index];
+    if (!op) op = { startTick: ticks, stillTicks: 0, ran: 0, done: false, lastStep: session.clock.step };
+    if (step.advanceTo !== undefined || step.rewindTo !== undefined) {
+      const forward = step.advanceTo !== undefined;
+      const hour = /** @type {number} */ (forward ? step.advanceTo : step.rewindTo);
+      if (forward ? hour > window.max : hour < window.min) return fail('out-of-window');
+      const target = hourToClockStep(hour, window);
+      if (forward ? session.clock.step >= target : session.clock.step <= target) return null;
+      if (session.clock.limit === (forward ? 'max' : 'min') || (op.ran > 0 && session.clock.step === op.lastStep)) {
+        return fail('clock-stuck');
+      }
+      op.lastStep = session.clock.step;
+      return intent({ timeDirection: forward ? 1 : -1 });
+    }
+    if (step.walkTo !== undefined) {
+      const [x, y] = step.walkTo;
+      const dx = x - session.player.x;
+      const dy = y - session.player.y;
+      const distance = Math.hypot(dx, dy);
+      if (op.budget === undefined) op.budget = Math.ceil(distance / stepDistance) * 2 + 60;
+      if (distance <= stepDistance * frameSteps) return null;
+      if (op.stillTicks >= BLOCKED_TICKS) return fail('blocked');
+      if (ticks - op.startTick > op.budget) return fail('timeout');
+      return intent({ move: { x: dx, y: dy } });
+    }
+    if (step.interact !== undefined) return op.ran > 0 ? null : intent({ interact: true });
+    if (step.wait !== undefined) return op.ran >= step.wait ? null : intent({});
+    return fail('unknown-step');
+  };
+
+  frames: while (!completed && !failure) {
+    if (ticks >= maxTicks) {
+      fail('max-ticks');
+      break;
+    }
+    let frameSteps = 1;
+    if (!fixedMode) {
+      const next = advance(acc, frameSeconds, SIM.stepSeconds, SIM.maxSubsteps);
+      acc = next.acc;
+      frameSteps = next.steps;
+      if (frameSteps === 0) continue;
+    }
+    let chosen = null;
+    while (index < solution.length) {
+      chosen = decide(frameSteps);
+      if (failure) break frames;
+      if (chosen) break;
+      index += 1;
+      op = null;
+    }
+    if (!chosen) {
+      fail('not-completed');
+      break;
+    }
+    const input = toSessionInput(chosen);
+    for (let n = 0; n < frameSteps; n++) {
+      const before = session.player;
+      const result = stepSession(session, input, FIXED_STEP_SECONDS, world);
+      session = result.session;
+      ticks += 1;
+      op.ran += 1;
+      op.stillTicks = session.player.x === before.x && session.player.y === before.y ? op.stillTicks + 1 : 0;
+      const hour = hourNow();
+      hourTrace.push(hour);
+      for (const event of result.events) {
+        events.push({ tick: ticks, hour, ...event });
+        if (event.type === 'died' || event.type === 'reset') fail('died');
+        else if (event.type === 'pushed' && !solution[index].expectPush) fail('unexpected-push');
+        else if (event.type === 'completed') completed = true;
+      }
+      if (failure) break frames;
+      if (completed) break;
+    }
+  }
+
+  if (completed) {
+    const left = solution.length - index - 1;
+    if (left > 0) warnings.push(`${left} solution step(s) left after completed at step #${index}`);
+  }
+  return {
+    completed,
+    died: failure?.reason === 'died',
+    events,
+    ticks,
+    hourTrace,
+    final: { x: session.player.x, y: session.player.y, step: session.clock.step, hour: hourNow(), lampLog: [] },
+    warnings,
+    failure,
+    session,
+  };
+}
+
+/** @param {LevelFixture} fixture @param {ReplayResult} result @param {SolutionStep[]} solution @param {string} label */
+function replayError(fixture, result, solution, label) {
+  const { stepIndex, reason, hour, position } = /** @type {NonNullable<ReplayResult['failure']>} */ (result.failure);
+  const step = solution[stepIndex];
+  return levelError(
+    fixture,
+    'solution',
+    `${label}step #${stepIndex}${step ? ` ${describeStep(step)}` : ''} failed: ${reason}`,
+    { hour, point: position },
+  );
+}
+
+/**
+ * Requires a non-empty solution for campaign levels and replays it at 60 Hz to completion.
+ * @param {LevelFixture} fixture
+ * @returns {ReplayResult}
+ */
+export function assertSolutionCompletes(fixture) {
+  const solution = fixture.level.solution ?? [];
+  if (solution.length === 0) {
+    throw levelError(fixture, 'solution', 'campaign levels need a non-empty "solution" in their JSON');
+  }
+  const result = replaySolution(fixture);
+  if (result.failure) throw replayError(fixture, result, solution, '');
+  return result;
+}
+
+/** Two identical 60 Hz replays, then 30 and 144 frames per second through the accumulator without clock drift. */
+export function assertReplayDeterministic(/** @type {LevelFixture} */ fixture) {
+  const solution = fixture.level.solution ?? [];
+  const first = replaySolution(fixture);
+  const second = replaySolution(fixture);
+  for (const key of /** @type {const} */ (['final', 'events', 'hourTrace'])) {
+    if (!isDeepStrictEqual(first[key], second[key])) {
+      throw levelError(fixture, 'determinism', `two 60 Hz replays produced different ${key}`);
+    }
+  }
+  for (const fps of [30, 144]) {
+    const result = replaySolution(fixture, { frameSeconds: 1 / fps });
+    if (result.failure) throw replayError(fixture, result, solution, `${fps} fps replay: `);
+    const drift = result.hourTrace.find(
+      (hour) => clockHour({ step: hourToClockStep(hour, fixture.window) }, fixture.window) !== hour,
+    );
+    if (drift !== undefined) {
+      throw levelError(fixture, 'determinism', `${fps} fps replay left the fixed-tick grid`, { hour: drift });
+    }
+  }
+}
+
+/**
+ * Reduces a route of cell centers to its turning points as walkTo steps, optionally after an advanceTo.
+ * @param {Point[]} route
+ * @param {{ advanceTo?: number }} [options]
+ * @returns {SolutionStep[]}
+ */
+export function solutionFromRoute(route, { advanceTo } = {}) {
+  /** @type {Point[]} */
+  const turns = [];
+  route.forEach((point, index) => {
+    const previous = route[index - 1];
+    const next = route[index + 1];
+    if (previous && next) {
+      const cross = (point.x - previous.x) * (next.y - point.y) - (point.y - previous.y) * (next.x - point.x);
+      if (Math.abs(cross) < 1e-9) return;
+    }
+    turns.push(point);
+  });
+  const round = (/** @type {number} */ value) => Number(value.toFixed(4));
+  /** @type {SolutionStep[]} */
+  const steps = advanceTo === undefined ? [] : [{ advanceTo }];
+  for (const { x, y } of turns) steps.push({ walkTo: [round(x), round(y)] });
+  return steps;
+}
+
+// ---------------------------------------------------------------------------
+// Exploit sweep scaffold
+
+/**
+ * Sorted, deduplicated sample hours: min, every multiple of `stepHours` inside the window, max,
+ * each mechanism mark with its neighboring ticks, and sunrise/sunset inside the window.
+ * @param {LevelFixture} fixture
+ * @param {number} [stepHours]
+ * @returns {number[]}
+ */
+export function sweepHours(fixture, stepHours = DEFAULT_SWEEP_STEP_HOURS) {
+  const { min, max } = fixture.window;
+  const hours = [min, max];
+  for (
+    let hour = Math.ceil((min + HOUR_EPSILON) / stepHours) * stepHours;
+    hour < max - HOUR_EPSILON;
+    hour += stepHours
+  ) {
+    hours.push(Number(hour.toFixed(9)));
+  }
+  const specs = fixture.world.mechanisms?.specs ?? [];
+  for (const mark of collectMarks(specs, fixture.window, fixture.mechanismRegistry)) {
+    hours.push(mark.hour - fixture.tickHours, mark.hour, mark.hour + fixture.tickHours);
+  }
+  const { sunriseHour, sunsetHour } = fixture.world.sun;
+  for (const day of [0, 24, 48]) hours.push(sunriseHour + day, sunsetHour + day);
+  const sorted = hours.filter((hour) => hour >= min && hour <= max).sort((a, b) => a - b);
+  return sorted.filter((hour, index) => index === 0 || hour - sorted[index - 1] > HOUR_EPSILON);
+}
+
+/** @type {WeakMap<object, Map<string, Int8Array>>} */
+const collisionMasks = new WeakMap();
+
+/** @param {LevelFixture} fixture @param {number} cell */
+function gridOf(fixture, cell) {
+  const { bounds } = fixture.world;
+  const radius = PLAYER.radius;
+  const originX = bounds.minX + radius;
+  const originY = bounds.minY + radius;
+  const columns = Math.floor((bounds.maxX - radius - originX) / cell + HOUR_EPSILON) + 1;
+  const rows = Math.floor((bounds.maxY - radius - originY) / cell + HOUR_EPSILON) + 1;
+  return { originX, originY, columns, rows, cell };
+}
+
+/** @param {readonly Collider[]} colliders @param {ReturnType<typeof gridOf>} grid */
+function collisionMask(colliders, grid) {
+  let byGrid = collisionMasks.get(colliders);
+  if (!byGrid) collisionMasks.set(colliders, (byGrid = new Map()));
+  const key = `${grid.originX}:${grid.originY}:${grid.columns}:${grid.rows}:${grid.cell}`;
+  let mask = byGrid.get(key);
+  if (!mask) {
+    mask = new Int8Array(grid.columns * grid.rows);
+    for (let row = 0; row < grid.rows; row++) {
+      for (let column = 0; column < grid.columns; column++) {
+        const point = { x: grid.originX + column * grid.cell, y: grid.originY + row * grid.cell };
+        const free = colliders.every(
+          (collider) => distanceToCollider(point, collider) >= PLAYER.radius + CELL_CLEARANCE,
+        );
+        mask[row * grid.columns + column] = free ? 1 : 0;
+      }
+    }
+    byGrid.set(key, mask);
+  }
+  return mask;
+}
+
+/**
+ * Breadth-first search over open grid cells (collision-free and safe, with safe midpoints between
+ * neighbors) from the cell nearest the start to any cell whose center reaches the exit.
+ * @param {LevelFixture} fixture
+ * @param {WorldSample} sample
+ * @param {{ cell?: number }} [options]
+ * @returns {Point[] | null} Cell centers from start to exit, or null.
+ */
+export function staticRoute(fixture, sample, { cell = DEFAULT_CELL } = {}) {
+  const { world } = fixture;
+  if (!world.exit) return null;
+  if (!(cell > 0 && cell <= DEFAULT_CELL)) throw new Error(`Static route cell must be in (0, ${DEFAULT_CELL}]`);
+  const grid = gridOf(fixture, cell);
+  const { originX, originY, columns, rows } = grid;
+  const free = collisionMask(sample.colliders, grid);
+  const safe = new Int8Array(columns * rows).fill(-1);
+  /** @param {number} index */
+  const centerOf = (index) => ({
+    x: originX + (index % columns) * cell,
+    y: originY + Math.floor(index / columns) * cell,
+  });
+  /** @param {number} index */
+  const open = (index) => {
+    if (!free[index]) return false;
+    if (safe[index] < 0) safe[index] = sample.isSafe(centerOf(index)) ? 1 : 0;
+    return safe[index] === 1;
+  };
+  const clampIndex = (/** @type {number} */ value, /** @type {number} */ size) =>
+    Math.min(size - 1, Math.max(0, Math.round(value)));
+  const first =
+    clampIndex((world.start.y - originY) / cell, rows) * columns +
+    clampIndex((world.start.x - originX) / cell, columns);
+  if (!open(first)) return null;
+  const parents = new Int32Array(columns * rows).fill(-1);
+  parents[first] = first;
+  const queue = [first];
+  for (let head = 0; head < queue.length; head++) {
+    const index = queue[head];
+    const center = centerOf(index);
+    if (hasReachedExit(center, world.exit)) {
+      const route = [];
+      for (let node = index; ; node = parents[node]) {
+        route.push(centerOf(node));
+        if (node === first) break;
+      }
+      return route.reverse();
+    }
+    const column = index % columns;
+    const row = Math.floor(index / columns);
+    for (const [dc, dr] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const nc = column + dc;
+      const nr = row + dr;
+      if (nc < 0 || nr < 0 || nc >= columns || nr >= rows) continue;
+      const next = nr * columns + nc;
+      if (parents[next] >= 0 || !open(next)) continue;
+      if (!sample.isSafe({ x: center.x + (dc * cell) / 2, y: center.y + (dr * cell) / 2 })) continue;
+      parents[next] = index;
+      queue.push(next);
+    }
+  }
+  return null;
+}
+
+/**
+ * Static route at every sample hour and lamp mask.
+ * @param {LevelFixture} fixture
+ * @param {{ hours?: number[], lampMasks?: number[], cell?: number }} [options]
+ * @returns {Array<{ hour: number, lampMask: number, route: Point[] | null }>}
+ */
+export function sweepStaticRoutes(fixture, options = {}) {
+  const { hours = sweepHours(fixture), lampMasks = allLampMasks(fixture), cell = DEFAULT_CELL } = options;
+  const results = [];
+  for (const lampMask of lampMasks) {
+    for (const hour of hours) {
+      results.push({ hour, lampMask, route: staticRoute(fixture, sampleWorld(fixture, hour, lampMask), { cell }) });
+    }
+  }
+  return results;
+}
+
+/**
+ * Groups consecutive sampled hours that have a static route into [from, to] bands.
+ * @param {Array<{ hour: number, lampMask: number, route: Point[] | null }>} results
+ * @param {number} [lampMask]
+ * @returns {Array<[number, number]>}
+ */
+export function staticRouteBands(results, lampMask = 0) {
+  /** @type {Array<[number, number]>} */
+  const bands = [];
+  let open = false;
+  for (const { hour, route } of results
+    .filter((result) => result.lampMask === lampMask)
+    .sort((a, b) => a.hour - b.hour)) {
+    if (route && open) bands[bands.length - 1][1] = hour;
+    else if (route) bands.push([hour, hour]);
+    open = route !== null;
+  }
+  return bands;
+}
+
+/** @param {Array<[number, number]>} bands */
+const formatBands = (bands) =>
+  bands.length ? bands.map(([from, to]) => `${formatHour(from)}–${formatHour(to)}`).join(', ') : 'none';
+
+/**
+ * X1 ('min'), X2 ('max') or X3 ('all'): no static route at the selected sample hours, except declared exemptions.
+ * @param {LevelFixture} fixture
+ * @param {Array<{ hour: number, lampMask: number, route: Point[] | null }>} results
+ * @param {{ hours?: 'min' | 'max' | 'all', exempt?: Array<{ lampMask: number, from: number, to: number }> }} [options]
+ */
+export function expectNoStaticRoute(fixture, results, { hours = 'all', exempt = [] } = {}) {
+  const { min, max } = fixture.window;
+  const selected = results.filter(({ hour }) =>
+    hours === 'min'
+      ? Math.abs(hour - min) < HOUR_EPSILON
+      : hours === 'max'
+        ? Math.abs(hour - max) < HOUR_EPSILON
+        : true,
+  );
+  if (selected.length === 0) throw levelError(fixture, `no-static-route:${hours}`, 'no sampled hour matches');
+  for (const { hour, lampMask, route } of selected) {
+    if (!route) continue;
+    if (exempt.some((range) => range.lampMask === lampMask && hour >= range.from && hour <= range.to)) continue;
+    throw levelError(
+      fixture,
+      `no-static-route:${hours}`,
+      `static route from start to exit without touching the clock (lamp mask ${lampMask}, ${route.length} cells; bands: ${formatBands(staticRouteBands(results, lampMask))})`,
+      { hour, point: route[Math.floor(route.length / 2)] },
+    );
+  }
+}
+
+/**
+ * X4: the static route bands lie within [from - tolerance, to + tolerance] and cover [from + tolerance, to - tolerance].
+ * @param {LevelFixture} fixture
+ * @param {Array<{ hour: number, lampMask: number, route: Point[] | null }>} results
+ * @param {[number, number]} band
+ * @param {number} [tolerance]
+ * @param {number} [lampMask]
+ */
+export function expectRouteBand(fixture, results, band, tolerance = 0.25, lampMask = 0) {
+  const found = staticRouteBands(results, lampMask);
+  const [from, to] = band;
+  const expected = `expected route band ${formatHour(from)}–${formatHour(to)} ± ${tolerance} h, found ${formatBands(found)}`;
+  for (const [bandFrom, bandTo] of found) {
+    if (bandFrom < from - tolerance - HOUR_EPSILON || bandTo > to + tolerance + HOUR_EPSILON) {
+      throw levelError(fixture, 'route-band', expected, { hour: bandFrom < from - tolerance ? bandFrom : bandTo });
+    }
+  }
+  const sampled = results.filter((result) => result.lampMask === lampMask);
+  for (const { hour, route } of sampled) {
+    if (route || hour < from + tolerance - HOUR_EPSILON || hour > to - tolerance + HOUR_EPSILON) continue;
+    throw levelError(fixture, 'route-band', expected, { hour });
+  }
+  if (found.length === 0) throw levelError(fixture, 'route-band', expected);
+}

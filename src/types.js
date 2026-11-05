@@ -126,6 +126,9 @@
  * @typedef {{ id: string, type: string, x: number, y: number, rotationDegrees?: 0 | 90 | 180 | 270, appearance?: 'cave' | 'vault', [key: string]: any }} Structure
  * @typedef {{ id: string, x: number, y: number, height: number, radius: number, seed: number }} Tree
  * @typedef {{ id: string, x: number, y: number, z: number, rx: number, ry: number, rz: number, seed: number, floating?: boolean, cutaway?: boolean, appearance?: 'cave' }} Rock
+ * One solution operation: exactly one of advanceTo/rewindTo (unwrapped hour), walkTo ([x, y]), interact (lamp id)
+ * or wait (idle ticks), plus optional expectPush.
+ * @typedef {{ advanceTo?: number, rewindTo?: number, walkTo?: [number, number], interact?: string, wait?: number, expectPush?: true }} SolutionStep
  * @typedef {object} Level
  * @property {number} [schemaVersion]
  * @property {string} [id]
@@ -141,7 +144,7 @@
  * @property {Lamp[]} [lamps]
  * @property {MechanismData[]} [mechanisms]
  * @property {LevelRules} [rules]
- * @property {Record<string, unknown>[]} [solution]
+ * @property {SolutionStep[]} [solution] Replayed by the level tests; see SolutionStep.
  * @property {Structure[]} [structures]
  * @property {Tree[]} [trees]
  * @property {Rock[]} [rocks]
@@ -193,7 +196,9 @@
  * @property {(spec: any, player: Point2, prevHour: number, hour: number, context: ResolveContext) => (Point2 | null)} [resolvePlayer]
  *   Called only when the hour changed (either direction); returns the new creature center or null.
  * @property {(spec: any) => MechanismMark[]} [marks] Discrete state changes worth marking on the dial rim.
- * @property {Function} [pushProbes] Optional hook for level verification; only required to be a function.
+ * @property {(spec: any, hour: number) => Array<{ from: Point2, to: Point2 }>} [pushProbes] Level-test hook: every creature
+ *   center a collider of this mechanism can cover at `hour`, paired with its push target (always the spec's pushTo).
+ *   Absent means the type never pushes; the level tests require every target to fit the creature clear of all colliders.
  * @typedef {{ get(type: string): MechanismType | undefined, has(type: string): boolean, types(): string[] }} MechanismRegistry
  * @typedef {object} MechanismFrame
  * @property {number} hour

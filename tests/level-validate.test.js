@@ -59,8 +59,12 @@ describe('level validation', () => {
   });
 
   it('finds non-finite numbers nested anywhere in the level', () => {
-    const level = { ...baseLevel(), banners: [{ x: 0, y: 0, z: Infinity, w: 1, h: 1 }], solution: [{ hour: NaN }] };
-    expect(paths(level)).toEqual(['banners[0].z', 'solution[0].hour']);
+    const level = {
+      ...baseLevel(),
+      banners: [{ x: 0, y: 0, z: Infinity, w: 1, h: 1 }],
+      solution: [{ advanceTo: NaN }],
+    };
+    expect(paths(level)).toEqual(['solution[0].advanceTo', 'banners[0].z']);
   });
 
   it('rejects duplicate ids across structures, trees, rocks, lamps and mechanisms', () => {
@@ -258,11 +262,43 @@ describe('level validation', () => {
     expect(validateLevel({ ...baseLevel(), rules: { lethalLight: false } }).ok).toBe(true);
   });
 
-  it('accepts solution only as an array of objects', () => {
+  it('accepts solution only as a list of single-operation steps', () => {
+    const lamp = { id: 'yard-lamp', x: 0, y: 0, h: 2, radius: 4, initiallyOn: false };
+    const steps = [
+      { walkTo: [-5, -5] },
+      { advanceTo: 9.5 },
+      { rewindTo: 6, expectPush: true },
+      { interact: 'yard-lamp' },
+      { wait: 30 },
+    ];
+    expect(validateLevel({ ...baseLevel(), lamps: [lamp], solution: steps }).ok).toBe(true);
     expect(validateLevel({ ...baseLevel(), solution: [] }).ok).toBe(true);
-    expect(validateLevel({ ...baseLevel(), solution: [{ hold: 'time', until: 9 }] }).ok).toBe(true);
     expect(paths({ ...baseLevel(), solution: { steps: [] } })).toEqual(['solution']);
-    expect(paths({ ...baseLevel(), solution: [{ hold: 'time' }, 'walk'] })).toEqual(['solution[1]']);
+    expect(paths({ ...baseLevel(), solution: [{ wait: 1 }, 'walk'] })).toEqual(['solution[1]']);
+  });
+
+  it('rejects solution steps without exactly one known operation', () => {
+    expect(paths({ ...baseLevel(), solution: [{ hold: 'time', until: 9 }] })).toEqual([
+      'solution[0].hold',
+      'solution[0].until',
+      'solution[0]',
+    ]);
+    expect(paths({ ...baseLevel(), solution: [{ advanceTo: 8, walkTo: [0, 0] }] })).toEqual(['solution[0]']);
+    expect(paths({ ...baseLevel(), solution: [{ expectPush: true }] })).toEqual(['solution[0]']);
+    expect(paths({ ...baseLevel(), solution: [{ wait: 2, expectPush: false }] })).toEqual(['solution[0].expectPush']);
+  });
+
+  it('keeps solution hours inside the time window and walk targets inside bounds', () => {
+    const at = (step) => paths({ ...baseLevel(), solution: [step] });
+    expect(at({ advanceTo: 17.75 })).toEqual(['solution[0].advanceTo']);
+    expect(at({ rewindTo: 5.5 })).toEqual(['solution[0].rewindTo']);
+    expect(at({ advanceTo: 17.5 })).toEqual([]);
+    expect(at({ walkTo: [9.5, 0] })).toEqual(['solution[0].walkTo']);
+    expect(at({ walkTo: [0, 0, 0] })).toEqual(['solution[0].walkTo']);
+    expect(at({ walkTo: [9.3, -9.3] })).toEqual([]);
+    expect(at({ interact: 'missing-lamp' })).toEqual(['solution[0].interact']);
+    expect(at({ wait: 0 })).toEqual(['solution[0].wait']);
+    expect(at({ wait: 1.5 })).toEqual(['solution[0].wait']);
   });
 
   it('collects every error instead of stopping at the first', () => {

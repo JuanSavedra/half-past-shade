@@ -9,6 +9,23 @@
   "time": { "min": 6, "max": 17.75 },
   "rules": { "lethalLight": true },
   "island": { "radiusX": 26, "radiusY": 18, "depth": 10, "seed": 7 },
+  "solution": [
+    { "walkTo": [-20, -1] },
+    { "advanceTo": 6.8 },
+    { "walkTo": [-10, -3] },
+    { "advanceTo": 7.6 },
+    { "walkTo": [-4, -2] },
+    { "advanceTo": 10 },
+    { "walkTo": [0, -3] },
+    { "advanceTo": 14 },
+    { "walkTo": [4, -2] },
+    { "advanceTo": 16 },
+    { "walkTo": [8, -3] },
+    { "advanceTo": 17 },
+    { "walkTo": [18, -3] },
+    { "advanceTo": 17.5 },
+    { "walkTo": [20, -2.5] }
+  ],
   "structures": [],
   "trees": [
     { "id": "first-tree", "x": 0, "y": 0, "height": 5.8, "radius": 4.5, "seed": 5 }
