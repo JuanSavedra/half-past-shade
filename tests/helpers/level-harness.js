@@ -12,6 +12,7 @@ import { compileLevel } from '../../src/level/compile.js';
 import { levelRegistry } from '../../src/level/registry.js';
 import { formatLevelErrors, validateLevel } from '../../src/level/validate.js';
 import { createWorld } from '../../src/level/world.js';
+import { AWNING_FABRIC_ROLE } from '../../src/mechanisms/awning.js';
 import { collectMarks, mechanismRegistry as defaultMechanismRegistry } from '../../src/mechanisms/registry.js';
 import { CLOCK_STEPS_PER_HOUR, clockHour, getClockMaxStep, hourToClockStep } from '../../src/time/clock.js';
 
@@ -26,11 +27,15 @@ import { CLOCK_STEPS_PER_HOUR, clockHour, getClockMaxStep, hourToClockStep } fro
  *   lampMask: number,
  *   colliders: readonly Collider[],
  *   isSafe: (point: Point) => boolean,
+ *   excludedShadows: number,
  * }} WorldSample
  * lampMask: bit i means lamps[i] is on; always 0 while lamps are not simulated.
  * colliders: static plus mechanism colliders at that hour.
  * isSafe: !isExposed(point, exposureAt(world, hour)), the session's own death rule.
+ * excludedShadows: mechanism shadows dropped by `excludeRoles` (0 without exclusions).
  */
+
+/** @typedef {{ excludeRoles?: readonly string[] }} SampleOptions excludeRoles: mechanism part roles cast no shadow. */
 
 /**
  * @typedef {'window' | 'min-only'} StartSafety
@@ -271,11 +276,16 @@ function assertLampMask(fixture, lampMask) {
 }
 
 /**
- * @param {LevelFixture} fixture @param {number} hour @param {number} lampMask
+ * @param {LevelFixture} fixture @param {number} hour @param {number} lampMask @param {SampleOptions} [options]
  * @returns {WorldSample}
  */
-function buildSample(fixture, hour, lampMask) {
-  const exposure = exposureAt(fixture.world, hour);
+function buildSample(fixture, hour, lampMask, { excludeRoles = [] } = {}) {
+  const full = exposureAt(fixture.world, hour);
+  // Removing occluders only shrinks shade, so a point safe without them is safe in every state they can take.
+  const shadows = excludeRoles.length
+    ? full.shadows.filter((shadow) => !(shadow.dynamic && shadow.role && excludeRoles.includes(shadow.role)))
+    : full.shadows;
+  const exposure = { ...full, shadows };
   const boxes = exposure.shadows.map((shadow) => boxOf(shadow.polygon));
   const colliders = fixture.world.mechanisms ? exposure.mechanisms.solidColliders : fixture.world.colliders;
   /** @param {Point} point */
@@ -287,7 +297,7 @@ function buildSample(fixture, hour, lampMask) {
     });
     return !isExposed(point, { sun: exposure.sun, shadows: candidates });
   };
-  return { hour, lampMask, colliders, isSafe };
+  return { hour, lampMask, colliders, isSafe, excludedShadows: full.shadows.length - shadows.length };
 }
 
 /**
@@ -295,23 +305,30 @@ function buildSample(fixture, hour, lampMask) {
  * @param {LevelFixture} fixture
  * @param {number} hour
  * @param {number} [lampMask]
+ * @param {SampleOptions} [options] Colliders never change with excluded roles.
  * @returns {WorldSample}
  */
-export function sampleWorld(fixture, hour, lampMask = 0) {
+export function sampleWorld(fixture, hour, lampMask = 0, options = {}) {
   assertLampMask(fixture, lampMask);
   const clamped = clampHour(fixture, hour);
   let cache = sampleCaches.get(fixture);
   if (!cache) sampleCaches.set(fixture, (cache = new Map()));
-  const key = `${clamped.toFixed(6)}:${lampMask}`;
+  const excluded = [...(options.excludeRoles ?? [])].sort().join(',');
+  const key = `${clamped.toFixed(6)}:${lampMask}:${excluded}`;
   let sample = cache.get(key);
-  if (!sample) cache.set(key, (sample = buildSample(fixture, clamped, lampMask)));
+  if (!sample) cache.set(key, (sample = buildSample(fixture, clamped, lampMask, options)));
   return sample;
 }
 
 /** Uncached snapshot for checks that visit every tick exactly once. */
-function sampleOnce(/** @type {LevelFixture} */ fixture, /** @type {number} */ hour, lampMask = 0) {
+function sampleOnce(
+  /** @type {LevelFixture} */ fixture,
+  /** @type {number} */ hour,
+  lampMask = 0,
+  /** @type {SampleOptions} */ options = {},
+) {
   assertLampMask(fixture, lampMask);
-  return buildSample(fixture, clampHour(fixture, hour), lampMask);
+  return buildSample(fixture, clampHour(fixture, hour), lampMask, options);
 }
 
 /** @param {LevelFixture} fixture @returns {number[]} */
@@ -393,13 +410,18 @@ export function assertStartClearAndCovered(/** @type {LevelFixture} */ fixture) 
   }
 }
 
-/** Start safe at every tick its policy requires, statically, with every lamp on. */
+/** Shade a start may never rely on: awning fabric is not cover. */
+const START_EXCLUDED_ROLES = Object.freeze([AWNING_FABRIC_ROLE]);
+
+/** Start safe at every tick its policy requires, statically, with every lamp on and without awning fabric. */
 export function assertStartSafeThroughWindow(/** @type {LevelFixture} */ fixture) {
   const { start } = fixture.world;
   const mask = allLampsOnMask(fixture);
   for (const hour of startHours(fixture)) {
-    if (!sampleOnce(fixture, hour, mask).isSafe(start)) {
-      throw levelError(fixture, 'start-safe', 'start is exposed to light', { hour, point: start });
+    const sample = sampleOnce(fixture, hour, mask, { excludeRoles: START_EXCLUDED_ROLES });
+    if (!sample.isSafe(start)) {
+      const note = sample.excludedShadows > 0 ? ' (awning fabric ignored)' : '';
+      throw levelError(fixture, 'start-safe', `start is exposed to light${note}`, { hour, point: start });
     }
   }
 }

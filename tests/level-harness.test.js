@@ -105,6 +105,21 @@ describe('level harness start checks', () => {
     expect(() => assertStartClearAndCovered(shaded)).toThrow(/\[start-cover\]/);
   });
 
+  it('start safety ignores awning fabric', () => {
+    // An always-extended awning whose detached morning shadow covers the start, which lies clear of its rectangle.
+    const shade = { x: 0, y: 1.5, w: 4, d: 4, z0: 3, z1: 3.2 };
+    const awning = { id: 'start-awning', type: 'awning', ...shade, anchor: 'south', openFrom: 0, openTo: 48 };
+    const level = { structures: [], start: { x: -2.1, y: -2.1 }, time: { min: 9, max: 9.25 } };
+    const awningShade = fixture({ ...level, mechanisms: [awning] }, { startPolicy: OPEN_START });
+    expect(sampleWorld(awningShade, 9).isSafe(awningShade.world.start)).toBe(true);
+    expect(() => assertStartSafeThroughWindow(awningShade)).toThrow(/\[start-safe\].*\(awning fabric ignored\)/);
+    const roofShade = fixture(
+      { ...level, structures: [{ id: 'start-roof', type: 'roof', ...shade }] },
+      { startPolicy: OPEN_START },
+    );
+    expect(() => assertStartSafeThroughWindow(roofShade)).not.toThrow();
+  });
+
   it('fails the clock sweep when holding time kills the creature at the start', () => {
     const dawn = fixture({ structures: [], time: { min: 4, max: 8 } }, { startPolicy: OPEN_START });
     expect(() => assertStartSurvivesClockSweep(dawn)).toThrow(/\[start-sweep\] at 06:00 \(6\).*died/);

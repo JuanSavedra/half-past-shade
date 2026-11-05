@@ -220,6 +220,10 @@
  * Open while openFrom <= hour < openTo.
  * @typedef {{ id: string, type: 'gate', x: number, y: number, w: number, d: number, h: number, openFrom: number, openTo: number, pushTo: '+x' | '-x' | '+y' | '-y', bars?: number }} GateDef
  * @typedef {{ open: boolean, lift: number }} GateState lift: cosmetic bar lift in [0, 1].
+ * Awning (src/mechanisms/awning.js): x, y, w, d is the fully extended rectangle; the fabric unrolls from the anchor
+ * edge (depth d for north/south, w for east/west) and never collides; posts sit on the anchor-edge corners.
+ * @typedef {{ id: string, type: 'awning', x: number, y: number, w: number, d: number, z0: number, z1: number, anchor: 'north' | 'south' | 'east' | 'west', openFrom: number, openTo: number, transitionHours?: number, posts?: 'anchor' | 'none' }} AwningSpec
+ * @typedef {{ phase: 'retracted' | 'extending' | 'extended' | 'retracting', extent: number }} AwningState extent: unrolled fraction in [0, 1].
  * @typedef {{ mechanismId: string, mechanismType: string, state: MechanismState, previous: MechanismState }} MechanismChange
  * @typedef {object} MechanismSystem
  * @property {readonly MechanismData[]} specs
