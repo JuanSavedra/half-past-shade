@@ -123,7 +123,7 @@
  * @typedef {{ lethalLight: boolean }} LevelRules
  * @typedef {{ id: string, x: number, y: number, h: number, radius: number, initiallyOn: boolean }} Lamp
  * @typedef {{ id: string, type: string, [key: string]: unknown }} MechanismData
- * @typedef {{ id: string, type: string, x: number, y: number, rotationDegrees?: 0 | 90 | 180 | 270, appearance?: 'cave' | 'vault', [key: string]: any }} Structure
+ * @typedef {{ id: string, type: string, x: number, y: number, rotationDegrees?: 0 | 90 | 180 | 270, appearance?: 'cave' | 'vault' | 'masonry' | 'trim', [key: string]: any }} Structure
  * @typedef {{ id: string, x: number, y: number, height: number, radius: number, seed: number }} Tree
  * @typedef {{ id: string, x: number, y: number, z: number, rx: number, ry: number, rz: number, seed: number, floating?: boolean, cutaway?: boolean, appearance?: 'cave' }} Rock
  * One solution operation: exactly one of advanceTo/rewindTo (unwrapped hour), walkTo ([x, y]), interact (lamp id)
@@ -172,8 +172,11 @@
  * @property {number} [seed]
  * @property {boolean} [cutaway]
  * @typedef {{ structureId: string, x: number, y: number, w: number, d: number }} Cover
- * @typedef {{ parts: Part[], colliders: Part[], covers: Cover[] }} PieceResult
- * @typedef {PieceResult & { bounds: Bounds, level: Level, mechanisms: MechanismData[] }} CompiledLevel
+ * A rectangle drawn as a drop in the ground (chasm). Presentation only; never an occluder.
+ * @typedef {{ structureId: string, x: number, y: number, w: number, d: number }} VoidRect
+ * @typedef {{ parts: Part[], colliders: Part[], covers: Cover[], voids?: VoidRect[] }} PieceResult
+ * @typedef {{ parts: Part[], colliders: Part[], covers: Cover[], voids: VoidRect[], bounds: Bounds, level: Level, mechanisms: MechanismData[] }} CompiledLevel
+ *   voids: every piece's voids in structure order, for the presentation only.
  *   mechanisms: shallow copy of level.mechanisms (specs unchanged); never compiled into static parts.
  */
 
@@ -224,8 +227,10 @@
  * @property {(key: string, opts?: { optional?: boolean }) => void} boolean
  * @property {(key: string, values: readonly unknown[], opts?: { optional?: boolean }) => void} oneOf
  * @property {(key: string, opts?: { optional?: boolean }) => void} ref Value must be an existing id in the level.
- * @property {(key: string, message: string) => void} fail Cross-field rules, e.g. w > 2 * radius.
- * @typedef {{ keys: readonly string[], validate: (structure: Structure, check: PieceCheck) => void, compile: (structure: Structure) => PieceResult }} KitPiece
+ * @property {(key: string, message: string) => void} fail Cross-field rules, e.g. w > 2 * radius; key '' reports on the item itself.
+ * @property {Readonly<Record<string, any>>} level The whole raw level (read-only, possibly invalid), for bounds/exit/sibling checks.
+ * @typedef {{ keys: readonly string[], appearances?: readonly string[], validate: (structure: Structure, check: PieceCheck) => void, compile: (structure: Structure) => PieceResult }} KitPiece
+ *   appearances: values the piece accepts for `appearance` (replacing the default 'cave' | 'vault'); [] accepts none.
  */
 
 /**

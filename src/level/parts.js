@@ -85,3 +85,25 @@ export function compileShelter(structure) {
   const parts = built.parts.map((part) => ({ ...part, appearance: part.role === 'roof' ? 'roof' : 'masonry' }));
   return { parts, colliders: parts.filter((part) => part.z0 === 0), covers: built.covers };
 }
+
+/**
+ * True when a centered rectangle and the bounds share positive area.
+ * @param {{ x: number, y: number, w: number, d: number }} rect
+ * @param {import('../types.js').Bounds} bounds
+ */
+export function rectOverlapsBounds(rect, bounds) {
+  return (
+    Math.min(rect.x + rect.w / 2, bounds.maxX) > Math.max(rect.x - rect.w / 2, bounds.minX) &&
+    Math.min(rect.y + rect.d / 2, bounds.maxY) > Math.max(rect.y - rect.d / 2, bounds.minY)
+  );
+}
+
+/**
+ * True when the bounds are four finite numbers, so geometric piece checks can use them.
+ * @param {unknown} bounds
+ * @returns {bounds is import('../types.js').Bounds}
+ */
+export function hasFiniteBounds(bounds) {
+  const value = /** @type {Record<string, unknown> | null | undefined} */ (bounds);
+  return ['minX', 'maxX', 'minY', 'maxY'].every((axis) => Number.isFinite(value?.[axis]));
+}

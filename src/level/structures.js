@@ -10,11 +10,6 @@ export function buildStructures(structures) {
       parts.push({ structureId: id, role, x: x + dx, y: y + dy, w: width, d: depth, z0, z1 });
     };
 
-    if (type === 'block') {
-      addPart('block', 0, 0, w, d, 0, structure.h);
-      continue;
-    }
-
     const height = structure.clearance;
     if (type === 'canopy') {
       const post = STRUCTURES.postWidth;

@@ -3,7 +3,7 @@ import { KIT } from './kit.js';
 import { addPitchedRoofVertices } from './parts.js';
 import { compileTrees, compileRocks } from './natural.js';
 
-/** @import { Level, KitPiece, CompiledLevel, Part, Cover, Structure } from '../types.js' */
+/** @import { Level, KitPiece, CompiledLevel, Part, Cover, Structure, VoidRect } from '../types.js' */
 
 const DEFAULTED_ARRAYS = /** @type {const} */ ([
   'trees',
@@ -17,7 +17,7 @@ const DEFAULTED_ARRAYS = /** @type {const} */ ([
 ]);
 
 /**
- * Single entry point that turns level data into occluder parts, colliders and cutaway covers.
+ * Single entry point that turns level data into occluder parts, colliders, cutaway covers and ground voids.
  * Does not validate (mechanic tests pass partial levels), but throws for unknown structure types.
  * @param {Level} level A level that passed validateLevel, or a partial test level ({ bounds, structures }).
  * @param {{ kit?: Readonly<Record<string, KitPiece>> }} [options]
@@ -32,6 +32,8 @@ export function compileLevel(level, { kit = KIT } = {}) {
   const colliders = [];
   /** @type {Cover[]} */
   const covers = [];
+  /** @type {VoidRect[]} Presentation only: never read by the simulation, shadows or level tests. */
+  const voids = [];
 
   for (const structure of source.structures ?? []) {
     const piece = kit[structure.type];
@@ -43,11 +45,20 @@ export function compileLevel(level, { kit = KIT } = {}) {
     parts.push(...built.parts);
     colliders.push(...built.colliders);
     covers.push(...built.covers);
+    voids.push(...(built.voids ?? []));
   }
   const out = { parts, colliders };
   compileTrees(source.trees ?? [], out);
   compileRocks(source.rocks ?? [], out);
-  return { parts, colliders, covers, bounds: source.bounds, level: source, mechanisms: [...(source.mechanisms ?? [])] };
+  return {
+    parts,
+    colliders,
+    covers,
+    voids,
+    bounds: source.bounds,
+    level: source,
+    mechanisms: [...(source.mechanisms ?? [])],
+  };
 }
 
 /**
