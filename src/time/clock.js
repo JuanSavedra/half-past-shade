@@ -1,7 +1,7 @@
 // @ts-check
 import { CLOCK, SIM } from '../config.js';
 
-/** @import { ClockState, TimeDirection, TimeLimit, TimeWindow } from '../types.js' */
+/** @import { ClockState, HourCrossedEvent, TimeDirection, TimeLimit, TimeWindow } from '../types.js' */
 
 const exactStepsPerHour = 1 / (CLOCK.hoursPerSecond * SIM.stepSeconds);
 
@@ -136,4 +136,24 @@ export function secondsToClockSteps(deltaSeconds) {
     throw new RangeError(`deltaSeconds must be a whole number of simulation steps, received ${deltaSeconds}`);
   }
   return steps;
+}
+
+/**
+ * Whole-hour boundaries crossed between two unwrapped hours, in traversal order.
+ * Arriving exactly on a whole hour crosses it; leaving a whole hour upward does not.
+ * @param {number} previousHour
+ * @param {number} nextHour
+ * @returns {HourCrossedEvent[]}
+ */
+export function hourCrossings(previousHour, nextHour) {
+  /** @type {HourCrossedEvent[]} */
+  const crossings = [];
+  const from = Math.floor(previousHour);
+  const to = Math.floor(nextHour);
+  if (nextHour > previousHour) {
+    for (let hour = from + 1; hour <= to; hour += 1) crossings.push({ type: 'hourCrossed', hour, direction: 1 });
+  } else if (nextHour < previousHour) {
+    for (let hour = from; hour > to; hour -= 1) crossings.push({ type: 'hourCrossed', hour, direction: -1 });
+  }
+  return crossings;
 }

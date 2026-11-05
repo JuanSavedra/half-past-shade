@@ -63,8 +63,8 @@ export function createCampaign(stageId, worlds) {
  * @returns {CampaignStepResult}
  */
 export function stepCampaign(state, input, deltaSeconds, worlds) {
-  const result = stepSession(state.session, input, deltaSeconds, worlds[state.stageId]);
-  return { ...result, campaign: { ...state, session: result.session } };
+  const { session, events } = stepSession(state.session, input, deltaSeconds, worlds[state.stageId]);
+  return { campaign: { ...state, session }, events };
 }
 
 /**

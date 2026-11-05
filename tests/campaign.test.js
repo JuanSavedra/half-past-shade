@@ -12,6 +12,7 @@ import {
 import { createLevelWorld } from '../src/world/level.js';
 import { clockHour, hourToClockStep } from '../src/time/clock.js';
 import { hasReachedExit } from '../src/game/objectives.js';
+import { hasEvent } from '../src/game/events.js';
 import { isPointInShadow } from '../src/shadow/query.js';
 
 const idle = { movement: { x: 0, y: 0, timeMode: false }, timeDirection: 0, restart: false };
@@ -100,18 +101,19 @@ describe('floating island progression', () => {
         state.session.phase,
         JSON.stringify({ action, hour: hourOf(state, all), player: state.session.player }),
       ).toBe('alive');
+    const events = [];
+    function step(input, deltaSeconds) {
+      const result = stepCampaign(state, input, deltaSeconds, all);
+      state = result.campaign;
+      events.push(...result.events);
+    }
     function walkTo(x, y) {
       for (let frame = 0; frame < 3000 && state.session.phase === 'alive'; frame++) {
         const dx = x - state.session.player.x,
           dy = y - state.session.player.y;
         const distance = Math.hypot(dx, dy);
         if (distance < 1e-7) break;
-        state = stepCampaign(
-          state,
-          { ...idle, movement: { x: dx, y: dy, timeMode: false } },
-          Math.min(1 / 60, distance / PLAYER.speed),
-          all,
-        ).campaign;
+        step({ ...idle, movement: { x: dx, y: dy, timeMode: false } }, Math.min(1 / 60, distance / PLAYER.speed));
         expect(
           state.session.phase,
           JSON.stringify({ target: { x, y }, hour: hourOf(state, all), player: state.session.player }),
@@ -124,12 +126,7 @@ describe('floating island progression', () => {
     function advanceTo(hour) {
       const target = hourToClockStep(hour, all[state.stageId].time);
       for (let frame = 0; frame < 2000 && state.session.clock.step < target; frame++) {
-        state = stepCampaign(
-          state,
-          { ...idle, movement: { x: 0, y: 0, timeMode: true }, timeDirection: 1 },
-          SIM.stepSeconds,
-          all,
-        ).campaign;
+        step({ ...idle, movement: { x: 0, y: 0, timeMode: true }, timeDirection: 1 }, SIM.stepSeconds);
         expectAlive(`advance to ${hour}`);
       }
       expect(state.session.clock.step).toBe(target);
@@ -152,6 +149,8 @@ describe('floating island progression', () => {
     advanceTo(17.5);
     walkTo(goal.x, goal.y);
     expect(state.session.phase).toBe('complete');
+    expect(events.filter((event) => event.type === 'completed')).toHaveLength(1);
+    expect(hasEvent(events, 'died')).toBe(false);
     expect(state.session.sun.isDaytime).toBe(true);
     expect(state.session.sun.direction.x).toBeLessThan(0);
     expect(hourOf(state, all)).toBeGreaterThan(all['first-shade'].time.min);
@@ -173,7 +172,8 @@ describe('floating island progression', () => {
     let first = createCampaign(undefined, all);
     first.session.player = { ...first.session.player, x: 5, y: 5 };
     const died = stepCampaign(first, idle, 0, all);
-    expect(died.died).toBe(true);
+    expect(died.events).toContainEqual({ type: 'died' });
+    expect(died.events).not.toContainEqual({ type: 'completed' });
     expect(advanceCampaign(died.campaign, all)).toBe(died.campaign);
     const resetFirst = stepCampaign(died.campaign, { ...idle, restart: true }, 0, all).campaign;
     expect(resetFirst.stageId).toBe('first-shade');
@@ -230,7 +230,8 @@ describe('flag contact', () => {
     state.session.player = { ...state.session.player, x, y };
     state.session.shadows = [];
     const result = stepCampaign(state, idle, 0, all);
-    expect(result.died).toBe(true);
+    expect(result.events).toContainEqual({ type: 'died' });
+    expect(result.events).not.toContainEqual({ type: 'completed' });
     expect(result.campaign.session.phase).toBe('dying');
     expect(advanceCampaign(result.campaign, all)).toBe(result.campaign);
   });

@@ -14,6 +14,7 @@ import {
   stepCampaign,
   advanceCampaign,
 } from './game/campaign.js';
+import { EVENT, hasEvent } from './game/events.js';
 import { createLevelWorld } from './world/level.js';
 import { clockHour } from './time/clock.js';
 import { createStageScenery } from './world/stage-scenery.js';
@@ -174,12 +175,29 @@ window.addEventListener('blur', resetFrameTiming);
 window.addEventListener('focus', resetFrameTiming);
 document.addEventListener('visibilitychange', resetFrameTiming);
 
+/** @param {import('./types.js').PlayerState} state */
+function resetPresentation(state) {
+  splashEffects.reset();
+  crumbleEffects.reset();
+  creature.reset(state);
+  elapsedSeconds = 0;
+  if (!fixedCamera)
+    cameraTarget.set(
+      focus.x + state.x * VIEW.cameraFollowInfluence,
+      focus.y,
+      focus.z + state.y * VIEW.cameraFollowInfluence,
+    );
+}
+
 renderer.setAnimationLoop((time) => {
   const rawSeconds = previousTime === undefined ? 0 : (time - previousTime) / 1000;
   previousTime = time;
   const renderSeconds = Math.min(rawSeconds, VIEW.maxFrameDelta);
   elapsedSeconds += renderSeconds;
+  /** @type {import('./types.js').SessionEvent[]} */
+  const frameEvents = [];
   const switchedStage = requestedStageId !== null;
+  let stageEntered = switchedStage;
   if (switchedStage) {
     campaign = createCampaign(requestedStageId, worlds);
     requestedStageId = null;
@@ -201,14 +219,11 @@ renderer.setAnimationLoop((time) => {
     ({ steps, acc: accumulator } = advance(accumulator, rawSeconds, SIM.stepSeconds, SIM.maxSubsteps));
   const timeMode = actions.timeDirection !== 0;
   const movement = { ...cameraRelativeMovement(actions.move, cameraYaw), timeMode };
-  let died = false;
-  let reset = switchedStage;
   for (let i = 0; i < steps; i += 1) {
     const input = { movement, timeDirection: actions.timeDirection, restart: i === 0 && pendingEdges.restart };
     const result = stepCampaign(campaign, input, SIM.stepSeconds, worlds);
     campaign = result.campaign;
-    died ||= result.died;
-    reset ||= result.reset;
+    frameEvents.push(...result.events);
     if (i === 0) clearPendingEdges();
   }
   const nextStage = getNextStageId(campaign.stageId);
@@ -222,39 +237,32 @@ renderer.setAnimationLoop((time) => {
       transition.hide();
       accumulator = resetAccumulator();
       clearPendingEdges();
-      died = false;
-      reset = true;
+      stageEntered = true;
     }
   } else {
     transitionElapsed = 0;
     transition.hide();
   }
-  if (died || reset) actionMemory = clearActionLatch(actionMemory);
+  const resetThisFrame = stageEntered || hasEvent(frameEvents, EVENT.reset);
+  if (resetThisFrame || hasEvent(frameEvents, EVENT.died)) actionMemory = clearActionLatch(actionMemory);
 
   const { player: state, clock, sun, shadows, phase, deathElapsed } = campaign.session;
-  if (died) {
-    splashEffects.reset();
-    crumbleEffects.start(state);
+  for (const event of frameEvents) {
+    if (event.type === EVENT.died) {
+      splashEffects.reset();
+      crumbleEffects.start(state);
+    } else if (event.type === EVENT.reset) {
+      resetPresentation(state);
+    }
   }
-  if (reset) {
-    splashEffects.reset();
-    crumbleEffects.reset();
-    creature.reset(state);
-    elapsedSeconds = 0;
-    if (!fixedCamera)
-      cameraTarget.set(
-        focus.x + state.x * VIEW.cameraFollowInfluence,
-        focus.y,
-        focus.z + state.y * VIEW.cameraFollowInfluence,
-      );
-  }
+  if (stageEntered) resetPresentation(state);
   const alive = phase !== 'dying';
-  const timeTurning = phase === 'alive' && timeMode && !reset;
+  const timeTurning = phase === 'alive' && timeMode && !resetThisFrame;
   const hour = clockHour(clock, worlds[campaign.stageId].time);
   daylight.update(sun);
   shadowRenderer.update(shadows);
   backdrop.update(sun);
-  scenery.update(state, renderSeconds, reset);
+  scenery.update(state, renderSeconds, resetThisFrame);
   creature.root.visible = alive;
   creature.update(state, elapsedSeconds, renderSeconds);
   splashEffects.update(state, renderSeconds, alive);
