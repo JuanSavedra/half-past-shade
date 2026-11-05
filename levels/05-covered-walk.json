@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "covered-walk",
+  "theme": "castle",
+  "camera": { "focus": { "x": 0, "y": 2, "z": 0 }, "verticalSpan": 36, "horizontalSpan": 50 },
+  "bounds": { "minX": -17, "maxX": 17, "minY": -12, "maxY": 13 },
+  "start": { "x": -14.6, "y": -0.8 },
+  "exit": { "x": 9, "y": -3, "w": 2, "d": 2.4 },
+  "time": { "min": 6, "max": 11 },
+  "sun": { "azimuthOffsetDegrees": 30 },
+  "moon": null,
+  "rules": { "lethalLight": true },
+  "structures": [
+    { "id": "chapel-west", "type": "block", "x": -16.3, "y": -2.2, "w": 0.6, "d": 5.6, "h": 5 },
+    { "id": "chapel-north", "type": "block", "x": -14, "y": -5, "w": 5.2, "d": 0.6, "h": 5 },
+    { "id": "chapel-south", "type": "block", "x": -14, "y": 0.6, "w": 5.2, "d": 0.6, "h": 5 },
+    { "id": "chapel-east-stub", "type": "block", "x": -11.7, "y": -1.05, "w": 0.6, "d": 3.3, "h": 5 },
+    { "id": "chapel-roof", "type": "roof", "x": -14, "y": -2.2, "w": 5.2, "d": 5.6, "z0": 5, "z1": 5.4 },
+    { "id": "market-roof-west", "type": "market-roof", "x": -9.2, "y": 0, "w": 4.6, "d": 3.4, "z0": 4.4, "z1": 4.8, "postSide": "south" },
+    { "id": "market-roof-middle", "type": "market-roof", "x": 2, "y": 0, "w": 6, "d": 3.4, "z0": 4.4, "z1": 4.8, "postSide": "south" },
+    { "id": "market-roof-east", "type": "market-roof", "x": 14, "y": 0, "w": 6, "d": 3.4, "z0": 4.4, "z1": 4.8, "postSide": "south" },
+    { "id": "north-hedge", "type": "planter", "x": -1, "y": -6.4, "w": 20, "d": 1.2, "h": 0.85, "flowerColor": 0 }
+  ],
+  "mechanisms": [
+    { "id": "awning-west", "type": "awning", "x": -4, "y": 0, "w": 6, "d": 3.4, "z0": 4.4, "z1": 4.6, "anchor": "south", "openFrom": 10, "openTo": 12, "posts": "none" },
+    { "id": "awning-east", "type": "awning", "x": 8, "y": 0, "w": 6, "d": 3.4, "z0": 4.4, "z1": 4.6, "anchor": "south", "openFrom": 8.5, "openTo": 9.5, "posts": "none" }
+  ],
+  "solution": [
+    { "advanceTo": 10.25 },
+    { "walkTo": [-12.8, -3.7] },
+    { "walkTo": [-10.5, -3.4] },
+    { "walkTo": [2, -3.3] },
+    { "rewindTo": 9.25 },
+    { "walkTo": [9, -3] }
+  ]
+}
