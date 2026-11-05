@@ -1,7 +1,8 @@
 // Visual registry for mechanism types: every other file in this folder default-exports
 // { type, create(spec, context) } whose `type` equals its file name; context is { level } (the raw level,
 // for views that dress a referenced structure); create returns
-// { root, update(state, frame), dispose() }. Types without a view use the fallback.
+// { root, update(state, frame, view), dispose() }, where view is { player, deltaSeconds, instant } for occlusion
+// cutaways. Types without a view use the fallback.
 // Views draw the resolved frame only and never interpolate by real time.
 import * as THREE from 'three';
 import fallbackView from './fallback.js';
@@ -34,9 +35,10 @@ export function createMechanismViews(specs, { level, views = defaultViews } = {}
   });
   return {
     root,
-    update(session) {
+    update(session, deltaSeconds = 0, instant = false) {
       const frame = session.mechanisms;
-      for (const { id, instance } of instances) instance.update(frame.states[id], frame);
+      const view = { player: session.player, deltaSeconds, instant };
+      for (const { id, instance } of instances) instance.update(frame.states[id], frame, view);
     },
     dispose() {
       for (const { instance } of instances) instance.dispose();
