@@ -47,7 +47,7 @@ export function compileLevel(level, { kit = KIT } = {}) {
   const out = { parts, colliders };
   compileTrees(source.trees ?? [], out);
   compileRocks(source.rocks ?? [], out);
-  return { parts, colliders, covers, bounds: source.bounds, level: source };
+  return { parts, colliders, covers, bounds: source.bounds, level: source, mechanisms: [...(source.mechanisms ?? [])] };
 }
 
 /**

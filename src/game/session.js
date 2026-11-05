@@ -1,5 +1,5 @@
 // @ts-check
-import { DEATH } from '../config.js';
+import { DEATH, PLAYER } from '../config.js';
 import { createPlayer, stepPlayer } from '../player/movement.js';
 import {
   clockHour,
@@ -12,8 +12,18 @@ import {
 import { getSunState } from '../time/sun.js';
 import { isPointInShadow } from '../shadow/query.js';
 import { hasReachedExit } from './objectives.js';
+import { NO_MECHANISMS } from './mechanisms.js';
 
-/** @import { Session, SessionEvent, SessionInput, SessionStepResult, World } from '../types.js' */
+/** @import { MechanismFrame, Session, SessionEvent, SessionInput, SessionStepResult, World } from '../types.js' */
+
+/** @param {World} world */
+const mechanismSystem = (world) => world.mechanisms ?? NO_MECHANISMS;
+
+/**
+ * Hand-written worlds without a mechanism system collide against their own colliders.
+ * @param {World} world @param {MechanismFrame} frame
+ */
+const solidColliders = (world, frame) => (world.mechanisms ? frame.solidColliders : world.colliders);
 
 /**
  * @param {World} world
@@ -21,14 +31,17 @@ import { hasReachedExit } from './objectives.js';
  */
 export function createSession(world) {
   const clock = createClock();
-  const sun = getSunState(clockHour(clock, world.time), world.sun);
+  const hour = clockHour(clock, world.time);
+  const sun = getSunState(hour, world.sun);
+  const mechanisms = mechanismSystem(world).frameAt(hour);
   return {
     player: createPlayer(world.start),
     clock,
     sun,
-    shadows: world.shadowField.update(sun),
+    shadows: world.shadowField.update(sun, mechanisms.parts),
     phase: 'alive',
     deathElapsed: 0,
+    mechanisms,
   };
 }
 
@@ -60,13 +73,30 @@ export function stepSession(session, input, deltaSeconds, world) {
   const clock = stepClock(session.clock, input.timeDirection, steps, world.time);
   // Compare steps, not references: releasing at a bound creates a new clock with the same step.
   const clockMoved = clock.step !== session.clock.step;
-  if (clockMoved) events.push(...hourCrossings(clockHour(session.clock, world.time), clockHour(clock, world.time)));
+  const previousHour = clockHour(session.clock, world.time);
+  const hour = clockHour(clock, world.time);
+  if (clockMoved) events.push(...hourCrossings(previousHour, hour));
   const edge = getTimeLimitReached(session.clock, clock);
   if (edge !== null) events.push({ type: 'timeLimitReached', edge });
 
-  const sun = clockMoved ? getSunState(clockHour(clock, world.time), world.sun) : session.sun;
-  const shadows = sun === session.sun ? session.shadows : world.shadowField.update(sun);
-  let player = stepPlayer(session.player, input.movement, delta, world.colliders, world.bounds);
+  const system = mechanismSystem(world);
+  const mechanisms = system.frameAt(hour, session.mechanisms);
+  let player = session.player;
+  if (clockMoved) {
+    for (const change of system.changes(session.mechanisms, mechanisms)) {
+      events.push({ type: 'mechanismChanged', ...change });
+    }
+    const resolved = system.resolvePlayer(player, previousHour, hour, mechanisms, world.bounds, PLAYER.radius);
+    player = resolved.player;
+    for (const push of resolved.pushes) events.push({ type: 'pushed', ...push });
+  }
+
+  player = stepPlayer(player, input.movement, delta, solidColliders(world, mechanisms), world.bounds);
+  const sun = clockMoved ? getSunState(hour, world.sun) : session.sun;
+  const shadows =
+    sun === session.sun && mechanisms === session.mechanisms
+      ? session.shadows
+      : world.shadowField.update(sun, mechanisms.parts);
   const died = sun.isDaytime && !isPointInShadow(player, shadows);
   const complete = !died && hasReachedExit(player, world.exit);
   if (died) events.push({ type: 'died' });
@@ -74,7 +104,15 @@ export function stepSession(session, input, deltaSeconds, world) {
   if (died || complete) player = { ...player, moving: false, timeMode: false };
 
   return {
-    session: { player, clock, sun, shadows, phase: died ? 'dying' : complete ? 'complete' : 'alive', deathElapsed: 0 },
+    session: {
+      player,
+      clock,
+      sun,
+      shadows,
+      phase: died ? 'dying' : complete ? 'complete' : 'alive',
+      deathElapsed: 0,
+      mechanisms,
+    },
     events,
   };
 }

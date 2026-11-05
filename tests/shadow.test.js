@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { SUN } from '../src/config.js';
 import { convexHull, projectDirectionalShadow, pointInPolygon, clipPolygonToBounds } from '../src/shadow/geometry.js';
-import { createShadowField, isPointInShadow } from '../src/shadow/query.js';
+import { NO_PARTS, createShadowField, isPointInShadow } from '../src/shadow/query.js';
 import { CLOCK_STEPS_PER_HOUR, clockHour, createClock, stepClock } from '../src/time/clock.js';
 import { getSunState } from '../src/time/sun.js';
 import { buildStructures } from '../src/level/structures.js';
+import { compileLevel } from '../src/level/compile.js';
+import yard from '../levels/castle-courtyard.json';
 
 const square = [
   { x: 0, y: 0 },
@@ -241,5 +243,48 @@ describe('clock-driven structure shadow field', () => {
     expect(isPointInShadow({ x: -4, y: 0 }, roofShadows)).toBe(true);
     expect(isPointInShadow({ x: -4, y: 0 }, supportShadows)).toBe(false);
     expect(isPointInShadow({ x: 0, y: 0 }, roofShadows)).toBe(false);
+  });
+});
+
+describe('dynamic mechanism parts', () => {
+  const door = { structureId: 'door', role: 'door', x: 6, y: 0, w: 1, d: 2, z0: 0, z1: 3 };
+  const daySun = { isDaytime: true, direction: diagonalSun };
+
+  it('update returns the same array when the sun and dynamic parts are unchanged', () => {
+    const field = createShadowField([prism], bounds);
+    const dynamicParts = [door];
+    const shadows = field.update(daySun, dynamicParts);
+    expect(field.update(daySun, dynamicParts)).toBe(shadows);
+    expect(field.update(daySun, [door])).not.toBe(shadows);
+    const staticOnly = field.update(daySun);
+    expect(field.update(daySun, NO_PARTS)).toBe(staticOnly);
+  });
+
+  it('dynamic parts are projected and marked dynamic without reprojecting static parts', () => {
+    const field = createShadowField([prism], bounds);
+    const [staticShadow] = field.update(daySun);
+    const withDoor = field.update(daySun, [door]);
+    expect(withDoor).toHaveLength(2);
+    expect(withDoor[0]).toBe(staticShadow);
+    expect(withDoor[0].dynamic).toBeUndefined();
+    expect(withDoor[1]).toMatchObject({ structureId: 'door', role: 'door', dynamic: true });
+    expect(isPointInShadow({ x: 4, y: 0 }, withDoor)).toBe(true);
+    expect(isPointInShadow({ x: 4, y: 0 }, field.update(daySun, NO_PARTS))).toBe(false);
+    expect(field.update(daySun, [door])[0]).toBe(staticShadow);
+    expect(field.update({ isDaytime: false, direction: diagonalSun }, [door])).toEqual([]);
+  });
+
+  it('update without dynamic parts returns exactly the static shadows on the courtyard', () => {
+    const { parts } = compileLevel(yard);
+    for (const hour of [6, 9.5, 12, 15.25, 17.9]) {
+      const sun = getSunState(hour);
+      const field = createShadowField(parts, yard.bounds);
+      const shadows = field.update(sun);
+      expect(shadows.length).toBeGreaterThan(0);
+      expect(shadows.some((shadow) => 'dynamic' in shadow)).toBe(false);
+      expect(field.update(sun, NO_PARTS)).toBe(shadows);
+      expect(field.update(sun, [])).toBe(shadows);
+      expect(createShadowField(parts, yard.bounds).update(sun, NO_PARTS)).toEqual(shadows);
+    }
   });
 });

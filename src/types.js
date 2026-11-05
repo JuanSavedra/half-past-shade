@@ -32,8 +32,10 @@
  * Shadow-casting part produced by a layout builder: a prism (footprint from x/y/w/d, heights z0..z1)
  * or a convex volume given by its vertices.
  * @typedef {Rect & { z0: number, z1: number, vertices?: Point3[], structureId?: string, role?: string }} OccluderPart
- * @typedef {{ polygon: Point2[], structureId?: string, role?: string }} ShadowPolygon
- * @typedef {{ update(sun: SunState): ShadowPolygon[] }} ShadowField
+ * @typedef {{ polygon: Point2[], structureId?: string, role?: string, dynamic?: true }} ShadowPolygon
+ *   dynamic marks shadows cast by mechanism parts.
+ * @typedef {{ update(sun: SunState, dynamicParts?: readonly OccluderPart[]): ShadowPolygon[] }} ShadowField
+ *   Returns the same array while both sun and dynamicParts are the same objects as in the previous call.
  */
 
 /**
@@ -61,6 +63,7 @@
  * @property {ShadowPolygon[]} shadows
  * @property {SessionPhase} phase
  * @property {number} deathElapsed Seconds since death started.
+ * @property {MechanismFrame} mechanisms Mechanism frame evaluated at the current clock hour.
  */
 
 /**
@@ -72,12 +75,13 @@
  * @typedef {{ type: 'completed' }} CompletedEvent
  * @typedef {{ type: 'hourCrossed', hour: number, direction: 1 | -1 }} HourCrossedEvent
  * @typedef {{ type: 'timeLimitReached', edge: 'min' | 'max' }} TimeLimitReachedEvent
- *
- * Reserved, not emitted yet; their owners may adjust the payload but not the type.
- * @typedef {{ type: 'lampToggled', lampId: string, hour: number, on: boolean }} LampToggledEvent
+ * mechanismChanged fires once per mechanism whose state differs after the hour changed, in mechanism order;
+ * pushed fires once per mechanism that moved the creature, after every mechanismChanged of the step.
  * @typedef {{ type: 'pushed', mechanismId: string, from: Point2, to: Point2 }} PushedEvent
- * @typedef {Record<string, number | string | boolean | null>} MechanismStateRecord
- * @typedef {{ type: 'mechanismChanged', mechanismId: string, mechanismType: string, state: MechanismStateRecord, previous: MechanismStateRecord }} MechanismChangedEvent
+ * @typedef {{ type: 'mechanismChanged', mechanismId: string, mechanismType: string, state: MechanismState, previous: MechanismState }} MechanismChangedEvent
+ *
+ * Reserved, not emitted yet; its owner may adjust the payload but not the type.
+ * @typedef {{ type: 'lampToggled', lampId: string, hour: number, on: boolean }} LampToggledEvent
  *
  * @typedef {DiedEvent | ResetEvent | CompletedEvent | HourCrossedEvent | TimeLimitReachedEvent
  *   | LampToggledEvent | PushedEvent | MechanismChangedEvent} SessionEvent
@@ -107,6 +111,7 @@
  * @property {Part[]} [parts]
  * @property {Cover[]} [covers]
  * @property {Level} [level]
+ * @property {MechanismSystem} [mechanisms] Absent in hand-written test worlds, which then collide against colliders only.
  */
 
 /**
@@ -165,7 +170,44 @@
  * @property {boolean} [cutaway]
  * @typedef {{ structureId: string, x: number, y: number, w: number, d: number }} Cover
  * @typedef {{ parts: Part[], colliders: Part[], covers: Cover[] }} PieceResult
- * @typedef {PieceResult & { bounds: Bounds, level: Level }} CompiledLevel
+ * @typedef {PieceResult & { bounds: Bounds, level: Level, mechanisms: MechanismData[] }} CompiledLevel
+ *   mechanisms: shallow copy of level.mechanisms (specs unchanged); never compiled into static parts.
+ */
+
+/**
+ * Clock-driven mechanisms: one type module per file in src/mechanisms/<type>.js (see registry.js).
+ * All hours are unwrapped stage hours in the same frame as the level time window.
+ * @typedef {Rect} Collider Axis-aligned, w > 0, d > 0.
+ * @typedef {Record<string, number | string | boolean | null>} MechanismState Flat object of primitives.
+ * @typedef {{ parts: Part[], colliders: Collider[], state: MechanismState }} MechanismOutput
+ *   parts use the compileLevel part format with structureId === spec.id; colliders are independent of parts.
+ * @typedef {{ hour: number, kind: string }} MechanismMark kind: 'open' | 'close' | another type label.
+ * @typedef {MechanismMark & { mechanismId: string, mechanismType: string }} CollectedMark
+ * @typedef {{ colliders: readonly Collider[], bounds: Bounds, playerRadius: number }} ResolveContext
+ *   colliders: static plus every mechanism collider at the new hour.
+ * @typedef {object} MechanismType
+ * @property {string} type Equals the file name without .js.
+ * @property {(spec: any, level: any) => string[]} validate Messages without path or id prefix; [] when valid; never throws.
+ *   Must reject keys the type does not know.
+ * @property {(spec: any, hour: number) => MechanismOutput} evaluate Pure: the same hour always yields deeply equal output.
+ * @property {(spec: any, player: Point2, prevHour: number, hour: number, context: ResolveContext) => (Point2 | null)} [resolvePlayer]
+ *   Called only when the hour changed (either direction); returns the new creature center or null.
+ * @property {(spec: any) => MechanismMark[]} [marks] Discrete state changes worth marking on the dial rim.
+ * @property {Function} [pushProbes] Optional hook for level verification; only required to be a function.
+ * @typedef {{ get(type: string): MechanismType | undefined, has(type: string): boolean, types(): string[] }} MechanismRegistry
+ * @typedef {object} MechanismFrame
+ * @property {number} hour
+ * @property {readonly Part[]} parts Every mechanism part, in spec order.
+ * @property {readonly Collider[]} colliders Mechanism colliders only.
+ * @property {readonly Collider[]} solidColliders Static plus mechanism colliders; the static array itself when there are none.
+ * @property {Readonly<Record<string, MechanismState>>} states By mechanism id.
+ * @typedef {{ mechanismId: string, from: Point2, to: Point2 }} MechanismPush
+ * @typedef {{ mechanismId: string, mechanismType: string, state: MechanismState, previous: MechanismState }} MechanismChange
+ * @typedef {object} MechanismSystem
+ * @property {readonly MechanismData[]} specs
+ * @property {(hour: number, previous?: MechanismFrame) => MechanismFrame} frameAt
+ * @property {<P extends Point2>(player: P, prevHour: number, hour: number, frame: MechanismFrame, bounds: Bounds, playerRadius: number) => { player: P, pushes: MechanismPush[] }} resolvePlayer
+ * @property {(previous: MechanismFrame, next: MechanismFrame) => MechanismChange[]} changes
  */
 
 /**

@@ -5,6 +5,7 @@ import { createShadowRenderer } from '../shadow/render.js';
 import { createStageScenery, getStandaloneBackdrop } from './stage-scenery.js';
 import { createIslandBackdrop } from './island-backdrop.js';
 import { createCameraRig } from './camera-rig.js';
+import { createMechanismViews } from './mechanism-views/index.js';
 
 function createStageBackdrop(stage) {
   if (stage.inCampaign) return createIslandBackdrop(stage.history);
@@ -20,17 +21,22 @@ function createStageBackdrop(stage) {
  */
 export function buildLevelView(stage, { scene, camera, hud }) {
   const root = new THREE.Group();
-  let scenery, backdrop, shadowRenderer, cameraRig;
+  let scenery, backdrop, shadowRenderer, cameraRig, mechanismViews;
   try {
     scenery = createStageScenery(stage.world);
     backdrop = createStageBackdrop(stage);
     shadowRenderer = createShadowRenderer();
     root.add(scenery.root, backdrop.root, shadowRenderer.root);
+    if (stage.compiled.mechanisms.length > 0) {
+      mechanismViews = createMechanismViews(stage.compiled.mechanisms);
+      root.add(mechanismViews.root);
+    }
     cameraRig = createCameraRig(camera, stage.level.camera);
     const stageCopy = { ...COPY, ...COPY.scenes[stage.levelId] };
     hud.mountLevel({ level: stage.level, levelId: stage.levelId, stageCopy, cameraMode: cameraRig.mode });
   } catch (error) {
     hud.unmountLevel();
+    mechanismViews?.dispose();
     for (const part of [scenery?.root, backdrop?.root, shadowRenderer?.root]) if (part) root.add(part);
     disposeObject3D(root);
     throw error;
@@ -47,12 +53,14 @@ export function buildLevelView(stage, { scene, camera, hud }) {
       backdrop.update(session.sun);
       scenery.update(session.player, deltaSeconds, instant);
       cameraRig.update(session.player, deltaSeconds);
+      mechanismViews?.update(session);
       for (const view of scenery.views) view.update?.(frame);
     },
     dispose() {
       if (disposed) return;
       disposed = true;
       for (const view of scenery.views) view.dispose?.();
+      mechanismViews?.dispose();
       hud.unmountLevel();
       disposeObject3D(root);
     },

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertValidLevel, formatLevelErrors, validateLevel } from '../src/level/validate.js';
 import { KIT } from '../src/level/kit.js';
+import { createMechanismRegistry } from '../src/mechanisms/registry.js';
 import firstShade from '../levels/00-first-shade.json';
 import forestEntrance from '../levels/01-forest-entrance.json';
 import castleCourtyard from '../levels/castle-courtyard.json';
@@ -153,9 +154,12 @@ describe('level validation', () => {
   });
 
   it('rejects mechanisms while no mechanism type is registered', () => {
+    const options = { mechanisms: createMechanismRegistry([]) };
     const level = { ...baseLevel(), mechanisms: [{ id: 'yard-gate', type: 'gate' }] };
-    expect(messageAt(level, 'mechanisms[0].type')).toMatch(/^"yard-gate": unknown mechanism type "gate"/);
-    expect(validateLevel({ ...baseLevel(), mechanisms: [] }).ok).toBe(true);
+    expect(errorsOf(level, options).find((error) => error.path === 'mechanisms[0].type')?.message).toMatch(
+      /^"yard-gate": unknown mechanism type "gate"/,
+    );
+    expect(validateLevel({ ...baseLevel(), mechanisms: [] }, options).ok).toBe(true);
   });
 
   it('rejects rotations other than 0, 90, 180 and 270', () => {

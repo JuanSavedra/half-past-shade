@@ -2,7 +2,7 @@
 
 /** @import { SessionEvent } from '../types.js' */
 
-/** Session event types. lampToggled, pushed and mechanismChanged are reserved and not emitted yet. */
+/** Session event types. lampToggled is reserved and not emitted yet. */
 export const EVENT = Object.freeze({
   died: 'died',
   reset: 'reset',
