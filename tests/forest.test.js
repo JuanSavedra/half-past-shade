@@ -1,31 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { CLOCK, PLAYER } from '../src/config.js';
-import { buildForestLayout } from '../src/world/forest-layout.js';
+import { PLAYER, SIM } from '../src/config.js';
+import { createLevelWorld } from '../src/world/level.js';
+import { clockHour, getClockMaxStep } from '../src/time/clock.js';
 import { createSession, stepSession } from '../src/game/session.js';
-import { createShadowField, isPointInShadow } from '../src/shadow/query.js';
+import { isPointInShadow } from '../src/shadow/query.js';
 import { moveCircle } from '../src/player/collision.js';
 import level from '../levels/forest-entrance.json';
 
-const idle = { movement: { x: 0, y: 0, timeMode: false }, advancingTime: false, restart: false };
-const shift = { ...idle, movement: { x: 1, y: 0, timeMode: true }, advancingTime: true };
-function forestWorld() {
-  const layout = buildForestLayout(level);
-  return {
-    layout,
-    start: level.start,
-    bounds: level.bounds,
-    exit: level.exit,
-    colliders: layout.colliders,
-    shadowField: createShadowField(layout.parts, level.bounds),
-  };
-}
+const idle = { movement: { x: 0, y: 0, timeMode: false }, timeDirection: 0, restart: false };
+const shift = { ...idle, movement: { x: 1, y: 0, timeMode: true }, timeDirection: 1 };
+const rewind = { ...shift, timeDirection: -1 };
+const forestWorld = () => createLevelWorld(level);
 
 describe('forest entrance mechanics', () => {
-  it('starts inside a roofed, collision-free cave and remains safe through a full clock cycle', () => {
+  it('starts inside a roofed, collision-free cave and remains safe throughout its whole time window', () => {
     const world = forestWorld();
     let session = createSession(world);
     expect(
-      world.layout.parts.some(
+      world.parts.some(
         (part) =>
           part.role === 'roof' &&
           Math.abs(session.player.x - part.x) < part.w / 2 &&
@@ -37,16 +29,28 @@ describe('forest entrance mechanics', () => {
       const dy = Math.max(0, Math.abs(session.player.y - collider.y) - collider.d / 2);
       expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(PLAYER.radius);
     }
-    for (let frame = 0; frame < 24 * 30; frame++) {
-      session = stepSession(session, shift, 1 / 30, world).session;
-      expect(session.phase).toBe('alive');
+    const maxStep = getClockMaxStep(world.time);
+    for (const [input, bound] of [
+      [shift, 'max'],
+      [rewind, 'min'],
+    ]) {
+      let reached = null;
+      for (let frame = 0; frame <= maxStep + 1 && !reached; frame++) {
+        const result = stepSession(session, input, SIM.stepSeconds, world);
+        session = result.session;
+        reached = result.timeLimitReached;
+        expect(session.phase, `hour ${clockHour(session.clock, world.time)}`).toBe('alive');
+      }
+      expect(reached).toBe(bound);
+      expect(session.clock.step).toBe(bound === 'max' ? maxStep : 0);
+      expect(clockHour(session.clock, world.time)).toBe(bound === 'max' ? world.time.max : world.time.min);
     }
-    expect(session.clock.hour).toBeCloseTo(CLOCK.startHour);
+    expect(maxStep).toBe(690);
   });
 
   it('blocks tree trunks while keeping elevated canopies out of the movement colliders', () => {
     const world = forestWorld();
-    expect(world.layout.parts.some((part) => part.role === 'canopy' && part.z0 > 0)).toBe(true);
+    expect(world.parts.some((part) => part.role === 'canopy' && part.z0 > 0)).toBe(true);
     expect(world.colliders.some((part) => part.role === 'canopy')).toBe(false);
     const trunk = world.colliders.find((part) => part.role === 'trunk');
     const result = moveCircle({ x: trunk.x - 2, y: trunk.y }, { x: 4, y: 0 }, [trunk], PLAYER.radius);
@@ -65,7 +69,7 @@ describe('forest entrance mechanics', () => {
   it('provides a complete daylight shadow route from the cave to the gate with the central oak', () => {
     const world = forestWorld();
     let session = createSession(world);
-    expect(session.clock.hour).toBe(CLOCK.startHour);
+    expect(clockHour(session.clock, world.time)).toBe(world.time.min);
     expect(session.sun.isDaytime).toBe(true);
     expect(session.phase).toBe('alive');
     const shadows = session.shadows;
@@ -139,9 +143,10 @@ describe('forest entrance mechanics', () => {
           Math.min(0.025, distance / PLAYER.speed),
           world,
         ).session;
-        expect(session.phase, JSON.stringify({ position: session.player, target, hour: session.clock.hour })).not.toBe(
-          'dying',
-        );
+        expect(
+          session.phase,
+          JSON.stringify({ position: session.player, target, hour: clockHour(session.clock, world.time) }),
+        ).not.toBe('dying');
       }
       if (session.phase === 'complete') break;
       expect(Math.hypot(session.player.x - target.x, session.player.y - target.y)).toBeLessThan(1e-5);

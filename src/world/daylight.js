@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { DAYLIGHT } from '../config.js';
-import { getSunState } from '../time/sun.js';
 
 export function createDaylight(scene, renderer) {
   const ambient = new THREE.HemisphereLight();
@@ -15,14 +14,12 @@ export function createDaylight(scene, renderer) {
     sunColor: new THREE.Color(frame.sunColor),
   }));
   const sky = new THREE.Color();
-  let previousHour;
-  let sun;
+  let previousSun;
 
   return {
-    update(hour) {
-      if (hour === previousHour) return sun;
-      previousHour = hour;
-      sun = getSunState(hour);
+    update(sun) {
+      if (sun === previousSun) return sun;
+      previousSun = sun;
       const nextIndex = keyframes.findIndex((frame) => frame.hour > sun.hour);
       const from = keyframes[nextIndex - 1];
       const to = keyframes[nextIndex];

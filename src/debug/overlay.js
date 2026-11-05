@@ -117,7 +117,7 @@ export function createDebugOverlay(scene, { stages, onSelectStage }) {
         button.setAttribute('aria-pressed', String(selected));
       }
     },
-    update(state, clock, sun, shadows, phase) {
+    update(state, hour, sun, shadows, phase) {
       if (!root.visible) return;
       updatePolygons(shadows);
       polygons.visible = shadows.length > 0;
@@ -134,7 +134,7 @@ export function createDebugOverlay(scene, { stages, onSelectStage }) {
         : isPointInShadow(state, shadows)
           ? COPY.debug.inside
           : COPY.debug.outside;
-      label.textContent = `x: ${state.x.toFixed(2)}  y: ${state.y.toFixed(2)}\n${COPY.debug.radius}: ${PLAYER.radius} · ${COPY.debug.samples}\n${COPY.debug.time}: ${clock.hour.toFixed(2)}\n${COPY.debug.lighting}\n${sunDescription}\n${COPY.debug.collisions}\n${COPY.debug.shadows}: ${shadows.length}\n${COPY.debug.centerQuery}: ${centerQuery}\n${COPY.debug.phase}: ${COPY.debug.phases[phase]}\n${COPY.debug.safety}\n${COPY.debug.contact}`;
+      label.textContent = `x: ${state.x.toFixed(2)}  y: ${state.y.toFixed(2)}\n${COPY.debug.radius}: ${PLAYER.radius} · ${COPY.debug.samples}\n${COPY.debug.time}: ${hour.toFixed(2)}\n${COPY.debug.lighting}\n${sunDescription}\n${COPY.debug.collisions}\n${COPY.debug.shadows}: ${shadows.length}\n${COPY.debug.centerQuery}: ${centerQuery}\n${COPY.debug.phase}: ${COPY.debug.phases[phase]}\n${COPY.debug.safety}\n${COPY.debug.contact}`;
     },
     dispose() {
       panel.removeEventListener('keydown', onPanelKeydown);
