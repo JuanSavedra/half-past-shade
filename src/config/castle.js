@@ -35,3 +35,13 @@ export const CHASM_VIEW = {
   lipHeight: 0.12,
   lipWidth: 0.22,
 };
+
+// Presentation of the market roof, trellis and well pieces (prototype values).
+export const KIT_VIEW = {
+  plankWidth: 0.42,
+  wellWallThickness: 0.28,
+  wellWaterDepth: 0.22,
+  wellWater: 0x3c5560,
+  wellShaft: 0x3a3238,
+  trellisLeafSpacing: 0.55,
+};
