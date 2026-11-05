@@ -1,6 +1,7 @@
 // @ts-check
 import { KIT } from './kit.js';
 import { addPitchedRoofVertices } from './parts.js';
+import { rotateBuiltStructure } from './rotation.js';
 import { compileTrees, compileRocks } from './natural.js';
 
 /** @import { Level, KitPiece, CompiledLevel, Part, Cover, Structure, VoidRect } from '../types.js' */
@@ -38,10 +39,11 @@ export function compileLevel(level, { kit = KIT } = {}) {
   for (const structure of source.structures ?? []) {
     const piece = kit[structure.type];
     if (!piece) throw new Error(`Unknown structure type: ${structure.type}`);
-    const built = piece.compile(structure);
-    addPitchedRoofVertices(built.parts);
-    rotateStructure(structure, built.parts, built.covers);
-    applyAppearance(structure, built.parts);
+    const compiled = piece.compile(structure);
+    // Ridges and appearance edits run before rotation so pitched roofs turn with their structure.
+    addPitchedRoofVertices(compiled.parts);
+    applyAppearance(structure, compiled.parts);
+    const built = rotateBuiltStructure(compiled, structure);
     parts.push(...built.parts);
     colliders.push(...built.colliders);
     covers.push(...built.covers);
@@ -59,29 +61,6 @@ export function compileLevel(level, { kit = KIT } = {}) {
     level: source,
     mechanisms: [...(source.mechanisms ?? [])],
   };
-}
-
-/**
- * Rotates parts (and therefore their colliders, which are the same objects) and covers about (x, y).
- * Only quarter turns are supported, so footprints stay axis-aligned.
- * @param {Structure} structure @param {Part[]} parts @param {Cover[]} covers
- */
-function rotateStructure(structure, parts, covers) {
-  const degrees = structure.rotationDegrees;
-  if (!degrees) return;
-  const angle = (degrees * Math.PI) / 180;
-  const swap = degrees === 90 || degrees === 270;
-  /** @template {{ x: number, y: number }} T @param {T} point @returns {T} */
-  const rotate = (point) => ({
-    ...point,
-    x: structure.x + (point.x - structure.x) * Math.cos(angle) - (point.y - structure.y) * Math.sin(angle),
-    y: structure.y + (point.x - structure.x) * Math.sin(angle) + (point.y - structure.y) * Math.cos(angle),
-  });
-  for (const item of /** @type {(Part | Cover)[]} */ ([...parts, ...covers])) {
-    const { x, y } = rotate(item);
-    Object.assign(item, { x, y }, swap ? { w: item.d, d: item.w } : {});
-  }
-  for (const part of parts) if (part.vertices) part.vertices = part.vertices.map(rotate);
 }
 
 /**

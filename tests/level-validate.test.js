@@ -166,17 +166,114 @@ describe('level validation', () => {
     expect(validateLevel({ ...baseLevel(), mechanisms: [] }, options).ok).toBe(true);
   });
 
-  it('rejects rotations other than 0, 90, 180 and 270', () => {
-    for (const rotationDegrees of [0, 90, 180, 270]) {
+  it('requires collision none for non-right rotations and rejects it otherwise', () => {
+    const rotated = (rotationDegrees, collision) => {
       const level = baseLevel();
-      level.structures[0].rotationDegrees = rotationDegrees;
-      expect(validateLevel(level).ok).toBe(true);
+      Object.assign(level.structures[0], { rotationDegrees }, collision === undefined ? {} : { collision });
+      return level;
+    };
+    for (const rotationDegrees of [0, 90, 180, 270, -90, 360, 450]) {
+      expect(validateLevel(rotated(rotationDegrees)).ok).toBe(true);
     }
-    for (const rotationDegrees of [45, 225, -90, 360, '90']) {
-      const level = baseLevel();
-      level.structures[0].rotationDegrees = rotationDegrees;
-      expect(paths(level)).toEqual(['structures[0].rotationDegrees']);
+    for (const rotationDegrees of [45, 225, -30.5]) {
+      expect(validateLevel(rotated(rotationDegrees, 'none')).ok).toBe(true);
     }
+    expect(messageAt(rotated(225), 'structures[0].rotationDegrees')).toBe(
+      '"yard-wall": rotationDegrees 225 is not a multiple of 90; add "collision": "none" (colliders are exact only at right angles)',
+    );
+    expect(messageAt(rotated(90, 'none'), 'structures[0].collision')).toBe(
+      '"yard-wall": "collision" is only allowed with a non-right rotation',
+    );
+    expect(paths(rotated(undefined, 'none'))).toEqual(['structures[0].collision']);
+    expect(paths(rotated(45, 'solid'))).toEqual(['structures[0].collision']);
+    expect(paths(rotated('90'))).toEqual(['structures[0].rotationDegrees']);
+  });
+
+  describe('parapet, market-roof, trellis and well pieces', () => {
+    const pieces = {
+      parapet: {
+        id: 'west-parapet',
+        type: 'parapet',
+        x: -4,
+        y: 0,
+        w: 0.6,
+        d: 2.5,
+        sillHeight: 1.2,
+        merlonHeight: 0.72,
+        merlonWidth: 0.85,
+        merlonGap: 0.75,
+      },
+      marketRoof: {
+        id: 'stall',
+        type: 'market-roof',
+        x: 2,
+        y: -4,
+        w: 4.6,
+        d: 3.4,
+        z0: 4.4,
+        z1: 4.8,
+        postSide: 'south',
+        postWidth: 0.65,
+        postCount: 2,
+      },
+      trellis: {
+        id: 'bean-trellis',
+        type: 'trellis',
+        x: 4,
+        y: 6,
+        w: 5,
+        d: 2.4,
+        h: 2.6,
+        slatAxis: 'x',
+        slatCount: 5,
+        slatWidth: 0.22,
+        slatThickness: 0.12,
+        postWidth: 0.3,
+      },
+      well: { id: 'garden-well', type: 'well', x: -2, y: 7, radius: 1.1, rimHeight: 0.9 },
+    };
+    const withPiece = (name, overrides = {}) => ({
+      ...baseLevel(),
+      structures: [{ ...pieces[name], ...overrides }],
+    });
+    const at = (name, overrides, key) => messageAt(withPiece(name, overrides), `structures[0].${key}`);
+
+    it('accepts valid parapet, market-roof, trellis and well structures', () => {
+      expect(validateLevel({ ...baseLevel(), structures: Object.values(pieces) })).toEqual({ ok: true, errors: [] });
+      expect(validateLevel(withPiece('marketRoof', { postWidth: undefined, postCount: undefined })).ok).toBe(true);
+      expect(validateLevel(withPiece('trellis', { slatThickness: undefined, postWidth: undefined })).ok).toBe(true);
+    });
+
+    it('rejects a trellis whose slats leave no gap', () => {
+      expect(at('trellis', { slatWidth: 0.48 }, 'slatCount')).toMatch(/slats must leave a gap/);
+      expect(paths(withPiece('trellis', { slatCount: 1 }))).toEqual(['structures[0].slatCount']);
+      expect(paths(withPiece('trellis', { h: 0.1 }))).toEqual(['structures[0].h']);
+      expect(paths(withPiece('trellis', { postWidth: 1.2 }))).toEqual(['structures[0].postWidth']);
+      expect(paths(withPiece('trellis', { slatAxis: 'z' }))).toEqual(['structures[0].slatAxis']);
+    });
+
+    it('rejects a market roof with postCount below 2 or an unknown postSide', () => {
+      expect(paths(withPiece('marketRoof', { postCount: 1 }))).toEqual(['structures[0].postCount']);
+      expect(paths(withPiece('marketRoof', { postCount: 2.5 }))).toEqual(['structures[0].postCount']);
+      expect(paths(withPiece('marketRoof', { postSide: 'up' }))).toEqual(['structures[0].postSide']);
+      expect(at('marketRoof', { postSide: 'east', postCount: 6 }, 'postCount')).toMatch(/east edge length \(3\.4\)/);
+      expect(paths(withPiece('marketRoof', { postWidth: 4 }))).toEqual(['structures[0].postWidth']);
+      expect(paths(withPiece('marketRoof', { z0: 0 }))).toEqual(['structures[0].z0']);
+      expect(paths(withPiece('marketRoof', { z1: 4.4 }))).toEqual(['structures[0].z1']);
+    });
+
+    it('rejects a parapet whose merlon is longer than the parapet', () => {
+      expect(at('parapet', { merlonWidth: 3 }, 'merlonWidth')).toBe(
+        '"west-parapet": merlonWidth must be <= the parapet length (2.5) (got 3)',
+      );
+      expect(paths(withPiece('parapet', { merlonGap: 0 }))).toEqual(['structures[0].merlonGap']);
+    });
+
+    it('rejects non-positive well radius or rimHeight', () => {
+      expect(paths(withPiece('well', { radius: 0 }))).toEqual(['structures[0].radius']);
+      expect(paths(withPiece('well', { rimHeight: -1 }))).toEqual(['structures[0].rimHeight']);
+      expect(paths(withPiece('well', { appearance: 'cave' }))).toEqual(['structures[0].appearance']);
+    });
   });
 
   it('validates the time window in unwrapped hours', () => {

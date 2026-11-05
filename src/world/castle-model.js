@@ -3,6 +3,7 @@ import { CASTLE as C, PLAYER } from '../config.js';
 import { createCastleKit, variation } from './castle-kit.js';
 import { createKitDecor } from './kit-decor.js';
 import { getKitView } from './kit-views/index.js';
+import { createPartFrame } from './part-frame.js';
 
 function wedgeGeometry(vertices) {
   const geometry = new THREE.BufferGeometry();
@@ -28,8 +29,9 @@ export function createCastleModels(layout) {
   const tint = () => C.stone[Math.floor(variation(stoneIndex++) * C.stone.length)];
 
   function masonry(part) {
+    const frame = createPartFrame(kit, part);
     const height = part.z1 - part.z0;
-    kit.box(part.x, (part.z0 + part.z1) / 2, part.y, part.w, height, part.d, C.mortar);
+    frame.box(0, (part.z0 + part.z1) / 2, 0, part.w, height, part.d, C.mortar);
     const rows = Math.max(1, Math.ceil(height / C.masonryRowHeight));
     const horizontal = part.w >= part.d;
     const length = horizontal ? part.w : part.d;
@@ -43,10 +45,10 @@ export function createCastleModels(layout) {
         if (end - start < 0.06) continue;
         for (const side of [-1, 1]) {
           const offset = (start + end) / 2;
-          kit.box(
-            part.x + (horizontal ? offset : side * (part.w / 2 + 0.012)),
+          frame.box(
+            horizontal ? offset : side * (part.w / 2 + 0.012),
             part.z0 + (row + 0.5) * h,
-            part.y + (horizontal ? side * (part.d / 2 + 0.012) : offset),
+            horizontal ? side * (part.d / 2 + 0.012) : offset,
             horizontal ? end - start - C.stoneGap : 0.12,
             h - C.stoneGap,
             horizontal ? 0.12 : end - start - C.stoneGap,
@@ -55,47 +57,47 @@ export function createCastleModels(layout) {
         }
       }
     }
-    kit.box(part.x, part.z1 + 0.04, part.y, part.w + 0.08, 0.14, part.d + 0.08, C.trim);
+    frame.box(0, part.z1 + 0.04, 0, part.w + 0.08, 0.14, part.d + 0.08, C.trim);
+  }
+
+  /** Pitched roof drawn along its ridge: the yaw when present, else the axis of its ridge vertices. */
+  function roof(part) {
+    const ridge = part.vertices?.slice(-2);
+    const alongY =
+      part.yaw === undefined && ridge && Math.abs(ridge[0].y - ridge[1].y) > Math.abs(ridge[0].x - ridge[1].x);
+    const frame = createPartFrame(kit, part, alongY ? Math.PI / 2 : (part.yaw ?? 0));
+    const w = alongY ? part.d : part.w;
+    const d = alongY ? part.w : part.d;
+    const key = `cover:${part.structureId}`;
+    frame.box(0, (part.z0 + part.z1) / 2, 0, w + 0.15, part.z1 - part.z0, d + 0.15, C.stone[2], key);
+    frame.box(0, part.z1 + 0.04, 0, w + 0.4, 0.14, d + 0.4, C.trim, key);
+    const count = Math.ceil(w / 0.8);
+    const rows = Math.ceil(d / 0.85);
+    const angle = Math.atan2(C.roofPitch, d / 2);
+    for (let row = 0; row < rows; row++)
+      for (let index = 0; index < count; index++) {
+        const offset = -d / 2 + ((row + 0.5) * d) / rows;
+        frame.box(
+          -w / 2 + ((index + 0.5) * w) / count,
+          part.z1 + 0.1 + (1 - Math.abs(offset) / (d / 2)) * C.roofPitch,
+          offset,
+          w / count - 0.025,
+          0.16,
+          d / rows / Math.cos(angle) - 0.015,
+          C.roof[(index + row) % C.roof.length],
+          key,
+          Math.sign(offset) * angle,
+        );
+      }
+    frame.box(0, part.z1 + C.roofPitch + 0.14, 0, w + 0.1, 0.18, 0.24, C.roof[0], key);
   }
 
   for (const part of layout.parts) {
     if (part.appearance === 'masonry') masonry(part);
     else if (part.appearance === 'trim')
-      kit.box(part.x, (part.z0 + part.z1) / 2, part.y, part.w, part.z1 - part.z0, part.d, C.trim);
-    else if (part.appearance === 'roof') {
-      const key = `cover:${part.structureId}`;
-      kit.box(
-        part.x,
-        (part.z0 + part.z1) / 2,
-        part.y,
-        part.w + 0.15,
-        part.z1 - part.z0,
-        part.d + 0.15,
-        C.stone[2],
-        key,
-      );
-      kit.box(part.x, part.z1 + 0.04, part.y, part.w + 0.4, 0.14, part.d + 0.4, C.trim, key);
-      const count = Math.ceil(part.w / 0.8);
-      const rows = Math.ceil(part.d / 0.85);
-      for (let row = 0; row < rows; row++)
-        for (let index = 0; index < count; index++) {
-          const offset = -part.d / 2 + ((row + 0.5) * part.d) / rows;
-          const angle = Math.atan2(C.roofPitch, part.d / 2);
-          kit.place(
-            'box',
-            C.roof[(index + row) % C.roof.length],
-            [
-              part.x - part.w / 2 + ((index + 0.5) * part.w) / count,
-              part.z1 + 0.1 + (1 - Math.abs(offset) / (part.d / 2)) * C.roofPitch,
-              part.y + offset,
-            ],
-            [part.w / count - 0.025, 0.16, part.d / rows / Math.cos(angle) - 0.015],
-            [Math.sign(offset) * angle, 0, 0],
-            key,
-          );
-        }
-      kit.box(part.x, part.z1 + C.roofPitch + 0.14, part.y, part.w + 0.1, 0.18, 0.24, C.roof[0], key);
-    } else if (part.appearance === 'arch') kit.mesh(wedgeGeometry(part.vertices), tint());
+      createPartFrame(kit, part).box(0, (part.z0 + part.z1) / 2, 0, part.w, part.z1 - part.z0, part.d, C.trim);
+    else if (part.appearance === 'roof') roof(part);
+    else if (part.appearance === 'arch') kit.mesh(wedgeGeometry(part.vertices), tint());
   }
 
   const { flowers, chair } = createKitDecor(kit);

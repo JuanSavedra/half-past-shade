@@ -2,6 +2,7 @@
 import { CLOCK, PLAYER, SUN } from '../config.js';
 import { compileLevel } from './compile.js';
 import { KIT } from './kit.js';
+import { isRightAngleRotation } from './rotation.js';
 import { TREE_KEYS, ROCK_KEYS, validateTree, validateRock } from './natural.js';
 import { mechanismRegistry, validateMechanisms } from '../mechanisms/registry.js';
 
@@ -34,8 +35,10 @@ import { mechanismRegistry, validateMechanisms } from '../mechanisms/registry.js
  *                              walkTo: [x, y] inside bounds by PLAYER.radius   interact: an existing lamps[].id
  *                              wait: integer >= 1 (idle ticks)
  *                            plus optional expectPush: true; required by the level tests for every campaign stage
- *   structures     required  [{ id, type, x, y, rotationDegrees?: 0|90|180|270, appearance?,
+ *   structures     required  [{ id, type, x, y, rotationDegrees?, collision?: 'none', appearance?,
  *                            ...keys of the kit piece named by type }]; may lie outside bounds (scenery).
+ *                            rotationDegrees is any finite angle; a non-right angle requires collision: 'none'
+ *                            (scenery with exact shadows), and collision is only allowed with such an angle
  *                            appearance is 'cave'|'vault' unless the piece exports its own appearances list
  *   trees          optional  [{ id, x, y, height > 0, radius > 0, seed }]
  *   rocks          optional  [{ id, x, y, z >= 0, rx, ry, rz > 0, seed, floating?, cutaway?, appearance?: 'cave' }]
@@ -76,8 +79,7 @@ const TOP_LEVEL_KEYS = Object.freeze([
   'lanterns',
   'ivy',
 ]);
-const STRUCTURE_COMMON_KEYS = Object.freeze(['id', 'type', 'x', 'y', 'rotationDegrees', 'appearance']);
-const STRUCTURE_ROTATIONS = Object.freeze([0, 90, 180, 270]);
+const STRUCTURE_COMMON_KEYS = Object.freeze(['id', 'type', 'x', 'y', 'rotationDegrees', 'collision', 'appearance']);
 const STRUCTURE_APPEARANCES = Object.freeze(['cave', 'vault']);
 const EXIT_KINDS = Object.freeze(['rect', 'flag']);
 const EXIT_KEYS = Object.freeze({ rect: ['kind', 'x', 'y', 'w', 'd'], flag: ['kind', 'x', 'y', 'radius'] });
@@ -408,7 +410,8 @@ export function validateLevel(level, { kit = KIT, mechanisms = mechanismRegistry
     }
     check.number('x');
     check.number('y');
-    check.oneOf('rotationDegrees', STRUCTURE_ROTATIONS, { optional: true });
+    check.number('rotationDegrees', { optional: true });
+    checkRotation(structure, check);
     const appearances = piece?.appearances ?? STRUCTURE_APPEARANCES;
     if (appearances.length > 0) check.oneOf('appearance', appearances, { optional: true });
     else if (structure.appearance !== undefined) {
@@ -540,6 +543,28 @@ export function validateLevel(level, { kit = KIT, mechanisms = mechanismRegistry
 
   if (errors.length === 0) checkGeometry(/** @type {any} */ (level), lamps, kit, report);
   return { ok: errors.length === 0, errors };
+}
+
+/**
+ * Colliders are exact only at right angles: other angles must opt into collisionless scenery.
+ * @param {Record<string, any>} structure @param {PieceCheck} check
+ */
+function checkRotation(structure, check) {
+  const { rotationDegrees, collision } = structure;
+  if (collision !== undefined && collision !== 'none') {
+    check.fail('collision', `collision must be "none" when present (got ${describeValue(collision)})`);
+    return;
+  }
+  if (rotationDegrees !== undefined && !isFiniteNumber(rotationDegrees)) return;
+  const rightAngle = isRightAngleRotation(rotationDegrees);
+  if (!rightAngle && collision === undefined) {
+    check.fail(
+      'rotationDegrees',
+      `rotationDegrees ${rotationDegrees} is not a multiple of 90; add "collision": "none" (colliders are exact only at right angles)`,
+    );
+  } else if (rightAngle && collision !== undefined) {
+    check.fail('collision', '"collision" is only allowed with a non-right rotation');
+  }
 }
 
 /**

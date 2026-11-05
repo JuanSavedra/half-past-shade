@@ -380,7 +380,10 @@ export function assertStartClearAndCovered(/** @type {LevelFixture} */ fixture) 
   if (!fixture.startPolicy.requireCover) return;
   const covered = fixture.compiled.parts.some(
     (/** @type {any} */ part) =>
-      part.role === 'roof' && Math.abs(start.x - part.x) < part.w / 2 && Math.abs(start.y - part.y) < part.d / 2,
+      part.role === 'roof' &&
+      part.yaw === undefined &&
+      Math.abs(start.x - part.x) < part.w / 2 &&
+      Math.abs(start.y - part.y) < part.d / 2,
   );
   if (!covered) {
     throw levelError(fixture, 'start-cover', 'start is not under a static roof part, but its policy requires cover', {
