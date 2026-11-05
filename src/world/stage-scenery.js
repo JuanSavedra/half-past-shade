@@ -6,6 +6,7 @@ import { createForestModels } from './forest-model.js';
 import { createGround } from './ground.js';
 import { createCastleModels } from './castle-model.js';
 import { createBackdrop } from './backdrop.js';
+import { createLampViews } from './lamp-views.js';
 
 // The only place that maps a level theme to its ground, models, and optional standalone backdrop.
 const THEMES = {
@@ -38,7 +39,10 @@ export function createStageScenery(world) {
   root.add(...theme.ground(level, world));
   const models = theme.models(world);
   root.add(models.root);
-  return { root, update: models.update, views: models.views };
+  const lamps = createLampViews(world.lamps ?? []);
+  if (!lamps) return { root, update: models.update, views: models.views };
+  root.add(lamps.root);
+  return { root, update: models.update, views: [...models.views, lamps] };
 }
 
 /** Distant scenery for a stage shown outside the campaign, or null when the theme has none. */

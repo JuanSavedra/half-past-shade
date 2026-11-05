@@ -123,8 +123,8 @@ export function createApp(canvas) {
   let elapsedSeconds = 0;
   let transitionElapsed = 0;
   let accumulator = resetAccumulator();
-  // Simulation edge actions wait here until a fixed step consumes them once.
-  // interact has no session consumer until lamps exist.
+  // Simulation edge actions wait here until a fixed step consumes them once: only the first substep of a frame
+  // receives them, so one press never toggles a lamp twice on a slow frame.
   const pendingEdges = { restart: false, interact: false };
 
   function clearPendingEdges() {
@@ -276,7 +276,12 @@ export function createApp(canvas) {
     const timeMode = actions.timeDirection !== 0;
     const movement = { ...cameraRelativeMovement(actions.move, current().view.cameraRig.yaw), timeMode };
     for (let i = 0; i < steps; i += 1) {
-      const input = { movement, timeDirection: actions.timeDirection, restart: i === 0 && pendingEdges.restart };
+      const input = {
+        movement,
+        timeDirection: actions.timeDirection,
+        restart: i === 0 && pendingEdges.restart,
+        interact: i === 0 && pendingEdges.interact,
+      };
       const result = stepSession(session, input, SIM.stepSeconds, current().world);
       session = result.session;
       frameEvents.push(...result.events);
@@ -322,7 +327,7 @@ export function createApp(canvas) {
     splashEffects.update(state, renderSeconds, alive);
     crumbleEffects.update(deathElapsed);
     hud.update({ session, hour, advancingTime, events: frameEvents });
-    debug?.update(state, hour, lighting, field, phase);
+    debug?.update(state, hour, lighting, field, phase, session);
     renderer.render(scene, camera);
   }
 

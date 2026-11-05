@@ -44,6 +44,8 @@ export function createDebugOverlay(scene, { stages, onSelectStage }) {
   polygons.renderOrder = 20;
   scene.add(polygons);
   let previousShadows;
+  let previousField;
+  let fieldShadows = [];
 
   function updatePolygons(shadows) {
     if (previousShadows === shadows) return;
@@ -117,9 +119,16 @@ export function createDebugOverlay(scene, { stages, onSelectStage }) {
         button.setAttribute('aria-pressed', String(selected));
       }
     },
-    update(state, hour, lighting, field, phase) {
+    update(state, hour, lighting, field, phase, session) {
       if (!root.visible) return;
-      const shadows = field.directionalShadows;
+      if (field !== previousField) {
+        previousField = field;
+        // Every active light's shadows: sun and moon plus each lit lamp.
+        fieldShadows = field.lights.some((light) => light.kind === 'lamp')
+          ? field.lights.flatMap((light) => light.shadows)
+          : field.directionalShadows;
+      }
+      const shadows = fieldShadows;
       updatePolygons(shadows);
       polygons.visible = shadows.length > 0;
       root.position.set(state.x, 0.05, state.y);
@@ -134,13 +143,19 @@ export function createDebugOverlay(scene, { stages, onSelectStage }) {
         ? `${COPY.debug.sun}: ${degrees(sun.azimuth)}° / ${degrees(sun.elevation)}°`
         : moon?.isUp
           ? `${COPY.debug.moon}: ${degrees(moon.azimuth)}° / ${degrees(moon.elevation)}°`
-          : COPY.debug.noLight;
+          : lit
+            ? COPY.debug.lampLightOnly
+            : COPY.debug.noLight;
       const centerQuery = !lit
         ? COPY.debug.queryInactive
         : isPointSafe(state, field)
           ? COPY.debug.inside
           : COPY.debug.outside;
-      label.textContent = `x: ${state.x.toFixed(2)}  y: ${state.y.toFixed(2)}\n${COPY.debug.radius}: ${PLAYER.radius} · ${COPY.debug.samples}\n${COPY.debug.time}: ${hour.toFixed(2)}\n${COPY.debug.lighting}\n${lightDescription}\n${COPY.debug.collisions}\n${COPY.debug.shadows}: ${shadows.length}\n${COPY.debug.centerQuery}: ${centerQuery}\n${COPY.debug.phase}: ${COPY.debug.phases[phase]}\n${COPY.debug.safety}\n${COPY.debug.contact}`;
+      const lamps = session?.lamps ?? [];
+      const lampLine = lamps.length
+        ? `\n${COPY.debug.lamps}: ${lamps.map((lamp) => `${lamp.id} ${lamp.active ? COPY.debug.lampOn : COPY.debug.lampOff}`).join(', ')} · ${COPY.debug.lampToggles}: ${session.lampLog.length}`
+        : '';
+      label.textContent = `x: ${state.x.toFixed(2)}  y: ${state.y.toFixed(2)}\n${COPY.debug.radius}: ${PLAYER.radius} · ${COPY.debug.samples}\n${COPY.debug.time}: ${hour.toFixed(2)}\n${COPY.debug.lighting}\n${lightDescription}\n${COPY.debug.collisions}\n${COPY.debug.shadows}: ${shadows.length}${lampLine}\n${COPY.debug.centerQuery}: ${centerQuery}\n${COPY.debug.phase}: ${COPY.debug.phases[phase]}\n${COPY.debug.safety}\n${COPY.debug.contact}`;
     },
     dispose() {
       panel.removeEventListener('keydown', onPanelKeydown);

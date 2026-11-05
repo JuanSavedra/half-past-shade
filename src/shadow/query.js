@@ -104,8 +104,9 @@ function projectOccluders(occluders, direction, bounds, dynamic) {
 
 /**
  * Shadows of every occluder from one light, clipped to the bounds. Directional lights (sun, moon) use their
- * direction; point lights (lamp) project from their position within their reach disk. Any other kind, or a
- * light missing the data its kind needs, throws instead of silently shading.
+ * direction; point lights (lamp) project from their position within their reach disk and skip the parts whose
+ * structureId is the light id (a lamp's own post). Any other kind, or a light missing the data its kind needs,
+ * throws instead of silently shading.
  * @param {ReadonlyArray<{ part: OccluderPart, footprint: Point2[] }>} occluders
  * @param {Light} light @param {Bounds} bounds @param {boolean} dynamic
  * @returns {ShadowPolygon[]}
@@ -118,6 +119,7 @@ function projectForLight(occluders, light, bounds, dynamic) {
       occluders.map(({ part }) => part),
       pointLightOf(light),
       bounds,
+      { excludeStructureId: light.id },
     );
     return dynamic ? shadows.map((shadow) => ({ ...shadow, dynamic: true })) : shadows;
   }
@@ -132,7 +134,9 @@ function pointLightOf(light) {
 
 /**
  * Multi-light exposure field: per active light, the union of the shadows every occluder (static parts plus
- * the hour's mechanism parts) casts from it. Static shadows are projected once per lighting object.
+ * the hour's mechanism parts) casts from it. Directional static shadows are projected once per lighting object;
+ * a point light's static shadows do not depend on the hour, so they are projected once per lamp id and position
+ * and reused across hours and toggles. A lamp never shades itself with its own post (structureId = lamp id).
  * Directional lights (sun, moon) and point lights (lamp) are supported; any other kind throws instead of
  * silently shading.
  * @param {OccluderPart[]} parts
@@ -149,12 +153,26 @@ export function createLightField(parts, bounds) {
   let staticShadows = [];
   /** @type {LightField} */
   let field = { hour: 0, lights: [], directionalShadows: [] };
+  /** @type {Map<string, { key: string, shadows: ShadowPolygon[] }>} */
+  const pointStatic = new Map();
+
+  /** @param {Light} light @returns {ShadowPolygon[]} */
+  function staticShadowsOf(light) {
+    if (light.kind !== 'lamp') return projectForLight(occluders, light, bounds, false);
+    const { x, y, z } = light.position ?? { x: NaN, y: NaN, z: NaN };
+    const key = `${x}:${y}:${z}:${light.reach?.radius}`;
+    const cached = pointStatic.get(light.id);
+    if (cached && cached.key === key) return cached.shadows;
+    const shadows = projectForLight(occluders, light, bounds, false);
+    pointStatic.set(light.id, { key, shadows });
+    return shadows;
+  }
 
   return {
     update(lighting, extraParts = NO_PARTS) {
       if (lighting === previousLighting && extraParts === previousExtra) return field;
       if (lighting !== previousLighting) {
-        staticShadows = lighting.lights.map((light) => projectForLight(occluders, light, bounds, false));
+        staticShadows = lighting.lights.map(staticShadowsOf);
       }
       const extra = extraParts.length ? extraParts.map((part) => ({ part, footprint: partFootprint(part) })) : [];
       /** @type {LitRegion[]} */
