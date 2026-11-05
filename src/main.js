@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { VIEW, FOREST, ISLANDS } from './config.js';
+import { VIEW, FOREST, ISLANDS, SIM } from './config.js';
+import { advance, resetAccumulator } from './app/fixed-step.js';
 import { createKeyboard } from './input/keyboard.js';
 import { createBindings, DEFAULT_INPUT_PREFS } from './input/bindings.js';
 import { createActionMemory, clearActionLatch, resolveActions } from './input/actions.js';
@@ -151,10 +152,32 @@ mountStage();
 
 let previousTime;
 let elapsedSeconds = 0;
+let accumulator = resetAccumulator();
+// Simulation edge actions wait here until a fixed step consumes them once.
+// interact has no session consumer until lamps exist.
+const pendingEdges = { restart: false, interact: false };
+
+function clearPendingEdges() {
+  pendingEdges.restart = false;
+  pendingEdges.interact = false;
+}
+
+// Clears fixed-step timing so the next frame runs zero steps.
+// A future pause menu calls this on pause and resume.
+function resetFrameTiming() {
+  accumulator = resetAccumulator();
+  previousTime = undefined;
+}
+
+window.addEventListener('blur', resetFrameTiming);
+window.addEventListener('focus', resetFrameTiming);
+document.addEventListener('visibilitychange', resetFrameTiming);
+
 renderer.setAnimationLoop((time) => {
-  const deltaSeconds = previousTime === undefined ? 0 : Math.min((time - previousTime) / 1000, VIEW.maxFrameDelta);
+  const rawSeconds = previousTime === undefined ? 0 : (time - previousTime) / 1000;
   previousTime = time;
-  elapsedSeconds += deltaSeconds;
+  const renderSeconds = Math.min(rawSeconds, VIEW.maxFrameDelta);
+  elapsedSeconds += renderSeconds;
   const switchedStage = requestedStageId !== null;
   if (switchedStage) {
     campaign = createCampaign(requestedStageId, worlds);
@@ -163,45 +186,58 @@ renderer.setAnimationLoop((time) => {
     transition.hide();
     mountStage();
     canvas.focus({ preventScroll: true });
+    clearPendingEdges();
+    accumulator = resetAccumulator();
   }
   const actions = resolveActions(keyboard.snapshot(), bindings, prefs, actionMemory);
   actionMemory = actions.memory;
   if (actions.debug) debug?.toggle();
-  // actions.interact and actions.pause have no consumer until lamps and pause exist.
+  // actions.pause has no consumer until the pause menu exists.
+  pendingEdges.restart ||= actions.restart;
+  pendingEdges.interact ||= actions.interact;
+  let steps = 0;
+  if (!switchedStage)
+    ({ steps, acc: accumulator } = advance(accumulator, rawSeconds, SIM.stepSeconds, SIM.maxSubsteps));
   const timeMode = actions.timeDirection !== 0;
-  const input = {
-    movement: { ...cameraRelativeMovement(actions.move, cameraYaw), timeMode },
-    // Rewind intent (-1) holds the clock still until the clock supports moving backward.
-    advancingTime: actions.timeDirection === 1,
-    restart: actions.restart,
-  };
-  let result = switchedStage
-    ? { campaign, died: false, reset: true }
-    : stepCampaign(campaign, input, deltaSeconds, worlds);
-  campaign = result.campaign;
+  const movement = { ...cameraRelativeMovement(actions.move, cameraYaw), timeMode };
+  // Rewind intent (-1) holds the clock still until the clock supports moving backward.
+  const advancingTimeInput = actions.timeDirection === 1;
+  let died = false;
+  let reset = switchedStage;
+  for (let i = 0; i < steps; i += 1) {
+    const input = { movement, advancingTime: advancingTimeInput, restart: i === 0 && pendingEdges.restart };
+    const result = stepCampaign(campaign, input, SIM.stepSeconds, worlds);
+    campaign = result.campaign;
+    died ||= result.died;
+    reset ||= result.reset;
+    if (i === 0) clearPendingEdges();
+  }
   const nextStage = getNextStageId(campaign.stageId);
   if (campaign.session.phase === 'complete' && nextStage) {
-    transitionElapsed += deltaSeconds;
+    transitionElapsed += steps * SIM.stepSeconds;
     transition.show(LEVELS[nextStage].name);
     if (transitionElapsed >= ISLANDS.transitionSeconds) {
       campaign = advanceCampaign(campaign, worlds);
       mountStage();
       transitionElapsed = 0;
       transition.hide();
-      result = { died: false, reset: true };
+      accumulator = resetAccumulator();
+      clearPendingEdges();
+      died = false;
+      reset = true;
     }
   } else {
     transitionElapsed = 0;
     transition.hide();
   }
-  if (result.died || result.reset) actionMemory = clearActionLatch(actionMemory);
+  if (died || reset) actionMemory = clearActionLatch(actionMemory);
 
   const { player: state, clock, sun, shadows, phase, deathElapsed } = campaign.session;
-  if (result.died) {
+  if (died) {
     splashEffects.reset();
     crumbleEffects.start(state);
   }
-  if (result.reset) {
+  if (reset) {
     splashEffects.reset();
     crumbleEffects.reset();
     creature.reset(state);
@@ -214,14 +250,14 @@ renderer.setAnimationLoop((time) => {
       );
   }
   const alive = phase !== 'dying';
-  const advancingTime = phase === 'alive' && input.advancingTime && !result.reset;
+  const advancingTime = phase === 'alive' && advancingTimeInput && !reset;
   daylight.update(clock.hour);
   shadowRenderer.update(shadows);
   backdrop.update(sun);
-  scenery.update(state, deltaSeconds, result.reset);
+  scenery.update(state, renderSeconds, reset);
   creature.root.visible = alive;
-  creature.update(state, elapsedSeconds, deltaSeconds);
-  splashEffects.update(state, deltaSeconds, alive);
+  creature.update(state, elapsedSeconds, renderSeconds);
+  splashEffects.update(state, renderSeconds, alive);
   crumbleEffects.update(deathElapsed);
   if (!fixedCamera) {
     desiredTarget.set(
@@ -229,7 +265,7 @@ renderer.setAnimationLoop((time) => {
       focus.y,
       focus.z + state.y * VIEW.cameraFollowInfluence,
     );
-    cameraTarget.lerp(desiredTarget, 1 - Math.exp(-VIEW.cameraFollowRate * deltaSeconds));
+    cameraTarget.lerp(desiredTarget, 1 - Math.exp(-VIEW.cameraFollowRate * renderSeconds));
     camera.position.copy(cameraTarget).add(cameraOffset);
     camera.lookAt(cameraTarget);
   }
@@ -243,6 +279,9 @@ if (import.meta.hot) {
     renderer.setAnimationLoop(null);
     window.removeEventListener('resize', resize);
     canvas.removeEventListener('wheel', zoom);
+    window.removeEventListener('blur', resetFrameTiming);
+    window.removeEventListener('focus', resetFrameTiming);
+    document.removeEventListener('visibilitychange', resetFrameTiming);
     keyboard.dispose();
     hud.dispose();
     transition.dispose();
