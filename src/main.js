@@ -19,4 +19,13 @@ if (import.meta.env.DEV) {
 const app = createApp(document.querySelector('#game'));
 app.start(levelId);
 
-if (import.meta.hot) import.meta.hot.dispose(() => app.dispose());
+if (import.meta.hot) {
+  const hot = import.meta.hot;
+  /** @param {{ file: string, text: string }} update */
+  const onLevelJson = (update) => app.dev?.applyLevelJson(update);
+  hot.on('hps:level-json', onLevelJson);
+  hot.dispose(() => {
+    hot.off('hps:level-json', onLevelJson);
+    app.dispose();
+  });
+}

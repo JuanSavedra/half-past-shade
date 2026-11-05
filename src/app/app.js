@@ -1,14 +1,14 @@
 import * as THREE from 'three';
-import { VIEW, ISLANDS, SIM } from '../config.js';
+import { CLOCK, VIEW, ISLANDS, SIM } from '../config.js';
 import { advance, resetAccumulator } from './fixed-step.js';
 import { createSceneManager, LevelLoadError } from './scene-manager.js';
 import { disposeObject3D } from './dispose.js';
 import { createKeyboard } from '../input/keyboard.js';
 import { createBindings, DEFAULT_INPUT_PREFS } from '../input/bindings.js';
 import { createActionMemory, clearActionLatch, resolveActions } from '../input/actions.js';
-import { cameraRelativeMovement } from '../player/movement.js';
+import { cameraRelativeMovement, createPlayer } from '../player/movement.js';
 import { levelRegistry } from '../level/registry.js';
-import { assertValidLevel, validateLevel } from '../level/validate.js';
+import { assertValidLevel, formatLevelErrors, validateLevel } from '../level/validate.js';
 import { compileLevel } from '../level/compile.js';
 import { previousStageIds, nextStageId } from '../game/campaign.js';
 import { createSession, stepSession } from '../game/session.js';
@@ -23,6 +23,13 @@ import { createHud } from '../ui/hud.js';
 import { createStageTransition } from '../ui/transition.js';
 import { COPY } from '../ui/copy.js';
 import { createDebugOverlay } from '../debug/overlay.js';
+import { formatDevHour, parseDevParams, resolveDevHour } from '../dev/params.js';
+import { fastForwardSession, isPositionClear } from '../dev/carry-over.js';
+
+/**
+ * Development-only start overrides for loadLevel.
+ * @typedef {{ hour?: number, rawHour?: string, position?: import('../types.js').Point2 }} DevStart
+ */
 
 /**
  * Application shell: renderer, persistent scene objects, input, the fixed-step loop, and the
@@ -85,8 +92,26 @@ export function createApp(canvas) {
   let actionMemory = createActionMemory();
   const keyboard = createKeyboard(bindings);
 
+  // Development only: live-edited level JSON, keyed by id, used by every later load of that id.
+  /** @type {Map<string, import('../types.js').Level>} */
+  const levelOverrides = new Map();
+  const devParams = import.meta.env.DEV ? parseDevParams(window.location.search) : null;
+  /** @type {{ levelId: string, raw: string } | null} */
+  let pendingDevHour = null;
+  if (import.meta.env.DEV && devParams) {
+    if (devParams.unlockAll) console.info('[dev] ?unlockAll=1 has no effect yet: no save system');
+    if (devParams.resetSave) console.info('[dev] ?resetSave=1 has no effect yet: no save system');
+  }
+  const managerRegistry = import.meta.env.DEV
+    ? {
+        has: (/** @type {string} */ id) => levelRegistry.has(id),
+        getEntry: (/** @type {string} */ id) => levelRegistry.getEntry(id),
+        getLevel: (/** @type {string} */ id) => levelOverrides.get(id) ?? levelRegistry.getLevel(id),
+      }
+    : levelRegistry;
+
   const sceneManager = createSceneManager({
-    registry: levelRegistry,
+    registry: managerRegistry,
     previousStageIds: (levelId) => previousStageIds(levelRegistry.order, levelId),
     validateLevel,
     compileLevel,
@@ -140,14 +165,55 @@ export function createApp(canvas) {
   }
 
   /**
-   * Loads a stage with a fresh session at its window start and clears input, effects, and any
-   * pending ascent.
+   * Development only: moves a fresh session to the requested hour and position.
    * @param {string} levelId
+   * @param {import('../types.js').World} world
+   * @param {import('../types.js').Session} base
+   * @param {DevStart} devStart
+   * @returns {{ session: import('../types.js').Session, positionKept: boolean }}
+   */
+  function applyDevStart(levelId, world, base, devStart) {
+    const { min, max } = world.time ?? CLOCK.defaultWindow;
+    let requested = devStart.hour;
+    if (devStart.rawHour !== undefined) {
+      const resolved = resolveDevHour(devStart.rawHour, { min, max });
+      if (resolved.warning) console.warn(`[dev] ${resolved.warning}`);
+      requested = resolved.hour ?? undefined;
+    }
+    const target = Math.min(Math.max(requested ?? min, min), max);
+    let next = base;
+    if (target > min) {
+      const advanced = fastForwardSession(base, world, target);
+      if (advanced.ok) next = advanced.session;
+      else
+        console.warn(
+          `[level-hmr] ${levelId}: start is not safe up to ${formatDevHour(target)}; starting at window.min`,
+        );
+    }
+    const position = devStart.position;
+    const positionKept = position !== undefined && isPositionClear(position, world, clockHour(next.clock, world.time));
+    // createPlayer clears transient flags left by the fast-forward, such as timeMode.
+    return { session: { ...next, player: createPlayer(positionKept ? position : next.player) }, positionKept };
+  }
+
+  /**
+   * Loads a stage with a fresh session at its window start and clears input, effects, and any
+   * pending ascent. Development builds may start at another hour or position.
+   * @param {string} levelId
+   * @param {DevStart} [devStart]
+   * @returns {{ positionKept: boolean }}
    * @throws {LevelLoadError} when the level is unknown or invalid; the current stage stays loaded.
    */
-  function loadLevel(levelId) {
+  function loadLevel(levelId, devStart) {
+    let start = devStart;
+    if (import.meta.env.DEV && !start && pendingDevHour?.levelId === levelId) start = { rawHour: pendingDevHour.raw };
     const stage = sceneManager.load(levelId);
     session = createSession(stage.world);
+    let positionKept = false;
+    if (import.meta.env.DEV && start) {
+      pendingDevHour = null;
+      ({ session, positionKept } = applyDevStart(levelId, stage.world, session, start));
+    }
     accumulator = resetAccumulator();
     clearPendingEdges();
     pendingLevelId = null;
@@ -161,6 +227,7 @@ export function createApp(canvas) {
     stage.view.update({ session, deltaSeconds: 0, instant: true });
     hud.update({ session, hour: hourOf(), advancingTime: false, events: [] });
     debug?.setStage(levelId);
+    return { positionKept };
   }
 
   function logLoadError(error) {
@@ -265,6 +332,74 @@ export function createApp(canvas) {
     throw error;
   }
 
+  /**
+   * Development only: applies a saved level JSON file without reloading the page. Invalid edits
+   * are reported and leave the current stage and session untouched.
+   * @param {{ file: string, text: string }} update
+   */
+  function applyLevelJson({ file, text }) {
+    let json;
+    try {
+      json = JSON.parse(text);
+    } catch (error) {
+      console.error(`[level-hmr] ${file}: invalid JSON: ${error instanceof Error ? error.message : String(error)}`);
+      return;
+    }
+    const base = file.slice(file.lastIndexOf('/') + 1);
+    const expectedId = /^\d{2}-([a-z0-9]+(?:-[a-z0-9]+)*)\.json$/.exec(base)?.[1] ?? base.replace(/\.json$/, '');
+    const id = json && typeof json === 'object' ? json.id : undefined;
+    if (id !== expectedId) {
+      console.error(`[level-hmr] ${file}: "id" must be "${expectedId}" (got "${id}")`);
+      return;
+    }
+    if (!levelRegistry.has(id)) {
+      console.warn(`[level-hmr] ${file}: ${id} is not in the registry; reload the page`);
+      return;
+    }
+    const { ok, errors } = validateLevel(json);
+    if (!ok) {
+      console.error(formatLevelErrors(id, errors));
+      return;
+    }
+    const previousOverride = levelOverrides.get(id);
+    const restoreOverride = () => {
+      if (previousOverride) levelOverrides.set(id, previousOverride);
+      else levelOverrides.delete(id);
+    };
+    levelOverrides.set(id, json);
+    if (id !== current()?.levelId) {
+      console.info(`[level-hmr] ${id} updated (not loaded)`);
+      return;
+    }
+    const carry =
+      session.phase === 'alive'
+        ? { hour: hourOf(), position: { x: session.player.x, y: session.player.y } }
+        : undefined;
+    let positionKept;
+    try {
+      ({ positionKept } = loadLevel(id, carry));
+    } catch (error) {
+      restoreOverride();
+      if (error instanceof LevelLoadError) {
+        console.error(`[level-hmr] ${id}: ${error.reason}`, error.details);
+        return;
+      }
+      console.error(`[level-hmr] ${id}: rebuild failed`, error);
+      // Compilation failures keep the current stage; only a failed view build leaves none.
+      if (current()) return;
+      try {
+        loadLevel(id, carry);
+      } catch (retryError) {
+        console.error(retryError);
+        renderer.setAnimationLoop(null);
+        showMessage(COPY.levelLoadFailed);
+      }
+      return;
+    }
+    const kept = !carry || positionKept ? '' : ', position reset to start';
+    console.info(`[level-hmr] ${id} reloaded at ${formatDevHour(hourOf())}${kept}`);
+  }
+
   const devTools = import.meta.env.DEV
     ? {
         loadLevel,
@@ -276,6 +411,7 @@ export function createApp(canvas) {
   return {
     /** @param {string} levelId */
     start(levelId) {
+      if (import.meta.env.DEV && devParams?.hour) pendingDevHour = { levelId, raw: devParams.hour };
       window.addEventListener('resize', resize);
       canvas.addEventListener('wheel', onWheel, { passive: false });
       window.addEventListener('blur', resetFrameTiming);
@@ -293,10 +429,12 @@ export function createApp(canvas) {
           failStart(fallbackError);
         }
       }
+      if (import.meta.env.DEV) pendingDevHour = null;
       resize();
       renderer.setAnimationLoop(frame);
     },
     loadLevel,
+    dev: import.meta.env.DEV ? { applyLevelJson } : undefined,
     dispose() {
       renderer.setAnimationLoop(null);
       window.removeEventListener('resize', resize);

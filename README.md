@@ -87,11 +87,11 @@ npm run check
 
 ## Scene data and architecture
 
-`levels/00-first-shade.json` defines the grass island, central tree, dawn start, and touch-triggered flag. `levels/01-forest-entrance.json` defines island two's cave start, exit region, path, structures, trees, rocks, and decorations. `levels/castle-courtyard.json` preserves the courtyard. Vite reloads changes and ignores local preview artifacts. `levels/campaign.json` lists every campaign id in order; campaign stage files are named `levels/NN-id.json`, where NN is the stage number and must equal the id's position in that list. `level/registry.js` discovers those files, exposes the available stages in campaign order, keeps ids without a file pending, and registers the courtyard as an extra outside the campaign. `level/select.js` resolves the starting level: only the `preview` parameter selects one, and only in development. `game/campaign.js` holds pure progression over that available order. Earlier-stage scenery derives from the same order rather than an unrelated miniature.
+`levels/00-first-shade.json` defines the grass island, central tree, dawn start, and touch-triggered flag. `levels/01-forest-entrance.json` defines island two's cave start, exit region, path, structures, trees, rocks, and decorations. `levels/castle-courtyard.json` preserves the courtyard. In development, saving an existing level file rebuilds only that stage (see [Level authoring loop](#level-authoring-loop)); Vite ignores local preview artifacts. `levels/campaign.json` lists every campaign id in order; campaign stage files are named `levels/NN-id.json`, where NN is the stage number and must equal the id's position in that list. `level/registry.js` discovers those files, exposes the available stages in campaign order, keeps ids without a file pending, and registers the courtyard as an extra outside the campaign. `level/select.js` resolves the starting level: only the `preview` parameter selects one, and only in development. `game/campaign.js` holds pure progression over that available order. Earlier-stage scenery derives from the same order rather than an unrelated miniature.
 
 ```text
 src/
-  main.js                  # Bootstrap: legacy URL cleanup, level selection, app start, HMR hook
+  main.js                  # Bootstrap: legacy URL cleanup, level selection, app start, HMR hooks
   app/app.js               # Renderer, persistent objects, input, fixed-step loop, flag ascent, dispose
   app/scene-manager.js     # Pure stage lifecycle: validated, transactional load/unload by id
   app/dispose.js           # Releases geometries, materials, textures, and instanced buffers
@@ -149,6 +149,8 @@ src/
   ui/hud-widgets.js        # The single list of per-stage HUD widgets (empty for now)
   ui/                      # SVG/CSS interface
   debug/overlay.js         # Development-only diagnostics
+  dev/params.js            # Pure development-only URL parameters (?hour=, ?unlockAll=, ?resetSave=)
+  dev/carry-over.js        # Pure development-only clock fast-forward and free-position check
 tests/                     # Essential logic regression tests
   helpers/level-harness.js # Shared level test harness
   levels.contract.test.js  # Checks applied to every registered level
@@ -168,6 +170,22 @@ Tunable constants live in a closed list of domain files under `src/config/`: `wo
 The simulation runs at a fixed 60 Hz step (`SIM` in `src/config/sim.js`): each rendered frame runs zero to five fixed steps through `app/fixed-step.js` and then renders the latest state, so the same inputs produce the same clock, positions, deaths, and completions at any frame rate. Frame time beyond five steps is discarded, and focus loss, tab visibility changes, stage switches, and stage arrival clear the accumulator. Simulation edge actions such as restart apply once, on the first step after they are pressed. The island ascent timer counts simulation time. `VIEW.maxFrameDelta` only limits presentation deltas.
 
 Simulation uses `x`/`y` for the ground and `z` for height. Three.js maps those to `x`/`z` for the ground and `y` for height. Broad collision footprints remain axis-aligned rectangles; shadows can use the actual vertices of convex volumes. Fine masonry, plants, and furniture details use simplified analytical occluders. Ground shadows and safety queries always share the exact resulting polygons.
+
+## Level authoring loop
+
+1. Run `npm run dev` and open the stage with `?preview=<id>`, adding `&hour=13:30` when a specific moment matters.
+2. Edit and save `levels/NN-id.json` (or `levels/castle-courtyard.json`). A custom HMR event from the `half-past-shade:level-hot-reload` plugin in `vite.config.js` sends the file to the page, which revalidates it and rebuilds only that stage without a page reload. The clock keeps its hour (clamped to an edited window) by replaying the real session forward, and the creature keeps its position when it still fits clear of colliders and outside the exit; otherwise it returns to `start`. Invalid JSON, an `id` that does not match the file name, or validator errors are logged in the browser console with the `[level-hmr]` prefix, and the previous version stays playable. Saving a stage that is not loaded stores the new version for its next load (F1 or `__halfPastShade.loadLevel`). Edited versions live only in page memory until the next reload.
+3. `levels/campaign.json`, created or deleted level files, and JavaScript modules (copy, kit views, config) still trigger a full page reload.
+4. Before opening a pull request, run `npm test` (validation, safe start, solution replay, and exploit sweep through the level harness) and `npm run build`.
+
+| Parameter | Effect |
+|---|---|
+| `?preview=<id>` | Starts on a registered stage, including `?preview=castle-courtyard` |
+| `?hour=H`, `H.d`, or `H:MM` | Starts the previewed stage's first load at that hour; a time of day maps past midnight when only that fits the window, out-of-window values are clamped with a warning, and invalid values are ignored with a warning |
+| `?unlockAll=1` | Reserved for unlocking every available campaign stage for the session; no effect until saved progress exists |
+| `?resetSave=1` | Reserved for clearing the development save before it loads; no effect until saved progress exists |
+
+All four parameters exist only under `npm run dev`; production builds ignore them, and the normal launch always starts on stage 0 without writing campaign advancement into the URL. R, death, F1 stage selection, and the flag ascent always start at the window start. F1 remains the diagnostics overlay.
 
 ## Level tests
 
