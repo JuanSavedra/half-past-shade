@@ -24,4 +24,12 @@ export const SCENES_COPY = {
     canvas:
       'A low-poly castle courtyard with stone arcades and a tall garden obelisk. Leave the cloister and follow the shade to the hatch. Use WASD or arrow keys to move and hold left Shift to advance time. The camera is fixed.',
   },
+  arcade: {
+    subtitle: 'The Arcade',
+    chapter: 'THE LOWER CASTLE',
+    reset: 'Return to west room',
+    area: 'Stay in shadow. Reach the east room beyond the arches.',
+    canvas:
+      'A low-poly castle corridor between a tall back wall and four arches of different heights. Leave the west room and reach the east room in the shade. Use WASD or arrow keys to move, hold left Shift to advance time, and hold left Shift with A or the left arrow to rewind it. The camera is fixed.',
+  },
 };

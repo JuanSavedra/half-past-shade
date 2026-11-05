@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER } from '../src/config.js';
+import { CASTLE, PLAYER } from '../src/config.js';
 import { compileLevel } from '../src/level/compile.js';
 import { buildKit } from '../src/level/kit.js';
 import { moveCircle } from '../src/player/collision.js';
-import { createShadowField } from '../src/shadow/query.js';
+import { createShadowField, isPointInShadow } from '../src/shadow/query.js';
 import { clipPolygonToBounds, projectDirectionalShadow } from '../src/shadow/geometry.js';
 import firstShade from '../levels/00-first-shade.json';
 import forestEntrance from '../levels/01-forest-entrance.json';
@@ -110,6 +110,27 @@ describe('level compilation', () => {
     const cave = compileLevel({ bounds, structures: [{ ...arch, appearance: 'cave' }] });
     expect(cave.parts).toEqual(plain.parts);
     expect(cave.colliders).toEqual(plain.colliders);
+  });
+
+  it('leaves no lit seam between adjacent arch ring segments', () => {
+    const arch = { id: 'span', type: 'arch', x: 0, y: 0, w: 6.4, d: 0.85, spring: 2.6, radius: 2.5, ring: 0.55 };
+    const ring = compileLevel({ bounds, structures: [arch] }).parts.filter((part) => part.role === 'arch');
+    // Sun rays parallel to the joint between wedges 3 and 4, the only rays that could pass through a gap there.
+    const joint = (4 / CASTLE.archSegments) * Math.PI;
+    const length = Math.hypot(Math.cos(joint), 0.6, Math.sin(joint));
+    const direction = { x: Math.cos(joint) / length, y: 0.6 / length, z: Math.sin(joint) / length };
+    const shadows = createShadowField(ring, bounds).update({ isDaytime: true, direction });
+    // Ground line across the joint's shadow, at the projected middle of the ring.
+    const jointX = -arch.spring / Math.tan(joint);
+    const height = arch.spring + (arch.radius + arch.ring / 2) * Math.sin(joint);
+    const y = (-direction.y / direction.z) * height;
+    const shaded = [];
+    for (let x = jointX - 1; x <= jointX + 1; x += 0.005) shaded.push(isPointInShadow({ x, y }, shadows));
+    const first = shaded.indexOf(true);
+    const last = shaded.lastIndexOf(true);
+    expect(first).toBeGreaterThanOrEqual(0);
+    expect(last - first).toBeGreaterThan(100);
+    expect(shaded.slice(first, last + 1).every(Boolean)).toBe(true);
   });
 
   it('throws a clear error for an unknown structure type', () => {
