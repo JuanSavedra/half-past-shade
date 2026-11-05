@@ -1,25 +1,18 @@
 // @ts-check
 import {
   clipPolygonToBounds,
+  isPointInLightReach,
+  partFootprint,
   pointInPolygon,
   projectDirectionalShadow,
   projectDirectionalVertices,
+  projectPointLightShadows,
 } from './geometry.js';
 
-/** @import { Bounds, LightField, LightFieldBuilder, LightReach, LitRegion, Lighting, OccluderPart, Point2, Point3, ShadowField, ShadowPolygon, SunState } from '../types.js' */
+/** @import { Bounds, Light, LightField, LightFieldBuilder, LightReach, LitRegion, Lighting, OccluderPart, Point2, Point3, PointLight, ShadowField, ShadowPolygon, SunState } from '../types.js' */
 
 /** Shared empty part list; passing it means "no dynamic parts" without breaking the update cache. */
 export const NO_PARTS = Object.freeze(/** @type {never[]} */ ([]));
-
-/** @param {OccluderPart} part @returns {Point2[]} */
-function footprintOf(part) {
-  return [
-    { x: part.x - part.w / 2, y: part.y - part.d / 2 },
-    { x: part.x + part.w / 2, y: part.y - part.d / 2 },
-    { x: part.x + part.w / 2, y: part.y + part.d / 2 },
-    { x: part.x - part.w / 2, y: part.y + part.d / 2 },
-  ];
-}
 
 /**
  * @param {OccluderPart} part @param {Point2[]} footprint @param {Point3} direction Unit vector toward the light.
@@ -41,7 +34,7 @@ function projectPart(part, footprint, direction, bounds) {
  * @returns {ShadowField}
  */
 export function createShadowField(parts, bounds) {
-  const occluders = parts.map((part) => ({ part, footprint: footprintOf(part) }));
+  const occluders = parts.map((part) => ({ part, footprint: partFootprint(part) }));
   /** @type {SunState | undefined} */
   let previousSun;
   /** @type {readonly OccluderPart[] | undefined} */
@@ -67,7 +60,7 @@ export function createShadowField(parts, bounds) {
       const dynamicShadows = [];
       if (sun.isDaytime) {
         for (const part of dynamicParts) {
-          const polygon = projectPart(part, footprintOf(part), sun.direction, bounds);
+          const polygon = projectPart(part, partFootprint(part), sun.direction, bounds);
           if (polygon) dynamicShadows.push({ structureId: part.structureId, role: part.role, polygon, dynamic: true });
         }
       }
@@ -109,22 +102,45 @@ function projectOccluders(occluders, direction, bounds, dynamic) {
   return shadows;
 }
 
-/** @param {import('../types.js').Light} light @returns {Point3} */
-function directionOf(light) {
-  if ((light.kind === 'sun' || light.kind === 'moon') && light.direction) return light.direction;
+/**
+ * Shadows of every occluder from one light, clipped to the bounds. Directional lights (sun, moon) use their
+ * direction; point lights (lamp) project from their position within their reach disk. Any other kind, or a
+ * light missing the data its kind needs, throws instead of silently shading.
+ * @param {ReadonlyArray<{ part: OccluderPart, footprint: Point2[] }>} occluders
+ * @param {Light} light @param {Bounds} bounds @param {boolean} dynamic
+ * @returns {ShadowPolygon[]}
+ */
+function projectForLight(occluders, light, bounds, dynamic) {
+  if (light.kind === 'sun' || light.kind === 'moon') {
+    if (light.direction) return projectOccluders(occluders, light.direction, bounds, dynamic);
+  } else if (light.kind === 'lamp') {
+    const shadows = projectPointLightShadows(
+      occluders.map(({ part }) => part),
+      pointLightOf(light),
+      bounds,
+    );
+    return dynamic ? shadows.map((shadow) => ({ ...shadow, dynamic: true })) : shadows;
+  }
   throw new Error(`Unsupported light kind: ${light.kind}`);
+}
+
+/** @param {Light} light @returns {PointLight} */
+function pointLightOf(light) {
+  if (!light.position || !light.reach) throw new Error(`Point light ${light.id} needs a position and a reach`);
+  return { x: light.position.x, y: light.position.y, h: light.position.z, radius: light.reach.radius };
 }
 
 /**
  * Multi-light exposure field: per active light, the union of the shadows every occluder (static parts plus
  * the hour's mechanism parts) casts from it. Static shadows are projected once per lighting object.
- * Only directional lights (sun, moon) are supported; any other kind throws instead of silently shading.
+ * Directional lights (sun, moon) and point lights (lamp) are supported; any other kind throws instead of
+ * silently shading.
  * @param {OccluderPart[]} parts
  * @param {Bounds} bounds
  * @returns {LightFieldBuilder}
  */
 export function createLightField(parts, bounds) {
-  const occluders = parts.map((part) => ({ part, footprint: footprintOf(part) }));
+  const occluders = parts.map((part) => ({ part, footprint: partFootprint(part) }));
   /** @type {Lighting | undefined} */
   let previousLighting;
   /** @type {readonly OccluderPart[] | undefined} */
@@ -138,12 +154,12 @@ export function createLightField(parts, bounds) {
     update(lighting, extraParts = NO_PARTS) {
       if (lighting === previousLighting && extraParts === previousExtra) return field;
       if (lighting !== previousLighting) {
-        staticShadows = lighting.lights.map((light) => projectOccluders(occluders, directionOf(light), bounds, false));
+        staticShadows = lighting.lights.map((light) => projectForLight(occluders, light, bounds, false));
       }
-      const extra = extraParts.length ? extraParts.map((part) => ({ part, footprint: footprintOf(part) })) : [];
+      const extra = extraParts.length ? extraParts.map((part) => ({ part, footprint: partFootprint(part) })) : [];
       /** @type {LitRegion[]} */
       const lights = lighting.lights.map((light, index) => {
-        const dynamic = extra.length ? projectOccluders(extra, directionOf(light), bounds, true) : [];
+        const dynamic = extra.length ? projectForLight(extra, light, bounds, true) : [];
         const shadows = dynamic.length ? [...staticShadows[index], ...dynamic] : staticShadows[index];
         return { id: light.id, kind: light.kind, reach: light.reach, shadows };
       });
@@ -159,7 +175,7 @@ export function createLightField(parts, bounds) {
 }
 
 /** @param {LightReach | null} reach @param {Point2} point Edge counts as lit. */
-const reaches = (reach, point) => reach === null || Math.hypot(point.x - reach.x, point.y - reach.y) <= reach.radius;
+const reaches = (reach, point) => reach === null || isPointInLightReach(point, reach);
 
 /**
  * Safety rule: union of shadows within a light, intersection across lights. A point is safe when every
