@@ -34,8 +34,9 @@ import { mechanismRegistry, validateMechanisms } from '../mechanisms/registry.js
  *                              walkTo: [x, y] inside bounds by PLAYER.radius   interact: an existing lamps[].id
  *                              wait: integer >= 1 (idle ticks)
  *                            plus optional expectPush: true; required by the level tests for every campaign stage
- *   structures     required  [{ id, type, x, y, rotationDegrees?: 0|90|180|270, appearance?: 'cave'|'vault',
- *                            ...keys of the kit piece named by type }]; may lie outside bounds (scenery)
+ *   structures     required  [{ id, type, x, y, rotationDegrees?: 0|90|180|270, appearance?,
+ *                            ...keys of the kit piece named by type }]; may lie outside bounds (scenery).
+ *                            appearance is 'cave'|'vault' unless the piece exports its own appearances list
  *   trees          optional  [{ id, x, y, height > 0, radius > 0, seed }]
  *   rocks          optional  [{ id, x, y, z >= 0, rx, ry, rz > 0, seed, floating?, cutaway?, appearance?: 'cave' }]
  *   path           optional  { from: {x,y}, to: {x,y}, halfWidth > 0 } (decorative)
@@ -112,7 +113,7 @@ function describeValue(value) {
 }
 
 /** @param {string} base @param {string} key */
-const join = (base, key) => (base ? `${base}.${key}` : key);
+const join = (base, key) => (base && key ? `${base}.${key}` : base || key);
 
 /** @param {NumberRule} rule */
 function describeNumberRule(rule) {
@@ -202,6 +203,7 @@ export function validateLevel(level, { kit = KIT, mechanisms = mechanismRegistry
         refs.push({ path: join(base, key), prefix, key, value });
       },
       fail,
+      level: /** @type {Record<string, any>} */ (level),
     };
   };
 
@@ -407,7 +409,14 @@ export function validateLevel(level, { kit = KIT, mechanisms = mechanismRegistry
     check.number('x');
     check.number('y');
     check.oneOf('rotationDegrees', STRUCTURE_ROTATIONS, { optional: true });
-    check.oneOf('appearance', STRUCTURE_APPEARANCES, { optional: true });
+    const appearances = piece?.appearances ?? STRUCTURE_APPEARANCES;
+    if (appearances.length > 0) check.oneOf('appearance', appearances, { optional: true });
+    else if (structure.appearance !== undefined) {
+      check.fail(
+        'appearance',
+        `${structure.type} does not take an appearance (got ${describeValue(structure.appearance)})`,
+      );
+    }
     if (piece) piece.validate(/** @type {any} */ (structure), check);
   });
 

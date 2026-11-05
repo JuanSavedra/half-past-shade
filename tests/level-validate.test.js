@@ -100,7 +100,7 @@ describe('level validation', () => {
     const level = baseLevel();
     level.structures.push({ id: 'span', type: 'bridge', x: 0, y: 0, length: 4 });
     const message = messageAt(level, 'structures[1].type');
-    expect(message).toMatch(/^"span": unknown structure type "bridge" \(known: arch, barrel, canopy, /);
+    expect(message).toMatch(/^"span": unknown structure type "bridge" \(known: arch, barrel, block, canopy, chasm, /);
     expect(message).toContain('wall');
     expect(paths(level)).toEqual(['structures[1].type']);
   });

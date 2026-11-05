@@ -17,7 +17,8 @@ export function buildKit(modules) {
       !Array.isArray(piece.keys) ||
       !piece.keys.every((key) => typeof key === 'string') ||
       typeof piece.validate !== 'function' ||
-      typeof piece.compile !== 'function'
+      typeof piece.compile !== 'function' ||
+      (piece.appearances !== undefined && !Array.isArray(piece.appearances))
     ) {
       throw new Error(`Kit piece "${type}" must export keys, validate and compile`);
     }
@@ -25,6 +26,7 @@ export function buildKit(modules) {
       keys: Object.freeze([...piece.keys]),
       validate: piece.validate,
       compile: piece.compile,
+      ...(piece.appearances ? { appearances: Object.freeze([...piece.appearances]) } : {}),
     });
   }
   return Object.freeze(kit);
