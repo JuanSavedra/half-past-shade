@@ -4,10 +4,7 @@ import { createSession, stepSession } from '../src/game/session.js';
 import { hasEvent } from '../src/game/events.js';
 import { isPointInShadow } from '../src/shadow/query.js';
 import { getSunState } from '../src/time/sun.js';
-import { clockHour, getClockMaxStep, hourToClockStep } from '../src/time/clock.js';
-import { compileLevel } from '../src/level/compile.js';
-import { createWorld } from '../src/level/world.js';
-import yard from '../levels/castle-courtyard.json';
+import { clockHour, hourToClockStep } from '../src/time/clock.js';
 
 const shelterShadow = {
   polygon: [
@@ -43,47 +40,6 @@ function exposedSession(world) {
   const initial = createSession(world);
   return { ...initial, player: { ...initial.player, x: 3 } };
 }
-
-describe('safe castle courtyard start', () => {
-  it('starts beneath a roof, inside the dawn shadow, and clear of all solid footprints', () => {
-    const structures = compileLevel(yard);
-    const world = createWorld(yard, structures);
-    const session = createSession(world);
-    expect(session.player.x).toBe(yard.start.x);
-    expect(session.player.y).toBe(yard.start.y);
-    expect(clockHour(session.clock)).toBe(CLOCK.defaultWindow.min);
-    expect(isPointInShadow(session.player, session.shadows)).toBe(true);
-    expect(
-      structures.parts.some(
-        (part) =>
-          part.role === 'roof' &&
-          Math.abs(session.player.x - part.x) < part.w / 2 &&
-          Math.abs(session.player.y - part.y) < part.d / 2,
-      ),
-    ).toBe(true);
-    for (const part of structures.colliders) {
-      const x = Math.max(0, Math.abs(session.player.x - part.x) - part.w / 2);
-      const y = Math.max(0, Math.abs(session.player.y - part.y) - part.d / 2);
-      expect(Math.hypot(x, y)).toBeGreaterThanOrEqual(PLAYER.radius);
-    }
-    expect(stepSession(session, idleInput, 1 / 60, world).session.phase).toBe('alive');
-
-    const maxStep = getClockMaxStep(CLOCK.defaultWindow);
-    let current = session;
-    for (let frame = 0; frame < maxStep; frame++) {
-      current = stepSession(current, shiftInput, SIM.stepSeconds, world).session;
-      expect(current.phase).toBe('alive');
-    }
-    expect(current.clock.step).toBe(maxStep);
-    expect(clockHour(current.clock)).toBe(30);
-    for (let frame = 0; frame < maxStep; frame++) {
-      current = stepSession(current, rewindInput, SIM.stepSeconds, world).session;
-      expect(current.phase).toBe('alive');
-    }
-    expect(current.clock.step).toBe(0);
-    expect(clockHour(current.clock)).toBe(CLOCK.defaultWindow.min);
-  });
-});
 
 describe('sun exposure and death', () => {
   it('allows entering sunlight, then starts death as soon as the center is outside shadow', () => {

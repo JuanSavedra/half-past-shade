@@ -10,6 +10,18 @@
   "time": { "min": 6, "max": 17.5 },
   "rules": { "lethalLight": true },
   "path": { "from": { "x": 14, "y": 3.4 }, "to": { "x": -15, "y": 3.4 }, "halfWidth": 4.4 },
+  "solution": [
+    { "walkTo": [13.2, -2.05] },
+    { "walkTo": [13.2, 2.7] },
+    { "walkTo": [12.95, 2.7] },
+    { "walkTo": [12.95, 2.95] },
+    { "walkTo": [12.45, 2.95] },
+    { "walkTo": [12.45, 3.2] },
+    { "walkTo": [11.95, 3.2] },
+    { "walkTo": [11.95, 3.45] },
+    { "walkTo": [-14.3, 3.45] },
+    { "walkTo": [-14.3, 1.3] }
+  ],
   "structures": [
     { "id": "cave-shelter", "type": "tunnel", "appearance": "cave", "x": 14, "y": -1, "w": 7, "d": 6, "clearance": 5.2 },
     { "id": "cave-back", "type": "wall", "appearance": "cave", "x": 14, "y": -4, "w": 7, "d": 0.8, "h": 5.8 },
