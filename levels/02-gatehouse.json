@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "gatehouse",
+  "theme": "castle",
+  "camera": { "focus": { "x": 0, "y": 2, "z": 0 }, "verticalSpan": 36, "horizontalSpan": 50 },
+  "bounds": { "minX": -17, "maxX": 17, "minY": -12, "maxY": 13 },
+  "start": { "x": -14.5, "y": 1.5 },
+  "exit": { "x": 15, "y": 1, "w": 2, "d": 2 },
+  "time": { "min": 6, "max": 12 },
+  "moon": null,
+  "rules": { "lethalLight": true },
+  "structures": [
+    { "id": "north-curtain", "type": "wall", "x": 0, "y": -12.5, "w": 35, "d": 1, "h": 8 },
+    { "id": "west-curtain", "type": "wall", "x": -17.5, "y": 0.5, "w": 1, "d": 26, "h": 6 },
+    { "id": "south-parapet", "type": "wall", "x": -5, "y": 13.4, "w": 24, "d": 0.8, "h": 1.2 },
+    { "id": "gatehouse-north", "type": "block", "x": 12, "y": -6.4, "w": 10, "d": 11.8, "h": 7 },
+    { "id": "gatehouse-south", "type": "block", "x": 12, "y": 7.9, "w": 10, "d": 10.8, "h": 7 },
+    { "id": "gate-passage-roof", "type": "roof", "x": 12, "y": 1, "w": 10, "d": 3, "z0": 4.6, "z1": 7 },
+    { "id": "gate-hall-back", "type": "block", "x": 17.2, "y": 1, "w": 0.8, "d": 3, "h": 7 },
+    { "id": "niche-roof", "type": "roof", "x": -14.5, "y": 3.2, "w": 5, "d": 5.4, "z0": 4.5, "z1": 4.9 },
+    { "id": "niche-east", "type": "block", "x": -12.3, "y": 3.6, "w": 0.6, "d": 4.6, "h": 4.5 },
+    { "id": "niche-south", "type": "block", "x": -14.5, "y": 5.6, "w": 5, "d": 0.6, "h": 4.5 }
+  ],
+  "mechanisms": [
+    {
+      "id": "portcullis",
+      "type": "gate",
+      "x": 7.2,
+      "y": 1,
+      "w": 0.3,
+      "d": 3,
+      "h": 4.6,
+      "openFrom": 9,
+      "openTo": 10.5,
+      "pushTo": "-x"
+    }
+  ],
+  "banners": [
+    { "x": -8, "y": -11.95, "z": 5.6, "w": 1.9, "h": 3.6 },
+    { "x": 2, "y": -11.95, "z": 5.6, "w": 1.9, "h": 3.6 }
+  ],
+  "lanterns": [{ "x": -10.5, "y": -11.6, "z": 2.4 }],
+  "ivy": [
+    { "x": -13, "y": -11.9, "z": 8, "length": 4.5 },
+    { "x": -3, "y": -11.9, "z": 8, "length": 3.5 }
+  ],
+  "solution": [{ "walkTo": [-14.5, -0.3] }, { "walkTo": [6.2, 1] }, { "advanceTo": 9.1 }, { "walkTo": [15, 1] }]
+}
