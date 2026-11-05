@@ -163,6 +163,37 @@ describe('multi-light exposure field', () => {
     expect(isPointSafe({ x: 4.2, y: 1.5 }, both)).toBe(false);
   });
 
+  it('never shadows a lamp with its own post but shadows other lights with it', () => {
+    // Two lamps on the x axis; each post is compiled from lamps[] with the lamp id as its structureId.
+    const { parts } = compileLevel({
+      bounds,
+      structures: [],
+      lamps: [
+        { id: 'west-lamp', x: 0, y: 0, h: 3, radius: 5, initiallyOn: true },
+        { id: 'east-lamp', x: 3, y: 0, h: 3, radius: 5, initiallyOn: true },
+      ],
+    });
+    const pointLight = (id, x) => ({
+      id,
+      kind: 'lamp',
+      direction: null,
+      position: { x, y: 0, z: 3 },
+      reach: { x, y: 0, radius: 5 },
+    });
+    const behindWestPost = { x: -0.5, y: 0 };
+    const lightField = createLightField(parts, bounds);
+    const west = lightField.update(lightingOf([pointLight('west-lamp', 0)]));
+    expect(west.lights[0].shadows.map((shadow) => shadow.structureId)).toEqual(['east-lamp']);
+    expect(isPointSafe(behindWestPost, west)).toBe(false);
+    // From the east lamp, the west post shades the point just behind it.
+    const east = lightField.update(lightingOf([pointLight('east-lamp', 3)]));
+    expect(east.lights[0].shadows.map((shadow) => shadow.structureId)).toEqual(['west-lamp']);
+    expect(isPointSafe(behindWestPost, east)).toBe(true);
+    // Lamp shadows are projected once per lamp: an equal light at another hour reuses them.
+    const later = lightField.update({ ...lightingOf([pointLight('east-lamp', 3)], 22) });
+    expect(later.lights[0].shadows).toBe(east.lights[0].shadows);
+  });
+
   it('throws for an unsupported light kind or a point light without a position', () => {
     const lightField = createLightField([block('center', 0, 0)], bounds);
     const torch = { id: 'torch', kind: 'torch', direction: null, reach: { x: 0, y: 0, radius: 4 } };

@@ -12,7 +12,7 @@ export function sessionAtHour(world, hour, position = world.start) {
   const initial = createSession(world);
   const clock = { step: hourToClockStep(hour, world.time), limit: null };
   const exact = clockHour(clock, world.time);
-  const lighting = getLighting(exact, world.sky);
+  const lighting = getLighting(exact, world.sky, initial.lamps);
   const mechanisms = world.mechanisms.frameAt(exact);
   const field = world.lightField.update(lighting, mechanisms.parts);
   return {
