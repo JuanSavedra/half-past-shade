@@ -36,11 +36,12 @@ import { mechanismRegistry, validateMechanisms } from '../mechanisms/registry.js
  *                              walkTo: [x, y] inside bounds by PLAYER.radius   interact: an existing lamps[].id
  *                              wait: integer >= 1 (idle ticks)
  *                            plus optional expectPush: true; required by the level tests for every campaign stage
- *   structures     required  [{ id, type, x, y, rotationDegrees?, collision?: 'none', appearance?,
+ *   structures     required  [{ id, type, x, y, rotationDegrees?, collision?: 'none', appearance?, cutaway?: boolean,
  *                            ...keys of the kit piece named by type }]; may lie outside bounds (scenery).
  *                            rotationDegrees is any finite angle; a non-right angle requires collision: 'none'
  *                            (scenery with exact shadows), and collision is only allowed with such an angle
- *                            appearance is 'cave'|'vault' unless the piece exports its own appearances list
+ *                            appearance is 'cave'|'vault' unless the piece exports its own appearances list;
+ *                            cutaway is presentation only (always translucent) and never compiled into parts
  *   trees          optional  [{ id, x, y, height > 0, radius > 0, seed }]
  *   rocks          optional  [{ id, x, y, z >= 0, rx, ry, rz > 0, seed, floating?, cutaway?, appearance?: 'cave' }]
  *   path           optional  { from: {x,y}, to: {x,y}, halfWidth > 0 } (decorative)
@@ -80,7 +81,16 @@ const TOP_LEVEL_KEYS = Object.freeze([
   'lanterns',
   'ivy',
 ]);
-const STRUCTURE_COMMON_KEYS = Object.freeze(['id', 'type', 'x', 'y', 'rotationDegrees', 'collision', 'appearance']);
+const STRUCTURE_COMMON_KEYS = Object.freeze([
+  'id',
+  'type',
+  'x',
+  'y',
+  'rotationDegrees',
+  'collision',
+  'appearance',
+  'cutaway',
+]);
 const STRUCTURE_APPEARANCES = Object.freeze(['cave', 'vault']);
 const EXIT_KINDS = Object.freeze(['rect', 'flag']);
 const EXIT_KEYS = Object.freeze({ rect: ['kind', 'x', 'y', 'w', 'd'], flag: ['kind', 'x', 'y', 'radius'] });
@@ -415,6 +425,7 @@ export function validateLevel(level, { kit = KIT, mechanisms = mechanismRegistry
     check.number('x');
     check.number('y');
     check.number('rotationDegrees', { optional: true });
+    check.boolean('cutaway', { optional: true });
     checkRotation(structure, check);
     const appearances = piece?.appearances ?? STRUCTURE_APPEARANCES;
     if (appearances.length > 0) check.oneOf('appearance', appearances, { optional: true });
