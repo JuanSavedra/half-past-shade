@@ -28,29 +28,33 @@ export function createCastleModels(layout) {
   let stoneIndex = 0;
   const tint = () => C.stone[Math.floor(variation(stoneIndex++) * C.stone.length)];
   const occluders = new Map();
+  const coverBoxes = new Map();
   const tallStructures = new Set(
     layout.parts
       .filter((part) => part.structureId && part.z0 <= 0.01 && part.z1 - part.z0 >= C.occluderMinHeight)
       .map((part) => part.structureId),
   );
 
+  // Sightline bounds of one structure's parts; pitched roofs reach above z1.
+  function partBoxes(structureId) {
+    return layout.parts
+      .filter((part) => part.structureId === structureId)
+      .map((part) => {
+        const halfW = part.yaw === undefined ? part.w / 2 : Math.hypot(part.w, part.d) / 2;
+        const halfD = part.yaw === undefined ? part.d / 2 : halfW;
+        const top = part.z1 + (part.appearance === 'roof' ? C.roofPitch + 0.3 : 0);
+        return new THREE.Box3(
+          new THREE.Vector3(part.x - halfW, part.z0, part.y - halfD),
+          new THREE.Vector3(part.x + halfW, top, part.y + halfD),
+        );
+      });
+  }
+
   // Tall grounded structures get their own fading material so they can be cut away when they hide the creature.
   function occluderKey(structureId, glow = false) {
     if (!tallStructures.has(structureId)) return glow ? 'glow' : 'stone';
     const key = `cover:occluder:${structureId}${glow ? ':glow' : ''}`;
-    if (!occluders.has(key)) {
-      const boxes = layout.parts
-        .filter((part) => part.structureId === structureId)
-        .map((part) => {
-          const half =
-            part.yaw === undefined ? { w: part.w / 2, d: part.d / 2 } : { w: Math.hypot(part.w, part.d) / 2 };
-          return new THREE.Box3(
-            new THREE.Vector3(part.x - half.w, part.z0, part.y - (half.d ?? half.w)),
-            new THREE.Vector3(part.x + half.w, part.z1, part.y + (half.d ?? half.w)),
-          );
-        });
-      occluders.set(key, boxes);
-    }
+    if (!occluders.has(key)) occluders.set(key, partBoxes(structureId));
     return key;
   }
 
@@ -253,7 +257,14 @@ export function createCastleModels(layout) {
         const underneath =
           Math.abs(player.x - cover.x) < cover.w / 2 + PLAYER.radius &&
           Math.abs(player.y - cover.y) < cover.d / 2 + PLAYER.radius;
-        fade(material, underneath ? C.coveredRoofOpacity : 1, deltaSeconds, instant);
+        if (!coverBoxes.has(cover.structureId)) coverBoxes.set(cover.structureId, partBoxes(cover.structureId));
+        const hidden = !underneath && hidesPlayer(coverBoxes.get(cover.structureId), player);
+        fade(
+          material,
+          underneath ? C.coveredRoofOpacity : hidden ? C.occluderCutawayOpacity : 1,
+          deltaSeconds,
+          instant,
+        );
       }
       for (const [key, boxes] of occluders) {
         const material = materials.get(key);
