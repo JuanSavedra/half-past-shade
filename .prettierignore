@@ -7,3 +7,4 @@ levels/
 *.md
 package-lock.json
 skills-lock.json
+tests/__snapshots__/

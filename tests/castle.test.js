@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER } from '../src/config.js';
-import { buildCastleLayout } from '../src/world/castle-layout.js';
+import { compileLevel } from '../src/level/compile.js';
 import { createShadowField, isPointInShadow } from '../src/shadow/query.js';
 import { projectDirectionalShadow, projectDirectionalVertices } from '../src/shadow/geometry.js';
 import { createPlayer, stepPlayer } from '../src/player/movement.js';
@@ -11,7 +11,7 @@ const arch = { id: 'archway', type: 'arch', x: 0, y: 0, w: 6, d: 1, spring: 3, r
 
 describe('castle structure mechanics', () => {
   it('keeps an arch opening passable while its piers block movement', () => {
-    const layout = buildCastleLayout({ bounds, structures: [arch] });
+    const layout = compileLevel({ bounds, structures: [arch] });
     const through = moveCircle({ x: 0, y: -5 }, { x: 0, y: 10 }, layout.colliders, PLAYER.radius);
     expect(through.y).toBe(5);
     const blocked = moveCircle({ x: 2.5, y: -5 }, { x: 0, y: 10 }, layout.colliders, PLAYER.radius);
@@ -19,7 +19,7 @@ describe('castle structure mechanics', () => {
   });
 
   it('projects individual arch stones without filling the empty opening with shadow', () => {
-    const layout = buildCastleLayout({ bounds, structures: [arch] });
+    const layout = compileLevel({ bounds, structures: [arch] });
     const shadows = createShadowField(layout.parts, bounds).update({
       isDaytime: true,
       direction: { x: 0, y: 1, z: 1 },
@@ -30,7 +30,7 @@ describe('castle structure mechanics', () => {
   });
 
   it('blocks low furniture while leaving a high roof passable underneath', () => {
-    const layout = buildCastleLayout({
+    const layout = compileLevel({
       bounds,
       structures: [
         { id: 'table', type: 'table', x: 0, y: 0, w: 4, d: 2, h: 1.5 },
@@ -68,7 +68,7 @@ describe('directional projection of convex castle volumes', () => {
   });
 
   it('includes a pitched roof ridge in the projected shadow', () => {
-    const layout = buildCastleLayout({
+    const layout = compileLevel({
       bounds,
       structures: [{ id: 'roof', type: 'roof', x: 0, y: 0, w: 4, d: 2, z0: 4, z1: 4.3 }],
     });

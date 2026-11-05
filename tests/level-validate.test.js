@@ -1,0 +1,257 @@
+import { describe, expect, it } from 'vitest';
+import { assertValidLevel, formatLevelErrors, validateLevel } from '../src/level/validate.js';
+import { KIT } from '../src/level/kit.js';
+import firstShade from '../levels/first-shade.json';
+import forestEntrance from '../levels/forest-entrance.json';
+import castleCourtyard from '../levels/castle-courtyard.json';
+
+const baseLevel = () => ({
+  schemaVersion: 1,
+  id: 'test-yard',
+  theme: 'castle',
+  bounds: { minX: -10, maxX: 10, minY: -10, maxY: 10 },
+  start: { x: -6, y: -6 },
+  time: { min: 6, max: 17.5 },
+  rules: { lethalLight: true },
+  structures: [{ id: 'yard-wall', type: 'wall', x: 0, y: 4, w: 6, d: 1, h: 3 }],
+});
+
+const errorsOf = (level, options) => validateLevel(level, options).errors;
+const paths = (level, options) => errorsOf(level, options).map((error) => error.path);
+const messageAt = (level, path) => errorsOf(level).find((error) => error.path === path)?.message;
+
+describe('level validation', () => {
+  it('accepts the first shade, forest entrance and castle courtyard levels', () => {
+    for (const level of [firstShade, forestEntrance, castleCourtyard]) {
+      expect(validateLevel(level)).toEqual({ ok: true, errors: [] });
+    }
+    expect(validateLevel(baseLevel()).ok).toBe(true);
+  });
+
+  it('requires schemaVersion 1 with a readable message', () => {
+    const missing = baseLevel();
+    delete missing.schemaVersion;
+    expect(messageAt(missing, 'schemaVersion')).toBe('schemaVersion is missing; add "schemaVersion": 1');
+    expect(messageAt({ ...baseLevel(), schemaVersion: 2 }, 'schemaVersion')).toBe(
+      'schemaVersion 2 is not supported (expected 1)',
+    );
+  });
+
+  it('reports non-finite, string and missing numbers with the field path', () => {
+    const withHeight = (h) => {
+      const level = baseLevel();
+      level.structures[0].h = h;
+      return level;
+    };
+    expect(messageAt(withHeight(NaN), 'structures[0].h')).toBe('"yard-wall": h must be a finite number > 0 (got NaN)');
+    expect(messageAt(withHeight('6.5'), 'structures[0].h')).toBe(
+      '"yard-wall": h must be a finite number > 0 (got "6.5")',
+    );
+    const missing = baseLevel();
+    delete missing.structures[0].h;
+    expect(messageAt(missing, 'structures[0].h')).toBe('"yard-wall": h must be a finite number > 0 (got (missing))');
+    expect(paths(withHeight(NaN))).toEqual(['structures[0].h']);
+
+    const stairs = baseLevel();
+    stairs.structures.push({ id: 'west-stair', type: 'stairs', x: 5, y: -5, w: 2, d: 3, h: 1, steps: '12' });
+    expect(messageAt(stairs, 'structures[1].steps')).toBe('"west-stair": steps must be an integer >= 1 (got "12")');
+  });
+
+  it('finds non-finite numbers nested anywhere in the level', () => {
+    const level = { ...baseLevel(), banners: [{ x: 0, y: 0, z: Infinity, w: 1, h: 1 }], solution: [{ hour: NaN }] };
+    expect(paths(level)).toEqual(['banners[0].z', 'solution[0].hour']);
+  });
+
+  it('rejects duplicate ids across structures, trees, rocks, lamps and mechanisms', () => {
+    const level = {
+      ...baseLevel(),
+      trees: [{ id: 'yard-wall', x: 5, y: -5, height: 4, radius: 2, seed: 1 }],
+      rocks: [{ id: 'gate-oak', x: 5, y: 5, z: 0.5, rx: 1, ry: 1, rz: 1, seed: 2 }],
+      lamps: [{ id: 'gate-oak', x: 0, y: 0, h: 2, radius: 4, initiallyOn: true }],
+    };
+    expect(messageAt(level, 'trees[0].id')).toBe('id "yard-wall" is already used by structures[0]');
+    expect(messageAt(level, 'lamps[0].id')).toBe('id "gate-oak" is already used by rocks[0]');
+    const mechanism = { ...baseLevel(), mechanisms: [{ id: 'yard-wall', type: 'gate' }] };
+    expect(messageAt(mechanism, 'mechanisms[0].id')).toBe('id "yard-wall" is already used by structures[0]');
+  });
+
+  it('rejects references to unknown ids', () => {
+    const lever = {
+      keys: ['pushTo'],
+      validate: (_structure, check) => check.ref('pushTo'),
+      compile: () => ({ parts: [], colliders: [], covers: [] }),
+    };
+    const kit = { ...KIT, lever };
+    const level = baseLevel();
+    level.structures.push({ id: 'yard-lever', type: 'lever', x: 0, y: 0, pushTo: 'north-yard' });
+    expect(errorsOf(level, { kit })).toEqual([
+      { path: 'structures[1].pushTo', message: '"yard-lever": "pushTo" references unknown id "north-yard"' },
+    ]);
+    level.structures[1].pushTo = 'yard-wall';
+    expect(validateLevel(level, { kit }).ok).toBe(true);
+  });
+
+  it('rejects unknown structure types and lists the known ones', () => {
+    const level = baseLevel();
+    level.structures.push({ id: 'span', type: 'bridge', x: 0, y: 0, length: 4 });
+    const message = messageAt(level, 'structures[1].type');
+    expect(message).toMatch(/^"span": unknown structure type "bridge" \(known: arch, barrel, canopy, /);
+    expect(message).toContain('wall');
+    expect(paths(level)).toEqual(['structures[1].type']);
+  });
+
+  it('rejects unknown keys such as misspelled fields, name and rules.tutorial', () => {
+    const level = {
+      ...baseLevel(),
+      name: 'Test Yard',
+      startPolicy: 'projected-shade',
+      rules: { lethalLight: true, tutorial: true },
+    };
+    level.structures[0].heigth = 3;
+    expect(paths(level)).toEqual(['name', 'startPolicy', 'rules.tutorial', 'structures[0].heigth']);
+    expect(messageAt(level, 'name')).toMatch(/^unknown key "name" \(allowed: schemaVersion, id, theme, /);
+    expect(messageAt(level, 'structures[0].heigth')).toMatch(/^"yard-wall": unknown key "heigth"/);
+  });
+
+  it('rejects unknown themes, exit kinds and appearance values', () => {
+    const level = {
+      ...baseLevel(),
+      theme: 'desert',
+      exit: { kind: 'portal', x: 0, y: 0 },
+      rocks: [{ id: 'boulder', x: 5, y: -5, z: 0.5, rx: 1, ry: 1, rz: 1, seed: 2, appearance: 'vault' }],
+    };
+    level.structures[0].appearance = 'glass';
+    expect(paths(level)).toEqual(['theme', 'exit.kind', 'structures[0].appearance', 'rocks[0].appearance']);
+    const flagWithSize = { ...baseLevel(), exit: { kind: 'flag', x: 6, y: -6, radius: 0.6, w: 1 } };
+    expect(paths(flagWithSize)).toEqual(['exit.w']);
+    const rectWithRadius = { ...baseLevel(), exit: { x: 6, y: -6, w: 1, d: 1, radius: 0.6 } };
+    expect(paths(rectWithRadius)).toEqual(['exit.radius']);
+  });
+
+  it('rejects mechanisms while no mechanism type is registered', () => {
+    const level = { ...baseLevel(), mechanisms: [{ id: 'yard-gate', type: 'gate' }] };
+    expect(messageAt(level, 'mechanisms[0].type')).toMatch(/^"yard-gate": unknown mechanism type "gate"/);
+    expect(validateLevel({ ...baseLevel(), mechanisms: [] }).ok).toBe(true);
+  });
+
+  it('rejects rotations other than 0, 90, 180 and 270', () => {
+    for (const rotationDegrees of [0, 90, 180, 270]) {
+      const level = baseLevel();
+      level.structures[0].rotationDegrees = rotationDegrees;
+      expect(validateLevel(level).ok).toBe(true);
+    }
+    for (const rotationDegrees of [45, 225, -90, 360, '90']) {
+      const level = baseLevel();
+      level.structures[0].rotationDegrees = rotationDegrees;
+      expect(paths(level)).toEqual(['structures[0].rotationDegrees']);
+    }
+  });
+
+  it('validates the time window in unwrapped hours', () => {
+    const withTime = (time) => ({ ...baseLevel(), time });
+    for (const time of [
+      { min: 6, max: 17.75 },
+      { min: 20, max: 28 },
+      { min: 5, max: 8 },
+      { min: 0, max: 6.5 },
+      { min: 6, max: 30 },
+    ]) {
+      expect(validateLevel(withTime(time)).ok, JSON.stringify(time)).toBe(true);
+    }
+    expect(paths(withTime({ min: 10, max: 10 }))).toEqual(['time.max']);
+    expect(paths(withTime({ min: 12, max: 8 }))).toEqual(['time.max']);
+    expect(paths(withTime({ min: -1, max: 8 }))).toEqual(['time.min']);
+    expect(paths(withTime({ min: 24, max: 30 }))).toEqual(['time.min']);
+    expect(messageAt(withTime({ min: 23, max: 52 }), 'time.max')).toContain(
+      'time.max (52) must be <= 48 (unwrapped hours)',
+    );
+    expect(paths(withTime({ min: 6, max: 30.5 }))).toEqual(['time.max']);
+    expect(paths({ ...baseLevel(), time: undefined })).toEqual(['time']);
+  });
+
+  it('rejects a start outside the bounds or overlapping a collider', () => {
+    expect(paths({ ...baseLevel(), start: { x: 9.5, y: 0 } })).toEqual(['start']);
+    expect(paths({ ...baseLevel(), start: { x: -12, y: 0 } })).toEqual(['start']);
+    expect(messageAt({ ...baseLevel(), start: { x: 0, y: 3.2 } }, 'start')).toBe(
+      'start (0, 3.2) overlaps collider "yard-wall" (role wall)',
+    );
+    expect(validateLevel({ ...baseLevel(), start: { x: 0, y: 2.8 } }).ok).toBe(true);
+  });
+
+  it('rejects a rectangle exit outside the bounds or with a blocked center', () => {
+    const withExit = (exit) => ({ ...baseLevel(), exit });
+    expect(validateLevel(withExit({ x: 6, y: -6, w: 2, d: 2 })).ok).toBe(true);
+    expect(validateLevel(withExit({ kind: 'rect', x: 6, y: -6, w: 2, d: 2 })).ok).toBe(true);
+    expect(paths(withExit({ x: 9.5, y: -6, w: 2, d: 2 }))).toEqual(['exit']);
+    expect(messageAt(withExit({ x: 0, y: 4, w: 2, d: 2 }), 'exit')).toBe(
+      'exit center (0, 4) overlaps collider "yard-wall" (role wall)',
+    );
+    expect(paths(withExit({ x: 6, y: -6, w: 0, d: 2 }))).toEqual(['exit.w']);
+  });
+
+  it('rejects a flag exit whose circle leaves the bounds or whose center is blocked', () => {
+    const withFlag = (x, y, radius = 0.65) => ({ ...baseLevel(), exit: { kind: 'flag', x, y, radius } });
+    expect(validateLevel(withFlag(6, -6)).ok).toBe(true);
+    expect(paths(withFlag(9.5, -6))).toEqual(['exit']);
+    expect(paths(withFlag(2, 4))).toEqual(['exit']);
+    expect(paths(withFlag(6, -6, 0))).toEqual(['exit.radius']);
+  });
+
+  it('skips geometric checks when structural errors exist', () => {
+    const level = { ...baseLevel(), start: { x: 0, y: 4 } };
+    level.structures[0].w = NaN;
+    let result;
+    expect(() => (result = validateLevel(level))).not.toThrow();
+    expect(result.errors.map((error) => error.path)).toEqual(['structures[0].w']);
+    for (const value of [null, 'level', [], 42]) {
+      expect(validateLevel(value).errors).toEqual([{ path: '', message: expect.stringContaining('object') }]);
+    }
+    expect(() => validateLevel({ ...baseLevel(), structures: [null, 'wall'] })).not.toThrow();
+    expect(paths({ ...baseLevel(), structures: {} })).toEqual(['structures']);
+  });
+
+  it('accepts moon null and rejects reserved moon settings', () => {
+    expect(validateLevel({ ...baseLevel(), moon: null }).ok).toBe(true);
+    expect(paths({ ...baseLevel(), moon: { phase: 0.5 } })).toEqual(['moon']);
+  });
+
+  it('validates lamps against the frozen lamp contract', () => {
+    const lamp = { id: 'yard-lamp', x: 0, y: 0, h: 2.5, radius: 6, initiallyOn: false };
+    expect(validateLevel({ ...baseLevel(), lamps: [lamp] }).ok).toBe(true);
+    expect(paths({ ...baseLevel(), lamps: [{ ...lamp, initiallyOn: 'yes' }] })).toEqual(['lamps[0].initiallyOn']);
+    expect(paths({ ...baseLevel(), lamps: [{ ...lamp, radius: 0 }] })).toEqual(['lamps[0].radius']);
+    expect(paths({ ...baseLevel(), lamps: [{ ...lamp, x: 14 }] })).toEqual(['lamps[0]']);
+  });
+
+  it('requires a boolean lethalLight rule', () => {
+    expect(paths({ ...baseLevel(), rules: {} })).toEqual(['rules.lethalLight']);
+    expect(paths({ ...baseLevel(), rules: { lethalLight: 'true' } })).toEqual(['rules.lethalLight']);
+    expect(paths({ ...baseLevel(), rules: undefined })).toEqual(['rules']);
+    expect(validateLevel({ ...baseLevel(), rules: { lethalLight: false } }).ok).toBe(true);
+  });
+
+  it('accepts solution only as an array of objects', () => {
+    expect(validateLevel({ ...baseLevel(), solution: [] }).ok).toBe(true);
+    expect(validateLevel({ ...baseLevel(), solution: [{ hold: 'time', until: 9 }] }).ok).toBe(true);
+    expect(paths({ ...baseLevel(), solution: { steps: [] } })).toEqual(['solution']);
+    expect(paths({ ...baseLevel(), solution: [{ hold: 'time' }, 'walk'] })).toEqual(['solution[1]']);
+  });
+
+  it('collects every error instead of stopping at the first', () => {
+    const level = { ...baseLevel(), theme: 'desert', time: { min: 6, max: 60 }, rules: { lethalLight: 1 } };
+    level.structures[0].h = -1;
+    level.bounds.maxY = '10';
+    expect(paths(level)).toEqual(['theme', 'bounds.maxY', 'time.max', 'rules.lethalLight', 'structures[0].h']);
+  });
+
+  it('assertValidLevel throws a message with the level id and every path', () => {
+    expect(() => assertValidLevel(baseLevel())).not.toThrow();
+    const level = { ...baseLevel(), time: { min: 6, max: 52 } };
+    level.structures[0].h = '5.8';
+    const expected = formatLevelErrors('test-yard', errorsOf(level));
+    expect(expected).toMatch(/^Invalid level "test-yard" \(2 errors\):\n {2}- /);
+    expect(() => assertValidLevel(level)).toThrow(expected);
+    expect(expected).toContain('  - time.max: time.max (52) must be <= 48 (unwrapped hours)');
+    expect(expected).toContain('  - structures[0].h: "yard-wall": h must be a finite number > 0 (got "5.8")');
+  });
+});

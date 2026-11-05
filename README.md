@@ -83,7 +83,7 @@ npm run typecheck
 npm run check
 ```
 
-`npm run check` runs lint, the Prettier check, type checking, the test suite, and the build; run it before finishing code changes. Pure modules start with `// @ts-check` and are type-checked from JSDoc annotations (`src/types.js` holds the shared typedefs); ESLint keeps them free of Three.js and browser globals. To skip the Prettier formatting pass in local blame, run `git config blame.ignoreRevsFile .git-blame-ignore-revs`. The suite must be nonempty. Tests validate the fixed-step accumulator, pure movement, collision, clock, sun, analytical geometry, spawn safety, death/reset, and completion rules without WebGL or the DOM. Castle tests cover passable archways, solid piers and furniture, convex-volume projections, pitched roof ridges, and rectangular floor limits. Forest tests protect the redesigned cave start through a full day, solid trunks/passable canopies, the gate opening and solid piers, prevention of side/rear bypasses, and an actual end-to-end shadow traversal at 06:00 with the single central oak. Campaign tests protect failure of a direct frozen-dawn walk and a complete daylight route to the opposite flag using alternating movement and time changes. They also cover footprint contact, death priority, safe stage arrival, active-island reset, canceling pending advancement, ordered history, and normal-entry behavior with stale scene URLs. No appearance, layout, animation, rendering, or screenshot comparison tests are used; evaluate visuals by playing. Manual preview captures are local ignored artifacts, not tests or assets.
+`npm run check` runs lint, the Prettier check, type checking, the test suite, and the build; run it before finishing code changes. Pure modules start with `// @ts-check` and are type-checked from JSDoc annotations (`src/types.js` holds the shared typedefs); ESLint keeps them free of Three.js and browser globals. To skip the Prettier formatting pass in local blame, run `git config blame.ignoreRevsFile .git-blame-ignore-revs`. The suite must be nonempty. Tests validate the fixed-step accumulator, pure movement, collision, clock, sun, analytical geometry, spawn safety, death/reset, and completion rules without WebGL or the DOM. Level tests cover the schema rules, the compiled geometry of the three existing stages, quarter-turn rotation of colliders and covers, and the prism shadows of cave and vault roofs. Castle tests cover passable archways, solid piers and furniture, convex-volume projections, pitched roof ridges, and rectangular floor limits. Forest tests protect the redesigned cave start through a full day, solid trunks/passable canopies, the gate opening and solid piers, prevention of side/rear bypasses, and an actual end-to-end shadow traversal at 06:00 with the single central oak. Campaign tests protect failure of a direct frozen-dawn walk and a complete daylight route to the opposite flag using alternating movement and time changes. They also cover footprint contact, death priority, safe stage arrival, active-island reset, canceling pending advancement, ordered history, and normal-entry behavior with stale scene URLs. No appearance, layout, animation, rendering, or screenshot comparison tests are used; evaluate visuals by playing. Manual preview captures are local ignored artifacts, not tests or assets.
 
 ## Scene data and architecture
 
@@ -104,18 +104,22 @@ src/
   player/model.js          # Procedural creature and animation
   time/clock.js            # Pure per-stage clock window
   time/sun.js              # Pure sun geometry
-  world/level.js           # Pure level compilation and shadow fields
+  level/validate.js        # Pure level schema (documented here) and static validator
+  level/compile.js         # Pure compileLevel: parts, colliders, and cutaway covers
+  level/kit.js             # Structure kit registry built from level/kit/
+  level/kit/<type>.js      # One structure piece per file: keys, validate, compile
+  level/parts.js           # Part sink, ring points, and pitched roof vertices
+  level/natural.js         # Pure tree and rock volumes and their rules
+  level/natural-geometry.js # Pure faceted ellipsoid and branch vertices
+  level/structures.js      # Shared prism construction
+  world/level.js           # Compiled level plus shadow field, clock window, and sun
   world/stage-scenery.js   # Shared scenery for active and earlier islands
   world/floating-island.js # Faceted grass surface and rocky underside
   world/meadow-model.js    # Central tree, sparse grass, and fallen banner
   world/island-backdrop.js # Earlier island copies and cosmetic clouds
   world/natural-meshes.js  # Shared convex tree/rock mesh batches
-  world/forest-layout.js   # Pure cave, tree, rock, shadow, and collision data
-  world/natural-geometry.js # Pure faceted ellipsoid and branch vertices
   world/forest-model.js    # Forest meshes and cosmetic cutaways
   world/forest-ground.js   # Clearing, paving, grass, and flowers
-  world/castle-layout.js   # Reusable architecture, occluders, and collision data
-  world/structures.js      # Shared prism construction
   world/castle-kit.js      # Low-poly mesh and instance helpers
   world/castle-model.js    # Castle architecture and props
   world/ground.js          # Stone paving and terrace
@@ -131,6 +135,10 @@ src/
   debug/overlay.js         # Development-only diagnostics
 tests/                     # Essential logic regression tests
 ```
+
+Every level JSON follows schema version 1, documented at the top of `src/level/validate.js`. In development, `src/main.js` validates every registered level before building worlds and shows the full error list on the page and in the console; tests validate the same files. Each error names its path, such as `structures[1].h`. Rejecting unknown keys catches typos, so a change that adds a level field must extend the validator in the same change. Level text is not stored in JSON: stage names come from `COPY.stages[id].name`. `compileLevel` in `src/level/compile.js` is the only way to turn level data into geometry; it applies quarter-turn `rotationDegrees` and the `appearance` flags (`cave`, `vault`) that replace checks by id. Snapshot files in `tests/__snapshots__/` record the compiled geometry of the existing stages and must never be regenerated to hide a change.
+
+To add a structure piece, create `src/level/kit/<type>.js` exporting `keys` (its required fields), `validate(structure, check)`, and `compile(structure)` built with `createPartSink` from `src/level/parts.js`, and add a test for the piece's essential collision or shadow rule. The file name is the `type`; the registry picks it up automatically. Keep shared helpers outside `kit/`, because every file there is treated as a piece. Any part with the `roof` role receives a pitched ridge.
 
 Tunable constants live in a closed list of domain files under `src/config/`: `world`, `player`, `time`, `sim`, `sun`, `shadow`, `view`, `islands`, `forest`, `castle`, `fx`, `input`, `mechanisms`, `lamps`, `night`, `crt`, `settings`, `flow`, `hints`, `audio`, `graphics`, and `ending` (some are still empty). Add a new constant to the matching domain file and import it from `src/config.js`; each name is exported by exactly one file, and domain files hold only data with no imports. Player-facing text lives in the namespaces under `src/ui/copy/`: `hud`, `screens`, `clock`, `scenes` (legacy per-scene overrides), `debug`, `hints`, `rewind-card`, `save`, and `ending`; import it through `COPY` from `src/ui/copy.js`. Per-stage names, chapters, and hints go in `src/ui/copy/stages/<stageId>.js`, named after the stage `id` in its level JSON, and are collected automatically into `COPY.stages`. Adding a domain or namespace file requires updating this list and the matching index in the same change.
 

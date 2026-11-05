@@ -1,6 +1,9 @@
 {
+  "schemaVersion": 1,
   "id": "castle-courtyard",
-  "name": "The Sunlit Court",
+  "theme": "castle",
+  "time": { "min": 6, "max": 30 },
+  "rules": { "lethalLight": true },
   "bounds": { "minX": -16.5, "maxX": 16.5, "minY": -11.5, "maxY": 13 },
   "start": { "x": -8, "y": -8 },
   "structures": [

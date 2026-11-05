@@ -366,3 +366,7 @@ kbd {
     padding-bottom: 10px;
   }
 }
+pre.render-error {
+  text-align: left;
+  white-space: pre-wrap;
+}

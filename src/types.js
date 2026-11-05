@@ -86,10 +86,9 @@
  */
 
 /**
- * Stage exits as they exist today: a touch flag (levels/first-shade.json, contact includes the
- * creature radius) or a rectangle entered by the creature center (levels/forest-entrance.json).
+ * Stage exits: a touch flag (contact includes the creature radius) or a rectangle entered by the creature center.
  * @typedef {{ kind: 'flag', x: number, y: number, radius: number }} FlagExit
- * @typedef {Rect & { kind?: undefined }} RectExit
+ * @typedef {Rect & { kind?: 'rect' }} RectExit
  * @typedef {FlagExit | RectExit} LevelExit
  */
 
@@ -106,18 +105,75 @@
  */
 
 /**
- * Level JSON as it exists today (levels/first-shade.json, levels/forest-entrance.json,
- * levels/castle-courtyard.json). F-08 defines the validated schema and replaces this loose description.
- * @typedef {{ id: string, type: string, x: number, y: number } & Record<string, unknown>} LevelStructure
+ * Level data, schemaVersion 1. The complete schema and its rules live in src/level/validate.js.
+ * Optional arrays are defaulted to [] by compileLevel; mechanic tests may pass partial levels ({ bounds, structures }).
+ * @typedef {'meadow' | 'forest' | 'castle'} LevelTheme
+ * @typedef {{ focus: Point3, offset?: Point3, verticalSpan: number, horizontalSpan: number }} LevelCamera
+ * @typedef {{ radiusX: number, radiusY: number, depth: number, seed: number }} LevelIsland
+ * @typedef {{ lethalLight: boolean }} LevelRules
+ * @typedef {{ id: string, x: number, y: number, h: number, radius: number, initiallyOn: boolean }} Lamp
+ * @typedef {{ id: string, type: string, [key: string]: unknown }} MechanismData
+ * @typedef {{ id: string, type: string, x: number, y: number, rotationDegrees?: 0 | 90 | 180 | 270, appearance?: 'cave' | 'vault', [key: string]: any }} Structure
+ * @typedef {{ id: string, x: number, y: number, height: number, radius: number, seed: number }} Tree
+ * @typedef {{ id: string, x: number, y: number, z: number, rx: number, ry: number, rz: number, seed: number, floating?: boolean, cutaway?: boolean, appearance?: 'cave' }} Rock
  * @typedef {object} Level
- * @property {string} id
- * @property {string} name
+ * @property {number} [schemaVersion]
+ * @property {string} [id]
+ * @property {LevelTheme} [theme]
+ * @property {LevelCamera} [camera]
+ * @property {LevelIsland} [island]
  * @property {Bounds} bounds
- * @property {Point2} start
+ * @property {Point2} [start]
  * @property {LevelExit} [exit]
- * @property {LevelStructure[]} [structures]
  * @property {TimeWindow} [time]
  * @property {LevelSun} [sun]
+ * @property {null} [moon]
+ * @property {Lamp[]} [lamps]
+ * @property {MechanismData[]} [mechanisms]
+ * @property {LevelRules} [rules]
+ * @property {Record<string, unknown>[]} [solution]
+ * @property {Structure[]} [structures]
+ * @property {Tree[]} [trees]
+ * @property {Rock[]} [rocks]
+ * @property {{ from: Point2, to: Point2, halfWidth: number }} [path]
+ * @property {{ x: number, y: number, radius: number, seed: number, flowers?: boolean }[]} [gardens]
+ * @property {{ x: number, y: number, z: number, w: number, h: number }[]} [banners]
+ * @property {Point3[]} [lanterns]
+ * @property {{ x: number, y: number, z: number, length: number }[]} [ivy]
+ */
+
+/**
+ * Compiled level geometry (src/level/compile.js). Colliders are the same objects as their parts.
+ * @typedef {object} Part
+ * @property {string} structureId
+ * @property {string} role 'wall' | 'merlon' | 'roof' | 'pier' | 'arch' | 'trunk' | 'branch' | 'canopy' | 'rock' | ...
+ * @property {number} x
+ * @property {number} y
+ * @property {number} w
+ * @property {number} d
+ * @property {number} z0
+ * @property {number} z1
+ * @property {string} [appearance] 'masonry' | 'trim' | 'roof' | 'arch' | 'cave-wall' | 'cave-roof' | 'forest-vault' | 'bark' | 'foliage' | 'rock' | ...
+ * @property {Point3[]} [vertices]
+ * @property {boolean} [collidable]
+ * @property {number} [seed]
+ * @property {boolean} [cutaway]
+ * @typedef {{ structureId: string, x: number, y: number, w: number, d: number }} Cover
+ * @typedef {{ parts: Part[], colliders: Part[], covers: Cover[] }} PieceResult
+ * @typedef {PieceResult & { bounds: Bounds, level: Level }} CompiledLevel
+ */
+
+/**
+ * Structure kit (src/level/kit/<type>.js) and the static level validator (src/level/validate.js).
+ * @typedef {{ path: string, message: string }} LevelIssue
+ * @typedef {{ gt?: number, gte?: number, lt?: number, lte?: number, integer?: boolean, optional?: boolean }} NumberRule
+ * @typedef {object} PieceCheck Created by the validator for one item, already bound to its path and id.
+ * @property {(key: string, opts?: NumberRule) => void} number Finite number within the given limits.
+ * @property {(key: string, opts?: { optional?: boolean }) => void} boolean
+ * @property {(key: string, values: readonly unknown[], opts?: { optional?: boolean }) => void} oneOf
+ * @property {(key: string, opts?: { optional?: boolean }) => void} ref Value must be an existing id in the level.
+ * @property {(key: string, message: string) => void} fail Cross-field rules, e.g. w > 2 * radius.
+ * @typedef {{ keys: readonly string[], validate: (structure: Structure, check: PieceCheck) => void, compile: (structure: Structure) => PieceResult }} KitPiece
  */
 
 /**

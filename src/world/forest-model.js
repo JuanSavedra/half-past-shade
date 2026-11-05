@@ -4,17 +4,26 @@ import { createCastleModels } from './castle-model.js';
 import { createCastleKit, variation } from './castle-kit.js';
 import { createNaturalMeshes } from './natural-meshes.js';
 
+const CAVE_COVER = 'cover:cave';
+
 export function createForestModels(layout) {
   const root = new THREE.Group();
-  const isCaveArch = (part) => part.structureId === 'cave-mouth' && part.appearance === 'arch';
+  const caveIds = new Set(
+    [...layout.level.structures, ...layout.level.rocks]
+      .filter((item) => item.appearance === 'cave')
+      .map((item) => item.id),
+  );
+  const isCave = (part) => caveIds.has(part.structureId);
+  const caveCovers = layout.covers.filter((cover) => caveIds.has(cover.structureId));
+  const isCaveArch = (part) => isCave(part) && part.appearance === 'arch';
   const stonework = createCastleModels({ ...layout, parts: layout.parts.filter((part) => !isCaveArch(part)) });
   root.add(stonework.root);
   const kit = createCastleKit(root);
   for (const part of layout.parts) {
     if (part.appearance !== 'cave-wall' && part.appearance !== 'cave-roof' && part.appearance !== 'forest-vault')
       continue;
-    if (part.role === 'merlon' && part.structureId.startsWith('cave')) continue;
-    const cover = part.appearance === 'cave-roof' ? 'cover:cave-shelter' : 'stone';
+    if (part.role === 'merlon' && isCave(part)) continue;
+    const cover = part.appearance === 'cave-roof' ? CAVE_COVER : 'stone';
     kit.box(
       part.x,
       (part.z0 + part.z1) / 2,
@@ -34,16 +43,15 @@ export function createForestModels(layout) {
       if (part.appearance === 'rock') return F.rock;
       return isCaveArch(part) ? C.stone : null;
     },
-    (part) => part.appearance === 'foliage' || part.structureId.startsWith('cave'),
+    (part) => part.appearance === 'foliage' || isCave(part),
     (part, index) => (isCaveArch(part) ? `${part.structureId}:${index}` : part.structureId),
   );
   root.add(nature.root);
   const naturalMaterials = nature.materials;
 
   // The dark back wall gives the opening depth without substituting a flat image for the cave.
-  const cave = layout.level.structures.find((structure) => structure.id === 'cave-shelter');
   const back = layout.level.structures.find((structure) => structure.id === 'cave-back');
-  kit.box(back.x, 2.2, back.y + back.d / 2 + 0.08, back.w - 1, 4.4, 0.05, F.cave);
+  if (back) kit.box(back.x, 2.2, back.y + back.d / 2 + 0.08, back.w - 1, 4.4, 0.05, F.cave);
   for (const tree of layout.level.trees) {
     for (let rootIndex = 0; rootIndex < 5; rootIndex++) {
       const angle = (rootIndex / 5) * Math.PI * 2 + tree.seed;
@@ -79,7 +87,7 @@ export function createForestModels(layout) {
   for (const garden of layout.level.gardens) shrub(garden.x, garden.y, garden.radius, garden.seed, garden.flowers);
   for (const rock of layout.level.rocks) {
     if (rock.cutaway) continue;
-    const key = rock.id.startsWith('cave') ? `cover:${rock.id}` : 'stone';
+    const key = rock.appearance === 'cave' ? `cover:${rock.id}` : 'stone';
     shrub(rock.x - 0.1, rock.y + 0.1, rock.rx * 0.55, rock.seed, false, rock.z + rock.rz * 0.65, key);
     if (!rock.floating) shrub(rock.x - rock.rx * 0.6, rock.y + rock.ry * 0.7, 0.7, rock.seed, true, 0, key);
   }
@@ -107,10 +115,12 @@ export function createForestModels(layout) {
     root,
     update(player, deltaSeconds, instant = false) {
       stonework.update(player, deltaSeconds, instant);
-      const insideCave =
-        Math.abs(player.x - cave.x) < cave.w / 2 + PLAYER.radius &&
-        Math.abs(player.y - cave.y) < cave.d / 2 + PLAYER.radius;
-      const caveRoof = materialMap.get('cover:cave-shelter');
+      const insideCave = caveCovers.some(
+        (cover) =>
+          Math.abs(player.x - cover.x) < cover.w / 2 + PLAYER.radius &&
+          Math.abs(player.y - cover.y) < cover.d / 2 + PLAYER.radius,
+      );
+      const caveRoof = materialMap.get(CAVE_COVER);
       if (caveRoof) {
         const target = insideCave ? F.caveCutawayOpacity : 1;
         caveRoof.opacity = instant
@@ -120,8 +130,7 @@ export function createForestModels(layout) {
       }
       for (const { material, part, bounds } of naturalMaterials.values()) {
         let target = 1;
-        if (part.structureId.startsWith('cave') && insideCave && hidesPlayer(bounds, player))
-          target = F.caveCutawayOpacity;
+        if (isCave(part) && insideCave && hidesPlayer(bounds, player)) target = F.caveCutawayOpacity;
         if (part.appearance === 'foliage') {
           const tree = layout.level.trees.find((item) => item.id === part.structureId);
           if (Math.hypot(player.x - tree.x, player.y - tree.y) < tree.radius * 0.87 || hidesPlayer(bounds, player)) {
