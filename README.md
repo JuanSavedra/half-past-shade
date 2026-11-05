@@ -83,7 +83,7 @@ npm run typecheck
 npm run check
 ```
 
-`npm run check` runs lint, the Prettier check, type checking, the test suite, and the build; run it before finishing code changes. Pure modules start with `// @ts-check` and are type-checked from JSDoc annotations (`src/types.js` holds the shared typedefs); ESLint keeps them free of Three.js and browser globals. To skip the Prettier formatting pass in local blame, run `git config blame.ignoreRevsFile .git-blame-ignore-revs`. The suite must be nonempty. Tests validate the fixed-step accumulator, pure movement, collision, clock, sun, analytical geometry, spawn safety, death/reset, and completion rules without WebGL or the DOM. Level tests cover the schema rules, the compiled geometry of the three existing stages, quarter-turn rotation of colliders and covers, and the prism shadows of cave and vault roofs. Castle tests cover passable archways, solid piers and furniture, convex-volume projections, pitched roof ridges, and rectangular floor limits. Forest tests protect the redesigned cave start through a full day, solid trunks/passable canopies, the gate opening and solid piers, prevention of side/rear bypasses, and an actual end-to-end shadow traversal at 06:00 with the single central oak. Campaign tests protect failure of a direct frozen-dawn walk and a complete daylight route to the opposite flag using alternating movement and time changes. They also cover footprint contact, death priority, safe stage arrival, active-island reset, canceling pending advancement, and ordered history over explicit stage orders. Registry tests protect campaign order, pending ids, and the consistency of file names, JSON ids, and stage-number prefixes; selection tests protect normal entry, ignored legacy `scene`/`level` parameters, and development-only `?preview=` links. No appearance, layout, animation, rendering, or screenshot comparison tests are used; evaluate visuals by playing. Manual preview captures are local ignored artifacts, not tests or assets.
+`npm run check` runs lint, the Prettier check, type checking, the test suite, and the build; run it before finishing code changes. Pure modules start with `// @ts-check` and are type-checked from JSDoc annotations (`src/types.js` holds the shared typedefs); ESLint keeps them free of Three.js and browser globals. To skip the Prettier formatting pass in local blame, run `git config blame.ignoreRevsFile .git-blame-ignore-revs`. The suite must be nonempty. Tests validate the fixed-step accumulator, pure movement, collision, clock, sun, analytical geometry, spawn safety, death/reset, and completion rules without WebGL or the DOM. Level tests cover the schema rules, the compiled geometry of the three existing stages, quarter-turn rotation of colliders and covers, and the prism shadows of cave and vault roofs. Castle tests cover passable archways, solid piers and furniture, convex-volume projections, pitched roof ridges, and rectangular floor limits. Forest tests protect the redesigned cave start through a full day, solid trunks/passable canopies, the gate opening and solid piers, prevention of side/rear bypasses, and an actual end-to-end shadow traversal at 06:00 with the single central oak. Campaign tests protect failure of a direct frozen-dawn walk and a complete daylight route to the opposite flag using alternating movement and time changes. They also cover footprint contact, death priority, safe stage arrival, active-island reset, canceling pending advancement, and ordered history over explicit stage orders. Registry tests protect campaign order, pending ids, and the consistency of file names, JSON ids, and stage-number prefixes; selection tests protect normal entry, ignored legacy `scene`/`level` parameters, and development-only `?preview=` links. Scene manager tests protect the stage lifecycle: a failed load (unknown or invalid level) keeps the current stage, the previous view is disposed exactly once before the next is built, earlier campaign worlds arrive in order, and a failed view build leaves no stage. Presentation data tests require a known theme on every level and a fixed camera on every campaign stage. No appearance, layout, animation, rendering, or screenshot comparison tests are used; evaluate visuals by playing. Manual preview captures are local ignored artifacts, not tests or assets.
 
 ## Scene data and architecture
 
@@ -91,7 +91,10 @@ npm run check
 
 ```text
 src/
-  main.js                  # Bootstrap and presentation loop
+  main.js                  # Bootstrap: legacy URL cleanup, level selection, app start, HMR hook
+  app/app.js               # Renderer, persistent objects, input, fixed-step loop, flag ascent, dispose
+  app/scene-manager.js     # Pure stage lifecycle: validated, transactional load/unload by id
+  app/dispose.js           # Releases geometries, materials, textures, and instanced buffers
   app/fixed-step.js        # Pure 60 Hz fixed-step accumulator
   config.js                # Index: re-exports every domain file in config/
   config/                  # Tunable constants by domain (closed list below)
@@ -106,6 +109,7 @@ src/
   time/sun.js              # Pure sun geometry
   level/registry.js        # Campaign order plus discovered levels/NN-id.json files and extras
   level/select.js          # Pure ?preview= level selection (development only)
+  level/world.js           # Pure createWorld: compiled level plus shadow field, clock window, sun, rules
   level/validate.js        # Pure level schema (documented here) and static validator
   level/compile.js         # Pure compileLevel: parts, colliders, and cutaway covers
   level/kit.js             # Structure kit registry built from level/kit/
@@ -114,8 +118,9 @@ src/
   level/natural.js         # Pure tree and rock volumes and their rules
   level/natural-geometry.js # Pure faceted ellipsoid and branch vertices
   level/structures.js      # Shared prism construction
-  world/level.js           # Compiled level plus shadow field, clock window, and sun
-  world/stage-scenery.js   # Shared scenery for active and earlier islands
+  world/scene-builder.js   # Builds and disposes one stage view from its data
+  world/camera-rig.js      # Fixed overview and courtyard follow/zoom camera modes
+  world/stage-scenery.js   # Theme table: shared scenery for active and earlier islands
   world/floating-island.js # Faceted grass surface and rocky underside
   world/meadow-model.js    # Central tree, sparse grass, and fallen banner
   world/island-backdrop.js # Earlier island copies and cosmetic clouds
@@ -123,7 +128,9 @@ src/
   world/forest-model.js    # Forest meshes and cosmetic cutaways
   world/forest-ground.js   # Clearing, paving, grass, and flowers
   world/castle-kit.js      # Low-poly mesh and instance helpers
-  world/castle-model.js    # Castle architecture and props
+  world/castle-model.js    # Castle architecture, banners, lanterns, and ivy
+  world/kit-views/<type>.js # Visuals for one structure type (towers, barrels, tables, planters)
+  world/kit-decor.js       # Flower clumps and chairs shared by kit views
   world/ground.js          # Stone paving and terrace
   world/backdrop.js        # Noninteractive distant scenery
   world/daylight.js        # Clock-driven lighting and fog
@@ -133,12 +140,16 @@ src/
   fx/                      # Goo and short crumbling effect
   ui/copy.js               # Index: builds COPY from ui/copy/ (en-US)
   ui/copy/                 # Player-facing text by namespace; stages/<stageId>.js per stage
+  ui/hud.js                # Persistent HUD plus per-stage text and widgets
+  ui/hud-widgets.js        # The single list of per-stage HUD widgets (empty for now)
   ui/                      # SVG/CSS interface
   debug/overlay.js         # Development-only diagnostics
 tests/                     # Essential logic regression tests
 ```
 
-Every level JSON follows schema version 1, documented at the top of `src/level/validate.js`. In development, `src/main.js` validates every registered level before building worlds and shows the full error list on the page and in the console; tests validate the same files. Each error names its path, such as `structures[1].h`. Rejecting unknown keys catches typos, so a change that adds a level field must extend the validator in the same change. Level text is not stored in JSON: stage names come from `COPY.stages[id].name`. `compileLevel` in `src/level/compile.js` is the only way to turn level data into geometry; it applies quarter-turn `rotationDegrees` and the `appearance` flags (`cave`, `vault`) that replace checks by id. Snapshot files in `tests/__snapshots__/` record the compiled geometry of the existing stages and must never be regenerated to hide a change.
+Every level JSON follows schema version 1, documented at the top of `src/level/validate.js`. In development, `src/app/app.js` validates every registered level at startup and shows the full error list on the page and in the console; tests validate the same files. Each error names its path, such as `structures[1].h`. Rejecting unknown keys catches typos, so a change that adds a level field must extend the validator in the same change. Level text is not stored in JSON: stage names come from `COPY.stages[id].name`. `compileLevel` in `src/level/compile.js` is the only way to turn level data into geometry; it applies quarter-turn `rotationDegrees` and the `appearance` flags (`cave`, `vault`) that replace checks by id. Snapshot files in `tests/__snapshots__/` record the compiled geometry of the existing stages and must never be regenerated to hide a change.
+
+Presentation is driven by level data, never by stage id. `theme` (`meadow`, `forest`, or `castle`) picks the ground, models, and, for levels outside the campaign, the distant backdrop through the `THEMES` table in `src/world/stage-scenery.js`. A present `camera` (`focus`, optional `offset`, `verticalSpan`, `horizontalSpan`) gives a fixed overview that always fits the whole span; an absent `camera` keeps the preserved courtyard's follow camera and wheel zoom, and only then does the HUD show the zoom hint. Every campaign stage declares `camera`. `src/app/scene-manager.js` validates, compiles, and builds the earlier-island history for a stage before touching the current one, then disposes the old view and builds the new one through `src/world/scene-builder.js`; everything a stage owns lives below its view root and is released with `disposeObject3D`. Resources shared across stages must set `userData.shared = true` and be disposed by their owner. In development, `globalThis.__halfPastShade` offers `loadLevel(id)`, `levelIds()`, and `memory()` (`renderer.info.memory`) for checking that switching stages does not leak; production builds omit it. Structure-specific visuals live in `src/world/kit-views/<type>.js` (exporting `types` and `build(structure, ctx)`), and per-stage HUD widgets are registered in `src/ui/hud-widgets.js`.
 
 To add a structure piece, create `src/level/kit/<type>.js` exporting `keys` (its required fields), `validate(structure, check)`, and `compile(structure)` built with `createPartSink` from `src/level/parts.js`, and add a test for the piece's essential collision or shadow rule. The file name is the `type`; the registry picks it up automatically. Keep shared helpers outside `kit/`, because every file there is treated as a piece. Any part with the `roof` role receives a pitched ridge.
 
