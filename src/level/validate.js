@@ -29,7 +29,11 @@ import { mechanismRegistry, validateMechanisms } from '../mechanisms/registry.js
  *                            not simulated yet
  *   mechanisms     optional  [{ id, type, ...keys validated by the type in src/mechanisms/<type>.js }]
  *   rules          required  { lethalLight: boolean }
- *   solution       optional  array of objects (step format not validated yet)
+ *   solution       optional  [step]: each step has exactly one of
+ *                              advanceTo: hour in [time.min, time.max]   rewindTo: hour in [time.min, time.max]
+ *                              walkTo: [x, y] inside bounds by PLAYER.radius   interact: an existing lamps[].id
+ *                              wait: integer >= 1 (idle ticks)
+ *                            plus optional expectPush: true; required by the level tests for every campaign stage
  *   structures     required  [{ id, type, x, y, rotationDegrees?: 0|90|180|270, appearance?: 'cave'|'vault',
  *                            ...keys of the kit piece named by type }]; may lie outside bounds (scenery)
  *   trees          optional  [{ id, x, y, height > 0, radius > 0, seed }]
@@ -77,6 +81,8 @@ const STRUCTURE_APPEARANCES = Object.freeze(['cave', 'vault']);
 const EXIT_KINDS = Object.freeze(['rect', 'flag']);
 const EXIT_KEYS = Object.freeze({ rect: ['kind', 'x', 'y', 'w', 'd'], flag: ['kind', 'x', 'y', 'radius'] });
 const LAMP_KEYS = Object.freeze(['id', 'x', 'y', 'h', 'radius', 'initiallyOn']);
+const SOLUTION_OPERATIONS = Object.freeze(['advanceTo', 'rewindTo', 'walkTo', 'interact', 'wait']);
+const SOLUTION_KEYS = Object.freeze([...SOLUTION_OPERATIONS, 'expectPush']);
 const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const MAX_VALUE_LENGTH = 40;
 
@@ -389,8 +395,6 @@ export function validateLevel(level, { kit = KIT, mechanisms = mechanismRegistry
     checker(rules, 'rules').boolean('lethalLight');
   }
 
-  listAt('solution', false, () => {});
-
   const knownTypes = Object.keys(kit).sort();
   listAt('structures', true, (structure, path) => {
     const id = registerId(structure, path);
@@ -435,6 +439,48 @@ export function validateLevel(level, { kit = KIT, mechanisms = mechanismRegistry
 
   listAt('mechanisms', false, (mechanism, path) => registerId(mechanism, path));
   for (const issue of validateMechanisms(level, mechanisms)) report(issue.path, issue.message);
+
+  const window = time && isFiniteNumber(time.min) && isFiniteNumber(time.max) ? time : null;
+  const walkable =
+    bounds && ['minX', 'maxX', 'minY', 'maxY'].every((axis) => isFiniteNumber(bounds[axis])) ? bounds : null;
+  const lampIds = lamps.map((lamp) => lamp.id).filter((id) => typeof id === 'string');
+  listAt('solution', false, (step, stepPath) => {
+    checkKeys(step, SOLUTION_KEYS, stepPath);
+    const operations = SOLUTION_OPERATIONS.filter((key) => step[key] !== undefined);
+    if (operations.length !== 1) {
+      const found = operations.length ? ` (got ${operations.join(', ')})` : '';
+      report(stepPath, `${stepPath} must have exactly one of ${SOLUTION_OPERATIONS.join(', ')}${found}`);
+    }
+    const check = checker(step, stepPath);
+    if (step.expectPush !== undefined && step.expectPush !== true) {
+      check.fail('expectPush', `expectPush must be true when present (got ${describeValue(step.expectPush)})`);
+    }
+    for (const key of ['advanceTo', 'rewindTo']) {
+      if (step[key] === undefined) continue;
+      check.number(key, window ? { gte: window.min, lte: window.max } : {});
+    }
+    if (step.walkTo !== undefined) {
+      const target = step.walkTo;
+      if (!Array.isArray(target) || target.length !== 2 || !target.every(isFiniteNumber)) {
+        check.fail('walkTo', `walkTo must be [x, y] with finite numbers (got ${describeValue(target)})`);
+      } else if (walkable) {
+        const margin = PLAYER.radius;
+        const [x, y] = target;
+        if (
+          x < walkable.minX + margin ||
+          x > walkable.maxX - margin ||
+          y < walkable.minY + margin ||
+          y > walkable.maxY - margin
+        ) {
+          check.fail('walkTo', `walkTo (${x}, ${y}) must be inside bounds by at least the creature radius ${margin}`);
+        }
+      }
+    }
+    if (step.interact !== undefined && !lampIds.includes(step.interact)) {
+      check.fail('interact', `interact must be the id of a lamp (got ${describeValue(step.interact)})`);
+    }
+    if (step.wait !== undefined) check.number('wait', { integer: true, gte: 1 });
+  });
 
   const path = objectAt('path', false);
   if (path) {
