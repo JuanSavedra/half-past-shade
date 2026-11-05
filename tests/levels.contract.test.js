@@ -3,7 +3,9 @@ import {
   LEVEL_TEST_BUDGET_MS,
   START_POLICIES,
   allLampMasks,
+  assertMechanismFramesDeterministic,
   assertPushFreeSides,
+  assertPushReplays,
   assertReplayDeterministic,
   assertSolutionCompletes,
   assertStartClearAndCovered,
@@ -53,6 +55,18 @@ for (const { id } of loadAllRegisteredLevels()) {
       'keeps a free side for every pushing mechanism',
       () => assertPushFreeSides(fixture()),
       LEVEL_TEST_BUDGET_MS.start,
+    );
+
+    it(
+      'pushes the creature through stepSession in both time directions at every pushing mark',
+      () => assertPushReplays(fixture()),
+      LEVEL_TEST_BUDGET_MS.start,
+    );
+
+    it(
+      'resolves the same mechanism frames when advancing and rewinding',
+      () => assertMechanismFramesDeterministic(fixture()),
+      LEVEL_TEST_BUDGET_MS.replay,
     );
 
     if (!campaign.has(id)) return;

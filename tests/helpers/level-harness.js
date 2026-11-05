@@ -7,6 +7,7 @@ import { exposureAt, isExposed } from '../../src/game/exposure.js';
 import { createMechanismSystem } from '../../src/game/mechanisms.js';
 import { hasReachedExit } from '../../src/game/objectives.js';
 import { createSession, stepSession } from '../../src/game/session.js';
+import { getSunState } from '../../src/time/sun.js';
 import { compileLevel } from '../../src/level/compile.js';
 import { levelRegistry } from '../../src/level/registry.js';
 import { formatLevelErrors, validateLevel } from '../../src/level/validate.js';
@@ -464,22 +465,51 @@ function pushHours(fixture, specs) {
   return [...steps].sort((a, b) => a - b).map((step) => clockHour({ step }, fixture.window));
 }
 
+/** @param {LevelFixture} fixture @returns {any[]} Mechanism specs whose type declares pushProbes. */
+function pushingSpecs(fixture) {
+  const registry = fixture.mechanismRegistry;
+  return (fixture.world.mechanisms?.specs ?? []).filter(
+    (/** @type {any} */ spec) => typeof registry.get(spec.type)?.pushProbes === 'function',
+  );
+}
+
 /**
- * Every push target a mechanism can produce must fit the creature inside bounds and clear of all colliders.
+ * Static colliders plus every other mechanism's colliders at the hour: what a push origin must be clear of.
+ * @param {LevelFixture} fixture @param {any} spec @param {number} hour
+ * @returns {Collider[]}
+ */
+function otherColliders(fixture, spec, hour) {
+  const others = fixture.world.mechanisms.specs.filter((/** @type {any} */ other) => other.id !== spec.id);
+  return [
+    ...fixture.world.colliders,
+    ...others.flatMap(
+      (/** @type {any} */ other) => fixture.mechanismRegistry.get(other.type).evaluate(other, hour).colliders,
+    ),
+  ];
+}
+
+/** @param {Point} point @param {Bounds} bounds @param {readonly Collider[]} colliders */
+const fitsClear = (point, bounds, colliders) =>
+  insideBounds(point, bounds, PLAYER.radius) &&
+  colliders.every((collider) => distanceToCollider(point, collider) >= PLAYER.radius);
+
+/**
+ * Every push target a mechanism can produce from a reachable origin (inside bounds and clear of the other colliders)
+ * must fit the creature inside bounds and clear of all colliders.
  * @param {LevelFixture} fixture
  * @param {number[]} [hours]
  */
 export function assertPushFreeSides(fixture, hours) {
   const registry = fixture.mechanismRegistry;
-  const specs = (fixture.world.mechanisms?.specs ?? []).filter(
-    (/** @type {any} */ spec) => typeof registry.get(spec.type)?.pushProbes === 'function',
-  );
+  const specs = pushingSpecs(fixture);
   if (specs.length === 0) return;
   const { bounds } = fixture.world;
   for (const hour of hours ?? pushHours(fixture, specs)) {
     const colliders = collidersAt(fixture, hour);
     for (const spec of specs) {
+      const blockers = otherColliders(fixture, spec, hour);
       for (const { from, to } of registry.get(spec.type).pushProbes(spec, hour)) {
+        if (!fitsClear(from, bounds, blockers)) continue;
         const where = `mechanism "${spec.id}" pushes ${formatPoint(from)} to ${formatPoint(to)}`;
         if (!insideBounds(to, bounds, PLAYER.radius, PUSH_TOLERANCE)) {
           throw levelError(fixture, 'push-free-side', `${where}, outside the stage bounds`, { hour, point: to });
@@ -493,6 +523,171 @@ export function assertPushFreeSides(fixture, hours) {
           });
         }
       }
+    }
+  }
+}
+
+/**
+ * Session at a clock step with the creature at `position`, built from the real initial session.
+ * @param {LevelFixture} fixture @param {number} step @param {Point} position @param {any} [world]
+ */
+function sessionAtStep(fixture, step, position, world = fixture.world) {
+  const initial = createSession(world);
+  const clock = { step, limit: null };
+  const hour = clockHour(clock, fixture.window);
+  const sun = getSunState(hour, world.sun);
+  const mechanisms = world.mechanisms.frameAt(hour);
+  return {
+    ...initial,
+    player: { ...initial.player, x: position.x, y: position.y },
+    clock,
+    sun,
+    mechanisms,
+    shadows: world.shadowField.update(sun, mechanisms.parts),
+  };
+}
+
+/** @param {LevelFixture} fixture @param {any} spec @returns {number[]} Clock steps of the spec's marks in (min, max]. */
+function markSteps(fixture, spec) {
+  const maxStep = getClockMaxStep(fixture.window);
+  const steps = collectMarks([spec], fixture.window, fixture.mechanismRegistry).map((mark) =>
+    hourToClockStep(mark.hour, fixture.window),
+  );
+  return [...new Set(steps)].filter((step) => step > 0 && step <= maxStep).sort((a, b) => a - b);
+}
+
+/**
+ * Pushes in both time directions through the real stepSession. Around each mark of a pushing mechanism, every one-tick
+ * transition whose destination hour has push probes starts from the first probe origin that is free at the source
+ * hour. The step must emit one pushed event for the mechanism with that probe's from/to, leave the creature inside
+ * bounds and clear of colliders, and emit died exactly when the final position is lit.
+ * @param {LevelFixture} fixture
+ * @returns {Array<{ mechanismId: string, direction: 1 | -1, hour: number, died: boolean }>} The replayed pushes.
+ */
+export function assertPushReplays(fixture) {
+  const { world, window } = fixture;
+  const registry = fixture.mechanismRegistry;
+  /** @type {Array<{ mechanismId: string, direction: 1 | -1, hour: number, died: boolean }>} */
+  const replayed = [];
+  for (const spec of pushingSpecs(fixture)) {
+    for (const markStep of markSteps(fixture, spec)) {
+      for (const [direction, sourceStep] of /** @type {const} */ ([
+        [1, markStep - 1],
+        [-1, markStep],
+      ])) {
+        const targetStep = sourceStep + direction;
+        const sourceHour = clockHour({ step: sourceStep }, window);
+        const hour = clockHour({ step: targetStep }, window);
+        const sourceColliders = collidersAt(fixture, sourceHour);
+        const probe = registry
+          .get(spec.type)
+          .pushProbes(spec, hour)
+          .find((/** @type {{ from: Point }} */ candidate) => fitsClear(candidate.from, world.bounds, sourceColliders));
+        if (!probe) continue;
+        const session = sessionAtStep(fixture, sourceStep, probe.from);
+        const result = stepSession(
+          session,
+          toSessionInput(intent({ timeDirection: direction })),
+          FIXED_STEP_SECONDS,
+          world,
+        );
+        const where = `mechanism "${spec.id}" ${direction === 1 ? 'advancing' : 'rewinding'} from ${formatPoint(probe.from)}`;
+        if (result.session.clock.step !== targetStep) {
+          throw levelError(fixture, 'push-replay', `${where}: the clock did not move one tick`, { hour: sourceHour });
+        }
+        const pushes = result.events.filter(
+          (/** @type {any} */ event) => event.type === 'pushed' && event.mechanismId === spec.id,
+        );
+        if (pushes.length !== 1 || !isDeepStrictEqual(pushes[0], { type: 'pushed', mechanismId: spec.id, ...probe })) {
+          throw levelError(fixture, 'push-replay', `${where}: expected one pushed event to ${formatPoint(probe.to)}`, {
+            hour,
+            point: probe.from,
+          });
+        }
+        const final = result.session.player;
+        if (!insideBounds(final, world.bounds, PLAYER.radius, PUSH_TOLERANCE)) {
+          throw levelError(fixture, 'push-replay', `${where}: pushed outside the stage bounds`, { hour, point: final });
+        }
+        const blocker = collidersAt(fixture, hour).find(
+          (collider) => distanceToCollider(final, collider) < PLAYER.radius - PUSH_TOLERANCE,
+        );
+        if (blocker) {
+          throw levelError(fixture, 'push-replay', `${where}: pushed into a collider`, { hour, point: final });
+        }
+        const died = result.events.some((/** @type {any} */ event) => event.type === 'died');
+        if (died !== !sampleWorld(fixture, hour).isSafe(final)) {
+          throw levelError(
+            fixture,
+            'push-replay',
+            `${where}: ${died ? 'died on a safe' : 'survived on a lit'} push target`,
+            { hour, point: final },
+          );
+        }
+        replayed.push({ mechanismId: spec.id, direction, hour, died });
+      }
+    }
+  }
+  return replayed;
+}
+
+/**
+ * Mechanism frames are a function of the hour alone: at each mark (and the tick before it), between consecutive marks,
+ * and at min/max, the frame of a session that advanced from min and of one that rewound from max equal a fresh frame.
+ * Lighting is replaced by full shade so the creature never dies and the sweep covers the whole window.
+ * @param {LevelFixture} fixture
+ */
+export function assertMechanismFramesDeterministic(fixture) {
+  const { world, window } = fixture;
+  const specs = world.mechanisms?.specs ?? [];
+  if (specs.length === 0) return;
+  const maxStep = getClockMaxStep(window);
+  const marks = [...new Set(specs.flatMap((/** @type {any} */ spec) => markSteps(fixture, spec)))].sort(
+    (a, b) => a - b,
+  );
+  const bounds = [0, ...marks, maxStep];
+  const steps = new Set([0, maxStep]);
+  for (const step of marks) steps.add(step - 1).add(step);
+  for (let index = 1; index < bounds.length; index++) steps.add(Math.floor((bounds[index - 1] + bounds[index]) / 2));
+  const { minX, maxX, minY, maxY } = world.bounds;
+  const fullShade = [
+    {
+      polygon: [
+        { x: minX - 1, y: minY - 1 },
+        { x: maxX + 1, y: minY - 1 },
+        { x: maxX + 1, y: maxY + 1 },
+        { x: minX - 1, y: maxY + 1 },
+      ],
+    },
+  ];
+  const shaded = { ...world, shadowField: { update: () => fullShade } };
+  /** @param {any} frame */
+  const comparable = (frame) => ({ parts: frame.parts, colliders: frame.colliders, states: frame.states });
+  let session = createSession(shaded);
+  /** @param {string} path */
+  const compare = (path) => {
+    if (!steps.has(session.clock.step)) return;
+    const hour = clockHour(session.clock, window);
+    if (!isDeepStrictEqual(comparable(session.mechanisms), comparable(world.mechanisms.frameAt(hour)))) {
+      throw levelError(fixture, 'mechanism-determinism', `${path} frame differs from a fresh frame`, { hour });
+    }
+  };
+  compare('initial');
+  for (const [direction, target, path] of /** @type {const} */ ([
+    [1, maxStep, 'advanced'],
+    [-1, 0, 'rewound'],
+  ])) {
+    while (session.clock.step !== target) {
+      const result = stepSession(
+        session,
+        toSessionInput(intent({ timeDirection: direction })),
+        FIXED_STEP_SECONDS,
+        shaded,
+      );
+      if (result.session.clock.step === session.clock.step) {
+        throw levelError(fixture, 'mechanism-determinism', `clock stuck while ${path}`);
+      }
+      session = result.session;
+      compare(path);
     }
   }
 }
