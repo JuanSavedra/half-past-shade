@@ -12,6 +12,7 @@ import { assertValidLevel, formatLevelErrors, validateLevel } from '../level/val
 import { compileLevel } from '../level/compile.js';
 import { previousStageIds, nextStageId } from '../game/campaign.js';
 import { createSession, stepSession } from '../game/session.js';
+import { stageRuleOverrides } from '../game/rules.js';
 import { EVENT, hasEvent } from '../game/events.js';
 import { clockHour } from '../time/clock.js';
 import { buildLevelView } from '../world/scene-builder.js';
@@ -198,17 +199,19 @@ export function createApp(canvas) {
 
   /**
    * Loads a stage with a fresh session at its window start and clears input, effects, and any
-   * pending ascent. Development builds may start at another hour or position.
+   * pending ascent. Development builds may start at another hour or position. Only `options.immune`
+   * loads the stage without light death; every other load, including flag ascents, is lethal.
    * @param {string} levelId
    * @param {DevStart} [devStart]
+   * @param {import('../types.js').StageLoadOptions} [options]
    * @returns {{ positionKept: boolean }}
    * @throws {LevelLoadError} when the level is unknown or invalid; the current stage stays loaded.
    */
-  function loadLevel(levelId, devStart) {
+  function loadLevel(levelId, devStart, options) {
     let start = devStart;
     if (import.meta.env.DEV && !start && pendingDevHour?.levelId === levelId) start = { rawHour: pendingDevHour.raw };
     const stage = sceneManager.load(levelId);
-    session = createSession(stage.world);
+    session = createSession(stage.world, { ruleOverrides: stageRuleOverrides(options) });
     let positionKept = false;
     if (import.meta.env.DEV && start) {
       pendingDevHour = null;
@@ -380,9 +383,11 @@ export function createApp(canvas) {
       session.phase === 'alive'
         ? { hour: hourOf(), position: { x: session.player.x, y: session.player.y } }
         : undefined;
+    // A live reload keeps the current stage load's immunity.
+    const carryRules = { immune: session.ruleOverrides?.lethalLight === false };
     let positionKept;
     try {
-      ({ positionKept } = loadLevel(id, carry));
+      ({ positionKept } = loadLevel(id, carry, carryRules));
     } catch (error) {
       restoreOverride();
       if (error instanceof LevelLoadError) {
@@ -393,7 +398,7 @@ export function createApp(canvas) {
       // Compilation failures keep the current stage; only a failed view build leaves none.
       if (current()) return;
       try {
-        loadLevel(id, carry);
+        loadLevel(id, carry, carryRules);
       } catch (retryError) {
         console.error(retryError);
         renderer.setAnimationLoop(null);

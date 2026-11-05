@@ -13,6 +13,7 @@ import { getLighting } from '../time/lighting.js';
 import { hasReachedExit } from './objectives.js';
 import { NO_MECHANISMS } from './mechanisms.js';
 import { isExposed } from './exposure.js';
+import { normalizeRuleOverrides, resolveRules } from './rules.js';
 import {
   EMPTY_LAMP_LOG,
   findInteractableLamp,
@@ -22,7 +23,7 @@ import {
   toggleLampInLog,
 } from './lamps.js';
 
-/** @import { Lamp, LampState, MechanismFrame, Session, SessionEvent, SessionInput, SessionStepResult, World } from '../types.js' */
+/** @import { Lamp, LampState, MechanismFrame, RuleOverrides, Session, SessionEvent, SessionInput, SessionStepResult, World } from '../types.js' */
 
 /** @type {readonly Lamp[]} */
 const NO_LAMPS = Object.freeze([]);
@@ -40,10 +41,14 @@ const mechanismSystem = (world) => world.mechanisms ?? NO_MECHANISMS;
 const solidColliders = (world, frame) => (world.mechanisms ? frame.solidColliders : world.colliders);
 
 /**
+ * Fresh session at the window start. Runtime rule overrides (for example the post-reunion immunity) only change
+ * session.rules; they never change the start, clock, lights, lamps, or mechanisms.
  * @param {World} world
+ * @param {{ ruleOverrides?: RuleOverrides | null }} [options]
  * @returns {Session}
  */
-export function createSession(world) {
+export function createSession(world, options = {}) {
+  const ruleOverrides = normalizeRuleOverrides(options.ruleOverrides);
   const clock = createClock();
   const hour = clockHour(clock, world.time);
   const lampLog = EMPTY_LAMP_LOG;
@@ -63,8 +68,16 @@ export function createSession(world) {
     mechanisms,
     lampLog,
     lamps,
+    rules: resolveRules(world.rules, ruleOverrides),
+    ruleOverrides,
   };
 }
+
+/**
+ * Resets belong to the current stage load, so they keep its runtime rule overrides.
+ * @param {Session} session @param {World} world
+ */
+const resetSession = (session, world) => createSession(world, { ruleOverrides: session.ruleOverrides });
 
 /**
  * @param {Session} session
@@ -74,7 +87,7 @@ export function createSession(world) {
  * @returns {SessionStepResult}
  */
 export function stepSession(session, input, deltaSeconds, world) {
-  if (input.restart) return { session: createSession(world), events: [{ type: 'reset', cause: 'restart' }] };
+  if (input.restart) return { session: resetSession(session, world), events: [{ type: 'reset', cause: 'restart' }] };
   const delta = Math.max(0, deltaSeconds);
 
   if (session.phase === 'complete') return { session, events: [] };
@@ -82,7 +95,7 @@ export function stepSession(session, input, deltaSeconds, world) {
   if (session.phase === 'dying') {
     const deathElapsed = session.deathElapsed + delta;
     if (deathElapsed >= DEATH.durationSeconds) {
-      return { session: createSession(world), events: [{ type: 'reset', cause: 'death' }] };
+      return { session: resetSession(session, world), events: [{ type: 'reset', cause: 'death' }] };
     }
     return { session: { ...session, deathElapsed }, events: [] };
   }
@@ -134,7 +147,8 @@ export function stepSession(session, input, deltaSeconds, world) {
     lighting === session.lighting && mechanisms === session.mechanisms
       ? session.field
       : world.lightField.update(lighting, mechanisms.parts);
-  const died = isExposed(player, { field }, world.rules);
+  // The light field is always built (rendering and debug read it); only the death query honors the rules.
+  const died = isExposed(player, { field }, session.rules);
   const complete = !died && hasReachedExit(player, world.exit);
   if (died) events.push({ type: 'died' });
   else if (complete) events.push({ type: 'completed' });
@@ -153,6 +167,8 @@ export function stepSession(session, input, deltaSeconds, world) {
       mechanisms,
       lampLog,
       lamps,
+      rules: session.rules,
+      ruleOverrides: session.ruleOverrides,
     },
     events,
   };
