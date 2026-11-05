@@ -1,36 +1,30 @@
-const movementCodes = new Set([
-  'KeyW',
-  'KeyA',
-  'KeyS',
-  'KeyD',
-  'ArrowUp',
-  'ArrowLeft',
-  'ArrowDown',
-  'ArrowRight',
-  'ShiftLeft',
-  'ShiftRight',
-  'KeyR',
-  'F1',
-]);
+import { boundKeyCodes } from './bindings.js';
 
-export function createKeyboard(onAction) {
-  const keys = new Set();
+/**
+ * Raw keyboard source. Call snapshot() exactly once per frame.
+ * @param {import('./bindings.js').BindingMap} bindings
+ */
+export function createKeyboard(bindings) {
+  const gameCodes = boundKeyCodes(bindings);
+  const down = new Set();
+  const pressed = new Set();
+  let focusLost = false;
 
   function keydown(event) {
-    if (!movementCodes.has(event.code)) return;
+    if (!gameCodes.has(event.code)) return;
     event.preventDefault();
-    keys.add(event.code);
-    if (!event.repeat && (event.code === 'KeyR' || event.code === 'F1')) {
-      onAction(event.code);
-    }
+    down.add(event.code);
+    if (!event.repeat) pressed.add(event.code);
   }
 
   function keyup(event) {
-    keys.delete(event.code);
+    down.delete(event.code);
   }
 
   function clear() {
-    keys.clear();
+    down.clear();
+    pressed.clear();
+    focusLost = true;
   }
 
   function visibilitychange() {
@@ -43,7 +37,12 @@ export function createKeyboard(onAction) {
   document.addEventListener('visibilitychange', visibilitychange);
 
   return {
-    keys,
+    snapshot() {
+      const state = { keys: { down: new Set(down), pressed: new Set(pressed) }, focusLost, gamepad: null };
+      pressed.clear();
+      focusLost = false;
+      return state;
+    },
     clear,
     dispose() {
       window.removeEventListener('keydown', keydown);

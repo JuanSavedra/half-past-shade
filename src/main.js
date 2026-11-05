@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { VIEW, FOREST, ISLANDS } from './config.js';
 import { createKeyboard } from './input/keyboard.js';
-import { readClockInput } from './time/clock.js';
-import { readMovement } from './player/movement.js';
+import { createBindings, DEFAULT_INPUT_PREFS } from './input/bindings.js';
+import { createActionMemory, clearActionLatch, resolveActions } from './input/actions.js';
+import { cameraRelativeMovement } from './player/movement.js';
 import {
   LEVELS,
   resolveLaunchStageId,
@@ -74,12 +75,11 @@ const debug = import.meta.env.DEV
       },
     })
   : null;
-let restartRequested = false;
 let transitionElapsed = 0;
-const keyboard = createKeyboard((code) => {
-  if (code === 'KeyR') restartRequested = true;
-  if (code === 'F1') debug?.toggle();
-});
+const bindings = createBindings();
+const prefs = DEFAULT_INPUT_PREFS;
+let actionMemory = createActionMemory();
+const keyboard = createKeyboard(bindings);
 
 function resize() {
   const width = Math.max(window.innerWidth, 1);
@@ -159,22 +159,26 @@ renderer.setAnimationLoop((time) => {
   if (switchedStage) {
     campaign = createCampaign(requestedStageId, worlds);
     requestedStageId = null;
-    restartRequested = false;
     transitionElapsed = 0;
     transition.hide();
     mountStage();
     canvas.focus({ preventScroll: true });
   }
+  const actions = resolveActions(keyboard.snapshot(), bindings, prefs, actionMemory);
+  actionMemory = actions.memory;
+  if (actions.debug) debug?.toggle();
+  // actions.interact and actions.pause have no consumer until lamps and pause exist.
+  const timeMode = actions.timeDirection !== 0;
   const input = {
-    movement: readMovement(keyboard.keys, cameraYaw),
-    advancingTime: readClockInput(keyboard.keys),
-    restart: restartRequested,
+    movement: { ...cameraRelativeMovement(actions.move, cameraYaw), timeMode },
+    // Rewind intent (-1) holds the clock still until the clock supports moving backward.
+    advancingTime: actions.timeDirection === 1,
+    restart: actions.restart,
   };
   let result = switchedStage
     ? { campaign, died: false, reset: true }
     : stepCampaign(campaign, input, deltaSeconds, worlds);
   campaign = result.campaign;
-  restartRequested = false;
   const nextStage = getNextStageId(campaign.stageId);
   if (campaign.session.phase === 'complete' && nextStage) {
     transitionElapsed += deltaSeconds;
@@ -190,6 +194,7 @@ renderer.setAnimationLoop((time) => {
     transitionElapsed = 0;
     transition.hide();
   }
+  if (result.died || result.reset) actionMemory = clearActionLatch(actionMemory);
 
   const { player: state, clock, sun, shadows, phase, deathElapsed } = campaign.session;
   if (result.died) {

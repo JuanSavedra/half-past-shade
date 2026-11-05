@@ -43,7 +43,7 @@
  */
 
 /**
- * Input consumed by stepSession today (built in src/main.js). F-04 replaces it with Intent.
+ * Input consumed by stepSession today, built in src/main.js from the resolved Intent.
  * @typedef {{ movement: MovementInput, advancingTime: boolean, restart: boolean }} SessionInput
  */
 
@@ -98,7 +98,9 @@
  */
 
 /**
- * Frozen input contract (game-plan.md section 3). Not consumed yet; adopted by F-04 (src/input/actions.js).
+ * Input contract produced by resolveActions (src/input/actions.js) and consumed by src/main.js.
+ * move is screen space (x: +1 right, y: +1 down) and is zero whenever timeDirection is nonzero.
+ * timeDirection: 0 outside time mode, +1 advances, -1 rewinds. The remaining fields are fresh-press edges.
  * @typedef {object} Intent
  * @property {Point2} move Movement vector.
  * @property {-1 | 0 | 1} timeDirection

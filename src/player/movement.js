@@ -20,19 +20,15 @@ export function createPlayer(start = PLAYER.start) {
 }
 
 /**
- * @param {Set<string>} keys
+ * Rotates a screen-space move vector by the camera yaw into ground coordinates.
+ * @param {Point2} move
  * @param {number} [cameraYaw]
- * @returns {MovementInput}
+ * @returns {Point2}
  */
-export function readMovement(keys, cameraYaw = 0) {
-  const horizontal =
-    Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'));
-  const vertical = Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp'));
-
+export function cameraRelativeMovement(move, cameraYaw = 0) {
   return {
-    x: horizontal * Math.cos(cameraYaw) + vertical * Math.sin(cameraYaw),
-    y: vertical * Math.cos(cameraYaw) - horizontal * Math.sin(cameraYaw),
-    timeMode: keys.has('ShiftLeft') || keys.has('ShiftRight'),
+    x: move.x * Math.cos(cameraYaw) + move.y * Math.sin(cameraYaw),
+    y: move.y * Math.cos(cameraYaw) - move.x * Math.sin(cameraYaw),
   };
 }
 

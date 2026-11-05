@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CLOCK } from '../src/config.js';
-import { createClock, readClockInput, stepClock } from '../src/time/clock.js';
+import { createClock, stepClock } from '../src/time/clock.js';
 
 describe('player-controlled clock', () => {
   it('starts at 06:00 and recreates that state for reset', () => {
@@ -10,33 +10,6 @@ describe('player-controlled clock', () => {
     expect(advanced.hour).not.toBe(initial.hour);
     expect(createClock()).toEqual(initial);
     expect(createClock()).not.toBe(initial);
-  });
-
-  it.each([
-    { codes: [] },
-    { codes: ['ShiftRight'] },
-    { codes: ['KeyA'] },
-    { codes: ['KeyD'] },
-    { codes: ['ArrowRight'] },
-  ])('keeps time frozen without left Shift (keys: $codes)', ({ codes }) => {
-    const state = createClock();
-    expect(stepClock(state, readClockInput(new Set(codes)), 10)).toEqual(state);
-  });
-
-  it('advances continuously with left Shift alone and stops immediately on release', () => {
-    const keys = new Set(['ShiftLeft']);
-    const advanced = stepClock(createClock(), readClockInput(keys), 2.5);
-    expect(advanced.hour).toBeCloseTo(6 + CLOCK.hoursPerSecond * 2.5);
-    keys.clear();
-    expect(stepClock(advanced, readClockInput(keys), 5)).toEqual(advanced);
-    keys.add('ShiftRight');
-    expect(stepClock(advanced, readClockInput(keys), 5)).toEqual(advanced);
-  });
-
-  it('does not change speed or direction when movement keys or right Shift are held', () => {
-    const state = createClock();
-    const keys = new Set(['ShiftLeft', 'ShiftRight', 'KeyA', 'KeyD', 'ArrowLeft']);
-    expect(stepClock(state, readClockInput(keys), 2)).toEqual(stepClock(state, true, 2));
   });
 
   it.each([0, -1])('does not advance for a nonpositive frame duration of %s', (duration) => {

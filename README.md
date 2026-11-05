@@ -24,7 +24,7 @@ All models use simple procedural low-poly geometry with flat shading and warm ca
 ## Playable mechanics
 
 - **Movement:** WASD or arrow keys, relative to the camera. Diagonals have the same speed as cardinal movement. The creature collides with solid footprints and stays inside the active scene's rectangular bounds.
-- **Time:** the clock starts at **06:00**. Hold **left Shift** to stand still and advance time at a configurable one in-game hour per second. Release it to freeze time. A complete day wraps at 24 hours. Right Shift only immobilizes the creature.
+- **Time:** the clock starts at **06:00**. Hold **left Shift** to stand still and advance time at a configurable one in-game hour per second. Release it to freeze time. A complete day wraps at 24 hours.
 - **Environment:** the sun direction, ambient lighting, background, fog color, and analytical shadows come from the clock. Night uses ambient illumination; point-light mechanics remain deferred.
 - **Shadows:** convex ground polygons are projected from each structural prism or convex volume, including individual arch stones, pitched roof ridges, branches, rocks, and elevated tree canopies. The same polygons drive rendering, shadow queries, and sun death. The daytime minimum elevation prevents infinite shadows. Floating roofs keep detached projections; open archways are not filled by bounding-box shadows. Polygons are clipped to the active stage and disappear at night.
 - **Shadow presentation:** a translucent batch preserves paving detail. A stencil mask shades each ground pixel once so overlaps do not accumulate darkness. This is presentation of analytical polygons, not a GPU shadow map. Shadows currently fall on the ground only.
@@ -40,7 +40,6 @@ The creature remains procedural, with walking hops, arm motion, breathing, blink
 |---|---|
 | Move | WASD / arrow keys |
 | Advance time while standing still | Hold left Shift |
-| Stand still without advancing time | Hold right Shift |
 | Restart the active scene at 06:00 | R |
 | Zoom in the archived courtyard only | Mouse wheel |
 | Development overlay | F1 |
