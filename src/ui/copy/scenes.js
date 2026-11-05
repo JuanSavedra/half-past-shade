@@ -51,9 +51,9 @@ export const SCENES_COPY = {
   arcade: {
     subtitle: 'The Arcade',
     chapter: 'THE LOWER CASTLE',
-    reset: 'Return to west room',
-    area: 'Stay in shadow. Reach the east room beyond the arches.',
+    reset: 'Return to porch',
+    area: 'Stay in shadow. Reach the north room past the arches.',
     canvas:
-      'A low-poly castle corridor between a tall back wall and four arches of different heights. Leave the west room and reach the east room in the shade. Use WASD or arrow keys to move, hold left Shift to advance time, and hold left Shift with A or the left arrow to rewind it. The camera is fixed.',
+      'A low-poly castle courtyard beside a tall arcade wall with low and tall arches. Leave the south porch and reach the north room in the shade. Use WASD or arrow keys to move, hold left Shift to advance time, and hold left Shift with A or the left arrow to rewind it. The camera is fixed.',
   },
 };
