@@ -199,6 +199,26 @@ describe('floating island progression', () => {
     expect(advanceCampaign(last, all, ['first-shade', 'forest-entrance'])).toBe(last);
     expect(createCampaign('castle-courtyard', all).stageId).toBe('castle-courtyard');
   });
+
+  it('advances every completed stage only to the next stage with a level file, skipping pending ids', () => {
+    const all = worlds();
+    for (const id of order.slice(0, -1)) {
+      const state = createCampaign(id, all);
+      state.session.phase = 'complete';
+      const next = advanceCampaign(state, all, order);
+      const expected = levelRegistry.plannedOrder
+        .slice(levelRegistry.plannedOrder.indexOf(id) + 1)
+        .find((planned) => !levelRegistry.isPending(planned));
+      expect(next.stageId, id).toBe(expected);
+      expect(levelRegistry.isPending(next.stageId)).toBe(false);
+      expect(next.session.phase).toBe('alive');
+      expect(next.session.clock.step).toBe(0);
+      expect(next.session.player).toMatchObject(level(next.stageId).start);
+    }
+    const last = createCampaign(order[order.length - 1], all);
+    last.session.phase = 'complete';
+    expect(advanceCampaign(last, all, order)).toBe(last);
+  });
 });
 
 describe('flag contact', () => {

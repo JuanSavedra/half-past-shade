@@ -16,4 +16,12 @@ export const SCENES_COPY = {
     canvas:
       'A low-poly clearing with one central tree. Leave the cave and follow the shade toward the castle gateway. Use WASD or arrow keys to move and hold left Shift to advance time. The camera is fixed.',
   },
+  'lower-courtyard': {
+    subtitle: 'Lower Courtyard',
+    chapter: 'THE LOWER CASTLE',
+    reset: 'Return to cloister',
+    area: 'Stay in shadow. Reach the hatch at the foot of the arches.',
+    canvas:
+      'A low-poly castle courtyard with stone arcades and a tall garden obelisk. Leave the cloister and follow the shade to the hatch. Use WASD or arrow keys to move and hold left Shift to advance time. The camera is fixed.',
+  },
 };
