@@ -32,6 +32,14 @@ export const SCENES_COPY = {
     canvas:
       'A low-poly castle walk with market roofs and striped awnings that unroll at set hours. Leave the chapel and follow the shade to the hatch. Use WASD or arrow keys to move, hold right Shift to rewind time, and hold left Shift to advance it, including while moving. The camera is fixed.',
   },
+  'kitchen-garden': {
+    subtitle: 'Kitchen Garden',
+    chapter: 'THE LOWER CASTLE',
+    reset: 'Return to shed',
+    area: 'Stay in shadow. After sunset, the moon is just as deadly as the sun.',
+    canvas:
+      "A low-poly castle kitchen garden with two dovecotes and a windmill whose sails turn with the hours. Leave the tool shed on the dovecote shadows, outlast the sunset, and follow a sail's moonlit shadow to the cellar hatch. Use WASD or arrow keys to move, hold right Shift to rewind time, and hold left Shift to advance it, including while moving. The camera is fixed.",
+  },
   'noon-terrace': {
     subtitle: 'The Noon Terrace',
     chapter: 'THE LOWER CASTLE',
