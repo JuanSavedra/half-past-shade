@@ -19,6 +19,7 @@ const PURE_MODULES = [
   'src/shadow/query.js',
   'src/player/movement.js',
   'src/player/collision.js',
+  'src/dev/**/*.js',
 ];
 
 const PURE_MESSAGE = 'Pure modules must stay independent of Three.js and the browser.';
