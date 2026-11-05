@@ -24,6 +24,9 @@ export const CASTLE = {
   stoneGap: 0.035,
   coveredRoofOpacity: 0.18,
   occlusionFadeRate: 10,
+  occluderMinHeight: 2.5,
+  occluderCutawayOpacity: 0.22,
+  occluderSightHeights: [0.4, 1.2],
   hatchScale: 0.72,
 };
 
