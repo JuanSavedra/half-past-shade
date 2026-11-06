@@ -41,6 +41,10 @@ export function createHud(canvas) {
   }
 
   return {
+    setPresentation({ visible, inert }) {
+      hud.hidden = !visible;
+      hud.inert = inert;
+    },
     mountLevel(ctx) {
       unmountLevel();
       const { stageCopy } = ctx;

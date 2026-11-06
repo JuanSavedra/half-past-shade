@@ -13,3 +13,6 @@ interface ImportMeta {
 
 // HTML structured clone, available in browsers and Node 24.
 declare function structuredClone<T>(value: T): T;
+
+// Reporting failures in injected callbacks needs only the shared Node/browser logging API.
+declare const console: { error(...data: unknown[]): void };

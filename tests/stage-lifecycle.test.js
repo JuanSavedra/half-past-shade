@@ -18,7 +18,7 @@ const DT = 1 / 60;
  * A lifecycle over a real memory-backed save store, with a fake stage loader and curtain. The shared log records
  * storage writes, stage loads, and curtain calls in the order they happen.
  */
-function setup({ profile = true, failOn = null } = {}) {
+function setup({ profile = true, failOn = null, hasView } = {}) {
   const log = [];
   const adapter = createMemoryStorageAdapter();
   const write = adapter.write;
@@ -38,6 +38,7 @@ function setup({ profile = true, failOn = null } = {}) {
     store,
     order: ORDER,
     finalStageId: FINAL,
+    hasView,
     closeSeconds: FLOW.curtainCloseSeconds,
     curtain: {
       close: () => log.push(['curtain', 'close']),
@@ -76,6 +77,35 @@ function setup({ profile = true, failOn = null } = {}) {
 }
 
 describe('stage lifecycle: entering a stage', () => {
+  it('waits for activation and keeps an implemented title frozen without loading a stage', () => {
+    const { lifecycle, frame, kinds } = setup({ hasView: (screen) => ['boot', 'title'].includes(screen) });
+    lifecycle.prepare();
+    expect(lifecycle.state).toMatchObject({ screen: 'boot', boot: { ready: true, activated: false } });
+    expect(lifecycle.stepping).toBe(false);
+    frame();
+    expect(kinds('load')).toEqual([]);
+    lifecycle.dispatch({ type: 'activate' });
+    expect(lifecycle.state.screen).toBe('title');
+    expect(lifecycle.stepping).toBe(false);
+    frame();
+    expect(kinds('load')).toEqual([]);
+  });
+
+  it('defers a direct preview until activation and notifies presentation only after saving', () => {
+    const { lifecycle, until, savedProfile, frame, kinds } = setup({ hasView: () => true });
+    lifecycle.prepare('first-shade');
+    frame();
+    expect(kinds('load')).toEqual([]);
+    lifecycle.dispatch({ type: 'activate' });
+    until('playing');
+    let completed = false;
+    lifecycle.subscribe((state) => {
+      if (state.screen === 'victory') completed = savedProfile().stages['first-shade'].completed;
+    });
+    frame({ completed: true });
+    expect(completed).toBe(true);
+  });
+
   it('boots straight into the stage behind the curtain and plays only once it is ready', () => {
     const { lifecycle, frame, until, kinds, log } = setup();
     lifecycle.boot('first-shade');

@@ -1,4 +1,5 @@
 import { boundKeyCodes } from './bindings.js';
+import { createKeyboardState } from './keyboard-state.js';
 
 /**
  * Raw keyboard source. Call snapshot() exactly once per frame.
@@ -6,25 +7,21 @@ import { boundKeyCodes } from './bindings.js';
  */
 export function createKeyboard(bindings) {
   const gameCodes = boundKeyCodes(bindings);
-  const down = new Set();
-  const pressed = new Set();
-  let focusLost = false;
+  const state = createKeyboardState();
+  const clear = state.clear;
+
+  const editable = (target) => target?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName);
 
   function keydown(event) {
+    if (editable(event.target)) return;
     if (!gameCodes.has(event.code)) return;
     event.preventDefault();
-    down.add(event.code);
-    if (!event.repeat) pressed.add(event.code);
+    state.press(event.code, event.repeat);
   }
 
   function keyup(event) {
-    down.delete(event.code);
-  }
-
-  function clear() {
-    down.clear();
-    pressed.clear();
-    focusLost = true;
+    if (editable(event.target)) return;
+    state.release(event.code);
   }
 
   function visibilitychange() {
@@ -37,12 +34,7 @@ export function createKeyboard(bindings) {
   document.addEventListener('visibilitychange', visibilitychange);
 
   return {
-    snapshot() {
-      const state = { keys: { down: new Set(down), pressed: new Set(pressed) }, focusLost, gamepad: null };
-      pressed.clear();
-      focusLost = false;
-      return state;
-    },
+    snapshot: state.snapshot,
     clear,
     dispose() {
       window.removeEventListener('keydown', keydown);
