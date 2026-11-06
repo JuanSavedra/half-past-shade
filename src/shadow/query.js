@@ -1,6 +1,6 @@
 // @ts-check
 import {
-  clipPolygonToBounds,
+  clipHullToBounds,
   isPointInLightReach,
   partFootprint,
   pointInPolygon,
@@ -23,7 +23,7 @@ function projectPart(part, footprint, direction, bounds) {
   const projected = part.vertices
     ? projectDirectionalVertices(part.vertices, direction)
     : projectDirectionalShadow(footprint, part.z0, part.z1, direction);
-  const polygon = clipPolygonToBounds(projected, bounds);
+  const polygon = clipHullToBounds(projected, bounds);
   return polygon.length >= 3 ? polygon : null;
 }
 

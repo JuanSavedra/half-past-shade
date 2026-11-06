@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { SUN } from '../src/config.js';
-import { convexHull, projectDirectionalShadow, pointInPolygon, clipPolygonToBounds } from '../src/shadow/geometry.js';
+import {
+  convexHull,
+  projectDirectionalShadow,
+  pointInPolygon,
+  clipHullToBounds,
+  clipPolygonToBounds,
+} from '../src/shadow/geometry.js';
 import { NO_PARTS, createShadowField, isPointInShadow } from '../src/shadow/query.js';
 import { CLOCK_STEPS_PER_HOUR, clockHour, createClock, stepClock } from '../src/time/clock.js';
 import { getSunState } from '../src/time/sun.js';
@@ -175,6 +181,50 @@ describe('shadow containment and ground bounds', () => {
       { x: -1, y: 2 },
     ]);
     expect(polygon).toEqual(original);
+  });
+
+  it('keeps a hull unchanged when it is already a hull, including duplicate and collinear points', () => {
+    const points = [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+      { x: 2, y: 0 },
+      { x: 2, y: 2 },
+      { x: 2, y: 2 },
+      { x: 0, y: 2 },
+      { x: 1, y: 1 },
+    ];
+    const hull = convexHull(points);
+    expect(hull).toEqual([
+      { x: 0, y: 0 },
+      { x: 2, y: 0 },
+      { x: 2, y: 2 },
+      { x: 0, y: 2 },
+    ]);
+    expect(convexHull(hull)).toEqual(hull);
+  });
+
+  it('clips a hull exactly like a general polygon inside, across, on, and outside the floor edges', () => {
+    const bounds = { minX: -4, maxX: 4, minY: -3, maxY: 3 };
+    const direction = { x: 0.48, y: -0.36, z: 0.8 };
+    for (let cx = -7; cx <= 7; cx += 0.5) {
+      for (let cy = -6; cy <= 6; cy += 0.5) {
+        const footprint = [
+          { x: cx - 0.5, y: cy - 0.5 },
+          { x: cx + 0.5, y: cy - 0.5 },
+          { x: cx + 0.5, y: cy + 0.5 },
+          { x: cx - 0.5, y: cy + 0.5 },
+        ];
+        const hull = projectDirectionalShadow(footprint, 0, 1.6, direction);
+        expect(clipHullToBounds(hull, bounds)).toEqual(clipPolygonToBounds(hull, bounds));
+      }
+    }
+    const onEdge = convexHull([
+      { x: -4, y: -3 },
+      { x: 4, y: -3 },
+      { x: 4, y: 3 },
+    ]);
+    expect(clipHullToBounds(onEdge, bounds)).toEqual(onEdge);
+    expect(clipHullToBounds([], bounds)).toEqual([]);
   });
 
   it('discards shadows outside the floor or touching it only along a line', () => {
