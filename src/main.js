@@ -2,6 +2,9 @@ import './style.css';
 import { createApp } from './app/app.js';
 import { levelRegistry } from './level/registry.js';
 import { selectLevelId } from './level/select.js';
+import { parseDevParams } from './dev/params.js';
+import { createSaveStore } from './save/save-store.js';
+import { DEV_SAVE_NAMESPACE, SAVE_NAMESPACE, clearSave, createWebStorageAdapter } from './save/storage.js';
 
 const launchUrl = new URL(window.location.href);
 if (launchUrl.searchParams.has('scene')) {
@@ -16,7 +19,25 @@ if (import.meta.env.DEV) {
   if (warning) console.warn(`?preview=${warning.requested}: ${warning.code}; starting ${levelId} instead`);
 }
 
-const app = createApp(document.querySelector('#game'));
+// The only browser storage adapter: every save read and write goes through the store below.
+const saveAdapter = createWebStorageAdapter();
+const saveNamespace = import.meta.env.DEV ? DEV_SAVE_NAMESPACE : SAVE_NAMESPACE;
+if (import.meta.env.DEV && parseDevParams(launchUrl.search).resetSave) {
+  clearSave(saveAdapter, saveNamespace);
+  console.info('[dev] ?resetSave=1 cleared the development save');
+}
+const saveStore = createSaveStore({ adapter: saveAdapter, namespace: saveNamespace });
+const saveLoad = saveStore.load();
+if (import.meta.env.DEV) console.info('[save]', saveLoad.status, { persistent: saveLoad.persistent });
+
+const flushSave = () => saveStore.commitIfDirty();
+const onVisibilityChange = () => {
+  if (document.visibilityState === 'hidden') flushSave();
+};
+document.addEventListener('visibilitychange', onVisibilityChange);
+window.addEventListener('pagehide', flushSave);
+
+const app = createApp(document.querySelector('#game'), { saveStore });
 app.start(levelId);
 
 if (import.meta.hot) {
@@ -26,6 +47,8 @@ if (import.meta.hot) {
   hot.on('hps:level-json', onLevelJson);
   hot.dispose(() => {
     hot.off('hps:level-json', onLevelJson);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    window.removeEventListener('pagehide', flushSave);
     app.dispose();
   });
 }

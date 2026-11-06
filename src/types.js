@@ -505,4 +505,64 @@
  * @typedef {{ state: FlowState, effects: FlowEffect[] }} FlowResult
  */
 
+/**
+ * Local save (src/save/, src/game/progress.js). One JSON document per browser under a namespaced key.
+ * @typedef {0 | 1 | 2} SlotIndex Profile slot; the index is the profile's identity.
+ * @typedef {object} StageRecord
+ * @property {boolean} completed
+ * @property {string | null} firstCompletedAt ISO timestamp, or null when unknown.
+ * @typedef {object} Profile
+ * @property {string} name 1–16 code points; defaults to "Shade N" for slot N - 1.
+ * @property {string} createdAt ISO timestamp.
+ * @property {string} updatedAt ISO timestamp.
+ * @property {string} lastPlayedAt ISO timestamp.
+ * @property {string | null} lastStageId Castle map cursor.
+ * @property {Record<string, StageRecord>} stages Keyed by stage id; ids unknown to the registry are kept.
+ * @property {Record<string, boolean>} flags At most 32 names matching ^[a-z][a-zA-Z0-9]{0,31}$.
+ * @typedef {object} VolumeSettings
+ * @property {number} master 0..1
+ * @property {number} music 0..1
+ * @property {number} sfx 0..1
+ * @property {number} ambience 0..1
+ * @typedef {object} Settings Per device, not per profile.
+ * @property {'hold' | 'toggle'} shiftMode
+ * @property {VolumeSettings} volumes
+ * @property {boolean} highContrast
+ * @property {boolean | null} crt Null follows the build default.
+ * @property {boolean} hintNotice False hides only the HUD's hint notice.
+ * @property {Partial<Record<import('./input/bindings.js').BindingAction, import('./input/bindings.js').Binding[]>>} bindings
+ *   Overrides for createBindings; {} keeps every default.
+ * @typedef {object} SaveData
+ * @property {string} schema Always 'half-past-shade.save'.
+ * @property {number} version
+ * @property {SlotIndex | null} activeSlot Always an occupied slot, or null.
+ * @property {(Profile | null)[]} slots Exactly three entries.
+ * @property {Settings} settings
+ */
+
+/**
+ * @typedef {'unavailable' | 'quota' | 'security' | 'unknown'} StorageErrorCode
+ * @typedef {{ ok: true, value: string | null } | { ok: false, error: StorageErrorCode }} StorageReadResult
+ * @typedef {{ ok: true } | { ok: false, error: StorageErrorCode }} StorageWriteResult
+ * @typedef {object} StorageAdapter Never throws.
+ * @property {(key: string) => StorageReadResult} read
+ * @property {(key: string, value: string) => StorageWriteResult} write
+ * @property {(key: string) => StorageWriteResult} remove
+ * @typedef {'fresh' | 'loaded' | 'migrated' | 'recovered-backup' | 'corrupt-reset' | 'newer-version'
+ *   | 'memory-only'} SaveStatus
+ * @typedef {{ save: SaveData, status: SaveStatus, persistent: boolean }} SaveLoadResult
+ * @typedef {{ ok: true } | { ok: false, reason: 'not-persistent' | StorageErrorCode }} SaveCommitResult
+ * @typedef {object} SaveStore
+ * @property {() => SaveLoadResult} load Reads storage; call once at boot (calling again re-reads).
+ * @property {() => SaveData} get Current in-memory document.
+ * @property {SaveStatus} status
+ * @property {boolean} persistent False for memory-only and newer-version.
+ * @property {boolean} dirty
+ * @property {() => string} now The injected clock, for reducers called by consumers.
+ * @property {(reducer: (save: SaveData, now: string) => SaveData) => SaveData} update Marks dirty when the
+ *   reference changes; never writes.
+ * @property {() => SaveCommitResult} commit
+ * @property {() => SaveCommitResult} commitIfDirty
+ */
+
 export {};
