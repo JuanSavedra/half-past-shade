@@ -18,7 +18,7 @@ export const SCENES_COPY = {
   },
   gatehouse: {
     subtitle: 'The Gatehouse',
-    chapter: 'THE LOWER CASTLE',
+    chapter: 'ISLAND III · THE LOWER CASTLE',
     reset: 'Return to niche',
     area: 'Stay in shadow. Pass the portcullis while it is raised.',
     canvas:
@@ -26,7 +26,7 @@ export const SCENES_COPY = {
   },
   'covered-walk': {
     subtitle: 'Covered Walk',
-    chapter: 'THE LOWER CASTLE',
+    chapter: 'ISLAND III · THE LOWER CASTLE',
     reset: 'Return to chapel',
     area: 'Stay in shadow. Follow the roofs and awnings to the hatch.',
     canvas:
@@ -34,7 +34,7 @@ export const SCENES_COPY = {
   },
   'kitchen-garden': {
     subtitle: 'Kitchen Garden',
-    chapter: 'THE LOWER CASTLE',
+    chapter: 'ISLAND IV · THE INNER GARDENS',
     reset: 'Return to shed',
     area: 'Stay in shadow. After sunset, the moon is just as deadly as the sun.',
     canvas:
@@ -42,7 +42,7 @@ export const SCENES_COPY = {
   },
   'noon-terrace': {
     subtitle: 'The Noon Terrace',
-    chapter: 'THE LOWER CASTLE',
+    chapter: 'ISLAND IV · THE INNER GARDENS',
     reset: 'Return to hut',
     area: 'Stay in shadow. Morning and afternoon shade fall on opposite sides.',
     canvas:
@@ -50,7 +50,7 @@ export const SCENES_COPY = {
   },
   'sundial-court': {
     subtitle: 'The Sundial Court',
-    chapter: 'THE LOWER CASTLE',
+    chapter: 'ISLAND IV · THE INNER GARDENS',
     reset: 'Return to alcove',
     area: "Stay in shadow. Cross on the clock hand's shadow when it points your way.",
     canvas:
@@ -58,7 +58,7 @@ export const SCENES_COPY = {
   },
   battlements: {
     subtitle: 'The Battlements',
-    chapter: 'THE LOWER CASTLE',
+    chapter: 'ISLAND V · THE RAMPARTS',
     reset: 'Return to tower room',
     area: 'Stay in shadow. At dusk the moon rises and the shade switches sides.',
     canvas:
@@ -66,7 +66,7 @@ export const SCENES_COPY = {
   },
   'lamplit-bridge': {
     subtitle: 'Lamplit Bridge',
-    chapter: 'THE LOWER CASTLE',
+    chapter: 'ISLAND V · THE RAMPARTS',
     reset: 'Return to tower room',
     area: 'Stay in shadow. Lamps burn too: put one out beside its post, but turning back time relights it.',
     canvas:
@@ -74,7 +74,7 @@ export const SCENES_COPY = {
   },
   'tower-interior': {
     subtitle: 'Tower Interior',
-    chapter: 'THE LOWER CASTLE',
+    chapter: 'ISLAND VI · THE GREAT TOWER',
     reset: 'Return to landing',
     area: 'Stay in shadow. A window is only dangerous while its light is on its side.',
     canvas:
@@ -82,7 +82,7 @@ export const SCENES_COPY = {
   },
   'summit-approach': {
     subtitle: 'Summit Approach',
-    chapter: 'THE UPPER CASTLE',
+    chapter: 'ISLAND VII · THE SUMMIT',
     reset: 'Return to lodge',
     area: 'Stay in shadow. The lamp, the gate, and the sunrise each want a different hour.',
     canvas:
@@ -90,7 +90,7 @@ export const SCENES_COPY = {
   },
   summit: {
     subtitle: 'The Summit',
-    chapter: 'THE SUMMIT',
+    chapter: 'ISLAND VII · THE SUMMIT',
     reset: 'Return to hut',
     area: 'Stay in shadow. The little sun is waiting past the bell tower.',
     canvas:
@@ -98,7 +98,7 @@ export const SCENES_COPY = {
   },
   'lower-courtyard': {
     subtitle: 'Lower Courtyard',
-    chapter: 'THE LOWER CASTLE',
+    chapter: 'ISLAND III · THE LOWER CASTLE',
     reset: 'Return to cloister',
     area: 'Stay in shadow. Reach the hatch at the foot of the arches.',
     canvas:
@@ -106,7 +106,7 @@ export const SCENES_COPY = {
   },
   arcade: {
     subtitle: 'The Arcade',
-    chapter: 'THE LOWER CASTLE',
+    chapter: 'ISLAND III · THE LOWER CASTLE',
     reset: 'Return to porch',
     area: 'Stay in shadow. Reach the north room past the arches.',
     canvas:
