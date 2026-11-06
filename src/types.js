@@ -224,6 +224,11 @@
  * edge (depth d for north/south, w for east/west) and never collides; posts sit on the anchor-edge corners.
  * @typedef {{ id: string, type: 'awning', x: number, y: number, w: number, d: number, z0: number, z1: number, anchor: 'north' | 'south' | 'east' | 'west', openFrom: number, openTo: number, transitionHours?: number, posts?: 'anchor' | 'none' }} AwningSpec
  * @typedef {{ phase: 'retracted' | 'extending' | 'extended' | 'retracting', extent: number }} AwningState extent: unrolled fraction in [0, 1].
+ * Clock hand (src/mechanisms/clock-hand.js): a floating slab from the pivot to the tip, width centered on its axis.
+ * Angle = angleAtMidnightDegrees + degreesPerHour × hour (unwrapped), normalized to [0, 360); 0° = east, 90° = south.
+ * @typedef {{ id: string, type: 'clock-hand', pivot: Point2, z0: number, z1: number, length: number, width: number, angleAtMidnightDegrees: number, degreesPerHour?: number, towerId?: string, cosmeticMinuteHand?: boolean }} ClockHandDef
+ * @typedef {{ type: 'clock-hand', hour: number, angleDegrees: number, nextChangeHour: null }} ClockHandState
+ *   nextChangeHour is always null: the hand turns continuously and has no discrete change hour.
  * @typedef {{ mechanismId: string, mechanismType: string, state: MechanismState, previous: MechanismState }} MechanismChange
  * @typedef {object} MechanismSystem
  * @property {readonly MechanismData[]} specs

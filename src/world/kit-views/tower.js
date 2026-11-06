@@ -1,4 +1,4 @@
-import { CASTLE as C } from '../../config.js';
+import { CASTLE as C, CLOCK_HAND_VIEW as V } from '../../config.js';
 
 export const types = ['tower'];
 
@@ -29,8 +29,13 @@ export function build(s, ctx) {
       key,
     );
   }
-  kit.place('cone', C.gold, [s.x, s.h + s.roofHeight + 0.4, s.y], [0.13, 0.9, 0.13], [0, 0, 0], key);
-  kit.place('leaf', C.gold, [s.x, s.h + s.roofHeight + 0.83, s.y], [0.16, 0.25, 0.16], [0, 0, 0], key);
+  // A clock tower carries the hour hand above its spire, so it has no finial and gets hour marks on the eave instead.
+  const hand = (ctx.level.mechanisms ?? []).find((m) => m.type === 'clock-hand' && m.towerId === s.id);
+  if (hand) clockMarks(s, hand, ctx, key);
+  else {
+    kit.place('cone', C.gold, [s.x, s.h + s.roofHeight + 0.4, s.y], [0.13, 0.9, 0.13], [0, 0, 0], key);
+    kit.place('leaf', C.gold, [s.x, s.h + s.roofHeight + 0.83, s.y], [0.16, 0.25, 0.16], [0, 0, 0], key);
+  }
   for (const angle of [0.7, 1.6]) {
     const x = s.x + Math.cos(angle) * (s.radius + 0.08);
     const y = s.y + Math.sin(angle) * (s.radius + 0.08);
@@ -49,6 +54,27 @@ export function build(s, ctx) {
       [x + Math.cos(angle) * 0.15, 3.2, y + Math.sin(angle) * 0.15],
       [0.11, 1.4, 0.16],
       [0, Math.PI / 2 - angle, 0],
+      key,
+    );
+  }
+}
+
+/**
+ * Twelve radial marks on the spire eave at the hand's hour positions; the one at its midnight/noon position is wider.
+ * They barely rise above the spire base, so the spire's analytical shadow already covers them.
+ */
+function clockMarks(s, hand, ctx, key) {
+  const inner = s.radius * V.markInnerRadius;
+  const outer = s.radius * V.markOuterRadius;
+  const radius = (inner + outer) / 2;
+  for (let index = 0; index < 12; index++) {
+    const angle = ((hand.angleAtMidnightDegrees + 30 * index) * Math.PI) / 180;
+    ctx.kit.place(
+      'box',
+      V.markColor,
+      [s.x + Math.cos(angle) * radius, s.h + V.markHeight / 2, s.y + Math.sin(angle) * radius],
+      [outer - inner, V.markHeight, index === 0 ? V.markNoonWidth : V.markWidth],
+      [0, -angle, 0],
       key,
     );
   }

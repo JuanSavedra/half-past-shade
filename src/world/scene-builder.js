@@ -28,7 +28,7 @@ export function buildLevelView(stage, { scene, camera, hud }) {
     shadowRenderer = createShadowRenderer();
     root.add(scenery.root, backdrop.root, shadowRenderer.root);
     if (stage.compiled.mechanisms.length > 0) {
-      mechanismViews = createMechanismViews(stage.compiled.mechanisms);
+      mechanismViews = createMechanismViews(stage.compiled.mechanisms, { level: stage.level });
       root.add(mechanismViews.root);
     }
     cameraRig = createCameraRig(camera, stage.level.camera);
