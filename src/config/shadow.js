@@ -15,4 +15,16 @@ export const SHADOW_VIEW = {
   debugInsideColor: 0x65d5ab,
   debugOutsideColor: 0xf25429,
   debugInactiveColor: 0x9999ad,
+  // F1 overlay (development only): debugPolygonColor outlines sun shadows; the keys below color the other layers.
+  debugMoonPolygonColor: 0x9fb8ff,
+  debugLampPolygonColor: 0xffd27a,
+  debugLampReachOnColor: 0xffb347,
+  debugLampReachOffColor: 0x7d7590,
+  debugInteractColor: 0x8be3ff,
+  debugRayColor: 0xffffff,
+  debugExitColor: 0x65d5ab,
+  debugSolutionColor: 0xe87bff,
+  debugRayLength: 3, // world units
+  debugLayerStep: 0.004, // height offset between segment kinds, avoids z-fighting
+  debugEventHistory: 8, // readout entries
 };
