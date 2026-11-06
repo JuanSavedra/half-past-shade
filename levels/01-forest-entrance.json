@@ -8,6 +8,7 @@
   "start": { "x": 13.2, "y": -2 },
   "exit": { "x": -15, "y": 1.3, "w": 1.6, "d": 1.4 },
   "time": { "min": 6, "max": 17.5 },
+  "moon": null,
   "rules": { "lethalLight": true },
   "path": { "from": { "x": 14, "y": 3.4 }, "to": { "x": -15, "y": 3.4 }, "halfWidth": 4.4 },
   "solution": [

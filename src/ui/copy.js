@@ -4,7 +4,6 @@
 import { HUD_COPY } from './copy/hud.js';
 import { SCREENS_COPY } from './copy/screens.js';
 import { CLOCK_COPY } from './copy/clock.js';
-import { SCENES_COPY } from './copy/scenes.js';
 import { DEBUG_COPY } from './copy/debug.js';
 import { HINTS_COPY } from './copy/hints.js';
 import { REWIND_CARD_COPY } from './copy/rewind-card.js';
@@ -16,7 +15,6 @@ export const COPY = {
   ...HUD_COPY,
   ...SCREENS_COPY,
   clock: CLOCK_COPY,
-  scenes: SCENES_COPY,
   debug: DEBUG_COPY,
   hints: HINTS_COPY,
   rewindCard: REWIND_CARD_COPY,
