@@ -417,6 +417,9 @@
  * @property {string} name
  * @property {string} [chapter]
  * @property {string[]} [hints] Progressive: [vague, direct].
+ * @property {string} [area] HUD description line; defaults to COPY.area.
+ * @property {string} [reset] HUD label for R; defaults to COPY.reset.
+ * @property {string} [canvas] Canvas aria-label; defaults to COPY.canvas.
  */
 
 /**
