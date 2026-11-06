@@ -201,7 +201,8 @@ kbd {
   top: 222px;
   left: 24px;
   z-index: 30;
-  max-width: calc(100% - 72px);
+  /* Narrow enough to leave the stage visible beside the long readout. */
+  max-width: min(calc(100% - 72px), 540px);
   max-height: calc(100% - 250px);
   overflow: auto;
   margin: 0;
