@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CLOCK, VIEW, ISLANDS, SIM } from '../config.js';
+import { CLOCK, FLOW, VIEW, SIM } from '../config.js';
 import { advance, resetAccumulator } from './fixed-step.js';
 import { createSceneManager, LevelLoadError } from './scene-manager.js';
 import { disposeObject3D } from './dispose.js';
@@ -10,7 +10,7 @@ import { cameraRelativeMovement, createPlayer } from '../player/movement.js';
 import { levelRegistry } from '../level/registry.js';
 import { assertValidLevel, formatLevelErrors, validateLevel } from '../level/validate.js';
 import { compileLevel } from '../level/compile.js';
-import { previousStageIds, nextStageId } from '../game/campaign.js';
+import { previousStageIds } from '../game/campaign.js';
 import * as progress from '../game/progress.js';
 import { createSession, stepSession } from '../game/session.js';
 import { stageRuleOverrides } from '../game/rules.js';
@@ -22,8 +22,13 @@ import { createCreatureModel } from '../player/model.js';
 import { createSplashEffects } from '../fx/splashes.js';
 import { createCrumbleEffects } from '../fx/crumble.js';
 import { createHud } from '../ui/hud.js';
-import { createStageTransition } from '../ui/transition.js';
+import { createCurtain } from '../ui/curtain.js';
+import { createAnnouncer } from '../ui/announcer.js';
+import { stageCard, stageCardText, stageName } from '../ui/stage-card.js';
+import { mountVictory } from '../ui/screens/victory.js';
+import { mountFatal } from '../ui/screens/fatal.js';
 import { COPY } from '../ui/copy.js';
+import { createStageLifecycle } from './stage-lifecycle.js';
 import { createDebugOverlay } from '../debug/overlay.js';
 import { formatDevHour, parseDevParams, resolveDevHour } from '../dev/params.js';
 import { fastForwardSession, isPositionClear } from '../dev/carry-over.js';
@@ -34,13 +39,14 @@ import { fastForwardSession, isPositionClear } from '../dev/carry-over.js';
  */
 
 /**
- * Application shell: renderer, persistent scene objects, input, the fixed-step loop, and the
- * current flag ascent. Stages are loaded and disposed through the scene manager.
+ * Application shell: renderer, persistent scene objects, input, the fixed-step loop, and the stage lifecycle
+ * (completion → victory card → curtain → next stage) driven by the screen flow. Stages are loaded and disposed
+ * through the scene manager, always behind the closed curtain.
  * @param {HTMLCanvasElement} canvas
- * @param {{ saveStore?: import('../types.js').SaveStore | null }} [options] The save store created and loaded by
- *   the bootstrap. Nothing reads it yet; the screens that use profiles and progress are still pending.
+ * @param {{ saveStore: import('../types.js').SaveStore }} options The save store created and loaded by the
+ *   bootstrap; stage completions are recorded in its active profile.
  */
-export function createApp(canvas, { saveStore = null } = {}) {
+export function createApp(canvas, { saveStore }) {
   const messages = [];
   function showMessage(text, tag = 'p') {
     const message = document.createElement(tag);
@@ -80,14 +86,15 @@ export function createApp(canvas, { saveStore = null } = {}) {
   const crumbleEffects = createCrumbleEffects();
   scene.add(creature.root, splashEffects.root, crumbleEffects.root);
   const hud = createHud(canvas);
-  const transition = createStageTransition();
-  /** @type {string | null} */
-  let pendingLevelId = null;
+  const curtain = createCurtain();
+  const announcer = createAnnouncer();
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   const debug = import.meta.env.DEV
     ? createDebugOverlay(scene, {
         stages: levelRegistry.allIds.map((id) => levelRegistry.getLevel(id)),
         onSelectStage(levelId) {
-          pendingLevelId = levelId;
+          // Starts the flow over at that stage: fresh state behind the curtain, any pending stage change replaced.
+          lifecycle.boot(levelId);
         },
       })
     : null;
@@ -124,16 +131,9 @@ export function createApp(canvas, { saveStore = null } = {}) {
   let session;
   let previousTime;
   let elapsedSeconds = 0;
-  let transitionElapsed = 0;
   let accumulator = resetAccumulator();
-  // Simulation edge actions wait here until a fixed step consumes them once: only the first substep of a frame
-  // receives them, so one press never toggles a lamp twice on a slow frame.
-  const pendingEdges = { restart: false, interact: false };
-
-  function clearPendingEdges() {
-    pendingEdges.restart = false;
-    pendingEdges.interact = false;
-  }
+  // True from a stage load until the end of that frame: the arrival frame runs no fixed steps.
+  let stageEntered = false;
 
   // Clears fixed-step timing so the next frame runs zero steps.
   // A future pause menu calls this on pause and resume.
@@ -200,9 +200,9 @@ export function createApp(canvas, { saveStore = null } = {}) {
   }
 
   /**
-   * Loads a stage with a fresh session at its window start and clears input, effects, and any
-   * pending ascent. Development builds may start at another hour or position. Only `options.immune`
-   * loads the stage without light death; every other load, including flag ascents, is lethal.
+   * Loads a stage with a fresh session at its window start and clears input, effects, and pending
+   * simulation edges. Development builds may start at another hour or position. Only `options.immune`
+   * loads the stage without light death; every other load, including campaign advances, is lethal.
    * @param {string} levelId
    * @param {DevStart} [devStart]
    * @param {import('../types.js').StageLoadOptions} [options]
@@ -220,12 +220,10 @@ export function createApp(canvas, { saveStore = null } = {}) {
       ({ session, positionKept } = applyDevStart(levelId, stage.world, session, start));
     }
     accumulator = resetAccumulator();
-    clearPendingEdges();
-    pendingLevelId = null;
-    transitionElapsed = 0;
+    lifecycle.clearEdges();
+    stageEntered = true;
     keyboard.clear();
     actionMemory = clearActionLatch(actionMemory);
-    transition.hide();
     stage.view.cameraRig.resize(...viewportSize());
     resetPresentation(session.player);
     daylight.update(session.lighting);
@@ -241,75 +239,106 @@ export function createApp(canvas, { saveStore = null } = {}) {
     else console.error(error);
   }
 
-  /** Logs a failed runtime load; returns true when no stage is left and the loop has stopped. */
-  function handleRuntimeLoadError(error) {
-    logLoadError(error);
-    if (current()) return false;
-    renderer.setAnimationLoop(null);
-    showMessage(COPY.levelLoadFailed);
-    return true;
+  // Screen views without the menu screen host: the victory card and the fatal error message.
+  /** @type {{ screen: string, view: { unmount(): void } } | null} */
+  let screenView = null;
+
+  /** @param {import('../types.js').FlowState} state */
+  function syncScreenView(state) {
+    if (screenView?.screen === state.screen) return;
+    screenView?.view.unmount();
+    screenView = null;
+    if (state.screen === 'victory' && state.stageId !== null) {
+      const props = { persistent: saveStore.persistent, stageCopy: { name: stageName(state.stageId) } };
+      screenView = {
+        screen: 'victory',
+        view: mountVictory(document.body, props, (event) => lifecycle.dispatch(event)),
+      };
+    } else if (state.screen === 'fatal') {
+      curtain.hideCard();
+      screenView = { screen: 'fatal', view: mountFatal(document.body, { message: COPY.levelLoadFailed }) };
+    } else {
+      canvas.focus({ preventScroll: true });
+    }
   }
+
+  /** @param {string} stageId */
+  function cardOf(stageId) {
+    return stageCard(stageId, levelRegistry.getEntry(stageId)?.number ?? null);
+  }
+
+  const lifecycle = createStageLifecycle({
+    store: saveStore,
+    order: levelRegistry.order,
+    finalStageId: levelRegistry.plannedOrder[levelRegistry.plannedOrder.length - 1],
+    closeSeconds: reducedMotion ? 0 : FLOW.curtainCloseSeconds,
+    reducedMotion,
+    curtain,
+    loadLevel: (stageId, options) => loadLevel(stageId, undefined, options),
+    ports: {
+      screenChanged: syncScreenView,
+      stageEntering: (stageId) => curtain.showCard(cardOf(stageId)),
+      stageShown: (stageId) => announcer.say(stageCardText(cardOf(stageId))),
+      announce(key) {
+        if (key === 'stageCleared') announcer.say(COPY.victory.announce);
+      },
+      clearInput() {
+        keyboard.clear();
+        actionMemory = clearActionLatch(actionMemory);
+      },
+      resetFrameTiming,
+      unloadStage: () => sceneManager.unload(),
+      playReunion(stageId) {
+        if (import.meta.env.DEV) console.info(`[flow] ${stageId} completed; the ending is not implemented yet`);
+      },
+      commitFailed: (result) => console.warn('[save] completion not persisted', result.ok ? '' : result.reason),
+      loadFailed(error, stageId) {
+        console.error(`[flow] stage "${stageId}" failed to load`);
+        logLoadError(error);
+      },
+    },
+  });
 
   function frame(time) {
     const rawSeconds = previousTime === undefined ? 0 : (time - previousTime) / 1000;
     previousTime = time;
     const renderSeconds = Math.min(rawSeconds, VIEW.maxFrameDelta);
     elapsedSeconds += renderSeconds;
-    /** @type {import('../types.js').SessionEvent[]} */
-    let frameEvents = [];
-    let stageEntered = false;
-    if (pendingLevelId !== null) {
-      const requested = pendingLevelId;
-      pendingLevelId = null;
-      try {
-        loadLevel(requested);
-        stageEntered = true;
-      } catch (error) {
-        if (handleRuntimeLoadError(error)) return;
-      }
-      canvas.focus({ preventScroll: true });
+    // Flow timers, then the stage loader, which swaps stages only behind the closed curtain.
+    lifecycle.beginFrame(renderSeconds);
+    const stage = current();
+    if (stage === null || session === undefined) {
+      // No stage yet (first load pending) or the last build failed: render the persistent objects only.
+      curtain.update(renderSeconds);
+      renderer.render(scene, camera);
+      lifecycle.afterRender();
+      return;
     }
     const actions = resolveActions(keyboard.snapshot(), bindings, prefs, actionMemory);
     actionMemory = actions.memory;
     if (actions.debug) debug?.toggle();
     // actions.pause has no consumer until the pause menu exists.
-    pendingEdges.restart ||= actions.restart;
-    pendingEdges.interact ||= actions.interact;
+    const stepping = lifecycle.stepping;
+    // Restart and interact presses wait in the lifecycle until a fixed step consumes them once: only the first
+    // substep of a frame receives them, so one press never toggles a lamp twice on a slow frame. Presses made
+    // while the stage does not step (victory card, curtain) are dropped.
+    lifecycle.latch(actions);
     let steps = 0;
-    if (!stageEntered)
+    if (stepping && !stageEntered)
       ({ steps, acc: accumulator } = advance(accumulator, rawSeconds, SIM.stepSeconds, SIM.maxSubsteps));
     const timeMode = actions.timeDirection !== 0;
-    const movement = { ...cameraRelativeMovement(actions.move, current().view.cameraRig.yaw), timeMode };
+    const movement = { ...cameraRelativeMovement(actions.move, stage.view.cameraRig.yaw), timeMode };
+    /** @type {import('../types.js').SessionEvent[]} */
+    const frameEvents = [];
     for (let i = 0; i < steps; i += 1) {
-      const input = {
-        movement,
-        timeDirection: actions.timeDirection,
-        restart: i === 0 && pendingEdges.restart,
-        interact: i === 0 && pendingEdges.interact,
-      };
-      const result = stepSession(session, input, SIM.stepSeconds, current().world);
+      const edges = i === 0 ? lifecycle.takeEdges() : { restart: false, interact: false };
+      const input = { movement, timeDirection: actions.timeDirection, ...edges };
+      const result = stepSession(session, input, SIM.stepSeconds, stage.world);
       session = result.session;
       frameEvents.push(...result.events);
-      if (i === 0) clearPendingEdges();
     }
-    const nextStage = nextStageId(levelRegistry.order, current().levelId);
-    if (session.phase === 'complete' && nextStage) {
-      transitionElapsed += steps * SIM.stepSeconds;
-      transition.show(COPY.stages[nextStage]?.name ?? nextStage);
-      if (transitionElapsed >= ISLANDS.transitionSeconds) {
-        try {
-          loadLevel(nextStage);
-          stageEntered = true;
-          frameEvents = [];
-        } catch (error) {
-          transitionElapsed = 0;
-          if (handleRuntimeLoadError(error)) return;
-        }
-      }
-    } else {
-      transitionElapsed = 0;
-      transition.hide();
-    }
+    // Same frame as the event and before rendering, so the completion is saved before any victory animation.
+    lifecycle.stageEvents(frameEvents, stage.levelId);
     const resetThisFrame = stageEntered || hasEvent(frameEvents, EVENT.reset);
     if (resetThisFrame || hasEvent(frameEvents, EVENT.died)) actionMemory = clearActionLatch(actionMemory);
 
@@ -323,23 +352,20 @@ export function createApp(canvas, { saveStore = null } = {}) {
       }
     }
     const alive = phase !== 'dying';
-    const advancingTime = phase === 'alive' && timeMode && !resetThisFrame;
+    const advancingTime = stepping && phase === 'alive' && timeMode && !resetThisFrame;
     const hour = hourOf();
     daylight.update(lighting);
-    current().view.update({ session, deltaSeconds: renderSeconds, instant: resetThisFrame });
+    stage.view.update({ session, deltaSeconds: renderSeconds, instant: resetThisFrame });
     creature.root.visible = alive;
     creature.update(state, elapsedSeconds, renderSeconds);
     splashEffects.update(state, renderSeconds, alive);
     crumbleEffects.update(deathElapsed);
     hud.update({ session, hour, advancingTime, events: frameEvents });
     debug?.update(state, hour, lighting, field, phase, session);
+    curtain.update(renderSeconds);
     renderer.render(scene, camera);
-  }
-
-  function failStart(error) {
-    renderer.setAnimationLoop(null);
-    showMessage(COPY.levelLoadFailed);
-    throw error;
+    stageEntered = false;
+    lifecycle.afterRender();
   }
 
   /**
@@ -403,8 +429,7 @@ export function createApp(canvas, { saveStore = null } = {}) {
         loadLevel(id, carry, carryRules);
       } catch (retryError) {
         console.error(retryError);
-        renderer.setAnimationLoop(null);
-        showMessage(COPY.levelLoadFailed);
+        lifecycle.dispatch({ type: 'fatal', reason: 'stageLoad' });
       }
       return;
     }
@@ -414,7 +439,8 @@ export function createApp(canvas, { saveStore = null } = {}) {
 
   const devTools = import.meta.env.DEV
     ? {
-        loadLevel,
+        // Enters a stage through the flow and the curtain, like the F1 stage buttons.
+        loadLevel: (/** @type {string} */ id) => lifecycle.boot(id),
         levelIds: () => [...levelRegistry.allIds],
         memory: () => ({ ...renderer.info.memory }),
         // Manual save checks, e.g. save.store.update((s, now) => save.progress.createProfile(s, 0, '', now)).
@@ -432,19 +458,10 @@ export function createApp(canvas, { saveStore = null } = {}) {
       window.addEventListener('focus', resetFrameTiming);
       document.addEventListener('visibilitychange', resetFrameTiming);
       if (devTools) globalThis.__halfPastShade = devTools;
-      try {
-        loadLevel(levelId);
-      } catch (error) {
-        if (!(error instanceof LevelLoadError) || levelId === levelRegistry.defaultLevelId) failStart(error);
-        logLoadError(error);
-        try {
-          loadLevel(levelRegistry.defaultLevelId);
-        } catch (fallbackError) {
-          failStart(fallbackError);
-        }
-      }
-      if (import.meta.env.DEV) pendingDevHour = null;
       resize();
+      // Until the title screen exists, the launch enters its stage directly; the stage loads behind the curtain
+      // on the first frames, and a failure leads to the fatal screen.
+      lifecycle.boot(levelId);
       renderer.setAnimationLoop(frame);
     },
     loadLevel,
@@ -458,10 +475,14 @@ export function createApp(canvas, { saveStore = null } = {}) {
       window.removeEventListener('focus', resetFrameTiming);
       document.removeEventListener('visibilitychange', resetFrameTiming);
       if (devTools && globalThis.__halfPastShade === devTools) delete globalThis.__halfPastShade;
+      lifecycle.dispose();
+      screenView?.view.unmount();
+      screenView = null;
+      curtain.dispose();
+      announcer.dispose();
       sceneManager.unload();
       keyboard.dispose();
       hud.dispose();
-      transition.dispose();
       debug?.dispose();
       daylight.dispose();
       for (const root of [creature.root, splashEffects.root, crumbleEffects.root]) disposeObject3D(root);

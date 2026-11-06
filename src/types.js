@@ -473,7 +473,7 @@
  * @typedef {{ type: 'submitName', name: string }} SubmitNameEvent
  * @typedef {{ type: 'chooseStage', stageId: string }} ChooseStageEvent
  * @typedef {{ type: 'stageReady', stageId: string }} StageReadyEvent
- * @typedef {{ type: 'stageFailed', stageId: string }} StageFailedEvent
+ * @typedef {{ type: 'stageFailed', stageId: string, reason?: string }} StageFailedEvent reason is diagnostic only.
  * @typedef {{ type: 'stageCompleted', stageId: string }} StageCompletedEvent From the session's completed event.
  * @typedef {{ type: 'fatal', reason: FatalReason }} FatalEvent
  * @typedef {BootedEvent | ActivateEvent | TickEvent | MenuEvent | CommandEvent | NewProfileEvent

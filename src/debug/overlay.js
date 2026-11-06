@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { EXPOSURE, PLAYER, SHADOW_VIEW } from '../config.js';
 import { COPY } from '../ui/copy.js';
+import { stageName } from '../ui/stage-card.js';
 import { isPointSafe } from '../shadow/query.js';
 import { createEdgeSampleOffsets, NO_EXPOSURE } from '../game/exposure.js';
 
@@ -86,7 +87,7 @@ export function createDebugOverlay(scene, { stages, onSelectStage }) {
   const buttons = stages.map((stage) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = COPY.stages[stage.id]?.name ?? stage.id;
+    button.textContent = stageName(stage.id);
     const select = () => onSelectStage(stage.id);
     button.addEventListener('click', select);
     stageButtons.append(button);
