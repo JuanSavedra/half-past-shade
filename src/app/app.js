@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import { CLOCK, FLOW, VIEW, SIM } from '../config.js';
+import { CLOCK, FLOW, VIEW, SIM, HINTS } from '../config.js';
 import { resetAccumulator } from './fixed-step.js';
 import { frameSteps } from './pause.js';
 import { createSceneManager, LevelLoadError } from './scene-manager.js';
 import { disposeObject3D } from './dispose.js';
 import { createKeyboard } from '../input/keyboard.js';
 import { applyBindingOverrides } from '../input/bindings.js';
+import { formatBinding } from '../input/binding-labels.js';
 import { inputPrefsFromSettings } from './settings.js';
 import { createGamepadSource } from '../input/gamepad.js';
 import { createActionMemory, clearActionLatch, resolveActions } from '../input/actions.js';
@@ -18,6 +19,7 @@ import * as progress from '../game/progress.js';
 import { createSession, stepSession } from '../game/session.js';
 import { stageRuleOverrides } from '../game/rules.js';
 import { EVENT, hasEvent } from '../game/events.js';
+import { createHintState, stepHints, revealNextHint, getHintView } from '../game/hints.js';
 import { clockHour } from '../time/clock.js';
 import { buildLevelView } from '../world/scene-builder.js';
 import { createDaylight } from '../world/daylight.js';
@@ -28,6 +30,7 @@ import { createHud } from '../ui/hud.js';
 import { createCurtain } from '../ui/curtain.js';
 import { createAnnouncer } from '../ui/announcer.js';
 import { stageCard, stageCardText } from '../ui/stage-card.js';
+import { resolveStageCopy } from '../ui/stage-copy.js';
 import { COPY } from '../ui/copy.js';
 import { createStageLifecycle } from './stage-lifecycle.js';
 import { createDebugOverlay } from '../debug/overlay.js';
@@ -37,6 +40,12 @@ import { fastForwardSession, isPositionClear } from '../dev/carry-over.js';
 /**
  * Development-only start overrides for loadLevel.
  * @typedef {{ hour?: number, rawHour?: string, position?: import('../types.js').Point2 }} DevStart
+ * @typedef {object} HintsPort
+ * @property {() => {view:import('../game/hints.js').HintView, texts:readonly string[]}} get
+ * @property {() => void} revealNext
+ * @property {() => void} requestOpen
+ * @property {() => boolean} consumeOpenRequest
+ * @property {() => boolean} isNoticeEnabled
  */
 
 /**
@@ -142,12 +151,65 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
       }
     : levelRegistry;
 
+  // An attempt belongs to a loaded stage, independently of world resets and saved progress.
+  function createStageHints(levelId) {
+    let state = createHintState();
+    let openRequested = false;
+    const texts = resolveStageCopy(levelId).hints;
+    const rules = { offerAfterDeaths: HINTS.offerAfterDeaths, available: texts.length };
+    const formatHint = (text) =>
+      text.replace(/\{(\w+)\}/g, (token, action) => {
+        if (!Object.hasOwn(bindings, action)) return token;
+        return (
+          bindings[action]
+            .filter((binding) => binding.device === 'keyboard')
+            .map((binding) => formatBinding(binding, COPY.bindings))
+            .join(COPY.pause.keyJoin) || COPY.bindings.unbound
+        );
+      });
+    /** @type {HintsPort} */
+    const port = {
+      get: () => ({ view: getHintView(state, rules), texts: texts.map(formatHint) }),
+      revealNext() {
+        state = revealNextHint(state, rules);
+      },
+      requestOpen() {
+        openRequested = true;
+      },
+      consumeOpenRequest() {
+        const requested = openRequested;
+        openRequested = false;
+        return requested;
+      },
+      isNoticeEnabled: () => settingsService.get().hintNotice !== false,
+    };
+    return {
+      port,
+      step(events) {
+        state = stepHints(state, events);
+      },
+    };
+  }
+  let stageHints = null;
   const sceneManager = createSceneManager({
     registry: managerRegistry,
     previousStageIds: (levelId) => previousStageIds(levelRegistry.order, levelId),
     validateLevel,
     compileLevel,
-    buildView: (stage) => buildLevelView(stage, { scene, camera, hud }),
+    buildView(stage) {
+      stageHints = null;
+      const attempt = createStageHints(stage.levelId);
+      const view = buildLevelView(stage, {
+        scene,
+        camera,
+        hud,
+        hintsPort: attempt.port,
+        requestPause: () => lifecycle.dispatch({ type: 'pause' }),
+        announce: announcer.say,
+      });
+      stageHints = attempt;
+      return view;
+    },
   });
 
   let session;
@@ -274,7 +336,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
     resetPresentation(session.player);
     daylight.update(session.lighting);
     stage.view.update({ session, deltaSeconds: 0, instant: true });
-    hud.update({ session, hour: hourOf(), advancingTime: false, events: [] });
+    hud.update({ session, hour: hourOf(), advancingTime: false, events: [], hints: stageHints.port.get().view });
     debug?.setStage(levelId);
     return { positionKept };
   }
@@ -287,6 +349,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
 
   function unloadLevel() {
     sceneManager.unload();
+    stageHints = null;
     session = undefined;
     creature.root.visible = false;
     splashEffects.reset();
@@ -408,6 +471,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
       session = result.session;
       frameEvents.push(...result.events);
     }
+    stageHints.step(frameEvents);
     // Same frame as the event and before rendering, so the completion is saved before any victory animation.
     lifecycle.stageEvents(frameEvents, stage.levelId);
     const resetThisFrame = stageEntered || hasEvent(frameEvents, EVENT.reset);
@@ -433,7 +497,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
     creature.update(state, elapsedSeconds, presentationSeconds);
     splashEffects.update(state, presentationSeconds, alive);
     crumbleEffects.update(deathElapsed);
-    hud.update({ session, hour, advancingTime, events: frameEvents });
+    hud.update({ session, hour, advancingTime, events: frameEvents, hints: stageHints.port.get().view });
     debug?.update({ session, stage: current(), events: frameEvents });
     curtain.update(renderSeconds);
     notifyFrame({ deltaSeconds: renderSeconds, raw, running: stepping, pausePressed, gamepadDisconnected });
@@ -559,6 +623,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
     get currentLevelId() {
       return current()?.levelId ?? null;
     },
+    getHintsPort: () => stageHints?.port ?? null,
     flow: lifecycle,
     getBindings: () => bindings,
     onBindingsChange(listener) {

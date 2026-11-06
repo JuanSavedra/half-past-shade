@@ -195,6 +195,72 @@ h1 {
   filter: drop-shadow(0 0 9px #ffcb7d88) drop-shadow(0 4px 5px #34202f66);
 }
 
+.hint-notice {
+  position: absolute;
+  top: 136px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border: 1px solid #a47a59;
+  border-radius: 16px;
+  color: #634333;
+  background: #f4dfbd;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.hint-notice[hidden] {
+  display: none;
+}
+.hint-notice .screen-ornament {
+  display: flex;
+  width: 16px;
+  margin: 0;
+}
+.hint-notice svg {
+  width: 16px;
+  height: 16px;
+}
+.hint-card {
+  max-height: 75vh;
+  overflow-y: auto;
+}
+.hint-card h3 {
+  margin: 20px 0 8px;
+  font-size: 15px;
+}
+.hint-text {
+  max-width: 42ch;
+  margin: 0 auto 18px;
+  line-height: 1.6;
+}
+.hint-text:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 5px;
+}
+.hint-complete {
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+@media (max-width: 720px) {
+  .hint-notice {
+    top: 178px;
+    right: 12px;
+    left: auto;
+    transform: none;
+  }
+}
+@media (min-width: 721px) and (max-height: 600px) {
+  .hint-notice {
+    top: 110px;
+  }
+}
+
 .controls {
   position: absolute;
   bottom: 21px;
@@ -691,6 +757,9 @@ pre.render-error {
 .menu {
   display: grid;
   gap: 9px;
+}
+.menu[hidden] {
+  display: none;
 }
 .menu-button {
   width: 100%;

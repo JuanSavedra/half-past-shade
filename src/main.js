@@ -95,6 +95,7 @@ function mountGame() {
       settingsService,
       bindings: app.bindings,
       onInputFrame: app.onFrame,
+      hints: app.getHintsPort(),
       ...(freshPause ? { focusKey: 'resume' } : {}),
     }),
     setBackdrop({ hudVisible, inert }) {
@@ -118,19 +119,20 @@ function mountGame() {
       const menu = resolveMenuActions(raw.gamepad, menuMemory, deltaSeconds);
       menuMemory = menu.memory;
       const keyboardNav = resolveMenuNav(raw, app.bindings);
-      host.handleMenuIntent(
-        guardResumeNav(
-          {
-            vertical: keyboardNav.vertical || menu.intent.vertical,
-            horizontal: keyboardNav.horizontal || menu.intent.horizontal,
-            confirm: keyboardNav.confirm || menu.intent.confirm,
-            back: keyboardNav.back || menu.intent.back,
-          },
-          app.flow.state.screen,
-          pausedSeconds,
-          FLOW.pauseResumeGuardSeconds,
-        ),
+      const nav = guardResumeNav(
+        {
+          vertical: keyboardNav.vertical || menu.intent.vertical,
+          horizontal: keyboardNav.horizontal || menu.intent.horizontal,
+          confirm: keyboardNav.confirm || menu.intent.confirm,
+          back: keyboardNav.back || menu.intent.back,
+        },
+        app.flow.state.screen,
+        pausedSeconds,
+        FLOW.pauseResumeGuardSeconds,
       );
+      // The keyboard pause action resumes directly, including while the local hint card is open.
+      if (nav.back && keyboardNav.back && app.flow.state.screen === 'paused') app.flow.dispatch({ type: 'resume' });
+      else host.handleMenuIntent(nav);
     }
   });
   app.hud.setPauseHandler(requestPause);

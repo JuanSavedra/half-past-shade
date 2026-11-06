@@ -233,17 +233,23 @@ Options opens from the title without a profile or from pause without resuming th
 
 `app/settings.js` owns one sanitized, immutable settings snapshot per device, shared by every profile. Updates notify consumers immediately and commit after 300 ms of quiet time; the bootstrap merges them into the latest save so progress written meanwhile is retained. Leaving Options, hiding the page, pagehide, and HMR disposal flush pending changes. No-op updates do not schedule writes. The app reads saved input preferences at boot and subscribes to mode changes.
 
-Only Hold/Toggle is currently visible. `SETTINGS.rows` keeps four volume sliders, hint notice, high contrast, and CRT hidden until their effects are implemented. Their saved values are preserved. The prepared controls use the same service and schema; CRT null displays the provisional off default. The HUD control wording still describes Hold; adapting those HUD labels belongs to the binding-text work.
+Hold/Toggle and Hint notice are visible. `SETTINGS.rows` keeps four volume sliders, high contrast, and CRT hidden until their effects are implemented. Their saved values are preserved. The prepared controls use the same service and schema; CRT null displays the provisional off default. The HUD control wording still describes Hold; adapting those HUD labels belongs to the binding-text work.
 
 ### Pause
 
-Esc or P and the persistent Pause button open a parchment menu over the frozen stage and inert HUD. Resume returns to the same position and clock, Restart queues the same reset as R, Castle map opens stage selection with a return target of pause, and Title unloads the stage immediately without confirmation. Options opens the device settings and returns to pause; Hint remains hidden until its task supplies it. Fresh pauses focus Resume; returning from the map restores the menu focus. The opening stage banner is dismissed when a menu opens.
+Esc or P and the persistent Pause button open a parchment menu over the frozen stage and inert HUD. Resume returns to the same position and clock, Restart queues the same reset as R, Castle map opens stage selection with a return target of pause, and Title unloads the stage immediately without confirmation. Options opens the device settings and returns to pause; Hint opens the progressive hint card. Fresh pauses focus Resume; returning from the map restores the menu focus. The opening stage banner is dismissed when a menu opens.
 
 Blur, a hidden tab, and entering or leaving fullscreen request a pause only while the flow is playing or in the future immunity lap. Repeated signals never resume the game, and becoming visible or focused does not resume it. A 0.2-second navigation guard discards a late Escape immediately after pausing; native button activation and mouse Resume stay available. The guard resets on every pause entry, including returning from the map.
 
 `app/pause.js` gates fixed-step planning: no simulation step runs on the pause-press frame or while paused, and accumulated frame time is cleared. Keyboard state, the time latch, and pending simulation edges are discarded on suspension; a menu restart survives the input clear and waits for the next fixed step. Death progress freezes and continues on resume. Menu input and rendering continue after Title unloads the stage. `app/auto-pause.js` owns browser listeners and removes them on disposal. Gamepad disconnect handling consumes the shared polling source and pauses before the next simulation step. The HUD pause label derives its keys from the active binding map through `input/binding-labels.js`; the remapping UI remains pending.
 
 Pure tests protect step gating, resumption, auto-pause decisions, navigation guards, deterministic sessions with inserted pauses, frozen death progress, and restart edges. The browser menu, focus, HUD label, fullscreen and tab events are checked manually.
+
+### Progressive hints
+
+Hint is always available between Restart and Options in pause, including a fallback for stages without hint text. Opening the card reveals nothing automatically: the player chooses a gentle nudge, then a clearer hint. Back or Backspace closes the card and restores focus to Hint; the keyboard pause binding resumes directly. Keyboard and controller navigation use the shared menus.
+
+`game/hints.js` counts only `died` events. The HUD offers the first hint after three deaths and the next after six, hides the notice during crumbling or after completion, and stops offering once all hints are revealed. Clicking the notice pauses and opens the card. Device-wide Hint notice in Options hides only that notice. R, pause Restart, death resets, and Options preserve the current attempt; a successful stage load (including the same stage or HMR) starts fresh. Hint state stays out of the session and saves. Stage hint text supports action tokens such as `{interact}`, formatted from the current keyboard bindings.
 
 ### Castle map
 

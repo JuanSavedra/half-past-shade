@@ -1,3 +1,3 @@
 // @ts-check
 // Progressive hints and the rewind prompt.
-export {};
+export const HINTS = { offerAfterDeaths: 3 };

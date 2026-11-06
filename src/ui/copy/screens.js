@@ -43,6 +43,7 @@ export const SCREENS_COPY = {
     heading: 'Paused',
     resume: 'Resume',
     restart: 'Restart',
+    hint: 'Hint',
     options: 'Options',
     castleMap: 'Castle map',
     quitToTitle: 'Title',

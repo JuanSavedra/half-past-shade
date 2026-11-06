@@ -11,5 +11,5 @@ export const SETTINGS_DEFAULTS = {
 export const SETTINGS = {
   commitDebounceMs: 300,
   volumeStepPercent: 5,
-  rows: { shiftMode: true, volume: false, hintNotice: false, highContrast: false, crt: false },
+  rows: { shiftMode: true, volume: false, hintNotice: true, highContrast: false, crt: false },
 };
