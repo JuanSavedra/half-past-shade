@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "bench": "vitest bench --run --reporter=default",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
