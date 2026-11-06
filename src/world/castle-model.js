@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CASTLE as C, PLAYER } from '../config.js';
+import { CASTLE as C, CUTAWAY, PLAYER } from '../config.js';
 import { createCastleKit, variation } from './castle-kit.js';
 import { createKitDecor } from './kit-decor.js';
 import { getKitView } from './kit-views/index.js';
@@ -30,6 +30,8 @@ export function createCastleModels(layout) {
   const tint = () => C.stone[Math.floor(variation(stoneIndex++) * C.stone.length)];
   const occluders = new Map();
   const coverBoxes = new Map();
+  // Structures drawn translucent at all times; read from the raw level, never from compiled parts.
+  const cutaways = new Set(layout.level.structures.filter((s) => s.cutaway === true).map((s) => s.id));
   const tallStructures = new Set(
     layout.parts
       .filter((part) => part.structureId && part.z0 <= 0.01 && part.z1 - part.z0 >= C.occluderMinHeight)
@@ -51,11 +53,12 @@ export function createCastleModels(layout) {
       });
   }
 
-  // Tall grounded structures get their own fading material so they can be cut away when they hide the creature.
+  // Tall grounded structures get their own fading material so they can be cut away when they hide the creature;
+  // cutaway structures get one whatever their height, so they can stay translucent.
   function occluderKey(structureId, glow = false) {
-    if (!tallStructures.has(structureId)) return glow ? 'glow' : 'stone';
+    if (!tallStructures.has(structureId) && !cutaways.has(structureId)) return glow ? 'glow' : 'stone';
     const key = `cover:occluder:${structureId}${glow ? ':glow' : ''}`;
-    if (!occluders.has(key)) occluders.set(key, partBoxes(structureId));
+    if (!occluders.has(key)) occluders.set(key, { structureId, boxes: partBoxes(structureId) });
     return key;
   }
 
@@ -243,16 +246,19 @@ export function createCastleModels(layout) {
           Math.abs(player.y - cover.y) < cover.d / 2 + PLAYER.radius;
         if (!coverBoxes.has(cover.structureId)) coverBoxes.set(cover.structureId, partBoxes(cover.structureId));
         const hidden = !underneath && hidesPlayer(coverBoxes.get(cover.structureId), player);
+        const target = underneath ? C.coveredRoofOpacity : hidden ? C.occluderCutawayOpacity : 1;
         fade(
           material,
-          underneath ? C.coveredRoofOpacity : hidden ? C.occluderCutawayOpacity : 1,
+          cutaways.has(cover.structureId) ? Math.min(target, CUTAWAY.roofOpacity) : target,
           deltaSeconds,
           instant,
         );
       }
-      for (const [key, boxes] of occluders) {
+      for (const [key, { structureId, boxes }] of occluders) {
         const material = materials.get(key);
-        if (material) fade(material, hidesPlayer(boxes, player) ? C.occluderCutawayOpacity : 1, deltaSeconds, instant);
+        if (!material) continue;
+        const target = hidesPlayer(boxes, player) ? C.occluderCutawayOpacity : 1;
+        fade(material, cutaways.has(structureId) ? Math.min(target, CUTAWAY.opacity) : target, deltaSeconds, instant);
       }
     },
   };

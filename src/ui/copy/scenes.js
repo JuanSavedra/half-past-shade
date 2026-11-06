@@ -64,6 +64,14 @@ export const SCENES_COPY = {
     canvas:
       "A low-poly castle wall walk between two chasms, with a crenellated parapet, a roofed bastion, and two turrets on rocky islands. Cross the west gap on the sunset turret's shadow, wait in the bastion through dusk, and cross the east gap on the moonrise turret's shadow to the south tower room. Use WASD or arrow keys to move, hold right Shift to rewind time, and hold left Shift to advance it, including while moving. The camera is fixed.",
   },
+  'tower-interior': {
+    subtitle: 'Tower Interior',
+    chapter: 'THE LOWER CASTLE',
+    reset: 'Return to landing',
+    area: 'Stay in shadow. A window is only dangerous while its light is on its side.',
+    canvas:
+      "A low-poly tower hall split by a long wall, with a narrow bay whose east and south windows have night shutters. Cross the hall in the late afternoon gap, wait at the bay's doorway through sunset and moonrise, and enter the bay while its shutters are closed to reach the trapdoor. Use WASD or arrow keys to move, hold right Shift to rewind time, and hold left Shift to advance it, including while moving. The camera is fixed.",
+  },
   'lower-courtyard': {
     subtitle: 'Lower Courtyard',
     chapter: 'THE LOWER CASTLE',

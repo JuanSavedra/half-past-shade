@@ -163,7 +163,9 @@
  * @typedef {{ lethalLight: boolean }} LevelRules
  * @typedef {{ id: string, x: number, y: number, h: number, radius: number, initiallyOn: boolean }} Lamp
  * @typedef {{ id: string, type: string, [key: string]: unknown }} MechanismData
- * @typedef {{ id: string, type: string, x: number, y: number, rotationDegrees?: number, collision?: 'none', appearance?: 'cave' | 'vault' | 'masonry' | 'trim', [key: string]: any }} Structure
+ * @typedef {{ id: string, type: string, x: number, y: number, rotationDegrees?: number, collision?: 'none', appearance?: 'cave' | 'vault' | 'masonry' | 'trim', cutaway?: boolean, [key: string]: any }} Structure
+ * cutaway: presentation only; the castle model draws the structure translucent at all times. compileLevel never
+ * copies it into parts, colliders or covers, so it cannot change shadows, collision or safety.
  * rotationDegrees: any finite angle about (x, y); colliders stay exact only at multiples of 90 degrees, so
  * any other angle requires collision: 'none' and compiles to scenery (see src/level/rotation.js).
  * Window wall (src/level/kit/window-wall.js): axis-aligned, w !== d; the long side carries the openings. offset is

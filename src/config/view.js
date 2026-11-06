@@ -31,3 +31,10 @@ export const VIEW = {
 export const MECHANISM_VIEW = {
   fallbackColor: 0xd94fd0, // development placeholder, deliberately outside the palette
 };
+
+// Structures marked `cutaway: true` (camera-side walls and roofs of interiors) are always drawn at this opacity,
+// so the fixed camera sees the floor, beams and creature inside. Presentation only (prototype value).
+export const CUTAWAY = {
+  opacity: 0.28, // walls
+  roofOpacity: 0.1, // roofs
+};

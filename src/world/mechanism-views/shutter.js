@@ -1,6 +1,6 @@
 // Shutter view: a two-leaf plank panel inside the prepared opening box, centered in the wall thickness, shown while
-// the resolved state is closed (an instant swap, never animated by real time). It fades with the wall when the wall
-// hides the creature from the fixed camera. The analytical shutter prism alone casts the shadow.
+// the resolved state is closed (an instant swap, never animated by real time). It fades when the panel itself hides
+// the creature from the fixed camera. The analytical shutter prism alone casts the shadow.
 import * as THREE from 'three';
 import { CASTLE, WINDOW_VIEW as V } from '../../config.js';
 import { createSightline } from '../sightline.js';
@@ -52,15 +52,14 @@ export function createShutterView(spec, context) {
   }
   panel.visible = false;
 
-  // The cutaway follows the whole wall, like the castle model's occluder fade.
+  // The panel fades only while the panel itself hides the creature, so a closed shutter stays readable through a
+  // translucent or faded wall.
   const wall = (context?.level?.structures ?? []).find((s) => s.id === spec.wallId);
   const sightline = createSightline(context?.level);
-  const wallBox = wall
-    ? new THREE.Box3(
-        new THREE.Vector3(wall.x - wall.w / 2, 0, wall.y - wall.d / 2),
-        new THREE.Vector3(wall.x + wall.w / 2, wall.h, wall.y + wall.d / 2),
-      )
-    : null;
+  const panelBox = new THREE.Box3(
+    new THREE.Vector3(box.x - box.w / 2, box.z0, box.y - box.d / 2),
+    new THREE.Vector3(box.x + box.w / 2, box.z1, box.y + box.d / 2),
+  );
   const tall = Boolean(wall) && wall.h >= CASTLE.occluderMinHeight;
 
   return {
@@ -68,7 +67,7 @@ export function createShutterView(spec, context) {
     update(state, _frame, view) {
       panel.visible = state?.closed === true;
       if (!tall || !view?.player) return;
-      const target = sightline.hidesPlayer([wallBox], view.player) ? CASTLE.occluderCutawayOpacity : 1;
+      const target = sightline.hidesPlayer([panelBox], view.player) ? CASTLE.occluderCutawayOpacity : 1;
       for (const entry of materials) sightline.fade(entry, target, view.deltaSeconds, view.instant);
     },
     dispose() {
