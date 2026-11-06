@@ -246,8 +246,8 @@ export function createStageLifecycle(deps) {
       dispatch({ type: 'booted', webgl: true, directStageId });
     },
     /**
-     * Starts the flow over and enters stageId through the direct-stage shortcut, used for development stage
-     * switches and Play until the profile screens are implemented.
+     * Starts the flow over and enters stageId through the direct-stage shortcut for development stage switches.
+     * Normal Play follows the profile screens through dispatch.
      * @param {string} stageId
      */
     boot(stageId) {

@@ -555,7 +555,10 @@ pre.render-error {
   pointer-events: auto;
 }
 .gate,
-.screen[data-screen='title'] {
+.screen[data-screen='title'],
+.screen[data-screen='profiles'],
+.screen[data-screen='profileCreate'],
+.screen[data-screen='levelSelect'] {
   position: absolute;
   inset: 0;
   display: grid;
@@ -666,4 +669,114 @@ pre.render-error {
   .gate-button {
     animation: none;
   }
+}
+
+.profiles-panel {
+  width: min(560px, 100%);
+}
+.panel h2 {
+  margin: 0 0 22px;
+  font-size: clamp(25px, 5vw, 32px);
+  font-weight: normal;
+  text-wrap: balance;
+}
+.profile-slots {
+  padding: 0;
+  margin: 0 0 20px;
+  list-style: none;
+  text-align: left;
+}
+.profile-slot + .profile-slot {
+  margin-top: 14px;
+}
+.slot-label {
+  margin: 0 0 5px;
+  color: var(--wine);
+  font-size: 12px;
+}
+.profile-slot .menu {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.profile-summary {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  font-size: 12px;
+}
+.profile-name {
+  overflow-wrap: anywhere;
+  font-size: 20px;
+}
+.profile-current {
+  color: var(--wine);
+  font-weight: bold;
+}
+.profile-delete {
+  width: auto;
+  padding-inline: 12px;
+  font-size: 14px;
+}
+.profile-create-panel form {
+  text-align: left;
+}
+.profile-create-panel label {
+  display: block;
+  margin-bottom: 8px;
+}
+.profile-create-panel input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px;
+  border: 1px solid #9b705b;
+  border-radius: 4px;
+  background: #fff4d780;
+  color: var(--ink);
+  font: inherit;
+  font-size: 20px;
+}
+.profile-create-panel input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.profile-create-panel .screen-hint {
+  margin-top: 12px;
+}
+.profile-error {
+  min-height: 1.4em;
+  color: var(--wine);
+  font-size: 14px;
+}
+.profile-actions {
+  display: grid;
+  gap: 9px;
+}
+.save-notice {
+  margin: 18px 0 0;
+  color: var(--wine);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  overflow-y: auto;
+  background: #352330ba;
+}
+.confirm-dialog p {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.menu-button.destructive {
+  color: #fff4d7;
+  background: var(--wine);
 }

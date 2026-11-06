@@ -57,24 +57,16 @@ function mountGame() {
     registry: viewRegistry,
     announcer: app.announcer,
     api: {
-      dispatch(event) {
-        // Profiles are already persisted by the existing store, but their screens arrive separately. Until
-        // those views exist, Play starts the first stage without creating or replacing any saved profile.
-        if (
-          event.type === 'play' &&
-          app.flow.state.screen === 'title' &&
-          !viewRegistry.has('profiles') &&
-          !viewRegistry.has('profileCreate')
-        ) {
-          app.flow.boot(levelRegistry.defaultLevelId);
-          return;
-        }
-        app.flow.dispatch(event);
-      },
+      dispatch: (event) => app.flow.dispatch(event),
       focusGame: app.focusGame,
       gesture,
     },
-    getProps: () => ({ persistent: saveStore.persistent }),
+    getProps: () => ({
+      save: saveStore.get(),
+      saveStatus: saveStore.status,
+      persistent: saveStore.persistent,
+      order: levelRegistry.order,
+    }),
     setBackdrop({ hudVisible, inert }) {
       app.hud.setPresentation({ visible: hudVisible, inert });
       canvas.inert = inert;

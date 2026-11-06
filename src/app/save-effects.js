@@ -1,7 +1,7 @@
 // @ts-check
 // Bridge between the app screen flow (src/app/flow.js) and the save: the profile part of FlowContext and the
 // execution of the flow's profile, progress, and persistSave effects. Pure apart from the injected store.
-import { SLOT_COUNT, isValidProfileName } from '../save/schema.js';
+import { SLOT_COUNT, isSlotIndex, isValidProfileName } from '../save/schema.js';
 import {
   PROFILE_FLAGS,
   countProfiles,
@@ -55,6 +55,7 @@ export function profileFlowContext(save, order) {
     profileCount: countProfiles(save),
     maxProfiles: SLOT_COUNT,
     isValidName: isValidProfileName,
+    isProfileSlotEmpty: (slot) => isSlotIndex(slot) && save.slots[slot] === null,
     canSkipReunion: getFlag(profile, PROFILE_FLAGS.reunionSeen),
     isUnlocked: (stageId) => isStageUnlocked(profile, order, stageId),
   };
@@ -63,7 +64,7 @@ export function profileFlowContext(save, order) {
 /**
  * Applies one flow effect to the save. Effects that do not concern the save, and invalid ones (unknown profile id,
  * no free slot, no active profile), return the same reference.
- * - createProfile: the first empty slot, made active.
+ * - createProfile: the chosen empty slot (or the first empty slot), made active.
  * - recordCompletion: completion plus the map cursor (lastStageId) on the active profile.
  * - markCampaignComplete: the campaignComplete flag (idempotent).
  * - markReunionSeen: the reunionSeen flag, which allows skipping the reunion afterwards.
@@ -75,7 +76,7 @@ export function profileFlowContext(save, order) {
 export function applySaveEffect(save, effect, now) {
   switch (effect.type) {
     case 'createProfile': {
-      const slot = firstEmptySlot(save);
+      const slot = effect.slotIndex === undefined ? firstEmptySlot(save) : effect.slotIndex;
       return slot === null ? save : createProfile(save, slot, effect.name, now);
     }
     case 'selectProfile': {

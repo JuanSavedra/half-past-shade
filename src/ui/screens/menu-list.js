@@ -5,10 +5,10 @@ const menus = new WeakMap();
 export const menuFor = (element) => menus.get(element);
 
 /** A roving tab stop; disabled actions stay focusable and never activate. */
-export function createMenuList(container, items, { focusKey = null } = {}) {
+export function createMenuList(container, items, { focusKey = null, role = 'menu', roving = true } = {}) {
   const visible = items.filter((item) => !item.hidden);
   const focusable = visible.map((item) => ({ ...item, focusable: true }));
-  const element = h('div', { class: 'menu', role: 'menu' });
+  const element = h('div', { class: 'menu', role });
   let current = initialFocusIndex(focusable, focusKey);
   const disposers = [];
   const buttons = visible.map((item, index) => {
@@ -16,17 +16,18 @@ export function createMenuList(container, items, { focusKey = null } = {}) {
       'button',
       {
         type: 'button',
-        role: 'menuitem',
-        class: 'menu-button',
+        role: role === 'menu' ? 'menuitem' : null,
+        class: `menu-button ${item.className ?? ''}`.trim(),
+        'aria-label': item.ariaLabel,
         dataset: { focusKey: item.key },
-        tabindex: index === current ? '0' : '-1',
+        tabindex: !roving || index === current ? '0' : '-1',
         'aria-disabled': item.disabled ? 'true' : 'false',
       },
       item.label,
     );
     const onFocus = () => {
       current = index;
-      for (const candidate of buttons) candidate.tabIndex = candidate === button ? 0 : -1;
+      if (roving) for (const candidate of buttons) candidate.tabIndex = candidate === button ? 0 : -1;
     };
     const onPointer = (event) => {
       if (event.pointerType !== 'touch') button.focus({ preventScroll: true });

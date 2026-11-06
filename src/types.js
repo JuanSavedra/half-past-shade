@@ -446,6 +446,7 @@
  * @property {boolean} stageReady True once the runtime confirmed stageId is built.
  * @property {number} elapsed Seconds in the current timed screen or immunity lap (kept through its pause menus).
  * @property {null | { kind: 'deleteProfile', profileId: string }} confirm Pending confirmation dialog.
+ * @property {SlotIndex | null} profileSlot Empty slot chosen for profile creation; null uses the first empty slot.
  * @property {FlowBoot} boot
  * @property {FatalReason | null} fatalReason
  */
@@ -461,6 +462,7 @@
  * @property {number} maxProfiles
  * @property {(name: string) => boolean} isValidName True for the empty name (a default name is applied later).
  * @property {boolean} canSkipReunion True only when the active profile has already seen the reunion.
+ * @property {(slot: SlotIndex) => boolean} [isProfileSlotEmpty] Checks a chosen creation slot against the current save.
  */
 
 /**
@@ -469,7 +471,7 @@
  * @typedef {{ type: 'tick', seconds: number }} TickEvent Real frame seconds, dispatched every frame.
  * @typedef {{ type: 'play' | 'levels' | 'options' | 'profiles' | 'credits' }} MenuEvent
  * @typedef {{ type: 'back' | 'confirm' | 'resume' | 'restart' | 'quit' | 'hint' | 'pause' | 'skip' }} CommandEvent
- * @typedef {{ type: 'newProfile' }} NewProfileEvent
+ * @typedef {{ type: 'newProfile', slotIndex?: SlotIndex }} NewProfileEvent
  * @typedef {{ type: 'selectProfile', profileId: string }} SelectProfileEvent
  * @typedef {{ type: 'deleteProfile', profileId: string }} DeleteProfileEvent
  * @typedef {{ type: 'confirmYes' | 'confirmNo' }} ConfirmAnswerEvent
@@ -492,7 +494,7 @@
  * @typedef {{ type: 'recordCompletion', stageId: string }} RecordCompletionEffect
  * @typedef {{ type: 'markCampaignComplete' }} MarkCampaignCompleteEffect Must be idempotent.
  * @typedef {{ type: 'markReunionSeen' }} MarkReunionSeenEffect
- * @typedef {{ type: 'createProfile', name: string }} CreateProfileEffect Also makes the new profile active.
+ * @typedef {{ type: 'createProfile', name: string, slotIndex?: SlotIndex }} CreateProfileEffect Also makes the new profile active.
  * @typedef {{ type: 'selectProfile', profileId: string }} SelectProfileEffect
  * @typedef {{ type: 'deleteProfile', profileId: string }} DeleteProfileEffect
  * @typedef {{ type: 'persistSave' }} PersistSaveEffect

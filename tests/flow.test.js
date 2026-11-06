@@ -69,6 +69,30 @@ const toReunion = (ctx = makeCtx()) =>
 const toLap = (ctx = makeCtx()) => step(toReunion(ctx), { type: 'tick', seconds: FLOW.reunionSeconds }, ctx).state;
 
 describe('app flow: boot and title', () => {
+  it('keeps the chosen empty slot through creation and rejects an occupied or invalid slot', () => {
+    const ctx = makeCtx({ isProfileSlotEmpty: (slot) => slot === 2 });
+    const profiles = step(toTitle(ctx), { type: 'profiles' }, ctx).state;
+    const creation = step(profiles, { type: 'newProfile', slotIndex: 2 }, ctx).state;
+    expect(creation).toMatchObject({ screen: 'profileCreate', profileSlot: 2 });
+    const submitted = step(creation, { type: 'submitName', name: '' }, ctx);
+    expect(submitted.state).toMatchObject({ screen: 'transition', stageId: 'first', profileSlot: null });
+    expect(submitted.effects.slice(0, 3)).toEqual([
+      { type: 'createProfile', slotIndex: 2, name: '' },
+      { type: 'persistSave' },
+      { type: 'startStage', stageId: 'first', immune: false },
+    ]);
+    for (const slotIndex of [0, -1, 3, 1.5, '2', null]) {
+      expect(step(profiles, { type: 'newProfile', slotIndex }, ctx).state).toBe(profiles);
+    }
+    expect(step(creation, { type: 'submitName', name: '' }, makeCtx({ isProfileSlotEmpty: () => false }))).toEqual({
+      state: creation,
+      effects: [],
+    });
+    const back = step(creation, { type: 'back' }, ctx).state;
+    expect(back.profileSlot).toBe(null);
+    expect(step(back, { type: 'newProfile' }, ctx).state.profileSlot).toBe(null);
+  });
+
   it('starts in boot with simulation stopped', () => {
     const state = createFlowState();
     expect(state.screen).toBe('boot');

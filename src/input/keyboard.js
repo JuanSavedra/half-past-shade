@@ -20,7 +20,7 @@ export function createKeyboard(bindings) {
   }
 
   function keyup(event) {
-    if (editable(event.target)) return;
+    // Always release: focus may have moved into an editable field while the key was held.
     state.release(event.code);
   }
 
