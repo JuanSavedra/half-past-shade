@@ -10,3 +10,6 @@ declare class URLSearchParams {
 interface ImportMeta {
   glob(pattern: string | string[], options?: { eager?: boolean; import?: string }): Record<string, unknown>;
 }
+
+// HTML structured clone, available in browsers and Node 24.
+declare function structuredClone<T>(value: T): T;

@@ -11,6 +11,7 @@ import { levelRegistry } from '../level/registry.js';
 import { assertValidLevel, formatLevelErrors, validateLevel } from '../level/validate.js';
 import { compileLevel } from '../level/compile.js';
 import { previousStageIds, nextStageId } from '../game/campaign.js';
+import * as progress from '../game/progress.js';
 import { createSession, stepSession } from '../game/session.js';
 import { stageRuleOverrides } from '../game/rules.js';
 import { EVENT, hasEvent } from '../game/events.js';
@@ -36,8 +37,10 @@ import { fastForwardSession, isPositionClear } from '../dev/carry-over.js';
  * Application shell: renderer, persistent scene objects, input, the fixed-step loop, and the
  * current flag ascent. Stages are loaded and disposed through the scene manager.
  * @param {HTMLCanvasElement} canvas
+ * @param {{ saveStore?: import('../types.js').SaveStore | null }} [options] The save store created and loaded by
+ *   the bootstrap. Nothing reads it yet; the screens that use profiles and progress are still pending.
  */
-export function createApp(canvas) {
+export function createApp(canvas, { saveStore = null } = {}) {
   const messages = [];
   function showMessage(text, tag = 'p') {
     const message = document.createElement(tag);
@@ -100,8 +103,7 @@ export function createApp(canvas) {
   /** @type {{ levelId: string, raw: string } | null} */
   let pendingDevHour = null;
   if (import.meta.env.DEV && devParams) {
-    if (devParams.unlockAll) console.info('[dev] ?unlockAll=1 has no effect yet: no save system');
-    if (devParams.resetSave) console.info('[dev] ?resetSave=1 has no effect yet: no save system');
+    if (devParams.unlockAll) console.info('[dev] ?unlockAll=1 has no effect yet: no castle map');
   }
   const managerRegistry = import.meta.env.DEV
     ? {
@@ -415,6 +417,8 @@ export function createApp(canvas) {
         loadLevel,
         levelIds: () => [...levelRegistry.allIds],
         memory: () => ({ ...renderer.info.memory }),
+        // Manual save checks, e.g. save.store.update((s, now) => save.progress.createProfile(s, 0, '', now)).
+        save: { store: saveStore, progress },
       }
     : null;
 
@@ -444,6 +448,7 @@ export function createApp(canvas) {
       renderer.setAnimationLoop(frame);
     },
     loadLevel,
+    save: saveStore,
     dev: import.meta.env.DEV ? { applyLevelJson } : undefined,
     dispose() {
       renderer.setAnimationLoop(null);

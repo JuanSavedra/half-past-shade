@@ -1,0 +1,115 @@
+// @ts-check
+// Bridge between the app screen flow (src/app/flow.js) and the save: the profile part of FlowContext and the
+// execution of the flow's profile, progress, and persistSave effects. Pure apart from the injected store.
+import { SLOT_COUNT, isValidProfileName } from '../save/schema.js';
+import {
+  PROFILE_FLAGS,
+  countProfiles,
+  createProfile,
+  deleteProfile,
+  firstEmptySlot,
+  getActiveProfile,
+  getFlag,
+  isStageUnlocked,
+  recordStageComplete,
+  selectProfile,
+  setFlag,
+  setLastStage,
+} from '../game/progress.js';
+
+/** @import { FlowContext, FlowEffect, SaveCommitResult, SaveData, SaveStore, SlotIndex } from '../types.js' */
+
+const PROFILE_ID_PREFIX = 'slot-';
+
+/**
+ * Flow profile ids are strings; a profile's identity is its slot.
+ * @param {SlotIndex} slot
+ * @returns {string} 'slot-0' | 'slot-1' | 'slot-2'
+ */
+export function profileIdOf(slot) {
+  return `${PROFILE_ID_PREFIX}${slot}`;
+}
+
+/**
+ * @param {unknown} profileId
+ * @returns {SlotIndex | null} Null for anything profileIdOf does not produce.
+ */
+export function slotOfProfileId(profileId) {
+  if (typeof profileId !== 'string' || !profileId.startsWith(PROFILE_ID_PREFIX)) return null;
+  const digits = profileId.slice(PROFILE_ID_PREFIX.length);
+  if (!/^\d$/.test(digits)) return null;
+  const slot = Number(digits);
+  return slot < SLOT_COUNT ? /** @type {SlotIndex} */ (slot) : null;
+}
+
+/**
+ * The save-derived fields of FlowContext; the controller adds `order` and `finalStageId`.
+ * @param {SaveData} save
+ * @param {readonly string[]} order Available campaign order (levelRegistry.order).
+ * @returns {Omit<FlowContext, 'order' | 'finalStageId'>}
+ */
+export function profileFlowContext(save, order) {
+  const profile = getActiveProfile(save);
+  return {
+    activeProfileId: save.activeSlot === null ? null : profileIdOf(save.activeSlot),
+    profileCount: countProfiles(save),
+    maxProfiles: SLOT_COUNT,
+    isValidName: isValidProfileName,
+    canSkipReunion: getFlag(profile, PROFILE_FLAGS.reunionSeen),
+    isUnlocked: (stageId) => isStageUnlocked(profile, order, stageId),
+  };
+}
+
+/**
+ * Applies one flow effect to the save. Effects that do not concern the save, and invalid ones (unknown profile id,
+ * no free slot, no active profile), return the same reference.
+ * - createProfile: the first empty slot, made active.
+ * - recordCompletion: completion plus the map cursor (lastStageId) on the active profile.
+ * - markCampaignComplete: the campaignComplete flag (idempotent).
+ * - markReunionSeen: the reunionSeen flag, which allows skipping the reunion afterwards.
+ * @param {SaveData} save
+ * @param {FlowEffect} effect
+ * @param {string} now
+ * @returns {SaveData}
+ */
+export function applySaveEffect(save, effect, now) {
+  switch (effect.type) {
+    case 'createProfile': {
+      const slot = firstEmptySlot(save);
+      return slot === null ? save : createProfile(save, slot, effect.name, now);
+    }
+    case 'selectProfile': {
+      const slot = slotOfProfileId(effect.profileId);
+      return slot === null ? save : selectProfile(save, slot, now);
+    }
+    case 'deleteProfile': {
+      const slot = slotOfProfileId(effect.profileId);
+      return slot === null ? save : deleteProfile(save, slot);
+    }
+    case 'recordCompletion':
+      return setLastStage(recordStageComplete(save, effect.stageId, now), effect.stageId, now);
+    case 'markCampaignComplete':
+      return setFlag(save, PROFILE_FLAGS.campaignComplete, true, now);
+    case 'markReunionSeen':
+      return setFlag(save, PROFILE_FLAGS.reunionSeen, true, now);
+    default:
+      return save;
+  }
+}
+
+/**
+ * Runs the save part of a flow effect list against the store, in order: profile and progress effects update the
+ * in-memory document, and persistSave writes it when it changed. Other effects are left to the controller.
+ * @param {Pick<SaveStore, 'update' | 'commitIfDirty'>} store
+ * @param {readonly FlowEffect[]} effects
+ * @returns {SaveCommitResult[]} One result per persistSave effect.
+ */
+export function runSaveEffects(store, effects) {
+  /** @type {SaveCommitResult[]} */
+  const results = [];
+  for (const effect of effects) {
+    if (effect.type === 'persistSave') results.push(store.commitIfDirty());
+    else store.update((save, now) => applySaveEffect(save, effect, now));
+  }
+  return results;
+}
