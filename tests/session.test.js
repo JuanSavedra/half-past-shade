@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { CLOCK, DEATH, PLAYER, SIM, SUN } from '../src/config.js';
 import { createSession, stepSession } from '../src/game/session.js';
 import { hasEvent } from '../src/game/events.js';
-import { createLightField, isPointInShadow } from '../src/shadow/query.js';
+import { NO_EXPOSURE, sessionExposure } from '../src/game/exposure.js';
+import { withRuleOverrides } from '../src/game/rules.js';
+import { createLightField, isPointInShadow, isPointSafe } from '../src/shadow/query.js';
 import { getSunState } from '../src/time/sun.js';
 import { DEFAULT_SKY, getLighting } from '../src/time/lighting.js';
 import { clockHour, hourToClockStep } from '../src/time/clock.js';
@@ -48,7 +50,8 @@ function sessionAt(world, hour) {
   const clock = { step: hourToClockStep(hour, window), limit: null };
   const lighting = getLighting(clockHour(clock, window), world.sky);
   const field = world.lightField.update(lighting);
-  return { ...initial, clock, lighting, field, sun: lighting.sun, shadows: field.directionalShadows };
+  const exposure = sessionExposure(initial.player, field, initial.rules);
+  return { ...initial, clock, lighting, field, sun: lighting.sun, shadows: field.directionalShadows, exposure };
 }
 
 /** Edge of the time limit event in a step result, or null. */
@@ -484,5 +487,169 @@ describe('session events', () => {
     expect(stepSession(nearHour, idleInput, SIM.stepSeconds, world).events).toEqual([]);
     expect(stepSession(nearHour, { ...shiftInput, timeDirection: 0 }, SIM.stepSeconds, world).events).toEqual([]);
     expect(stepSession(createSession(world), shiftInput, 0, world).events).toEqual([]);
+  });
+});
+
+describe('edge danger warning', () => {
+  const SAMPLE_RADIUS = PLAYER.radius * PLAYER.sampleRadiusFactor;
+  const DANGER = ['dangerStarted', 'dangerEnded'];
+  const dangerEvents = (events) => events.filter((event) => DANGER.includes(event.type));
+  /** Shelter whose east edge sits at `maxX`; the rest of the square stays at +/-2. */
+  const shelterTo = (maxX) => ({
+    polygon: [
+      { x: -2, y: -2 },
+      { x: maxX, y: -2 },
+      { x: maxX, y: 2 },
+      { x: -2, y: 2 },
+    ],
+  });
+  /** The creature (at x = 1.9 in shelterShadow) has only its +x edge sample outside the shade. */
+  const edgeSession = (world) => {
+    const initial = createSession(world);
+    return { ...initial, player: { ...initial.player, x: 1.9 } };
+  };
+
+  /** Steps `session` with `input` until `done(session)`, collecting every event. */
+  function runUntil(session, input, world, done) {
+    const events = [];
+    let current = session;
+    for (let step = 0; step < 100000 && !done(current); step++) {
+      const result = stepSession(current, input, SIM.stepSeconds, world);
+      current = result.session;
+      events.push(...result.events);
+    }
+    return { session: current, events };
+  }
+
+  it('emits dangerStarted once when an edge sample enters light and dangerEnded when it leaves', () => {
+    // From 07:00 to 08:00 the shade retreats to x <= 0.3: the +x sample (0.42) is lit, the center is not.
+    const world = testWorld((sun) => [shelterTo(sun.hour >= 7 && sun.hour < 8 ? 0.3 : 2)]);
+    const initial = createSession(world);
+    const hourOf = (session) => clockHour(session.clock);
+    const forward = runUntil(initial, shiftInput, world, (session) => hourOf(session) >= 8.5);
+    expect(forward.events).toEqual([
+      { type: 'hourCrossed', hour: 7, direction: 1 },
+      { type: 'dangerStarted', lightId: 'sun', lightKind: 'sun' },
+      { type: 'hourCrossed', hour: 8, direction: 1 },
+      { type: 'dangerEnded' },
+    ]);
+    // Rewinding to the start crosses the danger hours again and restores the initial exposure.
+    const back = runUntil(forward.session, rewindInput, world, (session) => hourOf(session) <= 6);
+    expect(dangerEvents(back.events)).toEqual([
+      { type: 'dangerStarted', lightId: 'sun', lightKind: 'sun' },
+      { type: 'dangerEnded' },
+    ]);
+    expect(back.session.exposure).toEqual(initial.exposure);
+    expect(back.session.phase).toBe('alive');
+  });
+
+  it('warns without killing while only edge samples are lit', () => {
+    const world = testWorld();
+    const start = edgeSession(world);
+    expect(isPointSafe(start.player, start.field)).toBe(true);
+    const result = runUntil(start, idleInput, world, () => false);
+    expect(result.events).toEqual([{ type: 'dangerStarted', lightId: 'sun', lightKind: 'sun' }]);
+    expect(result.session.phase).toBe('alive');
+    expect(result.session.exposure).toMatchObject({ litCount: 1, lightKind: 'sun', centerLit: false });
+    expect(result.session.exposure.samples[0].lit).toBe(true);
+  });
+
+  it('recomputes the exposure on steps where the clock does not move', () => {
+    const world = testWorld();
+    const warned = stepSession(edgeSession(world), idleInput, 0, world);
+    expect(warned.events).toEqual([{ type: 'dangerStarted', lightId: 'sun', lightKind: 'sun' }]);
+    const back = { ...warned.session, player: { ...warned.session.player, x: 1 } };
+    expect(stepSession(back, idleInput, 0, world).events).toEqual([{ type: 'dangerEnded' }]);
+  });
+
+  it('emits died and no danger event when the center enters light', () => {
+    const world = testWorld();
+    const warned = stepSession(edgeSession(world), idleInput, SIM.stepSeconds, world).session;
+    expect(warned.exposure.litCount).toBe(1);
+    const walk = { ...idleInput, movement: { x: 1, y: 0, timeMode: false } };
+    const result = runUntil(warned, walk, world, (session) => session.phase !== 'alive');
+    expect(result.events).toEqual([{ type: 'died' }]);
+    expect(result.session.exposure).toBe(NO_EXPOSURE);
+  });
+
+  it('keeps exposure cleared while dying, on completion and after restart', () => {
+    // The exit strip x in [1.9, 2] stays inside the shelter; walking east from x = 1.7 reaches it with a lit edge.
+    const world = testWorld(undefined, { exit: { x: 1.95, y: 0, w: 0.1, d: 1 } });
+    const dying = stepSession(exposedSession(world), idleInput, 0, world).session;
+    expect(dying.exposure).toBe(NO_EXPOSURE);
+    const stillDying = stepSession(dying, idleInput, DEATH.durationSeconds / 2, world);
+    expect(stillDying.session.exposure).toBe(NO_EXPOSURE);
+    expect(stillDying.events).toEqual([]);
+    // Completing with a lit edge: completed only, and the exposure is cleared.
+    const nearExit = { ...edgeSession(world), player: { ...edgeSession(world).player, x: 1.7 } };
+    const warned = stepSession(nearExit, idleInput, 0, world).session;
+    expect(warned.exposure.litCount).toBe(1);
+    const walk = { ...idleInput, movement: { x: 1, y: 0, timeMode: false } };
+    const completed = runUntil(warned, walk, world, (session) => session.phase !== 'alive');
+    expect(completed.session.phase).toBe('complete');
+    expect(completed.events).toEqual([{ type: 'completed' }]);
+    expect(completed.session.exposure).toBe(NO_EXPOSURE);
+    const restarted = stepSession(warned, { ...idleInput, restart: true }, SIM.stepSeconds, world);
+    expect(restarted.events).toEqual([{ type: 'reset', cause: 'restart' }]);
+    expect(restarted.session.exposure).toEqual(createSession(world).exposure);
+  });
+
+  it('starts without events even when an edge is lit at the start', () => {
+    const world = testWorld(undefined, { start: { x: 1.9, y: 0 } });
+    const initial = createSession(world);
+    expect(initial.exposure.litCount).toBe(1);
+    expect(stepSession(initial, idleInput, SIM.stepSeconds, world).events).toEqual([]);
+  });
+
+  it('emits dangerStarted with the moon when the dusk flip lights only an edge', () => {
+    // The tall wall shades the east side from the low western sun; the low wall at x = 6 shades a short strip
+    // west of it from the low eastern moon.
+    const tall = { structureId: 'tall', role: 'wall', x: 0, y: 0, w: 1, d: 6, z0: 0, z1: 3 };
+    const low = { structureId: 'low', role: 'wall', x: 6, y: 0, w: 1, d: 6, z0: 0, z1: 1 };
+    const bounds = { minX: -30, maxX: 30, minY: -30, maxY: 30 };
+    const time = { min: 17, max: 19 };
+    const probe = { start: { x: 0, y: 0 }, colliders: [], lightField: createLightField([tall, low], bounds), time };
+    const moonField = sessionAt(probe, 18).field;
+    const moonShadow = moonField.lights[0].shadows.find((shadow) => shadow.structureId === 'low');
+    const boundary = Math.min(...moonShadow.polygon.map((point) => point.x));
+    const position = { x: boundary + 0.2, y: 0 };
+    expect(isPointSafe(position, moonField)).toBe(true);
+    expect(isPointSafe({ x: position.x - SAMPLE_RADIUS, y: 0 }, moonField)).toBe(false);
+
+    const world = { ...probe, start: position, lightField: createLightField([tall, low], bounds) };
+    const dusk = sessionAt(world, 18 - 1 / 60);
+    expect(dusk.lighting.lights.map((light) => light.id)).toEqual(['sun']);
+    expect(dusk.exposure.fraction).toBe(0);
+    const result = stepSession(dusk, shiftInput, SIM.stepSeconds, world);
+    expect(clockHour(result.session.clock, time)).toBe(18);
+    expect(result.events).toEqual([
+      { type: 'hourCrossed', hour: 18, direction: 1 },
+      { type: 'dangerStarted', lightId: 'moon', lightKind: 'moon' },
+    ]);
+    expect(result.session.exposure).toMatchObject({ litCount: 1, lightKind: 'moon', centerLit: false });
+  });
+
+  it('never warns when lethal light is disabled', () => {
+    const world = testWorld(() => [], { rules: { lethalLight: false } });
+    const open = createSession(world);
+    expect(open.field.lights).toHaveLength(1);
+    expect(open.exposure).toBe(NO_EXPOSURE);
+    const result = runUntil(open, shiftInput, world, (session) => clockHour(session.clock) >= 7);
+    expect(dangerEvents(result.events)).toEqual([]);
+    expect(result.session.exposure).toBe(NO_EXPOSURE);
+  });
+
+  it('ends and restarts the danger on the step after a mid-scene rule switch', () => {
+    const world = testWorld();
+    const warned = stepSession(edgeSession(world), idleInput, SIM.stepSeconds, world).session;
+    const immune = withRuleOverrides(warned, { lethalLight: false }, world);
+    const ended = stepSession(immune, idleInput, SIM.stepSeconds, world);
+    expect(ended.events).toEqual([{ type: 'dangerEnded' }]);
+    expect(ended.session.exposure).toBe(NO_EXPOSURE);
+    expect(stepSession(ended.session, idleInput, SIM.stepSeconds, world).events).toEqual([]);
+    const lethal = withRuleOverrides(ended.session, { lethalLight: true }, world);
+    expect(stepSession(lethal, idleInput, SIM.stepSeconds, world).events).toEqual([
+      { type: 'dangerStarted', lightId: 'sun', lightKind: 'sun' },
+    ]);
   });
 });

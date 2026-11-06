@@ -12,7 +12,7 @@ import {
 import { getLighting } from '../time/lighting.js';
 import { hasReachedExit } from './objectives.js';
 import { NO_MECHANISMS } from './mechanisms.js';
-import { isExposed } from './exposure.js';
+import { isExposed, isExposureActive, NO_EXPOSURE, sessionExposure } from './exposure.js';
 import { normalizeRuleOverrides, resolveRules } from './rules.js';
 import {
   EMPTY_LAMP_LOG,
@@ -56,8 +56,10 @@ export function createSession(world, options = {}) {
   const lighting = getLighting(hour, world.sky, lamps);
   const mechanisms = mechanismSystem(world).frameAt(hour);
   const field = world.lightField.update(lighting, mechanisms.parts);
+  const player = createPlayer(world.start);
+  const rules = resolveRules(world.rules, ruleOverrides);
   return {
-    player: createPlayer(world.start),
+    player,
     clock,
     lighting,
     field,
@@ -68,8 +70,10 @@ export function createSession(world, options = {}) {
     mechanisms,
     lampLog,
     lamps,
-    rules: resolveRules(world.rules, ruleOverrides),
+    rules,
     ruleOverrides,
+    // createSession never emits events: an edge lit at the start warns only after it leaves the light and returns.
+    exposure: sessionExposure(player, field, rules),
   };
 }
 
@@ -153,6 +157,21 @@ export function stepSession(session, input, deltaSeconds, world) {
   if (died) events.push({ type: 'died' });
   else if (complete) events.push({ type: 'completed' });
   if (died || complete) player = { ...player, moving: false, timeMode: false };
+  // Edge warning: computed after the unchanged center death rule; died and completed end any danger silently.
+  const exposure = died || complete ? NO_EXPOSURE : sessionExposure(player, field, session.rules);
+  if (!died && !complete) {
+    const wasActive = isExposureActive(session.exposure);
+    const isActive = isExposureActive(exposure);
+    if (!wasActive && isActive) {
+      events.push({
+        type: 'dangerStarted',
+        lightId: /** @type {string} */ (exposure.lightId),
+        lightKind: /** @type {import('../types.js').LightKind} */ (exposure.lightKind),
+      });
+    } else if (wasActive && !isActive) {
+      events.push({ type: 'dangerEnded' });
+    }
+  }
 
   return {
     session: {
@@ -169,6 +188,7 @@ export function stepSession(session, input, deltaSeconds, world) {
       lamps,
       rules: session.rules,
       ruleOverrides: session.ruleOverrides,
+      exposure,
     },
     events,
   };

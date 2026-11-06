@@ -12,6 +12,8 @@ export const EVENT = Object.freeze({
   lampToggled: 'lampToggled',
   pushed: 'pushed',
   mechanismChanged: 'mechanismChanged',
+  dangerStarted: 'dangerStarted',
+  dangerEnded: 'dangerEnded',
 });
 
 /**

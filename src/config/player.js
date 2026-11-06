@@ -11,3 +11,9 @@ export const PLAYER = {
 export const DEATH = {
   durationSeconds: 0.28,
 };
+
+// Edge danger warning: evenly spaced edge samples at PLAYER.sampleRadiusFactor * PLAYER.radius. Warning only;
+// death stays decided by the creature center.
+export const EXPOSURE = {
+  edgeSampleCount: 4,
+};

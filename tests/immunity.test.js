@@ -68,6 +68,10 @@ const immuneSession = (world) => createSession(world, { ruleOverrides: IMMUNE })
 
 /** Every session field except the rules themselves. */
 const withoutRules = ({ rules: _rules, ruleOverrides: _overrides, ...rest }) => rest;
+/** Every session field that does not depend on the rules (the edge warning only exists while light is lethal). */
+const withoutRuleEffects = ({ exposure: _exposure, ...rest }) => withoutRules(rest);
+const DANGER_EVENTS = ['dangerStarted', 'dangerEnded'];
+const withoutDanger = (events) => events.filter((event) => !DANGER_EVENTS.includes(event.type));
 
 describe('resolveRules', () => {
   it('defaults to lethal light when the level declares no rules', () => {
@@ -327,8 +331,8 @@ describe('immunity determinism', () => {
       const right = run(b, input, count, world);
       a = left.session;
       b = right.session;
-      lethal.push(withoutRules(a), left.events);
-      immune.push(withoutRules(b), right.events);
+      lethal.push(withoutRuleEffects(a), withoutDanger(left.events));
+      immune.push(withoutRuleEffects(b), withoutDanger(right.events));
     }
     expect(a.phase).toBe('alive');
     expect(immune).toEqual(lethal);

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { PLAYER, SHADOW_VIEW } from '../config.js';
+import { EXPOSURE, PLAYER, SHADOW_VIEW } from '../config.js';
 import { COPY } from '../ui/copy.js';
 import { isPointSafe } from '../shadow/query.js';
+import { createEdgeSampleOffsets, NO_EXPOSURE } from '../game/exposure.js';
 
 export function createDebugOverlay(scene, { stages, onSelectStage }) {
   const root = new THREE.Group();
@@ -16,21 +17,19 @@ export function createDebugOverlay(scene, { stages, onSelectStage }) {
   );
   root.add(ring);
   const pointGeometry = new THREE.SphereGeometry(0.05, 8, 6);
-  const samples = [];
   const sampleRadius = PLAYER.sampleRadiusFactor * PLAYER.radius;
-  for (const [x, y] of [
-    [0, 0],
-    [sampleRadius, 0],
-    [-sampleRadius, 0],
-    [0, sampleRadius],
-    [0, -sampleRadius],
-  ]) {
+  const createProbe = (x, y) => {
     const point = new THREE.Mesh(pointGeometry, material);
     point.position.set(x, 0, y);
     point.renderOrder = 10;
     root.add(point);
-    samples.push({ point, x, y });
-  }
+    return point;
+  };
+  const centerProbe = createProbe(0, 0);
+  // Same offsets as the gameplay edge exposure, colored from session.exposure (the game's own query).
+  const edgeProbes = createEdgeSampleOffsets(sampleRadius, EXPOSURE.edgeSampleCount).map(({ dx, dy }) =>
+    createProbe(dx, dy),
+  );
 
   const polygonGeometry = new THREE.BufferGeometry();
   const polygonMaterial = new THREE.LineBasicMaterial({
@@ -133,10 +132,14 @@ export function createDebugOverlay(scene, { stages, onSelectStage }) {
       polygons.visible = shadows.length > 0;
       root.position.set(state.x, 0.05, state.y);
       const lit = field.lights.length > 0;
-      for (const sample of samples) {
-        const shaded = isPointSafe({ x: state.x + sample.x, y: state.y + sample.y }, field);
-        sample.point.material = !lit ? inactiveMaterial : shaded ? insideMaterial : material;
-      }
+      const exposure = session?.exposure ?? NO_EXPOSURE;
+      const measured = exposure !== NO_EXPOSURE && lit;
+      centerProbe.material = !measured ? inactiveMaterial : exposure.centerLit ? material : insideMaterial;
+      edgeProbes.forEach((probe, index) => {
+        const sample = exposure.samples[index];
+        probe.material = !measured || !sample ? inactiveMaterial : sample.lit ? material : insideMaterial;
+      });
+      const edgeLine = `${COPY.debug.edge}: ${exposure.litCount}/${exposure.sampleCount} · ${exposure.lightId ?? COPY.debug.edgeNoLight}`;
       const degrees = (radians) => ((radians * 180) / Math.PI).toFixed(1);
       const { sun, moon } = lighting;
       const lightDescription = sun.isDaytime
@@ -155,7 +158,7 @@ export function createDebugOverlay(scene, { stages, onSelectStage }) {
       const lampLine = lamps.length
         ? `\n${COPY.debug.lamps}: ${lamps.map((lamp) => `${lamp.id} ${lamp.active ? COPY.debug.lampOn : COPY.debug.lampOff}`).join(', ')} · ${COPY.debug.lampToggles}: ${session.lampLog.length}`
         : '';
-      label.textContent = `x: ${state.x.toFixed(2)}  y: ${state.y.toFixed(2)}\n${COPY.debug.radius}: ${PLAYER.radius} · ${COPY.debug.samples}\n${COPY.debug.time}: ${hour.toFixed(2)}\n${COPY.debug.lighting}\n${lightDescription}\n${COPY.debug.collisions}\n${COPY.debug.shadows}: ${shadows.length}${lampLine}\n${COPY.debug.centerQuery}: ${centerQuery}\n${COPY.debug.phase}: ${COPY.debug.phases[phase]}\n${session?.rules.lethalLight === false ? COPY.debug.safetyImmune : COPY.debug.safetyLethal}\n${COPY.debug.contact}`;
+      label.textContent = `x: ${state.x.toFixed(2)}  y: ${state.y.toFixed(2)}\n${COPY.debug.radius}: ${PLAYER.radius} · ${COPY.debug.samples}\n${COPY.debug.time}: ${hour.toFixed(2)}\n${COPY.debug.lighting}\n${lightDescription}\n${COPY.debug.collisions}\n${COPY.debug.shadows}: ${shadows.length}${lampLine}\n${COPY.debug.centerQuery}: ${centerQuery}\n${edgeLine}\n${COPY.debug.phase}: ${COPY.debug.phases[phase]}\n${session?.rules.lethalLight === false ? COPY.debug.safetyImmune : COPY.debug.safetyLethal}\n${COPY.debug.contact}`;
     },
     dispose() {
       panel.removeEventListener('keydown', onPanelKeydown);
