@@ -1,22 +1,20 @@
 import { COPY } from './copy.js';
 
 /**
- * Merges the default HUD copy with a stage's copy. Never throws.
- * Per-stage fields come from COPY.stages[stageId] over the legacy COPY.scenes[stageId] override (whose
- * `subtitle` stands for `name`) while stages still have entries there; missing fields use the HUD defaults.
+ * Reads a stage's HUD text from its stage file (COPY.stages[stageId]). Never throws: a stage without copy gets its
+ * id as the name and empty lines, which the stage copy test rules out for every registered stage.
  * @param {string} stageId
  * @param {typeof COPY} [copy]
  * @returns {{ name: string, chapter: string, area: string, reset: string, canvas: string, hints: readonly string[] }}
  */
 export function resolveStageCopy(stageId, copy = COPY) {
-  const legacy = copy.scenes?.[stageId] ?? {};
-  const stage = { ...legacy, ...copy.stages[stageId] };
+  const stage = copy.stages[stageId];
   return {
-    name: stage.name ?? legacy.subtitle ?? copy.subtitle,
-    chapter: stage.chapter ?? copy.chapter,
-    area: stage.area ?? copy.area,
-    reset: stage.reset ?? copy.reset,
-    canvas: stage.canvas ?? copy.canvas,
-    hints: stage.hints ?? [],
+    name: stage?.name ?? stageId,
+    chapter: stage?.chapter ?? '',
+    area: stage?.area ?? '',
+    reset: stage?.reset ?? '',
+    canvas: stage?.canvas ?? '',
+    hints: stage?.hints ?? [],
   };
 }
