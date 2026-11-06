@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { defineConfig } from 'vite';
+import { configDefaults } from 'vitest/config';
 
 const LEVEL_FILE = /^levels\/[^/]+\.json$/;
 
@@ -29,4 +30,6 @@ export default defineConfig({
   base: './',
   plugins: [levelHotReload()],
   server: { watch: { ignored: ['**/artifacts/**'] } },
+  // Local agent worktrees under .claude/ hold other checkouts; their tests are not this suite.
+  test: { exclude: [...configDefaults.exclude, '.claude/**'] },
 });
