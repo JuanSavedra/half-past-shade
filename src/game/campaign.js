@@ -1,7 +1,8 @@
 // @ts-check
 import { createSession, stepSession } from './session.js';
+import { stageRuleOverrides } from './rules.js';
 
-/** @import { CampaignState, CampaignStepResult, SessionInput, World } from '../types.js' */
+/** @import { CampaignState, CampaignStepResult, SessionInput, StageLoadOptions, World } from '../types.js' */
 
 // Order functions take the available campaign order (levelRegistry.order in the game) as a parameter.
 
@@ -64,11 +65,12 @@ export function previousStageIds(order, id) {
 /**
  * @param {string} stageId
  * @param {Record<string, World>} worlds
+ * @param {StageLoadOptions} [options] immune: true loads the stage without light death.
  * @returns {CampaignState}
  */
-export function createCampaign(stageId, worlds) {
+export function createCampaign(stageId, worlds, options) {
   if (!Object.hasOwn(worlds, stageId)) throw new Error(`Unknown stage: ${stageId}`);
-  return { stageId, session: createSession(worlds[stageId]) };
+  return { stageId, session: createSession(worlds[stageId], { ruleOverrides: stageRuleOverrides(options) }) };
 }
 
 /**
@@ -85,6 +87,7 @@ export function stepCampaign(state, input, deltaSeconds, worlds) {
 
 /**
  * Returns state unchanged unless its session is complete and the order has a next stage.
+ * The next stage starts without runtime rule overrides: immunity never carries across stages.
  * @param {CampaignState} state
  * @param {Record<string, World>} worlds
  * @param {readonly string[]} order

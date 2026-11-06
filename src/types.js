@@ -116,6 +116,9 @@
  * @property {MechanismFrame} mechanisms Mechanism frame evaluated at the current clock hour.
  * @property {readonly LampLogEntry[]} lampLog Toggles at or before the current clock step; empty after a reset.
  * @property {LampState[]} lamps Lamp states at the current clock step, in level order (derived from lampLog).
+ * @property {Readonly<LevelRules>} rules Effective rules (src/game/rules.js): world.rules under ruleOverrides; the death rule reads only this.
+ * @property {Readonly<RuleOverrides> | null} ruleOverrides Runtime overrides of this stage load, kept by R and death resets
+ *   and independent of the clock (rewinding never revokes them); null when there are none.
  */
 
 /**
@@ -175,6 +178,10 @@
  * @typedef {{ focus: Point3, offset?: Point3, verticalSpan: number, horizontalSpan: number }} LevelCamera
  * @typedef {{ radiusX: number, radiusY: number, depth: number, seed: number }} LevelIsland
  * @typedef {{ lethalLight: boolean }} LevelRules
+ * Runtime-only rule overrides (src/game/rules.js); never written to level JSON or saved progress.
+ * @typedef {{ lethalLight?: boolean }} RuleOverrides
+ * Stage load options; immune: true loads the stage with { lethalLight: false } as its runtime override.
+ * @typedef {{ immune?: boolean }} StageLoadOptions
  * @typedef {{ id: string, x: number, y: number, h: number, radius: number, initiallyOn: boolean }} Lamp
  * @typedef {{ id: string, type: string, [key: string]: unknown }} MechanismData
  * @typedef {{ id: string, type: string, x: number, y: number, rotationDegrees?: number, collision?: 'none', appearance?: 'cave' | 'vault' | 'masonry' | 'trim', cutaway?: boolean, [key: string]: any }} Structure
