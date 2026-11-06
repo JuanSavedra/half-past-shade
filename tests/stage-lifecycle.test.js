@@ -4,7 +4,15 @@ import { createStageLifecycle } from '../src/app/stage-lifecycle.js';
 import { LevelLoadError } from '../src/app/scene-manager.js';
 import { createSaveStore } from '../src/save/save-store.js';
 import { createMemoryStorageAdapter, saveKeys } from '../src/save/storage.js';
-import { createProfile, getActiveProfile, isStageUnlocked } from '../src/game/progress.js';
+import {
+  createProfile,
+  getActiveProfile,
+  isStageUnlocked,
+  recordStageComplete,
+  updateSettings,
+} from '../src/game/progress.js';
+import { createSettingsService } from '../src/app/settings.js';
+import { sanitizeSettings } from '../src/save/schema.js';
 
 const T0 = '2026-11-06T12:00:00.000Z';
 // 'gatehouse' is planned between the forest and the summit but has no level file: it is pending.
@@ -18,7 +26,7 @@ const DT = 1 / 60;
  * A lifecycle over a real memory-backed save store, with a fake stage loader and curtain. The shared log records
  * storage writes, stage loads, and curtain calls in the order they happen.
  */
-function setup({ profile = true, failOn = null, hasView } = {}) {
+function setup({ profile = true, failOn = null, hasView, ports = {} } = {}) {
   const log = [];
   const adapter = createMemoryStorageAdapter();
   const write = adapter.write;
@@ -49,7 +57,7 @@ function setup({ profile = true, failOn = null, hasView } = {}) {
       log.push(['load', stageId, options]);
       loaded = stageId;
     },
-    ports: { stageShown: (stageId) => log.push(['shown', stageId]) },
+    ports: { stageShown: (stageId) => log.push(['shown', stageId]), ...ports },
   });
   /** One app frame: flow tick and loader, edge latch, fixed steps, completion, render. */
   function frame({ seconds = DT, actions = NO_EDGES, completed = false } = {}) {
@@ -77,6 +85,35 @@ function setup({ profile = true, failOn = null, hasView } = {}) {
 }
 
 describe('stage lifecycle: entering a stage', () => {
+  it('flushes pending options into the latest progress before returning to the title', () => {
+    let service;
+    const { lifecycle, store, savedProfile, kinds } = setup({
+      hasView: () => true,
+      ports: { flushSettings: () => service.flush() },
+    });
+    service = createSettingsService({
+      initial: store.get().settings,
+      sanitize: sanitizeSettings,
+      timers: { set: () => 0, clear() {} },
+      persist(settings) {
+        store.update((save) => updateSettings(save, settings));
+        store.commitIfDirty();
+      },
+    });
+    lifecycle.prepare();
+    lifecycle.dispatch({ type: 'activate' });
+    lifecycle.dispatch({ type: 'options' });
+    service.update({ shiftMode: 'toggle' });
+    // Progress can change after the settings service was created; it must not be overwritten by its flush.
+    store.update((save, now) => recordStageComplete(save, 'first-shade', now));
+    lifecycle.dispatch({ type: 'back' });
+    expect(lifecycle.state.screen).toBe('title');
+    expect(savedProfile().stages['first-shade'].completed).toBe(true);
+    expect(store.load().save.settings.shiftMode).toBe('toggle');
+    expect(kinds('write').filter((entry) => entry[1] === saveKeys('test').main)).toHaveLength(1);
+    service.dispose();
+  });
+
   it('discards edges waiting before pause but preserves a menu restart until its next fixed step', () => {
     const { lifecycle, until } = setup({ hasView: () => true });
     lifecycle.boot('first-shade');

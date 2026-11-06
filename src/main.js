@@ -13,6 +13,9 @@ import { guardResumeNav, pauseRequestFor, trackPausedSeconds } from './app/pause
 import { installAutoPause } from './app/auto-pause.js';
 import { FLOW } from './config.js';
 import { isSimulationRunning } from './app/flow.js';
+import { createSettingsService } from './app/settings.js';
+import { sanitizeSettings } from './save/schema.js';
+import { updateSettings } from './game/progress.js';
 
 const launchUrl = new URL(window.location.href);
 if (launchUrl.searchParams.has('scene')) {
@@ -39,7 +42,18 @@ const saveStore = createSaveStore({ adapter: saveAdapter, namespace: saveNamespa
 const saveLoad = saveStore.load();
 if (import.meta.env.DEV) console.info('[save]', saveLoad.status, { persistent: saveLoad.persistent });
 
-const flushSave = () => saveStore.commitIfDirty();
+const settingsService = createSettingsService({
+  initial: saveStore.get().settings,
+  sanitize: sanitizeSettings,
+  persist(settings) {
+    saveStore.update((save) => updateSettings(save, settings));
+    saveStore.commitIfDirty();
+  },
+});
+const flushSave = () => {
+  settingsService.flush();
+  saveStore.commitIfDirty();
+};
 const onVisibilityChange = () => {
   if (document.visibilityState === 'hidden') flushSave();
 };
@@ -50,7 +64,7 @@ function mountGame() {
   const canvas = document.querySelector('#game');
   let app;
   try {
-    app = createApp(canvas, { saveStore, hasScreenView: viewRegistry.has });
+    app = createApp(canvas, { saveStore, settingsService, hasScreenView: viewRegistry.has });
   } catch (error) {
     console.error(error);
     return null;
@@ -76,6 +90,8 @@ function mountGame() {
       saveStatus: saveStore.status,
       persistent: saveStore.persistent,
       order: levelRegistry.order,
+      settingsService,
+      bindings: app.bindings,
       ...(freshPause ? { focusKey: 'resume' } : {}),
     }),
     setBackdrop({ hudVisible, inert }) {
@@ -133,5 +149,6 @@ if (import.meta.hot) {
     document.removeEventListener('visibilitychange', onVisibilityChange);
     window.removeEventListener('pagehide', flushSave);
     mounted?.dispose();
+    settingsService.dispose();
   });
 }

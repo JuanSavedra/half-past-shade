@@ -16,3 +16,7 @@ declare function structuredClone<T>(value: T): T;
 
 // Reporting failures in injected callbacks needs only the shared Node/browser logging API.
 declare const console: { error(...data: unknown[]): void };
+
+// Timer handles differ between browsers and Node; consumers only pass them back to clearTimeout.
+declare function setTimeout(callback: () => void, delay?: number): unknown;
+declare function clearTimeout(handle: unknown): void;

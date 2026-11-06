@@ -558,6 +558,7 @@ pre.render-error {
 .screen[data-screen='title'],
 .screen[data-screen='profiles'],
 .screen[data-screen='profileCreate'],
+.screen[data-screen='options'],
 .screen[data-screen='levelSelect'] {
   position: absolute;
   inset: 0;
@@ -779,6 +780,78 @@ pre.render-error {
 .menu-button.destructive {
   color: #fff4d7;
   background: var(--wine);
+}
+
+.panel.options-panel {
+  width: min(560px, 100%);
+  text-align: left;
+}
+.options-panel h2 {
+  text-align: center;
+}
+.options-group {
+  min-width: 0;
+  margin: 0 0 24px;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid #9b705b66;
+}
+.options-group legend {
+  padding: 0 12px 0 0;
+  color: var(--wine);
+  font-size: 13px;
+}
+.option-label {
+  margin: 0 0 14px;
+  line-height: 1.5;
+}
+.option-radio-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.option-radio-group [aria-checked='true'] {
+  border-color: var(--wine);
+  background: #fff4d7a0;
+  box-shadow: inset 0 -3px var(--wine);
+}
+.option-hint {
+  margin: 14px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.options-group [role='switch'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+}
+.options-group > div + div {
+  margin-top: 14px;
+}
+.option-value {
+  color: var(--wine);
+  font-size: 14px;
+}
+.option-volume {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+}
+.option-volume output {
+  color: var(--wine);
+}
+.option-volume input {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  accent-color: var(--wine);
+}
+.option-volume input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
 }
 
 .screen[data-screen='paused'] {

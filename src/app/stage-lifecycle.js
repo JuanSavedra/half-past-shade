@@ -53,6 +53,7 @@ const SAVE_EFFECTS = new Set([
  * @property {() => void} [clearInput]
  * @property {() => void} [resetFrameTiming]
  * @property {() => void} [unloadStage]
+ * @property {() => void} [flushSettings] Merge pending settings before committing the current save.
  * @property {(stageId: string) => void} [playReunion]
  * @property {(stageId: string) => void} [showHint]
  * @property {(result: SaveCommitResult) => void} [commitFailed] A write failed for a reason other than not-persistent.
@@ -111,6 +112,7 @@ export function createStageLifecycle(deps) {
     }
     switch (effect.type) {
       case 'persistSave': {
+        ports.flushSettings?.();
         const result = store.commitIfDirty();
         if (!result.ok && result.reason !== 'not-persistent') ports.commitFailed?.(result);
         return;

@@ -5,7 +5,8 @@ import { frameSteps } from './pause.js';
 import { createSceneManager, LevelLoadError } from './scene-manager.js';
 import { disposeObject3D } from './dispose.js';
 import { createKeyboard } from '../input/keyboard.js';
-import { createBindings, DEFAULT_INPUT_PREFS } from '../input/bindings.js';
+import { createBindings } from '../input/bindings.js';
+import { inputPrefsFromSettings } from './settings.js';
 import { createActionMemory, clearActionLatch, resolveActions } from '../input/actions.js';
 import { cameraRelativeMovement, createPlayer } from '../player/movement.js';
 import { levelRegistry } from '../level/registry.js';
@@ -47,10 +48,11 @@ import { fastForwardSession, isPositionClear } from '../dev/carry-over.js';
  * (completion → victory card → curtain → next stage) driven by the screen flow. Stages are loaded and disposed
  * through the scene manager, always behind the closed curtain.
  * @param {HTMLCanvasElement} canvas
- * @param {{ saveStore: import('../types.js').SaveStore, hasScreenView?: (screen: import('../types.js').FlowScreen) => boolean }} options The save store created and loaded by the
+ * @param {{ saveStore: import('../types.js').SaveStore, settingsService: import('./settings.js').SettingsService,
+ *   hasScreenView?: (screen: import('../types.js').FlowScreen) => boolean }} options The save store created and loaded by the
  *   bootstrap; stage completions are recorded in its active profile.
  */
-export function createApp(canvas, { saveStore, hasScreenView }) {
+export function createApp(canvas, { saveStore, settingsService, hasScreenView }) {
   const messages = [];
   function showMessage(text, tag = 'p') {
     const message = document.createElement(tag);
@@ -104,8 +106,14 @@ export function createApp(canvas, { saveStore, hasScreenView }) {
     : null;
   const bindings = createBindings();
   hud.setPauseBindings(bindings);
-  const prefs = DEFAULT_INPUT_PREFS;
+  let prefs = inputPrefsFromSettings(settingsService.get());
   let actionMemory = createActionMemory();
+  const unsubscribeSettings = settingsService.subscribe((settings, changed) => {
+    if (changed.includes('shiftMode')) {
+      prefs = inputPrefsFromSettings(settings);
+      actionMemory = clearActionLatch(actionMemory);
+    }
+  });
   const keyboard = createKeyboard(bindings);
 
   // Development only: live-edited level JSON, keyed by id, used by every later load of that id.
@@ -305,6 +313,7 @@ export function createApp(canvas, { saveStore, hasScreenView }) {
       },
       clearInput,
       resetFrameTiming,
+      flushSettings: settingsService.flush,
       unloadStage: unloadLevel,
       playReunion(stageId) {
         if (import.meta.env.DEV) console.info(`[flow] ${stageId} completed; the ending is not implemented yet`);
@@ -554,6 +563,7 @@ export function createApp(canvas, { saveStore, hasScreenView }) {
     save: saveStore,
     dev: import.meta.env.DEV ? { applyLevelJson } : undefined,
     dispose() {
+      unsubscribeSettings();
       renderer.setAnimationLoop(null);
       window.removeEventListener('resize', resize);
       canvas.removeEventListener('wheel', onWheel);
