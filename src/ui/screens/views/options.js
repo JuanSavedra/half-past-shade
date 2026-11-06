@@ -2,6 +2,8 @@ import { h, setText } from '../dom.js';
 import { initialFocusIndex, nextFocusIndex, resolveMenuNav } from '../navigation.js';
 import { formatBinding } from '../../../input/binding-labels.js';
 import { SETTINGS } from '../../../config.js';
+import { mountRemapping } from '../remapping.js';
+import { applyBindingOverrides } from '../../../input/bindings.js';
 
 export const screens = ['options'];
 export const presentation = { hud: 'hidden' };
@@ -112,12 +114,15 @@ export function mount(root, props, api) {
     if (SETTINGS.rows.crt) toggle(field, 'crt', copy.crt);
   }
 
+  const remapping = mountRemapping(panel, service, copy.remapping, props.copy.bindings, api.announce);
+  row('bindings', remapping.element, () => ({ focus: remapping.focus }));
   const back = button({ class: 'menu-button options-back', dataset: { focusKey: 'back' } }, copy.back);
   panel.append(back);
   row('back', back, () => back);
   listen(back, 'click', () => api.dispatch({ type: 'back' }));
 
   function render() {
+    currentProps = { ...currentProps, bindings: applyBindingOverrides(service.get().bindings) };
     const settings = service.get();
     if (radioGroup) {
       const label = (action) => {
@@ -156,6 +161,12 @@ export function mount(root, props, api) {
     ].focus();
   }
   function nav(nav) {
+    if (remapping.capturing()) return true;
+    if (document.activeElement.closest('.remapping') && nav.vertical) {
+      const controls = [...panel.querySelectorAll('button:not(:disabled),input')].filter((e) => e.tabIndex >= 0);
+      controls[(controls.indexOf(document.activeElement) + nav.vertical + controls.length) % controls.length].focus();
+      return true;
+    }
     if (nav.back) return false;
     if (nav.vertical) {
       move(nav.vertical);
@@ -206,6 +217,7 @@ export function mount(root, props, api) {
     },
     nav,
     unmount() {
+      remapping.dispose();
       unsubscribe();
       for (const dispose of disposers) dispose();
       panel.remove();

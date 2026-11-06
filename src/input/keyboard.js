@@ -6,7 +6,7 @@ import { createKeyboardState } from './keyboard-state.js';
  * @param {import('./bindings.js').BindingMap} bindings
  */
 export function createKeyboard(bindings) {
-  const gameCodes = boundKeyCodes(bindings);
+  let gameCodes = boundKeyCodes(bindings);
   const state = createKeyboardState();
   const clear = state.clear;
 
@@ -34,6 +34,10 @@ export function createKeyboard(bindings) {
   document.addEventListener('visibilitychange', visibilitychange);
 
   return {
+    setBindings(next) {
+      gameCodes = boundKeyCodes(next);
+      clear();
+    },
     snapshot: state.snapshot,
     clear,
     dispose() {

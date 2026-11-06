@@ -19,10 +19,10 @@ export function createHud(canvas) {
     <footer class="controls" aria-label="${COPY.controls}">
       <span class="control-ornament" aria-hidden="true">❧</span>
       <span><span class="key-group"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span class="alternate"> / ↑←↓→</span> ${COPY.move}</span>
-      <span><kbd>${COPY.leftShift}</kbd> ${COPY.advanceTime}</span>
-      <span><kbd>${COPY.rightShift}</kbd> ${COPY.rewindTime}</span>
-      <span data-lamp-hint hidden><kbd>${COPY.interactKey}</kbd> ${COPY.toggleLamp}</span>
-      <span><kbd>R</kbd> <span data-stage-reset></span></span>
+      <span><kbd data-binding="timeAdvance">${COPY.leftShift}</kbd> ${COPY.advanceTime}</span>
+      <span><kbd data-binding="timeRewind">${COPY.rightShift}</kbd> ${COPY.rewindTime}</span>
+      <span data-lamp-hint hidden><kbd data-binding="interact">${COPY.interactKey}</kbd> ${COPY.toggleLamp}</span>
+      <span><kbd data-binding="restart">R</kbd> <span data-stage-reset></span></span>
       <span data-zoom-hint hidden>${mouseIcon} ${COPY.zoom}</span>
       <span class="control-ornament" aria-hidden="true">❧</span>
     </footer>`;
@@ -45,6 +45,8 @@ export function createHud(canvas) {
   const lampHint = field('lamp-hint');
   const clockDisplay = createClockDisplay(hud);
   let widgets = [];
+  let activeBindings;
+  let activeStage;
 
   function unmountLevel() {
     for (const widget of widgets) widget.dispose();
@@ -57,6 +59,29 @@ export function createHud(canvas) {
       pauseButton.hidden = !handler;
     },
     setPauseBindings(bindings) {
+      activeBindings = bindings;
+      const label = (action) =>
+        bindings[action]
+          .filter((b) => b.device === 'keyboard')
+          .map((b) => formatBinding(b, COPY.bindings))
+          .join(COPY.pause.keyJoin) || COPY.bindings.unbound;
+      for (const element of hud.querySelectorAll('[data-binding]'))
+        element.textContent = label(element.dataset.binding);
+      const movement = hud.querySelector('.key-group');
+      movement.replaceChildren(
+        ...['moveUp', 'moveDown', 'moveLeft', 'moveRight'].map((action) => h('kbd', {}, label(action))),
+      );
+      hud.querySelector('.alternate').hidden = true;
+      if (activeStage)
+        canvas.setAttribute(
+          'aria-label',
+          [
+            activeStage.name,
+            ...Object.keys(COPY.options.remapping.actions).map(
+              (action) => COPY.options.remapping.actions[action] + ': ' + label(action),
+            ),
+          ].join('. '),
+        );
       const keys = bindings.pause
         .filter((binding) => binding.device === 'keyboard')
         .map((binding) => formatBinding(binding, COPY.bindings))
@@ -77,7 +102,8 @@ export function createHud(canvas) {
       area.textContent = stageCopy.area;
       chapter.textContent = stageCopy.chapter;
       reset.textContent = stageCopy.reset;
-      canvas.setAttribute('aria-label', stageCopy.canvas);
+      activeStage = stageCopy;
+      if (activeBindings) this.setPauseBindings(activeBindings);
       zoomHint.hidden = ctx.cameraMode !== 'follow';
       lampHint.hidden = !(ctx.level.lamps?.length > 0);
       for (const widget of HUD_WIDGETS) {

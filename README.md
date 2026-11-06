@@ -352,3 +352,7 @@ The exploit sweep runs a breadth-first search on a 0.25-unit grid at every 0.25 
 ## Distribution
 
 Vite builds to `dist/` with relative paths (`base: './'`) for itch.io HTML5 distribution. ZIP **the contents of `dist/`**, with `index.html` at the ZIP root. `npm run preview` serves the build locally; publishing is not automatic. Do not commit `node_modules/`, `dist/`, ignored preview artifacts, or secrets. Commits, pushes, and history changes require explicit user authorization.
+
+### Control remapping
+
+Options provides keyboard and controller slots for every gameplay action. Activate a slot to capture a physical key or controller input; Escape cancels. Delete/Backspace clears a focused nonreserved slot. Conflicting controls swap where possible; unbound actions remain listed. Restore defaults asks for inline confirmation. Escape and F1 remain protected. Bindings persist per device, apply live without a scene reload, and update HUD/canvas labels. Controller capture is available; controller gameplay remains pending PRO-09.

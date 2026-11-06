@@ -5,7 +5,7 @@ import { frameSteps } from './pause.js';
 import { createSceneManager, LevelLoadError } from './scene-manager.js';
 import { disposeObject3D } from './dispose.js';
 import { createKeyboard } from '../input/keyboard.js';
-import { createBindings } from '../input/bindings.js';
+import { applyBindingOverrides } from '../input/bindings.js';
 import { inputPrefsFromSettings } from './settings.js';
 import { createActionMemory, clearActionLatch, resolveActions } from '../input/actions.js';
 import { cameraRelativeMovement, createPlayer } from '../player/movement.js';
@@ -104,11 +104,17 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
         },
       })
     : null;
-  const bindings = createBindings();
+  let bindings = applyBindingOverrides(settingsService.get().bindings);
   hud.setPauseBindings(bindings);
   let prefs = inputPrefsFromSettings(settingsService.get());
   let actionMemory = createActionMemory();
   const unsubscribeSettings = settingsService.subscribe((settings, changed) => {
+    if (changed.includes('bindings')) {
+      bindings = applyBindingOverrides(settings.bindings);
+      keyboard.setBindings(bindings);
+      hud.setPauseBindings(bindings);
+      actionMemory = clearActionLatch(actionMemory);
+    }
     if (changed.includes('shiftMode')) {
       prefs = inputPrefsFromSettings(settings);
       actionMemory = clearActionLatch(actionMemory);
@@ -546,7 +552,15 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
       return current()?.levelId ?? null;
     },
     flow: lifecycle,
-    bindings,
+    getBindings: () => bindings,
+    onBindingsChange(listener) {
+      return settingsService.subscribe((_settings, changed) => {
+        if (changed.includes('bindings')) listener(bindings);
+      });
+    },
+    get bindings() {
+      return bindings;
+    },
     hud,
     announcer,
     setSimulationRunning,

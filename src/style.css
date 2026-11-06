@@ -1109,3 +1109,23 @@ pre.render-error {
     margin: 16px 0;
   }
 }
+
+.binding-row {
+  margin: 16px 0;
+}
+.binding-slots {
+  display: grid;
+  grid-template-columns: 90px 1fr 1fr;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+.binding-slots .menu-button {
+  font-size: 14px;
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
+.binding-slots .menu-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

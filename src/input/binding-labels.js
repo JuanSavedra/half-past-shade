@@ -29,3 +29,10 @@ export function formatBinding(binding, names, layoutMap = null) {
     names.unknownAxis.replace('{n}', String(binding.axis)).replace('{direction}', binding.direction > 0 ? '+' : '-')
   );
 }
+
+/** @param {import('./bindings.js').BindingMap} bindings @param {import('./bindings.js').BindingAction} action
+ * @param {'keyboard'|'gamepad'} device @param {BindingNames} names @param {ReadonlyMap<string,string>|null} [layoutMap] */
+export function formatActionBinding(bindings, action, device, names, layoutMap = null) {
+  const binding = bindings[action].find((entry) => entry.device === device);
+  return binding ? formatBinding(binding, names, layoutMap) : names.unbound;
+}
