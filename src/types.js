@@ -61,6 +61,9 @@
  * @property {LightKind} kind
  * @property {Point3 | null} direction Directional lights only.
  * @property {LightReach | null} reach null reaches every point.
+ * @property {Point3} [position] Point lights only: the lamp's ground x/y and its height z; reach must be set.
+ * @typedef {{ x: number, y: number, h: number, radius: number }} PointLight Lamp at ground (x, y) and height h
+ *   whose lit region is the ground disk of the given radius (edge lit). Extra fields are ignored.
  * @typedef {{ sun: SunSettings, moon: MoonOverrides | null }} Sky Normalized per-stage sky; moon null = no moon.
  * @typedef {object} Lighting
  * @property {number} hour Unwrapped stage hour, as received.

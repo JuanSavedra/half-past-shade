@@ -130,11 +130,46 @@ describe('multi-light exposure field', () => {
     }
   });
 
-  it('throws for an unsupported light kind', () => {
+  it('projects point light shadows within the lamp reach and keeps them out of the directional shadows', () => {
+    // Lamp at the origin, 3 units high, reach 5; a pillar taller than the lamp east of it and a door added per hour.
+    const pillar = { structureId: 'pillar', role: 'block', x: 2.25, y: 0, w: 0.5, d: 2, z0: 0, z1: 6 };
+    const door = { structureId: 'door', role: 'door', x: 0, y: 3, w: 2, d: 0.5, z0: 0, z1: 2 };
+    const lamp = {
+      id: 'lamp',
+      kind: 'lamp',
+      direction: null,
+      reach: { x: 0, y: 0, radius: 5 },
+      position: { x: 0, y: 0, z: 3 },
+    };
+    const lightField = createLightField([pillar], bounds);
+    const field = lightField.update(lightingOf([lamp]), [door]);
+    expect(field.lights.map(({ id, kind }) => ({ id, kind }))).toEqual([{ id: 'lamp', kind: 'lamp' }]);
+    expect(field.lights[0].reach).toEqual({ x: 0, y: 0, radius: 5 });
+    expect(field.lights[0].shadows.map(({ structureId, dynamic }) => ({ structureId, dynamic }))).toEqual([
+      { structureId: 'pillar', dynamic: undefined },
+      { structureId: 'door', dynamic: true },
+    ]);
+    expect(field.directionalShadows).toEqual([]);
+    // Behind the pillar up to the reach edge is shaded; beside it is lit; beyond the reach is dark.
+    expect(isPointSafe({ x: 4.999, y: 0 }, field)).toBe(true);
+    expect(isPointSafe({ x: 2.5, y: 2.5 }, field)).toBe(false);
+    expect(isPointSafe({ x: 0, y: 4 }, field)).toBe(true);
+    expect(isPointSafe({ x: 6, y: 3 }, field)).toBe(true);
+    // Combined with a directional light, the point must also be in the moon's shadow.
+    const both = lightField.update(lightingOf([directional('moon', -1), lamp]));
+    expect(both.directionalShadows).toBe(both.lights[0].shadows);
+    expect(isPointSafe({ x: 4.5, y: 0 }, both)).toBe(true);
+    expect(isPointSafe({ x: 4.2, y: 1.5 }, field)).toBe(true);
+    expect(isPointSafe({ x: 4.2, y: 1.5 }, both)).toBe(false);
+  });
+
+  it('throws for an unsupported light kind or a point light without a position', () => {
     const lightField = createLightField([block('center', 0, 0)], bounds);
+    const torch = { id: 'torch', kind: 'torch', direction: null, reach: { x: 0, y: 0, radius: 4 } };
+    expect(() => lightField.update(lightingOf([torch]))).toThrow('Unsupported light kind: torch');
+    expect(() => lightField.update(lightingOf([directional('moon', 1), torch]))).toThrow(/Unsupported light kind/);
     const lamp = { id: 'lamp', kind: 'lamp', direction: null, reach: { x: 0, y: 0, radius: 4 } };
-    expect(() => lightField.update(lightingOf([lamp]))).toThrow('Unsupported light kind: lamp');
-    expect(() => lightField.update(lightingOf([directional('moon', 1), lamp]))).toThrow(/Unsupported light kind/);
+    expect(() => lightField.update(lightingOf([lamp]))).toThrow('Point light lamp needs a position and a reach');
   });
 });
 

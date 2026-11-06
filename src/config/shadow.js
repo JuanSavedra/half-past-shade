@@ -2,6 +2,8 @@
 // Analytical shadow geometry and shadow presentation.
 export const SHADOW_GEOMETRY = {
   epsilon: 1e-9,
+  /** World units beyond a point light's reach radius where tall occluders are truncated before projection. */
+  pointLightReachMargin: 0.5,
 };
 
 export const SHADOW_VIEW = {
