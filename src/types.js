@@ -419,4 +419,90 @@
  * @property {string[]} [hints] Progressive: [vague, direct].
  */
 
+/**
+ * App screen flow (src/app/flow.js). The reducer owns which screen is active; an impure controller runs its effects.
+ * @typedef {'boot' | 'fatal' | 'title' | 'profiles' | 'profileCreate' | 'levelSelect' | 'playing' | 'paused'
+ *   | 'options' | 'victory' | 'transition' | 'reunion' | 'immunityLap' | 'credits'} FlowScreen
+ * @typedef {'webgl' | 'contextLost' | 'stageLoad'} FatalReason
+ * @typedef {'paused' | 'stageCleared' | 'locked' | 'profilesFull' | 'invalidName'} AnnounceKey
+ */
+
+/**
+ * @typedef {object} FlowBoot
+ * @property {boolean} ready True once the controller read the save and created the renderer.
+ * @property {boolean} activated True once the player made the click-to-play gesture.
+ * @property {string | null} directStageId Development-only `?preview=` stage; null in production.
+ */
+
+/**
+ * @typedef {object} FlowState
+ * @property {FlowScreen} screen
+ * @property {null | 'title' | 'paused'} returnTo Back target of options and levelSelect.
+ * @property {null | 'playing' | 'immunityLap'} resumeTo Screen that paused resumes into.
+ * @property {string | null} stageId Stage loaded, loading, or just completed.
+ * @property {boolean} stageReady True once the runtime confirmed stageId is built.
+ * @property {number} elapsed Seconds in the current timed screen or immunity lap (kept through its pause menus).
+ * @property {null | { kind: 'deleteProfile', profileId: string }} confirm Pending confirmation dialog.
+ * @property {FlowBoot} boot
+ * @property {FatalReason | null} fatalReason
+ */
+
+/**
+ * Read-only data rebuilt by the controller on every dispatch; the reducer never stores it.
+ * @typedef {object} FlowContext
+ * @property {readonly string[]} order Available campaign stages (levelRegistry.order).
+ * @property {string} finalStageId Last planned campaign stage (levelRegistry.plannedOrder.at(-1)).
+ * @property {(stageId: string) => boolean} isUnlocked False for unknown and pending ids.
+ * @property {string | null} activeProfileId
+ * @property {number} profileCount
+ * @property {number} maxProfiles
+ * @property {(name: string) => boolean} isValidName True for the empty name (a default name is applied later).
+ * @property {boolean} canSkipReunion True only when the active profile has already seen the reunion.
+ */
+
+/**
+ * @typedef {{ type: 'booted', webgl: boolean, directStageId?: string | null }} BootedEvent
+ * @typedef {{ type: 'activate' }} ActivateEvent
+ * @typedef {{ type: 'tick', seconds: number }} TickEvent Real frame seconds, dispatched every frame.
+ * @typedef {{ type: 'play' | 'levels' | 'options' | 'profiles' | 'credits' }} MenuEvent
+ * @typedef {{ type: 'back' | 'confirm' | 'resume' | 'restart' | 'quit' | 'hint' | 'pause' | 'skip' }} CommandEvent
+ * @typedef {{ type: 'newProfile' }} NewProfileEvent
+ * @typedef {{ type: 'selectProfile', profileId: string }} SelectProfileEvent
+ * @typedef {{ type: 'deleteProfile', profileId: string }} DeleteProfileEvent
+ * @typedef {{ type: 'confirmYes' | 'confirmNo' }} ConfirmAnswerEvent
+ * @typedef {{ type: 'submitName', name: string }} SubmitNameEvent
+ * @typedef {{ type: 'chooseStage', stageId: string }} ChooseStageEvent
+ * @typedef {{ type: 'stageReady', stageId: string }} StageReadyEvent
+ * @typedef {{ type: 'stageFailed', stageId: string }} StageFailedEvent
+ * @typedef {{ type: 'stageCompleted', stageId: string }} StageCompletedEvent From the session's completed event.
+ * @typedef {{ type: 'fatal', reason: FatalReason }} FatalEvent
+ * @typedef {BootedEvent | ActivateEvent | TickEvent | MenuEvent | CommandEvent | NewProfileEvent
+ *   | SelectProfileEvent | DeleteProfileEvent | ConfirmAnswerEvent | SubmitNameEvent | ChooseStageEvent
+ *   | StageReadyEvent | StageFailedEvent | StageCompletedEvent | FatalEvent} FlowEvent
+ */
+
+/**
+ * Plain, serializable effects, run by the controller in array order.
+ * @typedef {{ type: 'startStage', stageId: string, immune: boolean }} StartStageEffect Unload any stage, then load stageId.
+ * @typedef {{ type: 'restartStage' }} RestartStageEffect Same path as R: the next session input restarts.
+ * @typedef {{ type: 'unloadStage' }} UnloadStageEffect Idempotent.
+ * @typedef {{ type: 'recordCompletion', stageId: string }} RecordCompletionEffect
+ * @typedef {{ type: 'markCampaignComplete' }} MarkCampaignCompleteEffect Must be idempotent.
+ * @typedef {{ type: 'markReunionSeen' }} MarkReunionSeenEffect
+ * @typedef {{ type: 'createProfile', name: string }} CreateProfileEffect Also makes the new profile active.
+ * @typedef {{ type: 'selectProfile', profileId: string }} SelectProfileEffect
+ * @typedef {{ type: 'deleteProfile', profileId: string }} DeleteProfileEffect
+ * @typedef {{ type: 'persistSave' }} PersistSaveEffect
+ * @typedef {{ type: 'showHint', stageId: string }} ShowHintEffect
+ * @typedef {{ type: 'playReunion', stageId: string }} PlayReunionEffect
+ * @typedef {{ type: 'clearInput' }} ClearInputEffect Held keys and the time latch.
+ * @typedef {{ type: 'resetFrameTiming' }} ResetFrameTimingEffect Fixed-step accumulator and previous frame time.
+ * @typedef {{ type: 'announce', key: AnnounceKey }} AnnounceEffect Screen-reader message; its text lives in ui/copy.
+ * @typedef {StartStageEffect | RestartStageEffect | UnloadStageEffect | RecordCompletionEffect
+ *   | MarkCampaignCompleteEffect | MarkReunionSeenEffect | CreateProfileEffect | SelectProfileEffect
+ *   | DeleteProfileEffect | PersistSaveEffect | ShowHintEffect | PlayReunionEffect | ClearInputEffect
+ *   | ResetFrameTimingEffect | AnnounceEffect} FlowEffect
+ * @typedef {{ state: FlowState, effects: FlowEffect[] }} FlowResult
+ */
+
 export {};
