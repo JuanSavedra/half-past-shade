@@ -13,7 +13,17 @@ const cross = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
  * @returns {Point2[]}
  */
 export function convexHull(points) {
-  const unique = points.map(({ x, y }) => ({ x, y })).sort((a, b) => a.x - b.x || a.y - b.y);
+  return hullOfOwnedPoints(points.map(({ x, y }) => ({ x, y })));
+}
+
+/**
+ * convexHull for a fresh array of fresh points that no one else references (the projections below): same result,
+ * without copying every point first. Sorts and truncates the array in place.
+ * @param {Point2[]} unique
+ * @returns {Point2[]}
+ */
+function hullOfOwnedPoints(unique) {
+  unique.sort((a, b) => a.x - b.x || a.y - b.y);
   let count = 0;
   for (const point of unique) {
     if (count === 0 || point.x !== unique[count - 1].x || point.y !== unique[count - 1].y) unique[count++] = point;
@@ -59,7 +69,7 @@ export function projectDirectionalShadow(footprint, z0, z1, direction) {
       });
     }
   }
-  const polygon = convexHull(projected);
+  const polygon = hullOfOwnedPoints(projected);
   return polygon.length >= 3 ? polygon : [];
 }
 
@@ -70,7 +80,7 @@ export function projectDirectionalShadow(footprint, z0, z1, direction) {
  */
 export function projectDirectionalVertices(vertices, direction) {
   if (direction.z <= EPSILON) return [];
-  const polygon = convexHull(
+  const polygon = hullOfOwnedPoints(
     vertices.map((point) => ({
       x: point.x - (direction.x * point.z) / direction.z,
       y: point.y - (direction.y * point.z) / direction.z,
@@ -287,7 +297,7 @@ export function projectPointLightVertices(vertices, light) {
     if (vertices.some((vertex) => vertex.z >= zCap)) source = sliceVerticesBelow(vertices, zCap);
   }
 
-  const polygon = convexHull(
+  const polygon = hullOfOwnedPoints(
     source.map((vertex) => {
       if (vertex.z === 0) return { x: vertex.x, y: vertex.y };
       const scale = height / (height - vertex.z);
