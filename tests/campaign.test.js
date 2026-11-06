@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER, SIM, SUN } from '../src/config.js';
+import { PLAYER, SUN } from '../src/config.js';
 import {
   indexOfStage,
   isCampaignStage,
@@ -13,9 +13,8 @@ import {
 } from '../src/game/campaign.js';
 import { levelRegistry } from '../src/level/registry.js';
 import { createWorld } from '../src/level/world.js';
-import { clockHour, hourToClockStep } from '../src/time/clock.js';
+import { clockHour } from '../src/time/clock.js';
 import { hasReachedExit } from '../src/game/objectives.js';
-import { hasEvent } from '../src/game/events.js';
 import { isPointInShadow } from '../src/shadow/query.js';
 
 const idle = { movement: { x: 0, y: 0, timeMode: false }, timeDirection: 0, restart: false };
@@ -78,70 +77,12 @@ describe('floating island progression', () => {
     expect(advanceCampaign(state, all, order)).toBe(state);
   });
 
-  it('reaches the opposite flag by turning the tree shadow during daylight, then safely enters the forest', () => {
+  it('enters the forest safely after the first-shade flag is completed', () => {
+    // The route that reaches the flag is the level's solution, replayed by tests/levels/00-first-shade.test.js.
     const all = worlds();
-    let state = createCampaign(levelRegistry.defaultLevelId, all);
-    const goal = level('first-shade').exit;
-    const expectAlive = (action) =>
-      expect(
-        state.session.phase,
-        JSON.stringify({ action, hour: hourOf(state, all), player: state.session.player }),
-      ).toBe('alive');
-    const events = [];
-    function step(input, deltaSeconds) {
-      const result = stepCampaign(state, input, deltaSeconds, all);
-      state = result.campaign;
-      events.push(...result.events);
-    }
-    function walkTo(x, y) {
-      for (let frame = 0; frame < 3000 && state.session.phase === 'alive'; frame++) {
-        const dx = x - state.session.player.x,
-          dy = y - state.session.player.y;
-        const distance = Math.hypot(dx, dy);
-        if (distance < 1e-7) break;
-        step({ ...idle, movement: { x: dx, y: dy, timeMode: false } }, Math.min(1 / 60, distance / PLAYER.speed));
-        expect(
-          state.session.phase,
-          JSON.stringify({ target: { x, y }, hour: hourOf(state, all), player: state.session.player }),
-        ).not.toBe('dying');
-      }
-      if (state.session.phase !== 'complete') {
-        expect(Math.hypot(state.session.player.x - x, state.session.player.y - y)).toBeLessThan(1e-6);
-      }
-    }
-    function advanceTo(hour) {
-      const target = hourToClockStep(hour, all[state.stageId].time);
-      for (let frame = 0; frame < 2000 && state.session.clock.step < target; frame++) {
-        step({ ...idle, movement: { x: 0, y: 0, timeMode: true }, timeDirection: 1 }, SIM.stepSeconds);
-        expectAlive(`advance to ${hour}`);
-      }
-      expect(state.session.clock.step).toBe(target);
-      expect(hourOf(state, all)).toBe(hour);
-    }
-    // Bring the broad canopy shadow inward, turn it around the tree, then stretch it east.
-    walkTo(-20, -1);
-    advanceTo(6.8);
-    walkTo(-10, -3);
-    advanceTo(7.6);
-    walkTo(-4, -2);
-    advanceTo(10);
-    walkTo(0, -3);
-    advanceTo(14);
-    walkTo(4, -2);
-    advanceTo(16);
-    walkTo(8, -3);
-    advanceTo(17);
-    walkTo(18, -3);
-    advanceTo(17.5);
-    walkTo(goal.x, goal.y);
-    expect(state.session.phase).toBe('complete');
-    expect(events.filter((event) => event.type === 'completed')).toHaveLength(1);
-    expect(hasEvent(events, 'died')).toBe(false);
-    expect(state.session.sun.isDaytime).toBe(true);
-    expect(state.session.sun.direction.x).toBeLessThan(0);
-    expect(hourOf(state, all)).toBeGreaterThan(all['first-shade'].time.min);
-    // Contact counts before the center reaches the cloth's own footprint.
-    expect(Math.hypot(state.session.player.x - goal.x, state.session.player.y - goal.y)).toBeGreaterThan(goal.radius);
+    const state = createCampaign(levelRegistry.defaultLevelId, all);
+    expect(state.stageId).toBe('first-shade');
+    state.session.phase = 'complete';
     const next = advanceCampaign(state, all, order);
     expect(next.stageId).toBe('forest-entrance');
     expect(next.session.phase).toBe('alive');
