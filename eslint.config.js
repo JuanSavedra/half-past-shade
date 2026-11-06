@@ -8,6 +8,8 @@ const PURE_MODULES = [
   'src/app/fixed-step.js',
   'src/app/flow.js',
   'src/app/save-effects.js',
+  'src/app/stage-loader.js',
+  'src/app/stage-lifecycle.js',
   'src/save/schema.js',
   'src/save/save-store.js',
   'src/config.js',

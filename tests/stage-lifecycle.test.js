@@ -1,0 +1,247 @@
+import { describe, expect, it } from 'vitest';
+import { FLOW } from '../src/config.js';
+import { createStageLifecycle } from '../src/app/stage-lifecycle.js';
+import { LevelLoadError } from '../src/app/scene-manager.js';
+import { createSaveStore } from '../src/save/save-store.js';
+import { createMemoryStorageAdapter, saveKeys } from '../src/save/storage.js';
+import { createProfile, getActiveProfile, isStageUnlocked } from '../src/game/progress.js';
+
+const T0 = '2026-11-06T12:00:00.000Z';
+// 'gatehouse' is planned between the forest and the summit but has no level file: it is pending.
+const PLANNED = Object.freeze(['first-shade', 'forest-entrance', 'gatehouse', 'summit']);
+const ORDER = Object.freeze(PLANNED.filter((id) => id !== 'gatehouse'));
+const FINAL = PLANNED[PLANNED.length - 1];
+const NO_EDGES = { restart: false, interact: false };
+const DT = 1 / 60;
+
+/**
+ * A lifecycle over a real memory-backed save store, with a fake stage loader and curtain. The shared log records
+ * storage writes, stage loads, and curtain calls in the order they happen.
+ */
+function setup({ profile = true, failOn = null } = {}) {
+  const log = [];
+  const adapter = createMemoryStorageAdapter();
+  const write = adapter.write;
+  adapter.write = (key, value) => {
+    log.push(['write', key]);
+    return write(key, value);
+  };
+  const store = createSaveStore({ adapter, namespace: 'test', now: () => T0 });
+  store.load();
+  if (profile) {
+    store.update((save, now) => createProfile(save, 0, 'Ana', now));
+    store.commit();
+  }
+  log.length = 0;
+  let loaded = null;
+  const lifecycle = createStageLifecycle({
+    store,
+    order: ORDER,
+    finalStageId: FINAL,
+    closeSeconds: FLOW.curtainCloseSeconds,
+    curtain: {
+      close: () => log.push(['curtain', 'close']),
+      open: (options) => log.push(['curtain', 'open', options?.instant === true]),
+    },
+    loadLevel(stageId, options) {
+      if (stageId === failOn) throw new LevelLoadError(stageId, 'invalid-level', []);
+      log.push(['load', stageId, options]);
+      loaded = stageId;
+    },
+    ports: { stageShown: (stageId) => log.push(['shown', stageId]) },
+  });
+  /** One app frame: flow tick and loader, edge latch, fixed steps, completion, render. */
+  function frame({ seconds = DT, actions = NO_EDGES, completed = false } = {}) {
+    lifecycle.beginFrame(seconds);
+    lifecycle.latch(actions);
+    let edges = null;
+    if (lifecycle.stepping && loaded !== null) {
+      edges = lifecycle.takeEdges();
+      lifecycle.stageEvents(completed ? [{ type: 'completed' }] : [], loaded);
+    }
+    lifecycle.afterRender();
+    return edges;
+  }
+  /** Runs frames until the flow reaches screen (at most ten seconds). */
+  function until(screen, options) {
+    for (let i = 0; i < 600 && lifecycle.state.screen !== screen; i += 1) frame(options);
+    expect(lifecycle.state.screen).toBe(screen);
+  }
+  const savedProfile = () => {
+    const raw = adapter.read(saveKeys('test').main).value;
+    return raw === null ? null : getActiveProfile(JSON.parse(raw));
+  };
+  const kinds = (kind) => log.filter((entry) => entry[0] === kind);
+  return { lifecycle, store, log, frame, until, savedProfile, kinds, loaded: () => loaded };
+}
+
+describe('stage lifecycle: entering a stage', () => {
+  it('boots straight into the stage behind the curtain and plays only once it is ready', () => {
+    const { lifecycle, frame, until, kinds, log } = setup();
+    lifecycle.boot('first-shade');
+    expect(lifecycle.state.screen).toBe('transition');
+    expect(lifecycle.stepping).toBe(false);
+    frame();
+    expect(kinds('load')).toEqual([]);
+    until('playing');
+    expect(kinds('load')).toEqual([['load', 'first-shade', { immune: false }]]);
+    expect(log.slice(-2)).toEqual([
+      ['curtain', 'open', false],
+      ['shown', 'first-shade'],
+    ]);
+    expect(lifecycle.stepping).toBe(true);
+  });
+
+  it('moves the castle map cursor to the campaign stage that became ready, without writing', () => {
+    const { lifecycle, store, until, kinds } = setup();
+    lifecycle.boot('forest-entrance');
+    until('playing');
+    expect(getActiveProfile(store.get()).lastStageId).toBe('forest-entrance');
+    expect(store.dirty).toBe(true);
+    expect(kinds('write')).toEqual([]);
+  });
+
+  it('leaves the cursor alone for a stage outside the campaign', () => {
+    const { lifecycle, store, until } = setup();
+    lifecycle.boot('castle-courtyard');
+    until('playing');
+    expect(getActiveProfile(store.get()).lastStageId).toBe(null);
+  });
+});
+
+describe('stage lifecycle: completion', () => {
+  it('records and writes the completion in the frame of the event, before any stage change', () => {
+    const { lifecycle, frame, until, savedProfile, log } = setup();
+    lifecycle.boot('first-shade');
+    until('playing');
+    log.length = 0;
+    frame({ completed: true });
+    expect(lifecycle.state.screen).toBe('victory');
+    expect(savedProfile().stages['first-shade']).toEqual({ completed: true, firstCompletedAt: T0 });
+    expect(log.filter(([kind]) => kind === 'write').length).toBeGreaterThan(0);
+    until('playing');
+    const firstLoad = log.findIndex(([kind]) => kind === 'load');
+    const lastWrite = log.findLastIndex(([kind]) => kind === 'write');
+    expect(lastWrite).toBeLessThan(firstLoad);
+    expect(log[firstLoad]).toEqual(['load', 'forest-entrance', { immune: false }]);
+  });
+
+  it('records a completion once even when the completed event repeats', () => {
+    const { lifecycle, frame, until, kinds, savedProfile } = setup();
+    lifecycle.boot('first-shade');
+    until('playing');
+    frame({ completed: true });
+    const writes = kinds('write').length;
+    frame({ completed: true });
+    frame({ completed: true });
+    expect(kinds('write')).toHaveLength(writes);
+    expect(savedProfile().stages['first-shade'].completed).toBe(true);
+  });
+
+  it('advances on its own after the victory time, or at once on confirm', () => {
+    const auto = setup();
+    auto.lifecycle.boot('first-shade');
+    auto.until('playing');
+    auto.frame({ completed: true });
+    const frames = Math.ceil(FLOW.victorySeconds / DT);
+    for (let i = 0; i < frames - 2; i += 1) auto.frame();
+    expect(auto.lifecycle.state.screen).toBe('victory');
+    auto.until('transition');
+
+    const skip = setup();
+    skip.lifecycle.boot('first-shade');
+    skip.until('playing');
+    skip.frame({ completed: true });
+    skip.lifecycle.dispatch({ type: 'confirm' });
+    expect(skip.lifecycle.state).toMatchObject({ screen: 'transition', stageId: 'forest-entrance' });
+    // Repeated confirms during the curtain never load the stage twice.
+    skip.lifecycle.dispatch({ type: 'confirm' });
+    skip.until('playing');
+    expect(skip.kinds('load').map(([, id]) => id)).toEqual(['first-shade', 'forest-entrance']);
+  });
+
+  it('skips pending campaign ids when advancing', () => {
+    const { lifecycle, frame, until, loaded, store } = setup();
+    lifecycle.boot('forest-entrance');
+    until('playing');
+    frame({ completed: true });
+    until('playing');
+    expect(loaded()).toBe('summit');
+    expect(isStageUnlocked(getActiveProfile(store.get()), ORDER, 'summit')).toBe(true);
+  });
+
+  it('advances without recording anything when no profile is active', () => {
+    const { lifecycle, frame, until, kinds, loaded, store } = setup({ profile: false });
+    lifecycle.boot('first-shade');
+    until('playing');
+    frame({ completed: true });
+    expect(lifecycle.state.screen).toBe('victory');
+    until('playing');
+    expect(loaded()).toBe('forest-entrance');
+    expect(kinds('write')).toEqual([]);
+    expect(store.dirty).toBe(false);
+  });
+
+  it('drops a restart pressed during the victory card and the curtain', () => {
+    const { lifecycle, frame, until, loaded } = setup();
+    lifecycle.boot('first-shade');
+    until('playing');
+    frame({ completed: true });
+    until('transition', { actions: { restart: true, interact: true } });
+    until('playing', { actions: { restart: true, interact: true } });
+    expect(loaded()).toBe('forest-entrance');
+    expect(frame()).toEqual(NO_EDGES);
+    // While playing, a press reaches the next fixed step once.
+    expect(frame({ actions: { restart: true, interact: false } })).toEqual({ restart: true, interact: false });
+    expect(frame()).toEqual(NO_EDGES);
+  });
+});
+
+describe('stage lifecycle: the final stage until the ending exists', () => {
+  it('records the campaign and keeps the completed final stage playable without starting the immunity lap', () => {
+    const { lifecycle, frame, until, kinds, savedProfile } = setup();
+    lifecycle.boot('summit');
+    until('playing');
+    frame({ completed: true });
+    expect(lifecycle.state.screen).toBe('reunion');
+    expect(savedProfile().stages.summit.completed).toBe(true);
+    expect(savedProfile().flags.campaignComplete).toBe(true);
+    for (let i = 0; i < Math.ceil((FLOW.reunionSeconds * 2) / DT); i += 1) frame();
+    expect(lifecycle.state.screen).toBe('reunion');
+    expect(kinds('load')).toHaveLength(1);
+    // R still restarts the completed stage, as before the flow existed.
+    expect(lifecycle.stepping).toBe(true);
+    expect(frame({ actions: { restart: true, interact: false } })).toEqual({ restart: true, interact: false });
+  });
+});
+
+describe('stage lifecycle: load failure', () => {
+  it('goes to the fatal screen with the curtain open and the previous completion already saved', () => {
+    const { lifecycle, frame, until, log, savedProfile } = setup({ failOn: 'forest-entrance' });
+    lifecycle.boot('first-shade');
+    until('playing');
+    frame({ completed: true });
+    lifecycle.dispatch({ type: 'confirm' });
+    until('fatal');
+    expect(lifecycle.state.fatalReason).toBe('stageLoad');
+    expect(log.at(-1)).toEqual(['curtain', 'open', true]);
+    expect(savedProfile().stages['first-shade'].completed).toBe(true);
+    expect(lifecycle.stepping).toBe(false);
+    expect(lifecycle.loading).toBe(false);
+  });
+});
+
+describe('stage lifecycle: development stage switch', () => {
+  it('replaces a pending advance with the selected stage', () => {
+    const { lifecycle, frame, until, kinds } = setup();
+    lifecycle.boot('first-shade');
+    until('playing');
+    frame({ completed: true });
+    lifecycle.dispatch({ type: 'confirm' });
+    frame({ seconds: 0.1 });
+    lifecycle.boot('castle-courtyard');
+    until('playing');
+    expect(kinds('load').map(([, id]) => id)).toEqual(['first-shade', 'castle-courtyard']);
+    expect(lifecycle.state.stageId).toBe('castle-courtyard');
+  });
+});

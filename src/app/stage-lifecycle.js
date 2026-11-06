@@ -1,0 +1,246 @@
+// @ts-check
+// Stage lifecycle controller: connects the screen flow (flow.js), the save (save-effects.js), and the curtain-covered
+// stage loader (stage-loader.js). Pure apart from the injected store, loader callback, and presentation ports; the
+// app calls it once per frame and keeps the renderer, the session, and the views.
+//
+// Temporary path until the menu screens exist: the app boots straight into a stage through the flow's direct-stage
+// shortcut, and every screen that has no view yet (title, profiles, castle map, pause, options, reunion, credits)
+// keeps the loaded stage on screen and playable instead. On those held screens the loaded stage keeps stepping (so
+// a completed stage stays frozen until R, as before), the flow's timer is held (so the unimplemented reunion never
+// starts the immunity lap), and unloadStage is deferred.
+import { createFlowState, isSimulationRunning, reduce } from './flow.js';
+import { applySaveEffect, profileFlowContext } from './save-effects.js';
+import { createStageLoader } from './stage-loader.js';
+import { isCampaignStage } from '../game/campaign.js';
+import { setLastStage } from '../game/progress.js';
+
+/**
+ * @import { AnnounceKey, FlowEffect, FlowEvent, FlowScreen, FlowState, SaveCommitResult, SaveStore,
+ *   SessionEvent, StageLoadOptions } from '../types.js'
+ * @import { LoaderFlowEvent } from './stage-loader.js'
+ */
+
+/** Screens that have no view yet; see the temporary path above. @type {readonly FlowScreen[]} */
+export const HELD_SCREENS = Object.freeze([
+  'title',
+  'profiles',
+  'profileCreate',
+  'levelSelect',
+  'paused',
+  'options',
+  'reunion',
+  'credits',
+]);
+
+/** Flow effects that change the save document. */
+const SAVE_EFFECTS = new Set([
+  'createProfile',
+  'selectProfile',
+  'deleteProfile',
+  'recordCompletion',
+  'markCampaignComplete',
+  'markReunionSeen',
+]);
+
+/**
+ * @typedef {{ close(options?: { instant?: boolean }): void, open(options?: { instant?: boolean }): void }} LifecycleCurtain
+ * @typedef {object} LifecyclePorts Presentation callbacks; every one is optional.
+ * @property {(state: FlowState) => void} [screenChanged] After every change of screen, including boot.
+ * @property {(stageId: string) => void} [stageEntering] A stage load was requested (set the curtain card).
+ * @property {(stageId: string) => void} [stageShown] The curtain opened on a stage entered through a transition.
+ * @property {(key: AnnounceKey) => void} [announce]
+ * @property {() => void} [clearInput]
+ * @property {() => void} [resetFrameTiming]
+ * @property {() => void} [unloadStage]
+ * @property {(stageId: string) => void} [playReunion]
+ * @property {(stageId: string) => void} [showHint]
+ * @property {(result: SaveCommitResult) => void} [commitFailed] A write failed for a reason other than not-persistent.
+ * @property {(error: unknown, stageId: string) => void} [loadFailed]
+ * @typedef {object} StageLifecycleDeps
+ * @property {Pick<SaveStore, 'get' | 'update' | 'commitIfDirty'>} store
+ * @property {readonly string[]} order Available campaign order (levelRegistry.order).
+ * @property {string} finalStageId Last planned campaign stage.
+ * @property {(stageId: string, options: StageLoadOptions) => void} loadLevel Builds a stage; may throw.
+ * @property {LifecycleCurtain} curtain
+ * @property {number} closeSeconds Curtain closing time (0 with reduced motion).
+ * @property {boolean} [reducedMotion] Instant curtain cuts.
+ * @property {LifecyclePorts} [ports]
+ * @typedef {{ restart: boolean, interact: boolean }} SimulationEdges
+ */
+
+/**
+ * @param {StageLifecycleDeps} deps
+ */
+export function createStageLifecycle(deps) {
+  const { store, order, finalStageId, curtain, reducedMotion = false } = deps;
+  const ports = deps.ports ?? {};
+  let state = createFlowState();
+  /** @type {SimulationEdges} */
+  let edges = { restart: false, interact: false };
+
+  const loader = createStageLoader({
+    curtain,
+    closeSeconds: deps.closeSeconds,
+    instant: reducedMotion,
+    dispatch: (/** @type {LoaderFlowEvent} */ event) => dispatch(event),
+    onError: (error, stageId) => ports.loadFailed?.(error, stageId),
+    loadLevel(stageId, options) {
+      deps.loadLevel(stageId, options);
+      // A press made before the stage existed never reaches it.
+      clearEdges();
+    },
+  });
+
+  function clearEdges() {
+    edges = { restart: false, interact: false };
+  }
+
+  /** @param {FlowEffect} effect */
+  function runEffect(effect) {
+    if (SAVE_EFFECTS.has(effect.type)) {
+      store.update((save, now) => applySaveEffect(save, effect, now));
+      return;
+    }
+    switch (effect.type) {
+      case 'persistSave': {
+        const result = store.commitIfDirty();
+        if (!result.ok && result.reason !== 'not-persistent') ports.commitFailed?.(result);
+        return;
+      }
+      case 'startStage':
+        ports.stageEntering?.(effect.stageId);
+        loader.request(effect.stageId, { immune: effect.immune });
+        return;
+      case 'restartStage':
+        edges.restart = true;
+        return;
+      case 'unloadStage':
+        // Only entering the title unloads; the title has no view yet, so the stage stays (temporary path).
+        if (!HELD_SCREENS.includes(state.screen)) ports.unloadStage?.();
+        return;
+      case 'playReunion':
+        ports.playReunion?.(effect.stageId);
+        return;
+      case 'showHint':
+        ports.showHint?.(effect.stageId);
+        return;
+      case 'clearInput':
+        ports.clearInput?.();
+        return;
+      case 'resetFrameTiming':
+        ports.resetFrameTiming?.();
+        return;
+      case 'announce':
+        ports.announce?.(effect.key);
+        return;
+      default:
+        return;
+    }
+  }
+
+  /**
+   * Reduces one event and runs its effects in order (save changes and commits always come before stage loads).
+   * @param {FlowEvent} event
+   * @returns {FlowState}
+   */
+  function dispatch(event) {
+    const prev = state;
+    const { state: next, effects } = reduce(prev, event, {
+      order,
+      finalStageId,
+      ...profileFlowContext(store.get(), order),
+    });
+    state = next;
+    if (event.type === 'stageReady' && next.stageReady && !prev.stageReady && isCampaignStage(order, event.stageId)) {
+      // The castle map cursor follows the campaign stage just entered; the next commit writes it.
+      store.update((save, now) => setLastStage(save, event.stageId, now));
+    }
+    for (const effect of effects) runEffect(effect);
+    // A stage started outside the transition screen (the immunity lap) opens the curtain as soon as it is drawn.
+    if (event.type === 'stageReady' && next.screen === 'immunityLap' && event.stageId === next.stageId) {
+      curtain.open({ instant: reducedMotion });
+    }
+    if (next.screen !== prev.screen) {
+      if (next.screen === 'playing' && prev.screen === 'transition') {
+        curtain.open({ instant: reducedMotion });
+        if (next.stageId !== null) ports.stageShown?.(next.stageId);
+      } else if (next.screen === 'fatal') {
+        curtain.open({ instant: true });
+      }
+      ports.screenChanged?.(next);
+    }
+    return state;
+  }
+
+  /** @returns {boolean} True when the loaded stage's session should step this frame. */
+  function stepsStage() {
+    return isSimulationRunning(state) || HELD_SCREENS.includes(state.screen);
+  }
+
+  return {
+    get state() {
+      return state;
+    },
+    /** True while the loaded stage's session steps: playing, the immunity lap, or a held screen. */
+    get stepping() {
+      return stepsStage();
+    },
+    /** True while a stage load is covering the screen or waiting for its first rendered frame. */
+    get loading() {
+      return loader.busy;
+    },
+    dispatch,
+    /**
+     * Starts the flow over and enters stageId through the direct-stage shortcut: the launch path until the title
+     * screen exists, and the development stage switch.
+     * @param {string} stageId
+     */
+    boot(stageId) {
+      const prev = state;
+      state = createFlowState();
+      if (prev.screen !== state.screen) ports.screenChanged?.(state);
+      dispatch({ type: 'booted', webgl: true, directStageId: stageId });
+      dispatch({ type: 'activate' });
+    },
+    /**
+     * Frame start: advances the flow's timers (held on screens without a view) and the stage loader, which may
+     * replace the loaded stage.
+     * @param {number} seconds Real frame seconds.
+     */
+    beginFrame(seconds) {
+      if (!HELD_SCREENS.includes(state.screen)) dispatch({ type: 'tick', seconds });
+      loader.update(seconds);
+    },
+    /**
+     * Latches fresh simulation edges until a fixed step consumes them. Presses made while the session does not
+     * step (victory, curtain) are dropped.
+     * @param {{ restart: boolean, interact: boolean }} actions
+     */
+    latch(actions) {
+      if (!stepsStage()) return;
+      edges = { restart: edges.restart || actions.restart, interact: edges.interact || actions.interact };
+    },
+    /** @returns {SimulationEdges} The latched edges, cleared for the next step. */
+    takeEdges() {
+      const taken = edges;
+      clearEdges();
+      return taken;
+    },
+    clearEdges,
+    /**
+     * Sends a stage's session events of this frame to the flow; the flow decides whether a completion counts.
+     * @param {readonly SessionEvent[]} events
+     * @param {string} stageId The stage that produced them.
+     */
+    stageEvents(events, stageId) {
+      if (events.some((event) => event.type === 'completed')) dispatch({ type: 'stageCompleted', stageId });
+    },
+    /** Frame end, after rendering: reports a stage that has now been drawn once. */
+    afterRender() {
+      loader.afterRender();
+    },
+    dispose() {
+      loader.dispose();
+    },
+  };
+}
