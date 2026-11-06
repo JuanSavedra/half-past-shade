@@ -55,7 +55,8 @@ export function createClockDisplay(parent) {
       }
       // Cosmetic phase, shared with the night sky's moon disc.
       const offset = moonState ? getMoonPhaseOffset(moonState.phase) * MOON_RADIUS : shadeOffset;
-      if (offset !== shadeOffset) {
+      // Object.is: a moonless stage keeps NaN, which must not rewrite an invalid transform on every frame.
+      if (!Object.is(offset, shadeOffset)) {
         shadeOffset = offset;
         moonShade.setAttribute('transform', `translate(${offset.toFixed(2)} 0)`);
       }
