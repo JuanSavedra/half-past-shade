@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { CLOCK, FLOW, VIEW, SIM } from '../config.js';
+import { CLOCK, FLOW, QUALITY, VIEW, SIM } from '../config.js';
 import { advance, resetAccumulator } from './fixed-step.js';
+import { createQualityState, holdQuality, parseQualityMode, sampleFrame } from './quality.js';
 import { createSceneManager, LevelLoadError } from './scene-manager.js';
 import { disposeObject3D } from './dispose.js';
 import { createKeyboard } from '../input/keyboard.js';
@@ -31,6 +32,7 @@ import { mountFatal } from '../ui/screens/fatal.js';
 import { COPY } from '../ui/copy.js';
 import { createStageLifecycle } from './stage-lifecycle.js';
 import { createDebugOverlay } from '../debug/overlay.js';
+import { createPerfProbe } from '../debug/perf-probe.js';
 import { formatDevHour, parseDevParams, resolveDevHour } from '../dev/params.js';
 import { fastForwardSession, isPositionClear } from '../dev/carry-over.js';
 
@@ -66,6 +68,12 @@ export function createApp(canvas, { saveStore }) {
   }
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1;
+  // Automatic quality (or ?quality=high|low) and the ?perf console probe; neither ever touches the simulation.
+  let quality = createQualityState(
+    parseQualityMode(window.location.search),
+    Math.min(window.devicePixelRatio, VIEW.maxPixelRatio),
+  );
+  const perfProbe = createPerfProbe(renderer, { search: window.location.search });
 
   if (import.meta.env.DEV) {
     try {
@@ -150,9 +158,28 @@ export function createApp(canvas, { saveStore }) {
 
   function resize() {
     const [width, height] = viewportSize();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, VIEW.maxPixelRatio));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, VIEW.maxPixelRatio, quality.pixelRatioCap));
     renderer.setSize(width, height);
     current()?.view.cameraRig.resize(width, height);
+    quality = holdQuality(quality, QUALITY.warmupSeconds);
+  }
+
+  /**
+   * Feeds the raw frame time to the quality controller. A pixel ratio downgrade resizes the drawing buffer; the
+   * CRT permission (allowsCrt) has no consumer until the CRT filter exists.
+   * @param {number} frameMs
+   */
+  function sampleQuality(frameMs) {
+    const next = sampleFrame(quality, frameMs);
+    if (next === quality) return;
+    const resized = next.pixelRatioCap !== quality.pixelRatioCap;
+    quality = next;
+    if (resized) resize();
+  }
+
+  function onVisibilityChange() {
+    resetFrameTiming();
+    if (document.visibilityState === 'visible') quality = holdQuality(quality, QUALITY.warmupSeconds);
   }
 
   function onWheel(event) {
@@ -233,6 +260,7 @@ export function createApp(canvas, { saveStore }) {
     stage.view.update({ session, deltaSeconds: 0, instant: true });
     hud.update({ session, hour: hourOf(), advancingTime: false, events: [] });
     debug?.setStage(levelId);
+    quality = holdQuality(quality, QUALITY.warmupSeconds);
     return { positionKept };
   }
 
@@ -305,6 +333,12 @@ export function createApp(canvas, { saveStore }) {
   function frame(time) {
     const rawSeconds = previousTime === undefined ? 0 : (time - previousTime) / 1000;
     previousTime = time;
+    frameBody(rawSeconds);
+    perfProbe?.frame(rawSeconds * 1000, quality, current()?.levelId ?? '-');
+  }
+
+  /** @param {number} rawSeconds Time since the previous frame, before the render cap. */
+  function frameBody(rawSeconds) {
     const renderSeconds = Math.min(rawSeconds, VIEW.maxFrameDelta);
     elapsedSeconds += renderSeconds;
     // Flow timers, then the stage loader, which swaps stages only behind the closed curtain.
@@ -322,6 +356,8 @@ export function createApp(canvas, { saveStore }) {
     if (actions.debug) debug?.toggle();
     // actions.pause has no consumer until the pause menu exists.
     const stepping = lifecycle.stepping;
+    // Only frames of a running stage say anything about the game's cost (not the curtain or held screens).
+    if (stepping && !stageEntered) sampleQuality(rawSeconds * 1000);
     // Restart and interact presses wait in the lifecycle until a fixed step consumes them once: only the first
     // substep of a frame receives them, so one press never toggles a lamp twice on a slow frame. Presses made
     // while the stage does not step (victory card, curtain) are dropped.
@@ -460,7 +496,7 @@ export function createApp(canvas, { saveStore }) {
       canvas.addEventListener('wheel', onWheel, { passive: false });
       window.addEventListener('blur', resetFrameTiming);
       window.addEventListener('focus', resetFrameTiming);
-      document.addEventListener('visibilitychange', resetFrameTiming);
+      document.addEventListener('visibilitychange', onVisibilityChange);
       if (devTools) globalThis.__halfPastShade = devTools;
       resize();
       // Until the title screen exists, the launch enters its stage directly; the stage loads behind the curtain
@@ -477,7 +513,7 @@ export function createApp(canvas, { saveStore }) {
       canvas.removeEventListener('wheel', onWheel);
       window.removeEventListener('blur', resetFrameTiming);
       window.removeEventListener('focus', resetFrameTiming);
-      document.removeEventListener('visibilitychange', resetFrameTiming);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       if (devTools && globalThis.__halfPastShade === devTools) delete globalThis.__halfPastShade;
       lifecycle.dispose();
       screenView?.view.unmount();
@@ -488,6 +524,7 @@ export function createApp(canvas, { saveStore }) {
       keyboard.dispose();
       hud.dispose();
       debug?.dispose();
+      perfProbe?.dispose();
       daylight.dispose();
       nightSky.dispose();
       for (const root of [creature.root, splashEffects.root, crumbleEffects.root]) disposeObject3D(root);

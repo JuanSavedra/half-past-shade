@@ -6,6 +6,7 @@ import globals from 'globals';
 const PURE_MODULES = [
   'src/types.js',
   'src/app/fixed-step.js',
+  'src/app/quality.js',
   'src/app/flow.js',
   'src/app/save-effects.js',
   'src/app/stage-loader.js',
@@ -43,7 +44,7 @@ export default defineConfig([
     },
   },
   { files: ['src/**/*.js'], languageOptions: { globals: globals.browser } },
-  { files: ['tests/**/*.js', '*.config.js'], languageOptions: { globals: globals.node } },
+  { files: ['tests/**/*.js', 'bench/**/*.js', '*.config.js'], languageOptions: { globals: globals.node } },
   {
     files: PURE_MODULES,
     rules: {
