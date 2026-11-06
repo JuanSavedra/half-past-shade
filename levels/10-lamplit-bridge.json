@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "lamplit-bridge",
+  "theme": "castle",
+  "camera": {
+    "focus": { "x": 0, "y": 0.5, "z": 0 },
+    "offset": { "x": 0, "y": 34, "z": -40 },
+    "verticalSpan": 22,
+    "horizontalSpan": 36
+  },
+  "bounds": { "minX": -17, "maxX": 17, "minY": -12, "maxY": 13 },
+  "start": { "x": 13.8, "y": -0.8 },
+  "exit": { "x": -13.5, "y": 0, "w": 2, "d": 2 },
+  "time": { "min": 20.5, "max": 27.5 },
+  "rules": { "lethalLight": true },
+  "lamps": [
+    { "id": "west-lamp", "x": -5, "y": -1.75, "h": 3.2, "radius": 5, "initiallyOn": true },
+    { "id": "east-lamp", "x": 8.8, "y": -1.75, "h": 3.2, "radius": 5, "initiallyOn": true }
+  ],
+  "structures": [
+    { "id": "void-north", "type": "chasm", "x": 0, "y": -7.25, "w": 22, "d": 10.5 },
+    { "id": "void-south", "type": "chasm", "x": 0, "y": 7.75, "w": 22, "d": 10.5 },
+    { "id": "east-room-north-wall", "type": "wall", "x": 13.25, "y": -2.3, "w": 4.5, "d": 0.6, "h": 3.6 },
+    { "id": "east-room-back-wall", "type": "wall", "x": 15.2, "y": 0, "w": 0.6, "d": 5.2, "h": 3.6 },
+    { "id": "east-room-roof", "type": "roof", "x": 13.25, "y": 0, "w": 4.6, "d": 5.2, "z0": 3.6, "z1": 3.9 },
+    { "id": "west-room-north-wall", "type": "wall", "x": -13.25, "y": -2.3, "w": 4.5, "d": 0.6, "h": 3.6 },
+    { "id": "west-room-back-wall", "type": "wall", "x": -15.2, "y": 0, "w": 0.6, "d": 5.2, "h": 3.6 },
+    { "id": "west-room-roof", "type": "roof", "x": -13.25, "y": 0, "w": 4.6, "d": 5.2, "z0": 3.6, "z1": 3.9 },
+    { "id": "moon-screen-west", "type": "wall", "x": -12.5, "y": 2.4, "w": 9, "d": 0.6, "h": 4.5 },
+    { "id": "moon-screen-middle", "type": "wall", "x": -0.5, "y": 2.4, "w": 11, "d": 0.6, "h": 4.5 },
+    { "id": "moon-screen-east", "type": "wall", "x": 12, "y": 2.4, "w": 10, "d": 0.6, "h": 4.5 },
+    { "id": "west-turret", "type": "tower", "x": -2.76, "y": 6.64, "radius": 1.5, "h": 7, "roofHeight": 1.5 },
+    { "id": "east-turret", "type": "tower", "x": 3.0, "y": 7.6, "radius": 1.5, "h": 7, "roofHeight": 1.5 },
+    { "id": "west-lamp-pillar", "type": "block", "x": -3.9, "y": -1.4, "w": 0.8, "d": 0.8, "h": 3.6 },
+    { "id": "east-lamp-pillar", "type": "block", "x": 9.9, "y": -1.4, "w": 0.8, "d": 0.8, "h": 3.6 }
+  ],
+  "solution": [
+    { "walkTo": [11.05, -1.0] },
+    { "interact": "east-lamp" },
+    { "advanceTo": 26 },
+    { "walkTo": [11.05, 0.2] },
+    { "walkTo": [0, 0.2] },
+    { "walkTo": [0, -1.0] },
+    { "walkTo": [-2.75, -1.0] },
+    { "rewindTo": 21 },
+    { "interact": "west-lamp" },
+    { "walkTo": [-2.75, 0.2] },
+    { "walkTo": [-13.5, 0.2] }
+  ]
+}

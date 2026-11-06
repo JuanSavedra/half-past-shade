@@ -64,6 +64,14 @@ export const SCENES_COPY = {
     canvas:
       "A low-poly castle wall walk between two chasms, with a crenellated parapet, a roofed bastion, and two turrets on rocky islands. Cross the west gap on the sunset turret's shadow, wait in the bastion through dusk, and cross the east gap on the moonrise turret's shadow to the south tower room. Use WASD or arrow keys to move, hold right Shift to rewind time, and hold left Shift to advance it, including while moving. The camera is fixed.",
   },
+  'lamplit-bridge': {
+    subtitle: 'Lamplit Bridge',
+    chapter: 'THE LOWER CASTLE',
+    reset: 'Return to tower room',
+    area: 'Stay in shadow. Lamps burn too: put one out beside its post, but turning back time relights it.',
+    canvas:
+      "A low-poly night bridge between two chasms, with a tall screen wall, two turrets on the far side, and two lamps beside taller pillars. Put out the east lamp, cross the east gap on the east turret's moon shadow, turn time back beside the west lamp, put it out, and cross the west gap to the west tower room. Use WASD or arrow keys to move, hold right Shift to rewind time, hold left Shift to advance it, and press E beside a lamp post with time still to toggle it. The camera is fixed.",
+  },
   'tower-interior': {
     subtitle: 'Tower Interior',
     chapter: 'THE LOWER CASTLE',

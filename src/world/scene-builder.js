@@ -6,6 +6,7 @@ import { createStageScenery, getStandaloneBackdrop } from './stage-scenery.js';
 import { createIslandBackdrop } from './island-backdrop.js';
 import { createCameraRig } from './camera-rig.js';
 import { createMechanismViews } from './mechanism-views/index.js';
+import { createLampLightView } from './lamp-light-view.js';
 
 function createStageBackdrop(stage) {
   if (stage.inCampaign) return createIslandBackdrop(stage.history);
@@ -21,12 +22,14 @@ function createStageBackdrop(stage) {
  */
 export function buildLevelView(stage, { scene, camera, hud }) {
   const root = new THREE.Group();
-  let scenery, backdrop, shadowRenderer, cameraRig, mechanismViews;
+  let scenery, backdrop, shadowRenderer, cameraRig, mechanismViews, lampLight;
   try {
     scenery = createStageScenery(stage.world);
     backdrop = createStageBackdrop(stage);
     shadowRenderer = createShadowRenderer();
     root.add(scenery.root, backdrop.root, shadowRenderer.root);
+    lampLight = createLampLightView(stage.world.lamps ?? [], stage.world.voids ?? []);
+    if (lampLight) root.add(lampLight.root);
     // Views receive the prepared specs the simulation evaluates.
     const mechanismSpecs = stage.world.mechanisms?.specs ?? [];
     if (mechanismSpecs.length > 0) {
@@ -39,7 +42,7 @@ export function buildLevelView(stage, { scene, camera, hud }) {
   } catch (error) {
     hud.unmountLevel();
     mechanismViews?.dispose();
-    for (const part of [scenery?.root, backdrop?.root, shadowRenderer?.root]) if (part) root.add(part);
+    for (const part of [scenery?.root, backdrop?.root, shadowRenderer?.root, lampLight?.root]) if (part) root.add(part);
     disposeObject3D(root);
     throw error;
   }
@@ -52,6 +55,7 @@ export function buildLevelView(stage, { scene, camera, hud }) {
     update(frame) {
       const { session, deltaSeconds, instant } = frame;
       shadowRenderer.update(session.shadows);
+      lampLight?.update(session);
       backdrop.update(session.lighting);
       scenery.update(session.player, deltaSeconds, instant);
       cameraRig.update(session.player, deltaSeconds);
