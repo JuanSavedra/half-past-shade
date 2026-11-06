@@ -13,24 +13,31 @@ const cross = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
  * @returns {Point2[]}
  */
 export function convexHull(points) {
-  const sorted = points.map(({ x, y }) => ({ x, y })).sort((a, b) => a.x - b.x || a.y - b.y);
-  const unique = sorted.filter(
-    (point, index) => index === 0 || point.x !== sorted[index - 1].x || point.y !== sorted[index - 1].y,
-  );
-  if (unique.length <= 2) return unique;
+  const unique = points.map(({ x, y }) => ({ x, y })).sort((a, b) => a.x - b.x || a.y - b.y);
+  let count = 0;
+  for (const point of unique) {
+    if (count === 0 || point.x !== unique[count - 1].x || point.y !== unique[count - 1].y) unique[count++] = point;
+  }
+  unique.length = count;
+  if (count <= 2) return unique;
 
-  /** @type {(vertices: Point2[]) => Point2[]} */
-  const half = (vertices) => {
-    /** @type {Point2[]} */
-    const hull = [];
-    for (const point of vertices) {
-      while (hull.length >= 2 && cross(hull[hull.length - 2], hull[hull.length - 1], point) <= 0) hull.pop();
-      hull.push(point);
-    }
-    hull.pop();
-    return hull;
+  /** @type {Point2[]} */
+  const hull = [];
+  /** @param {Point2} point */
+  const push = (point) => {
+    while (hull.length >= 2 && cross(hull[hull.length - 2], hull[hull.length - 1], point) <= 0) hull.pop();
+    hull.push(point);
   };
-  return [...half(unique), ...half([...unique].reverse())];
+  for (let index = 0; index < count; index++) push(unique[index]);
+  hull.pop();
+  const lowerEnd = hull.length;
+  for (let index = count - 1; index >= 0; index--) {
+    const point = unique[index];
+    while (hull.length >= lowerEnd + 2 && cross(hull[hull.length - 2], hull[hull.length - 1], point) <= 0) hull.pop();
+    hull.push(point);
+  }
+  hull.pop();
+  return hull;
 }
 
 /**
@@ -103,6 +110,11 @@ export function pointInPolygon(point, polygon) {
  * @returns {Point2[]}
  */
 export function clipPolygonToBounds(polygon, bounds) {
+  // Most shadows lie fully inside the bounds; clipping them would return the same points.
+  if (isInsideBounds(polygon, bounds)) {
+    const hull = convexHull(polygon);
+    return hull.length >= 3 ? hull : [];
+  }
   let clipped = polygon;
   for (const [axis, limit, sign] of /** @type {Array<['x' | 'y', number, 1 | -1]>} */ ([
     ['x', bounds.minX, 1],
@@ -127,6 +139,30 @@ export function clipPolygonToBounds(polygon, bounds) {
   }
   const hull = convexHull(clipped);
   return hull.length >= 3 ? hull : [];
+}
+
+/**
+ * @param {Point2[]} polygon
+ * @param {Bounds} bounds
+ * @returns {boolean} True when every vertex lies inside or on the bounds.
+ */
+function isInsideBounds(polygon, bounds) {
+  for (const { x, y } of polygon) {
+    if (x < bounds.minX || x > bounds.maxX || y < bounds.minY || y > bounds.maxY) return false;
+  }
+  return true;
+}
+
+/**
+ * Same result as `clipPolygonToBounds` for a polygon that is already a `convexHull` output
+ * (the hull of a hull is itself), without recomputing the hull when nothing needs clipping.
+ * @param {Point2[]} hull
+ * @param {Bounds} bounds
+ * @returns {Point2[]}
+ */
+export function clipHullToBounds(hull, bounds) {
+  if (hull.length >= 3 && isInsideBounds(hull, bounds)) return hull;
+  return clipPolygonToBounds(hull, bounds);
 }
 
 /**
