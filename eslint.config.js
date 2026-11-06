@@ -13,6 +13,7 @@ const PURE_MODULES = [
   'src/input/keyboard-state.js',
   'src/ui/screens/navigation.js',
   'src/ui/screens/registry.js',
+  'src/ui/castle-map.js',
   'src/app/save-effects.js',
   'src/app/stage-loader.js',
   'src/app/stage-lifecycle.js',

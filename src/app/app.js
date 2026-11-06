@@ -280,6 +280,7 @@ export function createApp(canvas, { saveStore, hasScreenView }) {
       stageShown: (stageId) => announcer.say(stageCardText(cardOf(stageId))),
       announce(key) {
         if (key === 'stageCleared') announcer.say(COPY.victory.announce);
+        else if (COPY.announce[key]) announcer.say(COPY.announce[key]);
       },
       clearInput,
       resetFrameTiming,
