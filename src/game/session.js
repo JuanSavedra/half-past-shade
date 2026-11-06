@@ -13,8 +13,22 @@ import { getLighting } from '../time/lighting.js';
 import { hasReachedExit } from './objectives.js';
 import { NO_MECHANISMS } from './mechanisms.js';
 import { isExposed } from './exposure.js';
+import {
+  EMPTY_LAMP_LOG,
+  findInteractableLamp,
+  getLampStates,
+  pruneLampLog,
+  sameLampStates,
+  toggleLampInLog,
+} from './lamps.js';
 
-/** @import { MechanismFrame, Session, SessionEvent, SessionInput, SessionStepResult, World } from '../types.js' */
+/** @import { Lamp, LampState, MechanismFrame, Session, SessionEvent, SessionInput, SessionStepResult, World } from '../types.js' */
+
+/** @type {readonly Lamp[]} */
+const NO_LAMPS = Object.freeze([]);
+
+/** @param {World} world */
+const lampsOf = (world) => world.lamps ?? NO_LAMPS;
 
 /** @param {World} world */
 const mechanismSystem = (world) => world.mechanisms ?? NO_MECHANISMS;
@@ -32,7 +46,9 @@ const solidColliders = (world, frame) => (world.mechanisms ? frame.solidCollider
 export function createSession(world) {
   const clock = createClock();
   const hour = clockHour(clock, world.time);
-  const lighting = getLighting(hour, world.sky);
+  const lampLog = EMPTY_LAMP_LOG;
+  const lamps = getLampStates(lampsOf(world), lampLog, clock.step);
+  const lighting = getLighting(hour, world.sky, lamps);
   const mechanisms = mechanismSystem(world).frameAt(hour);
   const field = world.lightField.update(lighting, mechanisms.parts);
   return {
@@ -45,6 +61,8 @@ export function createSession(world) {
     phase: 'alive',
     deathElapsed: 0,
     mechanisms,
+    lampLog,
+    lamps,
   };
 }
 
@@ -94,8 +112,24 @@ export function stepSession(session, input, deltaSeconds, world) {
     for (const push of resolved.pushes) events.push({ type: 'pushed', ...push });
   }
 
+  // Rewinding before a toggle discards it; the interact press is taken only while the clock is held still.
+  let lampLog = pruneLampLog(session.lampLog, clock.step);
+  /** @type {Lamp | null} */
+  let toggled = null;
+  if (input.interact && input.timeDirection === 0) {
+    toggled = findInteractableLamp(lampsOf(world), session.player);
+    if (toggled) lampLog = toggleLampInLog(lampLog, toggled.id, clock.step);
+  }
+  const nextLamps = lampLog === session.lampLog ? session.lamps : getLampStates(lampsOf(world), lampLog, clock.step);
+  const lamps = sameLampStates(nextLamps, session.lamps) ? session.lamps : nextLamps;
+  if (toggled) {
+    const id = toggled.id;
+    const on = /** @type {LampState} */ (lamps.find((lamp) => lamp.id === id)).active;
+    events.push({ type: 'lampToggled', lampId: id, hour, on });
+  }
+
   player = stepPlayer(player, input.movement, delta, solidColliders(world, mechanisms), world.bounds);
-  const lighting = clockMoved ? getLighting(hour, world.sky) : session.lighting;
+  const lighting = clockMoved || lamps !== session.lamps ? getLighting(hour, world.sky, lamps) : session.lighting;
   const field =
     lighting === session.lighting && mechanisms === session.mechanisms
       ? session.field
@@ -117,6 +151,8 @@ export function stepSession(session, input, deltaSeconds, world) {
       phase: died ? 'dying' : complete ? 'complete' : 'alive',
       deathElapsed: 0,
       mechanisms,
+      lampLog,
+      lamps,
     },
     events,
   };

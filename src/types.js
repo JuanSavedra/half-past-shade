@@ -57,7 +57,7 @@
  * @typedef {'sun' | 'moon' | 'lamp'} LightKind
  * @typedef {{ x: number, y: number, radius: number }} LightReach Ground disk; its edge counts as lit.
  * @typedef {object} Light
- * @property {string} id 'sun' | 'moon' (lamp ids are reserved for point lights).
+ * @property {string} id 'sun' | 'moon', or the lamp id for a point light.
  * @property {LightKind} kind
  * @property {Point3 | null} direction Directional lights only.
  * @property {LightReach | null} reach null reaches every point.
@@ -91,8 +91,15 @@
  */
 
 /**
- * Input consumed by stepSession, built in src/app/app.js from the resolved Intent.
- * @typedef {{ movement: MovementInput, timeDirection: TimeDirection, restart: boolean }} SessionInput
+ * Input consumed by stepSession, built in src/app/app.js from the resolved Intent. interact is an edge: true only in
+ * the single fixed step that consumes one press.
+ * @typedef {{ movement: MovementInput, timeDirection: TimeDirection, restart: boolean, interact?: boolean }} SessionInput
+ */
+
+/**
+ * Player-toggled lamps (src/game/lamps.js). The log keeps whole clock steps, the same unit as ClockState.step.
+ * @typedef {{ lampId: string, step: number }} LampLogEntry
+ * @typedef {{ id: string, x: number, y: number, h: number, radius: number, active: boolean }} LampState
  */
 
 /**
@@ -107,6 +114,8 @@
  * @property {SessionPhase} phase
  * @property {number} deathElapsed Seconds since death started.
  * @property {MechanismFrame} mechanisms Mechanism frame evaluated at the current clock hour.
+ * @property {readonly LampLogEntry[]} lampLog Toggles at or before the current clock step; empty after a reset.
+ * @property {LampState[]} lamps Lamp states at the current clock step, in level order (derived from lampLog).
  */
 
 /**
@@ -123,7 +132,8 @@
  * @typedef {{ type: 'pushed', mechanismId: string, from: Point2, to: Point2 }} PushedEvent
  * @typedef {{ type: 'mechanismChanged', mechanismId: string, mechanismType: string, state: MechanismState, previous: MechanismState }} MechanismChangedEvent
  *
- * Reserved, not emitted yet; its owner may adjust the payload but not the type.
+ * lampToggled fires when interact toggles a lamp; hour is the unwrapped clock hour and on the resulting state.
+ * Rewinding past a toggle discards it without an event.
  * @typedef {{ type: 'lampToggled', lampId: string, hour: number, on: boolean }} LampToggledEvent
  *
  * @typedef {DiedEvent | ResetEvent | CompletedEvent | HourCrossedEvent | TimeLimitReachedEvent
@@ -155,6 +165,7 @@
  * @property {Cover[]} [covers]
  * @property {Level} [level]
  * @property {MechanismSystem} [mechanisms] Absent in hand-written test worlds, which then collide against colliders only.
+ * @property {Lamp[]} [lamps] Player-toggled lamps in level order; absent means none.
  */
 
 /**
@@ -231,9 +242,11 @@
  * A rectangle drawn as a drop in the ground (chasm). Presentation only; never an occluder.
  * @typedef {{ structureId: string, x: number, y: number, w: number, d: number }} VoidRect
  * @typedef {{ parts: Part[], colliders: Part[], covers: Cover[], voids?: VoidRect[] }} PieceResult
- * @typedef {{ parts: Part[], colliders: Part[], covers: Cover[], voids: VoidRect[], bounds: Bounds, level: Level, mechanisms: MechanismData[] }} CompiledLevel
+ * @typedef {{ parts: Part[], colliders: Part[], covers: Cover[], voids: VoidRect[], bounds: Bounds, level: Level, mechanisms: MechanismData[], lamps: Lamp[] }} CompiledLevel
  *   voids: every piece's voids in structure order, for the presentation only.
  *   mechanisms: shallow copy of level.mechanisms (specs unchanged); never compiled into static parts.
+ *   lamps: copies of level.lamps in level order; each lamp's post (role 'lamp-post', structureId = lamp id) is
+ *   appended to parts and colliders.
  */
 
 /**

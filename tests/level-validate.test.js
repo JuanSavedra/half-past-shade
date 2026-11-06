@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { assertValidLevel, formatLevelErrors, validateLevel } from '../src/level/validate.js';
 import { KIT } from '../src/level/kit.js';
 import { createMechanismRegistry } from '../src/mechanisms/registry.js';
+import testDoor from './fixtures/mechanisms/test-door.js';
 import firstShade from '../levels/00-first-shade.json';
 import forestEntrance from '../levels/01-forest-entrance.json';
 import castleCourtyard from '../levels/castle-courtyard.json';
@@ -371,6 +372,108 @@ describe('level validation', () => {
     expect(paths({ ...baseLevel(), lamps: [{ ...lamp, initiallyOn: 'yes' }] })).toEqual(['lamps[0].initiallyOn']);
     expect(paths({ ...baseLevel(), lamps: [{ ...lamp, radius: 0 }] })).toEqual(['lamps[0].radius']);
     expect(paths({ ...baseLevel(), lamps: [{ ...lamp, x: 14 }] })).toEqual(['lamps[0]']);
+  });
+
+  describe('lamps', () => {
+    const lamp = (overrides = {}) => ({
+      id: 'yard-lamp',
+      x: 0,
+      y: 0,
+      h: 2.5,
+      radius: 6,
+      initiallyOn: false,
+      ...overrides,
+    });
+    const withLamps = (lamps, extra = {}) => ({ ...baseLevel(), lamps, ...extra });
+
+    it('rejects lamps with non-positive height or radius', () => {
+      expect(paths(withLamps([lamp({ h: 0 })]))).toEqual(['lamps[0].h']);
+      expect(paths(withLamps([lamp({ h: -1 })]))).toEqual(['lamps[0].h']);
+      expect(paths(withLamps([lamp({ radius: -2 })]))).toEqual(['lamps[0].radius']);
+      expect(messageAt(withLamps([lamp({ radius: 0 })]), 'lamps[0].radius')).toBe(
+        '"yard-lamp": radius must be a finite number > 0 (got 0)',
+      );
+    });
+
+    it('rejects lamps outside the level bounds', () => {
+      expect(paths(withLamps([lamp({ y: -10.5 })]))).toEqual(['lamps[0]']);
+      expect(validateLevel(withLamps([lamp({ x: 10, y: -10 })])).ok).toBe(true);
+    });
+
+    it('rejects duplicate ids across lamps, structures and mechanisms', () => {
+      expect(messageAt(withLamps([lamp({ id: 'yard-wall' })]), 'lamps[0].id')).toBe(
+        'id "yard-wall" is already used by structures[0]',
+      );
+      expect(messageAt(withLamps([lamp(), lamp({ x: 3 })]), 'lamps[1].id')).toBe(
+        'id "yard-lamp" is already used by lamps[0]',
+      );
+      const mechanism = withLamps([lamp()], { mechanisms: [{ id: 'yard-lamp', type: 'gate' }] });
+      expect(messageAt(mechanism, 'mechanisms[0].id')).toBe('id "yard-lamp" is already used by lamps[0]');
+    });
+
+    it('rejects a lamp whose light point is inside another occluder', () => {
+      // The yard wall spans x in [-3, 3], y in [3.5, 4.5] and z in [0, 3]; boundaries count as inside.
+      const inside = withLamps([lamp({ y: 4, h: 2 })]);
+      expect(paths(inside)).toEqual(['lamps[0]']);
+      expect(messageAt(inside, 'lamps[0]')).toBe(
+        '"yard-lamp": light point (0, 4, 2) is inside occluder "yard-wall" (role wall)',
+      );
+      expect(paths(withLamps([lamp({ y: 3.5, h: 3 })]))).toEqual(['lamps[0]']);
+      // Above the wall, or beside it, is valid.
+      expect(validateLevel(withLamps([lamp({ y: 4, h: 3.5 })])).ok).toBe(true);
+      expect(validateLevel(withLamps([lamp({ y: 3.4, h: 2 })])).ok).toBe(true);
+      // Vertex volumes use the convex hull of their footprint and their z range.
+      const roofed = {
+        ...baseLevel(),
+        structures: [{ id: 'hut-roof', type: 'roof', x: 0, y: 0, w: 4, d: 4, z0: 2, z1: 3 }],
+      };
+      expect(paths({ ...roofed, lamps: [lamp({ x: 1, y: -1, h: 2.5 })] })).toEqual(['lamps[0]']);
+      expect(validateLevel({ ...roofed, lamps: [lamp({ x: 1, y: -1, h: 1.5 })] }).ok).toBe(true);
+    });
+
+    it('rejects a lamp whose light point is inside a mechanism part at some hour of the window', () => {
+      const registry = createMechanismRegistry([testDoor]);
+      const door = { id: 'door', type: 'test-door', x: 0, y: -4, w: 1, d: 1, h: 3, pushTo: 'east' };
+      const level = (closed) => ({
+        ...withLamps([lamp({ y: -4, h: 2 })]),
+        mechanisms: [{ ...door, closed }],
+      });
+      const result = validateLevel(level({ from: 12, to: 13 }), { mechanisms: registry });
+      expect(result.errors).toEqual([
+        {
+          path: 'lamps[0]',
+          message: '"yard-lamp": light point (0, -4, 2) is inside occluder "door" (role door) at hour 12',
+        },
+      ]);
+      // A door closed only outside the window never contains the light point.
+      expect(validateLevel(level({ from: 18, to: 20 }), { mechanisms: registry }).ok).toBe(true);
+    });
+
+    it('accepts a lamp whose light point is inside only its own post', () => {
+      // The light point sits at the top of its own post (z1 = h), which is not reported.
+      expect(validateLevel(withLamps([lamp()])).ok).toBe(true);
+      // Another lamp's post is an ordinary occluder.
+      expect(paths(withLamps([lamp(), lamp({ id: 'gate-lamp', x: 0.1, y: 0.1, h: 2 })]))).toEqual(['lamps[1]']);
+    });
+
+    it('rejects a start that overlaps a lamp post collider', () => {
+      expect(messageAt(withLamps([lamp({ x: -6, y: -5.4 })]), 'start')).toBe(
+        'start (-6, -6) overlaps collider "yard-lamp" (role lamp-post)',
+      );
+      expect(validateLevel(withLamps([lamp({ x: -6, y: -5.1 })])).ok).toBe(true);
+    });
+
+    it('rejects more than four lamps', () => {
+      const lamps = [-6, -3, 0, 3, 6].map((x, index) => lamp({ id: `lamp-${index}`, x, y: -3 }));
+      expect(paths(withLamps(lamps.slice(0, 4)))).toEqual([]);
+      expect(messageAt(withLamps(lamps), 'lamps')).toBe('lamps must have at most 4 items (got 5)');
+    });
+
+    it('rejects unknown lamp keys such as schedules', () => {
+      const scheduled = withLamps([{ ...lamp(), on: [[20, 22]], schedule: 'dusk', range: 4, height: 3 }]);
+      expect(paths(scheduled)).toEqual(['lamps[0].on', 'lamps[0].schedule', 'lamps[0].range', 'lamps[0].height']);
+      expect(paths(withLamps([{ id: 'yard-lamp', x: 0, y: 0, h: 2, radius: 4 }]))).toEqual(['lamps[0].initiallyOn']);
+    });
   });
 
   it('requires a boolean lethalLight rule', () => {

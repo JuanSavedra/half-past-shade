@@ -7,6 +7,7 @@ import { exposureAt, isExposed } from '../../src/game/exposure.js';
 import { createMechanismSystem } from '../../src/game/mechanisms.js';
 import { hasReachedExit } from '../../src/game/objectives.js';
 import { createSession, stepSession } from '../../src/game/session.js';
+import { findInteractableLamp } from '../../src/game/lamps.js';
 import { getLighting } from '../../src/time/lighting.js';
 import { compileLevel } from '../../src/level/compile.js';
 import { levelRegistry } from '../../src/level/registry.js';
@@ -34,10 +35,10 @@ import { CLOCK_STEPS_PER_HOUR, clockHour, getClockMaxStep, hourToClockStep } fro
  *   isSafe: (point: Point) => boolean,
  *   excludedShadows: number,
  * }} WorldSample
- * lampMask: bit i means lamps[i] is on; always 0 while lamps are not simulated.
- * colliders: static plus mechanism colliders at that hour.
- * isSafe: !isExposed(point, exposureAt(world, hour), world.rules), the session's own death rule under every
- *   active light (sun, moon).
+ * lampMask: bit i means lamps[i] is on (see lampStatesOf).
+ * colliders: static plus mechanism colliders at that hour (lamp posts included; they never change).
+ * isSafe: !isExposed(point, exposureAt(world, hour, lampStatesOf(fixture, lampMask)), world.rules), the session's own
+ *   death rule under every active light (sun, moon, lit lamps).
  * excludedShadows: mechanism shadows dropped by `excludeRoles` (0 without exclusions).
  */
 
@@ -284,9 +285,33 @@ function boxOf(polygon) {
 
 /** @param {LevelFixture} fixture @param {number} lampMask */
 function assertLampMask(fixture, lampMask) {
-  if (lampMask !== 0) {
-    throw levelError(fixture, 'sample', `lamp mask ${lampMask} requested, but lamps are not simulated yet`);
+  if (!Number.isInteger(lampMask) || lampMask < 0 || lampMask > allLampsOnMask(fixture)) {
+    throw levelError(fixture, 'sample', `lamp mask ${lampMask} is outside [0, ${allLampsOnMask(fixture)}]`);
   }
+}
+
+/**
+ * Lamp states for a mask (bit i lights lamps[i]), in level order, as the session derives them.
+ * @param {LevelFixture} fixture @param {number} lampMask
+ */
+export function lampStatesOf(fixture, lampMask) {
+  return (fixture.world.lamps ?? []).map((/** @type {any} */ lamp, /** @type {number} */ index) => ({
+    id: lamp.id,
+    x: lamp.x,
+    y: lamp.y,
+    h: lamp.h,
+    radius: lamp.radius,
+    active: (lampMask & (1 << index)) !== 0,
+  }));
+}
+
+/** @param {LevelFixture} fixture @returns {number} Mask of the lamps that start lit. */
+export function initialLampMask(fixture) {
+  return (fixture.world.lamps ?? []).reduce(
+    (/** @type {number} */ mask, /** @type {any} */ lamp, /** @type {number} */ index) =>
+      lamp.initiallyOn ? mask | (1 << index) : mask,
+    0,
+  );
 }
 
 /**
@@ -294,7 +319,7 @@ function assertLampMask(fixture, lampMask) {
  * @returns {WorldSample}
  */
 function buildSample(fixture, hour, lampMask, { excludeRoles = [] } = {}) {
-  const full = exposureAt(fixture.world, hour);
+  const full = exposureAt(fixture.world, hour, lampStatesOf(fixture, lampMask));
   // Removing occluders only shrinks shade, so a point safe without them is safe in every state they can take.
   /** @param {any} shadow */
   const kept = (shadow) => !(shadow.dynamic && shadow.role && excludeRoles.includes(shadow.role));
@@ -373,14 +398,15 @@ export function windowTicks(fixture) {
 }
 
 /**
- * Clock tick hours of the window at which light is lethal but no light is active (every point would be safe).
- * Point lights will extend this with their initial state.
+ * Clock tick hours of the window at which light is lethal but no light is active (every point would be safe):
+ * no sun, no moon, and no lamp that starts lit.
  * @param {LevelFixture} fixture
  * @returns {number[]} Ascending unwrapped hours.
  */
 export function findUnlitSteps(fixture) {
   if (fixture.world.rules?.lethalLight === false) return [];
-  return windowTicks(fixture).filter((hour) => getLighting(hour, fixture.world.sky).lights.length === 0);
+  const initialLamps = lampStatesOf(fixture, initialLampMask(fixture));
+  return windowTicks(fixture).filter((hour) => getLighting(hour, fixture.world.sky, initialLamps).lights.length === 0);
 }
 
 /** "HH:MM" for an unwrapped hour (wrapped to the time of day). @param {number} hour */
@@ -632,7 +658,7 @@ function sessionAtStep(fixture, step, position, world = fixture.world) {
   const initial = createSession(world);
   const clock = { step, limit: null };
   const hour = clockHour(clock, fixture.window);
-  const lighting = getLighting(hour, world.sky);
+  const lighting = getLighting(hour, world.sky, initial.lamps);
   const mechanisms = world.mechanisms.frameAt(hour);
   const field = world.lightField.update(lighting, mechanisms.parts);
   return {
@@ -715,7 +741,7 @@ export function assertPushReplays(fixture) {
           throw levelError(fixture, 'push-replay', `${where}: pushed into a collider`, { hour, point: final });
         }
         const died = result.events.some((/** @type {any} */ event) => event.type === 'died');
-        if (died !== !sampleWorld(fixture, hour).isSafe(final)) {
+        if (died !== !sampleWorld(fixture, hour, initialLampMask(fixture)).isSafe(final)) {
           throw levelError(
             fixture,
             'push-replay',
@@ -854,7 +880,19 @@ export function replaySolution(fixture, options = {}) {
       if (ticks - op.startTick > op.budget) return fail('timeout');
       return intent({ move: { x: dx, y: dy } });
     }
-    if (step.interact !== undefined) return op.ran > 0 ? null : intent({ interact: true });
+    if (step.interact !== undefined) {
+      if (op.ran > 0) {
+        const toggled = events.some(
+          (event) => event.tick > op.startTick && event.type === 'lampToggled' && event.lampId === step.interact,
+        );
+        return toggled ? null : fail('no-lamp-toggled');
+      }
+      const lamp = findInteractableLamp(world.lamps ?? [], session.player);
+      if (lamp?.id !== step.interact) {
+        return fail(lamp ? `nearest-lamp-is-${lamp.id}` : 'lamp-out-of-reach');
+      }
+      return intent({ interact: true });
+    }
     if (step.wait !== undefined) return op.ran >= step.wait ? null : intent({});
     return fail('unknown-step');
   };
@@ -886,7 +924,8 @@ export function replaySolution(fixture, options = {}) {
     const input = toSessionInput(chosen);
     for (let n = 0; n < frameSteps; n++) {
       const before = session.player;
-      const result = stepSession(session, input, FIXED_STEP_SECONDS, world);
+      // Like the real loop, an interact press reaches only the first fixed step of its frame.
+      const result = stepSession(session, n === 0 ? input : { ...input, interact: false }, FIXED_STEP_SECONDS, world);
       session = result.session;
       ticks += 1;
       op.ran += 1;
@@ -914,7 +953,13 @@ export function replaySolution(fixture, options = {}) {
     events,
     ticks,
     hourTrace,
-    final: { x: session.player.x, y: session.player.y, step: session.clock.step, hour: hourNow(), lampLog: [] },
+    final: {
+      x: session.player.x,
+      y: session.player.y,
+      step: session.clock.step,
+      hour: hourNow(),
+      lampLog: session.lampLog.map((/** @type {any} */ entry) => ({ ...entry })),
+    },
     warnings,
     failure,
     session,

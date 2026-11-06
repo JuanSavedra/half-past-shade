@@ -1,10 +1,12 @@
 // @ts-check
-import { CLOCK, PLAYER, SUN } from '../config.js';
+import { CLOCK, LAMP, PLAYER, SUN } from '../config.js';
+import { convexHull, pointInPolygon } from '../shadow/geometry.js';
+import { resolveTimeWindow } from '../time/clock.js';
 import { compileLevel } from './compile.js';
 import { KIT } from './kit.js';
 import { isRightAngleRotation } from './rotation.js';
 import { TREE_KEYS, ROCK_KEYS, validateTree, validateRock } from './natural.js';
-import { mechanismRegistry, validateMechanisms } from '../mechanisms/registry.js';
+import { collectMarks, mechanismRegistry, prepareMechanisms, validateMechanisms } from '../mechanisms/registry.js';
 
 /** @import { KitPiece, LevelIssue, MechanismRegistry, NumberRule, PieceCheck } from '../types.js' */
 
@@ -27,8 +29,9 @@ import { mechanismRegistry, validateMechanisms } from '../mechanisms/registry.js
  *   sun            optional  { azimuthOffsetDegrees?, maxElevationDegrees? in (SUN.minElevationDegrees, 90] }
  *   moon           optional  absent = default moon; null = stage without a moon; or
  *                            { azimuthOffsetDegrees?, phase? in [0, 1) (cosmetic only) }; rise/set hours are global
- *   lamps          optional  [{ id, x, y, h > 0, radius > 0, initiallyOn: boolean }], (x, y) inside bounds;
- *                            not simulated yet
+ *   lamps          optional  at most LAMP.maxPerLevel [{ id, x, y, h > 0, radius > 0, initiallyOn: boolean }]
+ *                            (no other key); (x, y) inside bounds; the light point (x, y, h) may lie inside no
+ *                            occluder but its own post, including mechanism parts at sampled hours
  *   mechanisms     optional  [{ id, type, ...keys validated by the type in src/mechanisms/<type>.js }]
  *   rules          required  { lethalLight: boolean }
  *   solution       optional  [step]: each step has exactly one of
@@ -452,6 +455,9 @@ export function validateLevel(level, { kit = KIT, mechanisms = mechanismRegistry
 
   /** @type {Record<string, any>[]} */
   const lamps = [];
+  if (Array.isArray(root.lamps) && root.lamps.length > LAMP.maxPerLevel) {
+    report('lamps', `lamps must have at most ${LAMP.maxPerLevel} items (got ${root.lamps.length})`);
+  }
   listAt('lamps', false, (lamp, path) => {
     const id = registerId(lamp, path);
     checkKeys(lamp, LAMP_KEYS, path, id);
@@ -556,7 +562,7 @@ export function validateLevel(level, { kit = KIT, mechanisms = mechanismRegistry
 
   findNonFiniteNumbers(level, '', reported, report);
 
-  if (errors.length === 0) checkGeometry(/** @type {any} */ (level), lamps, kit, report);
+  if (errors.length === 0) checkGeometry(/** @type {any} */ (level), lamps, kit, mechanisms, report);
   return { ok: errors.length === 0, errors };
 }
 
@@ -603,10 +609,12 @@ function findNonFiniteNumbers(value, path, reported, report) {
  * @param {import('../types.js').Level & { start: { x: number, y: number } }} level
  * @param {Record<string, any>[]} lamps
  * @param {Readonly<Record<string, KitPiece>>} kit
+ * @param {MechanismRegistry} mechanisms
  * @param {(path: string, message: string) => void} report
  */
-function checkGeometry(level, lamps, kit, report) {
-  const { colliders } = compileLevel(level, { kit });
+function checkGeometry(level, lamps, kit, mechanisms, report) {
+  const compiled = compileLevel(level, { kit });
+  const { colliders } = compiled;
   const { bounds, start, exit } = level;
   const radius = PLAYER.radius;
   /** @param {number} x @param {number} y */
@@ -660,6 +668,72 @@ function checkGeometry(level, lamps, kit, report) {
       report(`lamps[${index}]`, `${JSON.stringify(lamp.id)}: lamp (${lamp.x}, ${lamp.y}) must be inside bounds`);
     }
   });
+  if (lamps.length > 0) checkLampPoints(level, compiled, lamps, mechanisms, report);
+}
+
+/** Hour step of the mechanism sampling grid used by the lamp-point check. */
+const LAMP_SAMPLE_HOURS = 0.25;
+
+/**
+ * A lamp's light point (x, y, h) must not lie inside any occluder except its own post: point-light projection is
+ * undefined there. Prisms test their footprint rectangle and z0..z1; vertex volumes test the convex hull of their xy
+ * projection and their z range (conservative). Mechanism parts are sampled at time.min, time.max, every declared
+ * mark, and every LAMP_SAMPLE_HOURS in between. Boundaries count as inside.
+ * @param {import('../types.js').Level} level
+ * @param {import('../types.js').CompiledLevel} compiled
+ * @param {Record<string, any>[]} lamps
+ * @param {MechanismRegistry} registry
+ * @param {(path: string, message: string) => void} report
+ */
+function checkLampPoints(level, compiled, lamps, registry, report) {
+  const window = resolveTimeWindow(level.time);
+  const specs = prepareMechanisms(compiled.mechanisms, level, registry);
+  const hours = new Set([window.min, window.max]);
+  for (const mark of collectMarks(specs, window, registry)) hours.add(mark.hour);
+  for (let hour = window.min; hour < window.max; hour += LAMP_SAMPLE_HOURS) hours.add(hour);
+  /** @type {Array<{ part: import('../types.js').Part, hour: number | null }>} */
+  const candidates = compiled.parts.map((part) => ({ part, hour: null }));
+  for (const hour of [...hours].sort((a, b) => a - b)) {
+    for (const spec of specs) {
+      for (const part of /** @type {any} */ (registry.get(spec.type)).evaluate(spec, hour).parts) {
+        candidates.push({ part, hour });
+      }
+    }
+  }
+  lamps.forEach((lamp, index) => {
+    const point = { x: lamp.x, y: lamp.y, z: lamp.h };
+    const hit = candidates.find(({ part }) => part.structureId !== lamp.id && containsPoint(part, point));
+    if (!hit) return;
+    const at = hit.hour === null ? '' : ` at hour ${Number(hit.hour.toFixed(4))}`;
+    report(
+      `lamps[${index}]`,
+      `${JSON.stringify(lamp.id)}: light point (${lamp.x}, ${lamp.y}, ${lamp.h}) is inside occluder ${JSON.stringify(hit.part.structureId)} (role ${hit.part.role})${at}`,
+    );
+  });
+}
+
+/**
+ * @param {import('../types.js').Part} part @param {import('../types.js').Point3} point
+ * @returns {boolean} Conservative inclusive containment (see checkLampPoints).
+ */
+function containsPoint(part, point) {
+  if (part.vertices) {
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+    for (const vertex of part.vertices) {
+      minZ = Math.min(minZ, vertex.z);
+      maxZ = Math.max(maxZ, vertex.z);
+    }
+    if (point.z < minZ || point.z > maxZ) return false;
+    const hull = convexHull(part.vertices.map((vertex) => ({ x: vertex.x, y: vertex.y })));
+    return hull.length >= 3 && pointInPolygon(point, hull);
+  }
+  return (
+    part.z0 <= point.z &&
+    point.z <= part.z1 &&
+    Math.abs(point.x - part.x) <= part.w / 2 &&
+    Math.abs(point.y - part.y) <= part.d / 2
+  );
 }
 
 /**

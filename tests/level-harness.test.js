@@ -20,6 +20,7 @@ import {
   sampleWorld,
   staticRoute,
   staticRouteBands,
+  sweepStaticRoutes,
 } from './helpers/level-harness.js';
 import testDoor from './fixtures/mechanisms/test-door.js';
 
@@ -335,6 +336,74 @@ describe('level harness exploit sweep', () => {
         [6, 6],
       ),
     ).toThrow(/found none/);
+  });
+});
+
+describe('level harness lamps', () => {
+  // Night yard without a moon: lamps are the only lights. A pillar taller than the lamp casts a wedge west of it.
+  const lampAt = (x, initiallyOn) => ({ id: 'yard-lamp', x, y: 0, h: 3, radius: 4, initiallyOn });
+  const PILLAR = { id: 'pillar', type: 'block', x: -1.2, y: 0, w: 0.6, d: 0.6, h: 4 };
+  const night = (lamp, overrides = {}) =>
+    fixture(
+      { structures: [], time: { min: 20, max: 22 }, moon: null, lamps: [lamp], ...overrides },
+      { startPolicy: OPEN_START },
+    );
+
+  it('checks the safe start with every lamp lit', () => {
+    expect(() => assertStartSafeThroughWindow(night(lampAt(-6, false)))).toThrow(
+      /\[start-safe\] at 20:00 \(20\) point \(-8, 0\): start is exposed to light/,
+    );
+    expect(() => assertStartSafeThroughWindow(night(lampAt(5, false)))).not.toThrow();
+  });
+
+  it('fails when an hour in the window has no active light', () => {
+    const unlit = night(lampAt(5, false));
+    expect(findUnlitSteps(unlit)).toHaveLength(121);
+    expect(() => assertNoUnlitSteps(unlit)).toThrow(/\[unlit-steps\]: no active light at 20:00-22:00/);
+    expect(findUnlitSteps(night(lampAt(5, true)))).toEqual([]);
+  });
+
+  it('samples every lamp mask in the exploit sweep', () => {
+    const yard = night(lampAt(0, true), { structures: [PILLAR] });
+    const results = sweepStaticRoutes(yard, { hours: [20] });
+    expect(results.map(({ lampMask, route }) => ({ lampMask, routed: route !== null }))).toEqual([
+      { lampMask: 0, routed: true },
+      { lampMask: 1, routed: false },
+    ]);
+    expect(sampleWorld(yard, 20, 1).isSafe({ x: -2.3, y: 0 })).toBe(true);
+    expect(sampleWorld(yard, 20, 1).isSafe({ x: -2.3, y: 2 })).toBe(false);
+    expect(() => sampleWorld(yard, 20, 2)).toThrow(/lamp mask 2 is outside \[0, 1\]/);
+  });
+
+  it('replays an interact operation and records the toggle', () => {
+    const solution = [
+      { walkTo: [-2.3, 0] },
+      { interact: 'yard-lamp' },
+      { walkTo: [-2.3, 2.5] },
+      { walkTo: [8, 2.5] },
+      { walkTo: [8, 0] },
+    ];
+    const yard = night(lampAt(0, true), { structures: [PILLAR], solution });
+    const result = assertSolutionCompletes(yard);
+    expect(result.final.lampLog).toEqual([{ lampId: 'yard-lamp', step: 0 }]);
+    expect(result.events.filter((event) => event.type === 'lampToggled')).toEqual([
+      expect.objectContaining({ type: 'lampToggled', lampId: 'yard-lamp', hour: 20, on: false }),
+    ]);
+    // One press toggles once at any frame rate, so 30 and 144 fps reach the same log.
+    expect(() => assertReplayDeterministic(yard)).not.toThrow();
+    for (const fps of [30, 144]) {
+      const replay = replaySolution(yard, { frameSeconds: 1 / fps });
+      expect(replay.final.lampLog).toEqual(result.final.lampLog);
+      expect(replay.events.filter((event) => event.type === 'lampToggled')).toHaveLength(1);
+    }
+    // Without the toggle, walking past the lamp is lethal.
+    const skipped = replaySolution(yard, { solution: solution.filter((step) => !step.interact) });
+    expect(skipped.failure?.reason).toBe('died');
+  });
+
+  it('fails an interact operation out of reach of its lamp', () => {
+    const yard = night(lampAt(0, true), { structures: [PILLAR], solution: [{ interact: 'yard-lamp' }] });
+    expect(replaySolution(yard).failure).toMatchObject({ stepIndex: 0, reason: 'lamp-out-of-reach' });
   });
 });
 

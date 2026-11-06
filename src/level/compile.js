@@ -3,6 +3,7 @@ import { KIT } from './kit.js';
 import { addPitchedRoofVertices } from './parts.js';
 import { rotateBuiltStructure } from './rotation.js';
 import { compileTrees, compileRocks } from './natural.js';
+import { buildLampPost } from './lamp-post.js';
 
 /** @import { Level, KitPiece, CompiledLevel, Part, Cover, Structure, VoidRect } from '../types.js' */
 
@@ -19,6 +20,7 @@ const DEFAULTED_ARRAYS = /** @type {const} */ ([
 
 /**
  * Single entry point that turns level data into occluder parts, colliders, cutaway covers and ground voids.
+ * Each lamp adds its post (see buildLampPost) after the structures, trees and rocks.
  * Does not validate (mechanic tests pass partial levels), but throws for unknown structure types.
  * @param {Level} level A level that passed validateLevel, or a partial test level ({ bounds, structures }).
  * @param {{ kit?: Readonly<Record<string, KitPiece>> }} [options]
@@ -52,6 +54,12 @@ export function compileLevel(level, { kit = KIT } = {}) {
   const out = { parts, colliders };
   compileTrees(source.trees ?? [], out);
   compileRocks(source.rocks ?? [], out);
+  const lamps = (source.lamps ?? []).map((lamp) => ({ ...lamp }));
+  for (const lamp of lamps) {
+    const post = buildLampPost(lamp);
+    parts.push(...post.parts);
+    colliders.push(...post.colliders);
+  }
   return {
     parts,
     colliders,
@@ -60,6 +68,7 @@ export function compileLevel(level, { kit = KIT } = {}) {
     bounds: source.bounds,
     level: source,
     mechanisms: [...(source.mechanisms ?? [])],
+    lamps,
   };
 }
 
