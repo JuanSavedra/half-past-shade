@@ -26,9 +26,9 @@ export function buildLevelView(stage, { scene, camera, hud }) {
   try {
     scenery = createStageScenery(stage.world);
     backdrop = createStageBackdrop(stage);
-    shadowRenderer = createShadowRenderer();
+    shadowRenderer = createShadowRenderer({ bounds: stage.world.bounds, voids: stage.world.voids ?? [] });
     root.add(scenery.root, backdrop.root, shadowRenderer.root);
-    lampLight = createLampLightView(stage.world.lamps ?? [], stage.world.voids ?? []);
+    lampLight = createLampLightView(stage.world.lamps ?? [], stage.world.bounds, stage.world.voids ?? []);
     if (lampLight) root.add(lampLight.root);
     // Views receive the prepared specs the simulation evaluates.
     const mechanismSpecs = stage.world.mechanisms?.specs ?? [];
@@ -54,7 +54,7 @@ export function buildLevelView(stage, { scene, camera, hud }) {
     cameraRig,
     update(frame) {
       const { session, deltaSeconds, instant } = frame;
-      shadowRenderer.update(session.shadows);
+      shadowRenderer.update(session.field);
       lampLight?.update(session);
       backdrop.update(session.lighting);
       scenery.update(session.player, deltaSeconds, instant);

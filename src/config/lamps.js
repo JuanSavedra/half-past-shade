@@ -24,7 +24,10 @@ export const LAMP_VIEW = {
 export const LAMP_LIGHT_VIEW = {
   poolColor: 0xffc86a,
   poolOpacity: 0.34,
-  poolSegments: 48,
+  poolSegments: 48, // the drawn pool circumscribes the reach disk, so it never shows less danger than the rule
+  rimColor: 0xffe2a8, // sharp line at the lethal reach edge, drawn outside the lamp's own shadows
+  rimOpacity: 0.85,
+  rimWidth: 0.08, // world units outside the drawn pool
   poolLift: 0.004, // above the ground shadows, so the pool tints moon-shaded ground too
   pointLightColor: 0xffb45c,
   pointLightIntensity: 14, // candela (physical light units)

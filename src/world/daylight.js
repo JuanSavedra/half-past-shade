@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DAYLIGHT, MOONLIGHT } from '../config.js';
+import { DAYLIGHT, NIGHT_VIEW } from '../config.js';
 
 export function createDaylight(scene, renderer) {
   const ambient = new THREE.HemisphereLight();
@@ -14,10 +14,12 @@ export function createDaylight(scene, renderer) {
     sunColor: new THREE.Color(frame.sunColor),
   }));
   const sky = new THREE.Color();
-  const moonColor = new THREE.Color(MOONLIGHT.color);
+  const moonColor = new THREE.Color(NIGHT_VIEW.moonlight.color);
   let previousLighting;
 
   return {
+    /** Current sky (clear and fog) color; read by the night sky to paint the moon's phase shade. */
+    skyColor: sky,
     /** Sky and ambient follow the sun's hour; the directional light follows the sun by day and the moon by night. */
     update(lighting) {
       if (lighting === previousLighting) return lighting;
@@ -39,7 +41,7 @@ export function createDaylight(scene, renderer) {
       const direction = moonlit ? moon.direction : sun.direction;
       if (moonlit) {
         sunlight.color.copy(moonColor);
-        sunlight.intensity = MOONLIGHT.intensity;
+        sunlight.intensity = NIGHT_VIEW.moonlight.intensity;
       } else {
         sunlight.color.copy(from.sunColor).lerp(to.sunColor, blend);
         sunlight.intensity = sun.isDaytime ? THREE.MathUtils.lerp(from.sunIntensity, to.sunIntensity, blend) : 0;

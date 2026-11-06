@@ -18,6 +18,7 @@ import { EVENT, hasEvent } from '../game/events.js';
 import { clockHour } from '../time/clock.js';
 import { buildLevelView } from '../world/scene-builder.js';
 import { createDaylight } from '../world/daylight.js';
+import { createNightSky } from '../world/night-sky.js';
 import { createCreatureModel } from '../player/model.js';
 import { createSplashEffects } from '../fx/splashes.js';
 import { createCrumbleEffects } from '../fx/crumble.js';
@@ -81,6 +82,7 @@ export function createApp(canvas, { saveStore }) {
   scene.fog = new THREE.Fog(0xd9bcaa, 72, 140);
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 250);
   const daylight = createDaylight(scene, renderer);
+  const nightSky = createNightSky(scene);
   const creature = createCreatureModel();
   const splashEffects = createSplashEffects();
   const crumbleEffects = createCrumbleEffects();
@@ -227,6 +229,7 @@ export function createApp(canvas, { saveStore }) {
     stage.view.cameraRig.resize(...viewportSize());
     resetPresentation(session.player);
     daylight.update(session.lighting);
+    nightSky.update(session.lighting, camera, daylight.skyColor);
     stage.view.update({ session, deltaSeconds: 0, instant: true });
     hud.update({ session, hour: hourOf(), advancingTime: false, events: [] });
     debug?.setStage(levelId);
@@ -355,6 +358,7 @@ export function createApp(canvas, { saveStore }) {
     const advancingTime = stepping && phase === 'alive' && timeMode && !resetThisFrame;
     const hour = hourOf();
     daylight.update(lighting);
+    nightSky.update(lighting, camera, daylight.skyColor);
     stage.view.update({ session, deltaSeconds: renderSeconds, instant: resetThisFrame });
     creature.root.visible = alive;
     creature.update(state, elapsedSeconds, renderSeconds);
@@ -485,6 +489,7 @@ export function createApp(canvas, { saveStore }) {
       hud.dispose();
       debug?.dispose();
       daylight.dispose();
+      nightSky.dispose();
       for (const root of [creature.root, splashEffects.root, crumbleEffects.root]) disposeObject3D(root);
       for (const message of messages) message.remove();
       renderer.dispose();

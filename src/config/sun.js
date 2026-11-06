@@ -17,7 +17,7 @@ export const DAYLIGHT = {
       sky: 0x202336,
       ambientSky: 0x8293bf,
       ambientGround: 0x393248,
-      ambientIntensity: 0.55,
+      ambientIntensity: 0.85, // bright enough at night for the dark creature to read against moon shade
       sunColor: 0xffb36b,
       sunIntensity: 0,
     },
@@ -80,7 +80,7 @@ export const DAYLIGHT = {
       sky: 0x202336,
       ambientSky: 0x8293bf,
       ambientGround: 0x393248,
-      ambientIntensity: 0.55,
+      ambientIntensity: 0.85, // bright enough at night for the dark creature to read against moon shade
       sunColor: 0xffb36b,
       sunIntensity: 0,
     },
@@ -89,7 +89,7 @@ export const DAYLIGHT = {
       sky: 0x202336,
       ambientSky: 0x8293bf,
       ambientGround: 0x393248,
-      ambientIntensity: 0.55,
+      ambientIntensity: 0.85, // bright enough at night for the dark creature to read against moon shade
       sunColor: 0xffb36b,
       sunIntensity: 0,
     },
@@ -104,10 +104,4 @@ export const MOON = {
   minElevationDegrees: 12, // longest night shadow is about 4.7x the occluder height
   azimuthOffsetDegrees: 0,
   defaultPhase: 0.5, // cosmetic only: 0 = new, 0.5 = full, wraps at 1
-};
-
-// Moonlight presentation (visual only; gameplay reads the analytical moon shadows).
-export const MOONLIGHT = {
-  color: 0xa9b8ff,
-  intensity: 0.8,
 };

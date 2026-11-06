@@ -52,7 +52,7 @@ export function createIslandBackdrop(history) {
     update(lighting) {
       cloudMaterial.color.copy(lighting.sun.isDaytime ? day : night);
       // Earlier islands show the shadows of the current stage's lights.
-      for (const { world, shadows } of islands) shadows.update(world.lightField.update(lighting).directionalShadows);
+      for (const { world, shadows } of islands) shadows.update(world.lightField.update(lighting));
     },
   };
 }

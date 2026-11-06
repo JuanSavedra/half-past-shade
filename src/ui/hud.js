@@ -58,7 +58,7 @@ export function createHud(canvas) {
     },
     unmountLevel,
     update(frame) {
-      clockDisplay.update(frame.hour, frame.advancingTime);
+      clockDisplay.update(frame.hour, frame.advancingTime, frame.session?.lighting.moon ?? null);
       for (const widget of widgets) widget.update(frame);
     },
     dispose() {

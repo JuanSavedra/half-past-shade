@@ -124,6 +124,10 @@ h1 {
 .clock-moon {
   fill: #78718e;
 }
+.clock-moon-dark {
+  fill: #78718e;
+  fill-opacity: 0.18;
+}
 .clock.is-advancing {
   filter: drop-shadow(0 0 9px #ffcb7d88) drop-shadow(0 4px 5px #34202f66);
 }
