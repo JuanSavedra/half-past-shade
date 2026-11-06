@@ -4,6 +4,7 @@ import {
   assertMechanismOutput,
   collectMarks,
   createMechanismRegistry,
+  prepareMechanisms,
   registryFromGlob,
   validateMechanisms,
 } from '../src/mechanisms/registry.js';
@@ -90,12 +91,31 @@ describe('mechanism registry', () => {
 
   it('createMechanismRegistry rejects duplicate types and non-function optional hooks', () => {
     expect(() => createMechanismRegistry([testDoor, { ...testDoor }])).toThrow(/twice/);
-    for (const hook of ['resolvePlayer', 'marks', 'pushProbes']) {
+    for (const hook of ['resolvePlayer', 'marks', 'pushProbes', 'prepare']) {
       expect(() => createMechanismRegistry([{ ...testDoor, [hook]: 'not a function' }])).toThrow(hook);
     }
     const accepted = createMechanismRegistry([{ ...testDoor, pushProbes: () => [] }]);
     expect(accepted.types()).toEqual(['test-door']);
     expect(accepted.has('test-door')).toBe(true);
+  });
+
+  it('prepareMechanisms replaces specs with their prepare result and leaves the others and the level untouched', () => {
+    const preparing = createMechanismRegistry([
+      testDoor,
+      {
+        ...testDoor,
+        type: 'linked-door',
+        prepare: (spec, level) => ({ ...spec, frameHeight: level.structures.find((s) => s.id === spec.frameId).h }),
+      },
+    ]);
+    const plain = door();
+    const linked = { id: 'linked', type: 'linked-door', frameId: 'frame' };
+    const level = { bounds: BOUNDS, structures: [{ id: 'frame', h: 3 }], mechanisms: [plain, linked] };
+    const before = structuredClone(level);
+    const specs = prepareMechanisms(level.mechanisms, level, preparing);
+    expect(specs[0]).toBe(plain);
+    expect(specs[1]).toEqual({ ...linked, frameHeight: 3 });
+    expect(level).toEqual(before);
   });
 
   it('registryFromGlob rejects a module whose type does not match its file name', () => {

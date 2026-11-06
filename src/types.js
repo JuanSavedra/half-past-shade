@@ -166,6 +166,12 @@
  * @typedef {{ id: string, type: string, x: number, y: number, rotationDegrees?: number, collision?: 'none', appearance?: 'cave' | 'vault' | 'masonry' | 'trim', [key: string]: any }} Structure
  * rotationDegrees: any finite angle about (x, y); colliders stay exact only at multiples of 90 degrees, so
  * any other angle requires collision: 'none' and compiles to scenery (see src/level/rotation.js).
+ * Window wall (src/level/kit/window-wall.js): axis-aligned, w !== d; the long side carries the openings. offset is
+ * the opening center along the long axis from the wall center (toward +x or +y); width runs along that axis; the
+ * opening crosses the whole thickness from z = sill to z = lintel.
+ * @typedef {{ offset: number, width: number, sill: number, lintel: number }} WindowOpening
+ * @typedef {Structure & { type: 'window-wall', w: number, d: number, h: number, openings: WindowOpening[] }} WindowWallStructure
+ * @typedef {{ x: number, y: number, w: number, d: number, z0: number, z1: number }} OpeningBox
  * @typedef {{ id: string, x: number, y: number, height: number, radius: number, seed: number }} Tree
  * @typedef {{ id: string, x: number, y: number, z: number, rx: number, ry: number, rz: number, seed: number, floating?: boolean, cutaway?: boolean, appearance?: 'cave' }} Rock
  * One solution operation: exactly one of advanceTo/rewindTo (unwrapped hour), walkTo ([x, y]), interact (lamp id)
@@ -243,6 +249,10 @@
  * @property {(spec: any, level: any, options: MechanismValidateOptions) => string[]} validate Messages without path or id
  *   prefix; [] when valid; never throws. Must reject keys the type does not know. `level` is raw, possibly invalid data.
  * @property {(spec: any, hour: number) => MechanismOutput} evaluate Pure: the same hour always yields deeply equal output.
+ * @property {(spec: any, level: Level) => MechanismData} [prepare] Runs once per spec when the world is built
+ *   (prepareMechanisms), on a validated level, and returns a new spec (never mutating the input) with whatever level
+ *   geometry evaluate needs. evaluate, marks, pushProbes, resolvePlayer and the views receive the prepared spec
+ *   (world.mechanisms.specs); compiled.mechanisms keeps the raw specs.
  * @property {(spec: any, player: Point2, prevHour: number, hour: number, context: ResolveContext) => (Point2 | null)} [resolvePlayer]
  *   Called only when the hour changed (either direction); returns the new creature center or null.
  * @property {(spec: any) => MechanismMark[]} [marks] Discrete state changes worth marking on the dial rim.
@@ -278,6 +288,13 @@
  * @typedef {{ id: string, type: 'windmill', hub: Point3, axisDegrees: number, body?: WindmillBody, blades: WindmillBlades, phase0: number, rate: number }} WindmillDef
  * @typedef {{ type: 'windmill', hour: number, angleDegrees: number, nextChangeHour: null }} WindmillState
  *   angleDegrees: sail 0; nextChangeHour is always null because the rotor turns continuously.
+ * Shutter (src/mechanisms/shutter.js): closes openings[opening] of the window-wall wallId while
+ * closeFrom <= hour < closeTo (unwrapped, never wrapped by 24). Closed, it adds one occluder filling the opening box;
+ * it never adds colliders. prepare attaches the opening box from the wall.
+ * @typedef {{ id: string, type: 'shutter', wallId: string, opening: number, closeFrom: number, closeTo: number }} ShutterSpec
+ * @typedef {ShutterSpec & { box: OpeningBox }} PreparedShutterSpec
+ * @typedef {{ closed: boolean, nextChangeHour: number | null }} ShutterState
+ *   nextChangeHour: closeTo while closed, closeFrom while open before it, null once open after closeTo.
  * @typedef {{ mechanismId: string, mechanismType: string, state: MechanismState, previous: MechanismState }} MechanismChange
  * @typedef {object} MechanismSystem
  * @property {readonly MechanismData[]} specs

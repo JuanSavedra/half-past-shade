@@ -2,9 +2,9 @@
 // Clock-driven mechanism types. Every other file in this folder (subfolders excluded) default-exports
 // one MechanismType whose `type` equals its file name; see README.md for the contract.
 
-/** @import { CollectedMark, KitPiece, LevelIssue, MechanismOutput, MechanismRegistry, MechanismType, TimeWindow } from '../types.js' */
+/** @import { CollectedMark, KitPiece, Level, LevelIssue, MechanismData, MechanismOutput, MechanismRegistry, MechanismType, TimeWindow } from '../types.js' */
 
-const OPTIONAL_HOOKS = /** @type {const} */ (['resolvePlayer', 'marks', 'pushProbes']);
+const OPTIONAL_HOOKS = /** @type {const} */ (['resolvePlayer', 'marks', 'pushProbes', 'prepare']);
 
 /** @param {unknown} value @returns {value is Record<string, any>} */
 const isPlainObject = (value) =>
@@ -69,6 +69,18 @@ export function registryFromGlob(modules) {
 }
 
 export const mechanismRegistry = registryFromGlob(import.meta.glob(['./*.js', '!./registry.js'], { eager: true }));
+
+/**
+ * Specs as evaluated: each spec is replaced by its type's prepare(spec, level) result when the type defines one, so
+ * evaluate can use level geometry it does not receive. Originals are never mutated. Call only on a validated level.
+ * @param {readonly MechanismData[]} specs compiled.mechanisms.
+ * @param {Level} level
+ * @param {MechanismRegistry} [registry]
+ * @returns {MechanismData[]}
+ */
+export function prepareMechanisms(specs, level, registry = mechanismRegistry) {
+  return specs.map((spec) => registry.get(spec.type)?.prepare?.(spec, level) ?? spec);
+}
 
 /**
  * Type-specific validation of level.mechanisms. List shape, ids and non-finite numbers are checked by validateLevel.
