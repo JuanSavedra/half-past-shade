@@ -20,6 +20,7 @@ const PURE_MODULES = [
   'src/ui/screens/navigation.js',
   'src/ui/screens/registry.js',
   'src/ui/castle-map.js',
+  'src/ui/clock-dial.js',
   'src/app/save-effects.js',
   'src/app/stage-loader.js',
   'src/app/stage-lifecycle.js',

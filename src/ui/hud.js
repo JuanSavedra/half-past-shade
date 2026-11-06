@@ -49,6 +49,7 @@ export function createHud(canvas) {
   let activeStage;
 
   function unmountLevel() {
+    clockDisplay.unmountStage();
     for (const widget of widgets) widget.dispose();
     widgets = [];
   }
@@ -98,6 +99,7 @@ export function createHud(canvas) {
     mountLevel(ctx) {
       unmountLevel();
       const { stageCopy } = ctx;
+      clockDisplay.mountStage(ctx.dial);
       subtitle.textContent = stageCopy.name;
       area.textContent = stageCopy.area;
       chapter.textContent = stageCopy.chapter;
@@ -113,13 +115,14 @@ export function createHud(canvas) {
     },
     unmountLevel,
     update(frame) {
-      clockDisplay.update(frame.hour, frame.advancingTime);
+      clockDisplay.update(frame.hour, frame.advancingTime, frame.events);
       for (const widget of widgets) widget.update(frame);
     },
     dispose() {
       pauseHandler = null;
       pauseButton.removeEventListener('click', onPause);
       unmountLevel();
+      clockDisplay.dispose();
       hud.remove();
     },
   };

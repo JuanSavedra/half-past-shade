@@ -124,6 +124,73 @@ h1 {
 .clock-moon {
   fill: #78718e;
 }
+.clock-moon-dark {
+  fill: #78718e;
+  opacity: 0.2;
+}
+.clock-track-dim,
+.clock-window {
+  fill: none;
+  stroke-linecap: round;
+}
+.clock-track-dim {
+  stroke: #ab805f;
+  stroke-width: 2;
+  opacity: 0.3;
+}
+.clock-window {
+  stroke: #97613f;
+  stroke-width: 3;
+}
+.clock-stop,
+.clock-mark {
+  stroke: #705141;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.clock-mark.is-open {
+  stroke: #456b58;
+}
+.clock-mark.is-close {
+  stroke: #a34637;
+  stroke-dasharray: 1 2;
+}
+.clock-mark.is-other {
+  stroke: #78718e;
+}
+.clock [data-hands] {
+  transform-box: view-box;
+}
+.clock.is-jolting [data-hands] {
+  animation: clock-limit-jolt var(--jolt-ms) ease-out;
+}
+.clock.is-jolting[data-limit-edge='min'] [data-edge='min'],
+.clock.is-jolting[data-limit-edge='max'] [data-edge='max'] {
+  animation: clock-limit-flash var(--jolt-ms) ease-out;
+}
+@keyframes clock-limit-jolt {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(var(--jolt-deg));
+  }
+  70% {
+    transform: rotate(calc(var(--jolt-deg) * -0.4));
+  }
+}
+@keyframes clock-limit-flash {
+  35% {
+    stroke: #fff6d8;
+    stroke-width: 4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clock.is-jolting [data-hands] {
+    animation: none;
+  }
+}
 .clock.is-advancing {
   filter: drop-shadow(0 0 9px #ffcb7d88) drop-shadow(0 4px 5px #34202f66);
 }

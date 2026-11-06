@@ -7,6 +7,7 @@ import { createIslandBackdrop } from './island-backdrop.js';
 import { createCameraRig } from './camera-rig.js';
 import { createMechanismViews } from './mechanism-views/index.js';
 import { createLampLightView } from './lamp-light-view.js';
+import { createDialStage } from '../ui/clock-dial.js';
 
 function createStageBackdrop(stage) {
   if (stage.inCampaign) return createIslandBackdrop(stage.history);
@@ -38,7 +39,13 @@ export function buildLevelView(stage, { scene, camera, hud }) {
     }
     cameraRig = createCameraRig(camera, stage.level.camera);
     const stageCopy = resolveStageCopy(stage.levelId);
-    hud.mountLevel({ level: stage.level, levelId: stage.levelId, stageCopy, cameraMode: cameraRig.mode });
+    hud.mountLevel({
+      level: stage.level,
+      levelId: stage.levelId,
+      stageCopy,
+      cameraMode: cameraRig.mode,
+      dial: createDialStage(stage.level, stage.compiled),
+    });
   } catch (error) {
     hud.unmountLevel();
     mechanismViews?.dispose();
