@@ -56,6 +56,14 @@ export const SCENES_COPY = {
     canvas:
       "A low-poly castle court with a clock tower whose giant hour hand casts a turning bridge of shade between two alcoves. Leave the west alcove on the hand's shadow, wait in the nook at the foot of the tower, and cross again to the east alcove. Use WASD or arrow keys to move, hold right Shift to rewind time, and hold left Shift to advance it, including while moving. The camera is fixed.",
   },
+  battlements: {
+    subtitle: 'The Battlements',
+    chapter: 'THE LOWER CASTLE',
+    reset: 'Return to tower room',
+    area: 'Stay in shadow. At dusk the moon rises and the shade switches sides.',
+    canvas:
+      "A low-poly castle wall walk between two chasms, with a crenellated parapet, a roofed bastion, and two turrets on rocky islands. Cross the west gap on the sunset turret's shadow, wait in the bastion through dusk, and cross the east gap on the moonrise turret's shadow to the south tower room. Use WASD or arrow keys to move, hold right Shift to rewind time, and hold left Shift to advance it, including while moving. The camera is fixed.",
+  },
   'lower-courtyard': {
     subtitle: 'Lower Courtyard',
     chapter: 'THE LOWER CASTLE',
