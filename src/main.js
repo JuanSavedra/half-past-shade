@@ -9,6 +9,10 @@ import { createGestureGate } from './app/gesture.js';
 import { createScreenHost } from './ui/screens/host.js';
 import { viewRegistry } from './ui/screens/views/index.js';
 import { resolveMenuNav } from './ui/screens/navigation.js';
+import { guardResumeNav, pauseRequestFor, trackPausedSeconds } from './app/pause.js';
+import { installAutoPause } from './app/auto-pause.js';
+import { FLOW } from './config.js';
+import { isSimulationRunning } from './app/flow.js';
 
 const launchUrl = new URL(window.location.href);
 if (launchUrl.searchParams.has('scene')) {
@@ -52,6 +56,12 @@ function mountGame() {
     return null;
   }
   const gesture = createGestureGate();
+  let pausedSeconds = 0;
+  let freshPause = false;
+  const requestPause = () => {
+    const event = pauseRequestFor(app.flow.state);
+    if (event) app.flow.dispatch(event);
+  };
   const host = createScreenHost({
     root: document.querySelector('#ui-root'),
     registry: viewRegistry,
@@ -66,25 +76,44 @@ function mountGame() {
       saveStatus: saveStore.status,
       persistent: saveStore.persistent,
       order: levelRegistry.order,
+      ...(freshPause ? { focusKey: 'resume' } : {}),
     }),
     setBackdrop({ hudVisible, inert }) {
       app.hud.setPresentation({ visible: hudVisible, inert });
       canvas.inert = inert;
     },
   });
-  const sync = (state) => {
+  const sync = (state, previous) => {
+    if (state.screen !== previous?.screen) pausedSeconds = 0;
+    freshPause = state.screen === 'paused' && previous && isSimulationRunning(previous);
     host.render(state);
     app.setSimulationRunning(app.flow.stepping);
   };
   const unsubscribe = app.flow.subscribe(sync);
-  const offFrame = app.onFrame(({ raw, running }) => {
-    if (!running) host.handleNav(resolveMenuNav(raw, app.bindings));
+  const offFrame = app.onFrame(({ raw, running, deltaSeconds, pausePressed, gamepadDisconnected }) => {
+    pausedSeconds = trackPausedSeconds(pausedSeconds, app.flow.state.screen, deltaSeconds);
+    if (running) {
+      if (pausePressed || gamepadDisconnected) requestPause();
+    } else {
+      host.handleNav(
+        guardResumeNav(
+          resolveMenuNav(raw, app.bindings),
+          app.flow.state.screen,
+          pausedSeconds,
+          FLOW.pauseResumeGuardSeconds,
+        ),
+      );
+    }
   });
+  app.hud.setPauseHandler(requestPause);
+  const disposeAutoPause = installAutoPause({ requestPause });
   sync(app.flow.state);
   app.start(import.meta.env.DEV && selection.source !== 'default' ? levelId : null);
   return {
     app,
     dispose() {
+      disposeAutoPause();
+      app.hud.setPauseHandler(null);
       offFrame();
       unsubscribe();
       host.dispose();

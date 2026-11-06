@@ -158,6 +158,8 @@ export function createStageLifecycle(deps) {
 
   /** @param {FlowState} next @param {FlowState} prev @param {FlowEvent} event */
   function afterDispatch(next, prev, event) {
+    // A press waiting for a fixed step must never survive a pause or another exit from gameplay.
+    if (isSimulationRunning(prev) && !isSimulationRunning(next)) clearEdges();
     if (event.type === 'stageReady' && next.stageReady && !prev.stageReady && isCampaignStage(order, event.stageId)) {
       // The castle map cursor follows the campaign stage just entered; the next commit writes it.
       store.update((save, now) => setLastStage(save, event.stageId, now));

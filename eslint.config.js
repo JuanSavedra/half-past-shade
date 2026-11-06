@@ -10,6 +10,8 @@ const PURE_MODULES = [
   'src/app/controller.js',
   'src/app/effects.js',
   'src/app/gesture.js',
+  'src/app/pause.js',
+  'src/input/binding-labels.js',
   'src/input/keyboard-state.js',
   'src/ui/screens/navigation.js',
   'src/ui/screens/registry.js',

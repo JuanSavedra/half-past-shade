@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CLOCK, FLOW, VIEW, SIM } from '../config.js';
-import { advance, resetAccumulator } from './fixed-step.js';
+import { resetAccumulator } from './fixed-step.js';
+import { frameSteps } from './pause.js';
 import { createSceneManager, LevelLoadError } from './scene-manager.js';
 import { disposeObject3D } from './dispose.js';
 import { createKeyboard } from '../input/keyboard.js';
@@ -34,6 +35,11 @@ import { fastForwardSession, isPositionClear } from '../dev/carry-over.js';
 /**
  * Development-only start overrides for loadLevel.
  * @typedef {{ hour?: number, rawHour?: string, position?: import('../types.js').Point2 }} DevStart
+ */
+
+/**
+ * @typedef {{ deltaSeconds: number, raw: import('../input/actions.js').RawInputState,
+ *   running: boolean, pausePressed: boolean, gamepadDisconnected: boolean }} AppFrame
  */
 
 /**
@@ -97,6 +103,7 @@ export function createApp(canvas, { saveStore, hasScreenView }) {
       })
     : null;
   const bindings = createBindings();
+  hud.setPauseBindings(bindings);
   const prefs = DEFAULT_INPUT_PREFS;
   let actionMemory = createActionMemory();
   const keyboard = createKeyboard(bindings);
@@ -132,12 +139,13 @@ export function createApp(canvas, { saveStore, hasScreenView }) {
   let accumulator = resetAccumulator();
   let simulationRunning = false;
   let simulationChanged = false;
+  /** @type {Set<(frame: AppFrame) => void>} */
   const frameListeners = new Set();
   // True from a stage load until the end of that frame: the arrival frame runs no fixed steps.
   let stageEntered = false;
 
   // Clears fixed-step timing so the next frame runs zero steps.
-  // A future pause menu calls this on pause and resume.
+  // Pause and resume both discard carried frame time.
   function resetFrameTiming() {
     accumulator = resetAccumulator();
     previousTime = undefined;
@@ -151,6 +159,7 @@ export function createApp(canvas, { saveStore, hasScreenView }) {
   function setSimulationRunning(running) {
     if (simulationRunning === running) return;
     simulationRunning = running;
+    if (!running) lifecycle.clearEdges();
     simulationChanged = true;
     clearInput();
     resetFrameTiming();
@@ -258,6 +267,18 @@ export function createApp(canvas, { saveStore, hasScreenView }) {
     else console.error(error);
   }
 
+  function unloadLevel() {
+    sceneManager.unload();
+    session = undefined;
+    creature.root.visible = false;
+    splashEffects.reset();
+    crumbleEffects.reset();
+    elapsedSeconds = 0;
+    lifecycle.clearEdges();
+    clearInput();
+    resetFrameTiming();
+  }
+
   /** @param {string} stageId */
   function cardOf(stageId) {
     return stageCard(stageId, levelRegistry.getEntry(stageId)?.number ?? null);
@@ -274,7 +295,7 @@ export function createApp(canvas, { saveStore, hasScreenView }) {
     loadLevel: (stageId, options) => loadLevel(stageId, undefined, options),
     ports: {
       screenChanged(state) {
-        if (state.screen === 'fatal') curtain.hideCard();
+        if (['fatal', 'paused', 'title', 'levelSelect', 'options'].includes(state.screen)) curtain.hideCard();
       },
       stageEntering: (stageId) => curtain.showCard(cardOf(stageId)),
       stageShown: (stageId) => announcer.say(stageCardText(cardOf(stageId))),
@@ -284,7 +305,7 @@ export function createApp(canvas, { saveStore, hasScreenView }) {
       },
       clearInput,
       resetFrameTiming,
-      unloadStage: () => sceneManager.unload(),
+      unloadStage: unloadLevel,
       playReunion(stageId) {
         if (import.meta.env.DEV) console.info(`[flow] ${stageId} completed; the ending is not implemented yet`);
       },
@@ -296,6 +317,17 @@ export function createApp(canvas, { saveStore, hasScreenView }) {
     },
   });
 
+  /** @param {AppFrame} frame */
+  function notifyFrame(frame) {
+    for (const listener of [...frameListeners]) {
+      try {
+        listener(frame);
+      } catch (error) {
+        console.error(error);
+      }
+    }
+  }
+
   function frame(time) {
     const rawSeconds = previousTime === undefined ? 0 : (time - previousTime) / 1000;
     previousTime = time;
@@ -303,27 +335,44 @@ export function createApp(canvas, { saveStore, hasScreenView }) {
     // Flow timers, then the stage loader, which swaps stages only behind the closed curtain.
     lifecycle.beginFrame(renderSeconds);
     const stage = current();
+    // Menu input remains available after Title unloads the active stage.
+    const raw = keyboard.snapshot();
+    const stepping = simulationRunning && lifecycle.stepping && stage !== null && session !== undefined;
+    const actions = stepping ? resolveActions(raw, bindings, prefs, actionMemory) : null;
+    if (actions) actionMemory = actions.memory;
+    const pausePressed = Boolean(actions?.pause);
+    // PRO-09 will populate this field from its one gamepad snapshot; it is absent today.
+    const gamepadDisconnected = stepping && Boolean(raw.gamepad?.disconnected);
+    const frameRunning = stepping && !pausePressed && !gamepadDisconnected;
+    if (bindings.debug.some((binding) => binding.device === 'keyboard' && raw.keys.pressed.has(binding.code)))
+      debug?.toggle();
     if (stage === null || session === undefined) {
       // No stage yet (first load pending) or the last build failed: render the persistent objects only.
       curtain.update(renderSeconds);
+      notifyFrame({
+        deltaSeconds: renderSeconds,
+        raw,
+        running: false,
+        pausePressed: false,
+        gamepadDisconnected: false,
+      });
       renderer.render(scene, camera);
       lifecycle.afterRender();
       return;
     }
-    const raw = keyboard.snapshot();
-    const stepping = simulationRunning && lifecycle.stepping;
-    const actions = stepping ? resolveActions(raw, bindings, prefs, actionMemory) : null;
-    if (actions) actionMemory = actions.memory;
-    if (bindings.debug.some((binding) => binding.device === 'keyboard' && raw.keys.pressed.has(binding.code)))
-      debug?.toggle();
-    // actions.pause has no consumer until the pause menu exists.
     // Restart and interact presses wait in the lifecycle until a fixed step consumes them once: only the first
     // substep of a frame receives them, so one press never toggles a lamp twice on a slow frame. Presses made
     // while the stage does not step (victory card, curtain) are dropped.
-    if (actions) lifecycle.latch(actions);
-    let steps = 0;
-    if (stepping && !stageEntered && !simulationChanged)
-      ({ steps, acc: accumulator } = advance(accumulator, rawSeconds, SIM.stepSeconds, SIM.maxSubsteps));
+    if (frameRunning && actions) lifecycle.latch(actions);
+    const plan = frameSteps(
+      frameRunning && !stageEntered && !simulationChanged,
+      accumulator,
+      rawSeconds,
+      SIM.stepSeconds,
+      SIM.maxSubsteps,
+    );
+    const steps = plan.steps;
+    accumulator = plan.acc;
     const timeDirection = actions?.timeDirection ?? 0;
     const timeMode = timeDirection !== 0;
     const movement = { ...cameraRelativeMovement(actions?.move ?? { x: 0, y: 0 }, stage.view.cameraRig.yaw), timeMode };
@@ -351,9 +400,9 @@ export function createApp(canvas, { saveStore, hasScreenView }) {
       }
     }
     const alive = phase !== 'dying';
-    const advancingTime = stepping && phase === 'alive' && timeMode && !resetThisFrame;
+    const advancingTime = frameRunning && phase === 'alive' && timeMode && !resetThisFrame;
     const hour = hourOf();
-    const presentationSeconds = stepping && lifecycle.stepping ? renderSeconds : 0;
+    const presentationSeconds = frameRunning && lifecycle.stepping ? renderSeconds : 0;
     elapsedSeconds += presentationSeconds;
     daylight.update(lighting);
     stage.view.update({ session, deltaSeconds: presentationSeconds, instant: resetThisFrame });
@@ -364,13 +413,7 @@ export function createApp(canvas, { saveStore, hasScreenView }) {
     hud.update({ session, hour, advancingTime, events: frameEvents });
     debug?.update({ session, stage: current(), events: frameEvents });
     curtain.update(renderSeconds);
-    for (const listener of [...frameListeners]) {
-      try {
-        listener({ deltaSeconds: renderSeconds, raw, running: stepping });
-      } catch (error) {
-        console.error(error);
-      }
-    }
+    notifyFrame({ deltaSeconds: renderSeconds, raw, running: stepping, pausePressed, gamepadDisconnected });
     renderer.render(scene, camera);
     stageEntered = false;
     simulationChanged = false;
@@ -457,6 +500,7 @@ export function createApp(canvas, { saveStore, hasScreenView }) {
           stageId: current()?.levelId ?? null,
           hour: session ? hourOf() : null,
           phase: session?.phase,
+          deathElapsed: session?.deathElapsed,
           player: session ? { x: session.player.x, y: session.player.y } : null,
         }),
         // Manual save checks, e.g. save.store.update((s, now) => save.progress.createProfile(s, 0, '', now)).
@@ -498,6 +542,8 @@ export function createApp(canvas, { saveStore, hasScreenView }) {
     announcer,
     setSimulationRunning,
     clearInput,
+    resetFrameTiming,
+    unloadLevel,
     focusGame,
     onFrame(listener) {
       frameListeners.add(listener);

@@ -77,6 +77,21 @@ function setup({ profile = true, failOn = null, hasView } = {}) {
 }
 
 describe('stage lifecycle: entering a stage', () => {
+  it('discards edges waiting before pause but preserves a menu restart until its next fixed step', () => {
+    const { lifecycle, until } = setup({ hasView: () => true });
+    lifecycle.boot('first-shade');
+    until('playing');
+    lifecycle.latch({ restart: true, interact: true });
+    lifecycle.dispatch({ type: 'pause' });
+    expect(lifecycle.stepping).toBe(false);
+    expect(lifecycle.takeEdges()).toEqual(NO_EDGES);
+    lifecycle.dispatch({ type: 'restart' });
+    lifecycle.beginFrame(0);
+    expect(lifecycle.stepping).toBe(true);
+    expect(lifecycle.takeEdges()).toEqual({ restart: true, interact: false });
+    expect(lifecycle.takeEdges()).toEqual(NO_EDGES);
+  });
+
   it('waits for activation and keeps an implemented title frozen without loading a stage', () => {
     const { lifecycle, frame, kinds } = setup({ hasView: (screen) => ['boot', 'title'].includes(screen) });
     lifecycle.prepare();

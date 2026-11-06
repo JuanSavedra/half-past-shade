@@ -2,6 +2,8 @@ import { COPY } from './copy.js';
 import { createClockDisplay } from './clock.js';
 import { flourish, mouseIcon } from './ornaments.js';
 import { HUD_WIDGETS } from './hud-widgets.js';
+import { h } from './screens/dom.js';
+import { formatBinding } from '../input/binding-labels.js';
 
 export function createHud(canvas) {
   const hud = document.createElement('div');
@@ -25,6 +27,15 @@ export function createHud(canvas) {
       <span class="control-ornament" aria-hidden="true">❧</span>
     </footer>`;
   document.body.append(hud);
+  let pauseHandler = null;
+  const pauseButton = h(
+    'button',
+    { type: 'button', class: 'hud-pause', tabindex: '-1', hidden: true },
+    COPY.pause.hudButton,
+  );
+  const onPause = () => pauseHandler?.();
+  pauseButton.addEventListener('click', onPause);
+  hud.append(pauseButton);
   const field = (name) => hud.querySelector(`[data-${name}]`);
   const subtitle = field('stage-subtitle');
   const area = field('stage-area');
@@ -41,6 +52,20 @@ export function createHud(canvas) {
   }
 
   return {
+    setPauseHandler(handler) {
+      pauseHandler = handler;
+      pauseButton.hidden = !handler;
+    },
+    setPauseBindings(bindings) {
+      const keys = bindings.pause
+        .filter((binding) => binding.device === 'keyboard')
+        .map((binding) => formatBinding(binding, COPY.bindings))
+        .join(COPY.pause.keyJoin);
+      pauseButton.setAttribute(
+        'aria-label',
+        COPY.pause.hudButtonLabel.replace('{keys}', keys || COPY.bindings.unbound),
+      );
+    },
     setPresentation({ visible, inert }) {
       hud.hidden = !visible;
       hud.inert = inert;
@@ -66,6 +91,8 @@ export function createHud(canvas) {
       for (const widget of widgets) widget.update(frame);
     },
     dispose() {
+      pauseHandler = null;
+      pauseButton.removeEventListener('click', onPause);
       unmountLevel();
       hud.remove();
     },
