@@ -313,7 +313,7 @@ export function createApp(canvas, { saveStore = null } = {}) {
     const resetThisFrame = stageEntered || hasEvent(frameEvents, EVENT.reset);
     if (resetThisFrame || hasEvent(frameEvents, EVENT.died)) actionMemory = clearActionLatch(actionMemory);
 
-    const { player: state, lighting, field, phase, deathElapsed } = session;
+    const { player: state, lighting, phase, deathElapsed } = session;
     for (const event of frameEvents) {
       if (event.type === EVENT.died) {
         splashEffects.reset();
@@ -332,7 +332,7 @@ export function createApp(canvas, { saveStore = null } = {}) {
     splashEffects.update(state, renderSeconds, alive);
     crumbleEffects.update(deathElapsed);
     hud.update({ session, hour, advancingTime, events: frameEvents });
-    debug?.update(state, hour, lighting, field, phase, session);
+    debug?.update({ session, stage: current(), events: frameEvents });
     renderer.render(scene, camera);
   }
 
