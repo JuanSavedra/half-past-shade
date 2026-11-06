@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "summit",
+  "theme": "castle",
+  "camera": {
+    "focus": { "x": 0, "y": 0.5, "z": 1 },
+    "offset": { "x": -8, "y": 36, "z": -38 },
+    "verticalSpan": 32,
+    "horizontalSpan": 44
+  },
+  "bounds": { "minX": -17, "maxX": 17, "minY": -12, "maxY": 13 },
+  "start": { "x": -13, "y": 4.5 },
+  "exit": { "x": 12.5, "y": -4, "w": 2, "d": 2 },
+  "time": { "min": 5, "max": 8 },
+  "rules": { "lethalLight": true },
+  "structures": [
+    { "id": "hut-west", "type": "block", "x": -15.25, "y": 4, "w": 0.5, "d": 5, "h": 2.6 },
+    { "id": "hut-east", "type": "block", "x": -10.75, "y": 4, "w": 0.5, "d": 5, "h": 2.6 },
+    { "id": "hut-south", "type": "block", "x": -13, "y": 6.25, "w": 5, "d": 0.5, "h": 2.6 },
+    { "id": "hut-roof", "type": "roof", "x": -13, "y": 4, "w": 5, "d": 5, "z0": 2.6, "z1": 3 },
+    { "id": "bell-tower", "type": "tower", "x": 8, "y": 2, "radius": 2.5, "h": 9, "roofHeight": 3 },
+    { "id": "east-parapet", "type": "wall", "x": 16.6, "y": 0.5, "w": 0.8, "d": 25, "h": 2.2 },
+    { "id": "north-turret", "type": "tower", "x": 14.5, "y": -10, "radius": 1.2, "h": 4, "roofHeight": 2 },
+    { "id": "south-turret", "type": "tower", "x": 14.5, "y": 11, "radius": 1.2, "h": 4, "roofHeight": 2 }
+  ],
+  "solution": [
+    { "advanceTo": 6.25 },
+    { "walkTo": [-13, 0.4] },
+    { "walkTo": [1.5, 1.9] },
+    { "walkTo": [4.8, -2] },
+    { "walkTo": [12.5, -4] }
+  ]
+}

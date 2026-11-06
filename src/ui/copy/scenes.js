@@ -88,6 +88,14 @@ export const SCENES_COPY = {
     canvas:
       "A low-poly castle approach at night, split by a rampart whose only passage is a gate tower with a timed portcullis. Put out the courtyard lamp from behind its pier, wait in the gate tower until the portcullis rises, shelter in the niche through moonset, and run along the keep's sunrise shadow to the summit stair. Use WASD or arrow keys to move, hold right Shift to rewind time, hold left Shift to advance it, and press E beside a lamp post with time still to toggle it. The camera is fixed.",
   },
+  summit: {
+    subtitle: 'The Summit',
+    chapter: 'THE SUMMIT',
+    reset: 'Return to hut',
+    area: 'Stay in shadow. The little sun is waiting past the bell tower.',
+    canvas:
+      "A low-poly castle summit at the end of the night, with a roofed hut, a tall bell tower, and a long east parapet. Wait in the hut through moonset, advance to just after sunrise, and follow the bell tower's long shadow and the parapet's shadow to the little sun. Use WASD or arrow keys to move, hold right Shift to rewind time, and hold left Shift to advance it, including while moving. The camera is fixed.",
+  },
   'lower-courtyard': {
     subtitle: 'Lower Courtyard',
     chapter: 'THE LOWER CASTLE',
