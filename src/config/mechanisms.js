@@ -50,3 +50,26 @@ export const CLOCK_HAND_VIEW = {
   minuteHandThickness: 0.04,
   minuteHandGap: 0.02, // below the hour hand's underside
 };
+
+// Rotors: clock-driven parts that turn continuously with the unwrapped stage hour (the windmill).
+export const ROTOR = {
+  minClearance: 2.4, // lowest rotor point above the ground; above the creature's visual height
+  maxRateDegreesPerHour: 180, // faster rotors strobe at fast-forward and are rejected
+};
+
+// Windmill: a static body, a floating hub, and sails turning in a vertical plane; only the body collides.
+export const WINDMILL = {
+  hubRadius: 0.35, // half the hub box size across the axis (horizontal and vertical)
+  hubDepth: 0.4, // hub box size along the axis
+  maxBlades: 8,
+};
+
+// Windmill view (cosmetic only). Spars and the axle never cast analytical shadow.
+export const WINDMILL_VIEW = {
+  sailColor: 0xe9d7b0, // canvas sails
+  frameColor: 0x8a5a3c, // wooden spars, hub, and axle
+  bodyColor: 0xcfae8e, // plastered body
+  trimColor: 0xa4523f, // band on top of the body
+  sparWidth: 0.2, // square spar along each sail's center line, from the hub to the tip; pokes out of the canvas
+  trimHeight: 0.18,
+};
