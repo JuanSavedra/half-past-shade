@@ -84,6 +84,24 @@ export function createScreenHost({
       )
         active.click();
     },
+    handleMenuIntent(intent) {
+      if (!intent.vertical && !intent.horizontal && !intent.confirm && !intent.back) return;
+      const active = document.activeElement;
+      if (
+        !intent.back &&
+        !intent.vertical &&
+        intent.horizontal &&
+        active instanceof HTMLInputElement &&
+        active.type === 'range' &&
+        mounted?.element.contains(active)
+      ) {
+        if (intent.horizontal > 0) active.stepUp();
+        else active.stepDown();
+        active.dispatchEvent(new Event('input', { bubbles: true }));
+        active.dispatchEvent(new Event('change', { bubbles: true }));
+      } else this.handleNav(intent);
+      if (document.activeElement instanceof HTMLElement) document.activeElement.classList.add('gamepad-focus');
+    },
     announce: announcer.say,
     dispose() {
       unmount();

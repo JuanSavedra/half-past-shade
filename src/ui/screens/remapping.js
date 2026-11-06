@@ -12,22 +12,22 @@ import {
 import { keyEventToBinding, detectGamepadCapture } from '../../input/capture.js';
 import { formatBinding } from '../../input/binding-labels.js';
 
-export function mountRemapping(container, service, copy, names, announce) {
+export function mountRemapping(container, service, copy, names, announce, onFrame) {
   const field = h('fieldset', { class: 'options-group remapping' }, h('legend', {}, copy.title));
   const warning = h('p', { class: 'option-hint' });
   field.append(warning);
   container.append(field);
   const slots = [];
   let capture = null;
-  let raf;
   let previous = null;
+  let capturePadId = null;
   let swallow = null;
   let armed = false;
   const map = () => applyBindingOverrides(service.get().bindings);
   function finish() {
     capture = null;
     previous = null;
-    cancelAnimationFrame(raf);
+    capturePadId = null;
     render();
   }
   function apply(result) {
@@ -47,17 +47,25 @@ export function mountRemapping(container, service, copy, names, announce) {
       apply(result);
     } else announce(copy.invalid);
   }
-  function poll() {
+  function poll(raw) {
     if (!capture || capture.device !== 'gamepad') return;
-    const pad = [...(navigator.getGamepads?.() ?? [])].find(Boolean);
-    const next = pad ? { buttons: pad.buttons.map((b) => b.value), axes: [...pad.axes] } : null;
+    const pad = raw.gamepad;
+    const next = pad ? { buttons: [...pad.buttons], axes: [...pad.axes] } : null;
+    if (pad && capturePadId !== pad.id) {
+      capturePadId = pad.id;
+      previous = next;
+      return;
+    }
+    if (previous && !next) {
+      finish();
+      return;
+    }
     const binding = detectGamepadCapture(previous, next);
     previous = next;
     if (binding) {
       if ('button' in binding && binding.button === 9) finish();
       else accept(binding);
     }
-    if (capture) raf = requestAnimationFrame(poll);
   }
   function render() {
     const bindings = map();
@@ -96,7 +104,6 @@ export function mountRemapping(container, service, copy, names, announce) {
           capture = item;
           render();
           announce(copy.waiting);
-          if (device === 'gamepad') poll();
         });
         button.addEventListener('keydown', (event) => {
           if (!capture && ['Delete', 'Backspace'].includes(event.key)) {
@@ -153,6 +160,7 @@ export function mountRemapping(container, service, copy, names, announce) {
   document.addEventListener('visibilitychange', hidden);
   container.addEventListener('pointerdown', outside);
   const off = service.subscribe(render);
+  const offFrame = onFrame?.(({ raw }) => poll(raw));
   render();
   return {
     element: field,
@@ -161,6 +169,7 @@ export function mountRemapping(container, service, copy, names, announce) {
     dispose() {
       finish();
       off();
+      offFrame?.();
       window.removeEventListener('keydown', keydown, true);
       window.removeEventListener('keyup', keyup, true);
       window.removeEventListener('blur', finish);

@@ -241,7 +241,7 @@ Esc or P and the persistent Pause button open a parchment menu over the frozen s
 
 Blur, a hidden tab, and entering or leaving fullscreen request a pause only while the flow is playing or in the future immunity lap. Repeated signals never resume the game, and becoming visible or focused does not resume it. A 0.2-second navigation guard discards a late Escape immediately after pausing; native button activation and mouse Resume stay available. The guard resets on every pause entry, including returning from the map.
 
-`app/pause.js` gates fixed-step planning: no simulation step runs on the pause-press frame or while paused, and accumulated frame time is cleared. Keyboard state, the time latch, and pending simulation edges are discarded on suspension; a menu restart survives the input clear and waits for the next fixed step. Death progress freezes and continues on resume. Menu input and rendering continue after Title unloads the stage. `app/auto-pause.js` owns browser listeners and removes them on disposal. Gamepad disconnect handling has a frame-signal port, but the actual device source remains pending PRO-09. The HUD pause label derives its keys from the active binding map through `input/binding-labels.js`; the remapping UI remains pending.
+`app/pause.js` gates fixed-step planning: no simulation step runs on the pause-press frame or while paused, and accumulated frame time is cleared. Keyboard state, the time latch, and pending simulation edges are discarded on suspension; a menu restart survives the input clear and waits for the next fixed step. Death progress freezes and continues on resume. Menu input and rendering continue after Title unloads the stage. `app/auto-pause.js` owns browser listeners and removes them on disposal. Gamepad disconnect handling consumes the shared polling source and pauses before the next simulation step. The HUD pause label derives its keys from the active binding map through `input/binding-labels.js`; the remapping UI remains pending.
 
 Pure tests protect step gating, resumption, auto-pause decisions, navigation guards, deterministic sessions with inserted pauses, frozen death progress, and restart edges. The browser menu, focus, HUD label, fullscreen and tab events are checked manually.
 
@@ -263,7 +263,7 @@ The gate fires a one-time synchronous gesture port, ready for audio unlock, then
 
 A fresh press is required after entering gameplay: operating-system repeats from a key held in a menu never restore that key after input was cleared. `input/keyboard-state.js` tests this raw state rule without the browser. Controller, effect-runner, gesture, navigation, registry, and lifecycle tests are pure; the screens themselves are validated in the browser.
 
-In development, `?preview=<id>` still shows the gate over the first island at 06:00, then enters that preview after activation, with `?hour=` applied to the preview load. Production ignores the preview parameter and follows gate, title, and profiles. Progressive hints, gamepad input, remapping, credits, audio, CRT, and high contrast remain pending.
+In development, `?preview=<id>` still shows the gate over the first island at 06:00, then enters that preview after activation, with `?hour=` applied to the preview load. Production ignores the preview parameter and follows gate, title, and profiles. Progressive hints, credits, audio, CRT, and high contrast remain pending.
 
 ### Saved progress
 
@@ -355,4 +355,8 @@ Vite builds to `dist/` with relative paths (`base: './'`) for itch.io HTML5 dist
 
 ### Control remapping
 
-Options provides keyboard and controller slots for every gameplay action. Activate a slot to capture a physical key or controller input; Escape cancels. Delete/Backspace clears a focused nonreserved slot. Conflicting controls swap where possible; unbound actions remain listed. Restore defaults asks for inline confirmation. Escape and F1 remain protected. Bindings persist per device, apply live without a scene reload, and update HUD/canvas labels. Controller capture is available; controller gameplay remains pending PRO-09.
+Options provides keyboard and controller slots for every gameplay action. Activate a slot to capture a physical key or controller input; Escape cancels. Delete/Backspace clears a focused nonreserved slot. Conflicting controls swap where possible; unbound actions remain listed. Restore defaults asks for inline confirmation. Escape and F1 remain protected. Bindings persist per device, apply live without a scene reload, and update HUD/canvas labels. Controller capture is available; controller gameplay is implemented.
+
+### Gamepad
+
+Standard controllers resolve through the same input actions as the keyboard. Left stick/D-pad move, RT/RB advance, LT/LB rewind, both directions freeze time, south interacts, Start pauses, and Back restarts. Movement remains independent of time. Stick input uses a radial dead zone and the existing fixed movement speed. Menus use fixed stick/D-pad navigation, south to confirm, and east/Start to go back. Disconnecting or replacing the active controller pauses gameplay; reconnecting never resumes it. Stage and menu transitions require held inputs to return to neutral before accepting another command. Gameplay, menus, and binding capture share one polling snapshot per frame.

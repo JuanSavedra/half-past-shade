@@ -114,7 +114,14 @@ export function mount(root, props, api) {
     if (SETTINGS.rows.crt) toggle(field, 'crt', copy.crt);
   }
 
-  const remapping = mountRemapping(panel, service, copy.remapping, props.copy.bindings, api.announce);
+  const remapping = mountRemapping(
+    panel,
+    service,
+    copy.remapping,
+    props.copy.bindings,
+    api.announce,
+    props.onInputFrame,
+  );
   row('bindings', remapping.element, () => ({ focus: remapping.focus }));
   const back = button({ class: 'menu-button options-back', dataset: { focusKey: 'back' } }, copy.back);
   panel.append(back);

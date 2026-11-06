@@ -13,8 +13,11 @@ describe('control remapping safety', () => {
   it('swaps conflicting keys without mutating defaults or losing unrelated bindings', () => {
     const result = assignBinding(DEFAULT_BINDINGS, 'interact', 'keyboard', 0, key('KeyA'));
     expect(result.ok).toBe(true);
-    expect(result.bindings.interact).toEqual([key('KeyA')]);
-    expect(result.bindings.moveLeft).toEqual([key('KeyE'), key('ArrowLeft')]);
+    expect(result.bindings.interact.filter((b) => b.device === 'keyboard')).toEqual([key('KeyA')]);
+    expect(result.bindings.interact.filter((b) => b.device === 'gamepad')).toEqual(
+      DEFAULT_BINDINGS.interact.filter((b) => b.device === 'gamepad'),
+    );
+    expect(result.bindings.moveLeft.filter((b) => b.device === 'keyboard')).toEqual([key('KeyE'), key('ArrowLeft')]);
     expect(DEFAULT_BINDINGS.moveLeft[0]).toEqual(key('KeyA'));
     expect(findConflicts(result.bindings)).toEqual([]);
     expect(applyBindingOverrides(toBindingOverrides(result.bindings))).toEqual(result.bindings);
@@ -36,7 +39,11 @@ describe('control remapping safety', () => {
     });
     expect(findConflicts(loaded)).toEqual([]);
     expect(loaded.timeRewind).toEqual([key('ShiftRight')]);
-    expect(assignBinding(DEFAULT_BINDINGS, 'interact', 'keyboard', 1, key('KeyK')).bindings.interact).toHaveLength(2);
+    expect(
+      assignBinding(DEFAULT_BINDINGS, 'interact', 'keyboard', 1, key('KeyK')).bindings.interact.filter(
+        (b) => b.device === 'keyboard',
+      ),
+    ).toHaveLength(2);
   });
   it('captures physical presses once and requires a gamepad threshold crossing', () => {
     expect(keyEventToBinding({ code: 'KeyK', repeat: true })).toBe(null);

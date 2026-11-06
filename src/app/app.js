@@ -7,6 +7,7 @@ import { disposeObject3D } from './dispose.js';
 import { createKeyboard } from '../input/keyboard.js';
 import { applyBindingOverrides } from '../input/bindings.js';
 import { inputPrefsFromSettings } from './settings.js';
+import { createGamepadSource } from '../input/gamepad.js';
 import { createActionMemory, clearActionLatch, resolveActions } from '../input/actions.js';
 import { cameraRelativeMovement, createPlayer } from '../player/movement.js';
 import { levelRegistry } from '../level/registry.js';
@@ -112,6 +113,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
     if (changed.includes('bindings')) {
       bindings = applyBindingOverrides(settings.bindings);
       keyboard.setBindings(bindings);
+      gamepad.clear();
       hud.setPauseBindings(bindings);
       actionMemory = clearActionLatch(actionMemory);
     }
@@ -121,6 +123,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
     }
   });
   const keyboard = createKeyboard(bindings);
+  const gamepad = createGamepadSource();
 
   // Development only: live-edited level JSON, keyed by id, used by every later load of that id.
   /** @type {Map<string, import('../types.js').Level>} */
@@ -167,6 +170,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
 
   function clearInput() {
     keyboard.clear();
+    gamepad.clear();
     actionMemory = clearActionLatch(actionMemory);
   }
 
@@ -351,13 +355,14 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
     lifecycle.beginFrame(renderSeconds);
     const stage = current();
     // Menu input remains available after Title unloads the active stage.
-    const raw = keyboard.snapshot();
+    const keys = keyboard.snapshot();
+    const pad = gamepad.snapshot();
+    const raw = { ...keys, gamepad: pad.state, focusLost: keys.focusLost || pad.disconnected };
     const stepping = simulationRunning && lifecycle.stepping && stage !== null && session !== undefined;
     const actions = stepping ? resolveActions(raw, bindings, prefs, actionMemory) : null;
     if (actions) actionMemory = actions.memory;
     const pausePressed = Boolean(actions?.pause);
-    // PRO-09 will populate this field from its one gamepad snapshot; it is absent today.
-    const gamepadDisconnected = stepping && Boolean(raw.gamepad?.disconnected);
+    const gamepadDisconnected = stepping && pad.disconnected;
     const frameRunning = stepping && !pausePressed && !gamepadDisconnected;
     if (bindings.debug.some((binding) => binding.device === 'keyboard' && raw.keys.pressed.has(binding.code)))
       debug?.toggle();
@@ -390,7 +395,10 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
     accumulator = plan.acc;
     const timeDirection = actions?.timeDirection ?? 0;
     const timeMode = timeDirection !== 0;
-    const movement = { ...cameraRelativeMovement(actions?.move ?? { x: 0, y: 0 }, stage.view.cameraRig.yaw), timeMode };
+    const movement = {
+      ...cameraRelativeMovement(actions?.move ?? { x: 0, y: 0 }, stage.view.cameraRig.yaw),
+      timeMode,
+    };
     /** @type {import('../types.js').SessionEvent[]} */
     const frameEvents = [];
     for (let i = 0; i < steps; i += 1) {
@@ -591,6 +599,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
       announcer.dispose();
       sceneManager.unload();
       keyboard.dispose();
+      gamepad.dispose();
       hud.dispose();
       debug?.dispose();
       daylight.dispose();

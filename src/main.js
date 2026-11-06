@@ -16,6 +16,7 @@ import { isSimulationRunning } from './app/flow.js';
 import { createSettingsService } from './app/settings.js';
 import { sanitizeSettings } from './save/schema.js';
 import { updateSettings } from './game/progress.js';
+import { createMenuMemory, resolveMenuActions } from './input/menu-actions.js';
 
 const launchUrl = new URL(window.location.href);
 if (launchUrl.searchParams.has('scene')) {
@@ -72,6 +73,7 @@ function mountGame() {
   const gesture = createGestureGate();
   let pausedSeconds = 0;
   let freshPause = false;
+  let menuMemory = createMenuMemory();
   const requestPause = () => {
     const event = pauseRequestFor(app.flow.state);
     if (event) app.flow.dispatch(event);
@@ -92,6 +94,7 @@ function mountGame() {
       order: levelRegistry.order,
       settingsService,
       bindings: app.bindings,
+      onInputFrame: app.onFrame,
       ...(freshPause ? { focusKey: 'resume' } : {}),
     }),
     setBackdrop({ hudVisible, inert }) {
@@ -109,11 +112,20 @@ function mountGame() {
   const offFrame = app.onFrame(({ raw, running, deltaSeconds, pausePressed, gamepadDisconnected }) => {
     pausedSeconds = trackPausedSeconds(pausedSeconds, app.flow.state.screen, deltaSeconds);
     if (running) {
+      menuMemory = createMenuMemory();
       if (pausePressed || gamepadDisconnected) requestPause();
     } else {
-      host.handleNav(
+      const menu = resolveMenuActions(raw.gamepad, menuMemory, deltaSeconds);
+      menuMemory = menu.memory;
+      const keyboardNav = resolveMenuNav(raw, app.bindings);
+      host.handleMenuIntent(
         guardResumeNav(
-          resolveMenuNav(raw, app.bindings),
+          {
+            vertical: keyboardNav.vertical || menu.intent.vertical,
+            horizontal: keyboardNav.horizontal || menu.intent.horizontal,
+            confirm: keyboardNav.confirm || menu.intent.confirm,
+            back: keyboardNav.back || menu.intent.back,
+          },
           app.flow.state.screen,
           pausedSeconds,
           FLOW.pauseResumeGuardSeconds,

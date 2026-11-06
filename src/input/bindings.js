@@ -37,6 +37,37 @@ const DEFAULT_KEY_CODES = {
   debug: ['F1'],
 };
 
+/** @type {Partial<Record<BindingAction, Binding[]>>} */
+const DEFAULT_PAD_BINDINGS = {
+  moveUp: [
+    { device: 'gamepad', button: 12 },
+    { device: 'gamepad', axis: 1, direction: -1 },
+  ],
+  moveDown: [
+    { device: 'gamepad', button: 13 },
+    { device: 'gamepad', axis: 1, direction: 1 },
+  ],
+  moveLeft: [
+    { device: 'gamepad', button: 14 },
+    { device: 'gamepad', axis: 0, direction: -1 },
+  ],
+  moveRight: [
+    { device: 'gamepad', button: 15 },
+    { device: 'gamepad', axis: 0, direction: 1 },
+  ],
+  timeAdvance: [
+    { device: 'gamepad', button: 7 },
+    { device: 'gamepad', button: 5 },
+  ],
+  timeRewind: [
+    { device: 'gamepad', button: 6 },
+    { device: 'gamepad', button: 4 },
+  ],
+  interact: [{ device: 'gamepad', button: 0 }],
+  restart: [{ device: 'gamepad', button: 8 }],
+  pause: [{ device: 'gamepad', button: 9 }],
+};
+
 /**
  * @param {Record<BindingAction, ReadonlyArray<Binding>>} map
  * @returns {BindingMap}
@@ -54,7 +85,10 @@ export const DEFAULT_BINDINGS = freezeMap(
     Object.fromEntries(
       BINDING_ACTIONS.map((action) => [
         action,
-        DEFAULT_KEY_CODES[action].map((code) => ({ device: 'keyboard', code })),
+        [
+          ...DEFAULT_KEY_CODES[action].map((code) => ({ device: 'keyboard', code })),
+          ...(DEFAULT_PAD_BINDINGS[action] ?? []),
+        ],
       ]),
     )
   ),
@@ -62,6 +96,26 @@ export const DEFAULT_BINDINGS = freezeMap(
 
 /** @type {Readonly<InputPrefs>} */
 export const DEFAULT_INPUT_PREFS = Object.freeze({ shiftMode: 'hold' });
+
+export const GAMEPAD_BUTTON = Object.freeze({
+  south: 0,
+  east: 1,
+  west: 2,
+  north: 3,
+  leftBumper: 4,
+  rightBumper: 5,
+  leftTrigger: 6,
+  rightTrigger: 7,
+  back: 8,
+  start: 9,
+  leftStick: 10,
+  rightStick: 11,
+  dpadUp: 12,
+  dpadDown: 13,
+  dpadLeft: 14,
+  dpadRight: 15,
+});
+export const GAMEPAD_AXIS = Object.freeze({ leftX: 0, leftY: 1, rightX: 2, rightY: 3 });
 
 /** @param {unknown} value */
 const isIndex = (value) => Number.isInteger(value) && /** @type {number} */ (value) >= 0;
@@ -276,7 +330,8 @@ export function applyBindingOverrides(raw) {
     pause: [
       { device: 'keyboard', code: 'Escape' },
       ...pause.filter((entry) => entry.device === 'keyboard').slice(0, 1),
-      ...pause.filter((entry) => entry.device === 'gamepad'),
+      { device: 'gamepad', button: 9 },
+      ...pause.filter((entry) => entry.device === 'gamepad' && bindingId(entry) !== 'gamepad:button:9').slice(0, 1),
     ],
   });
   const used = new Set();

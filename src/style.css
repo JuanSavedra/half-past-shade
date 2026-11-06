@@ -1129,3 +1129,8 @@ pre.render-error {
   opacity: 0.6;
   cursor: default;
 }
+
+#ui-root .gamepad-focus:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
