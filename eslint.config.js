@@ -6,6 +6,7 @@ import globals from 'globals';
 const PURE_MODULES = [
   'src/types.js',
   'src/app/fixed-step.js',
+  'src/app/flow.js',
   'src/config.js',
   'src/config/**/*.js',
   'src/game/**/*.js',

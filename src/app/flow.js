@@ -1,0 +1,475 @@
+// @ts-check
+// App screen flow: the single owner of which screen is active. Pure: no DOM, renderer, storage, or system clock.
+// An impure controller dispatches events, rebuilds the read-only FlowContext on every dispatch, and runs the
+// returned effects in order. Death is not a screen: the session's died/reset events never reach this module.
+import { FLOW } from '../config.js';
+import { firstStageId, nextStageId } from '../game/campaign.js';
+
+/**
+ * @import { AnnounceKey, FatalReason, FlowContext, FlowEffect, FlowEvent, FlowResult, FlowScreen,
+ *   FlowState } from '../types.js'
+ */
+
+/** @type {readonly FlowScreen[]} */
+export const SCREENS = Object.freeze([
+  'boot',
+  'fatal',
+  'title',
+  'profiles',
+  'profileCreate',
+  'levelSelect',
+  'playing',
+  'paused',
+  'options',
+  'victory',
+  'transition',
+  'reunion',
+  'immunityLap',
+  'credits',
+]);
+
+/** Screens whose timers keep running and that ignore `pause`. @type {readonly FlowScreen[]} */
+export const TIMED_SCREENS = Object.freeze(['victory', 'transition', 'reunion']);
+
+/** @type {readonly FatalReason[]} */
+const FATAL_REASONS = Object.freeze(['webgl', 'contextLost', 'stageLoad']);
+
+/** Entering these screens clears returnTo, resumeTo, and confirm. @type {readonly FlowScreen[]} */
+const CLEARING_SCREENS = Object.freeze(['transition', 'title', 'credits']);
+
+/** Screens reachable from the pause menu that keep the paused lap's elapsed time. @type {readonly FlowScreen[]} */
+const PAUSE_NEIGHBORS = Object.freeze(['immunityLap', 'options', 'levelSelect']);
+
+/** @returns {FlowState} */
+export function createFlowState() {
+  return {
+    screen: 'boot',
+    returnTo: null,
+    resumeTo: null,
+    stageId: null,
+    stageReady: false,
+    elapsed: 0,
+    confirm: null,
+    boot: { ready: false, activated: false, directStageId: null },
+    fatalReason: null,
+  };
+}
+
+/**
+ * @param {FlowState} state
+ * @returns {boolean} True only while playing or in the immunity lap: the loop steps the session only then.
+ */
+export function isSimulationRunning(state) {
+  return state.screen === 'playing' || state.screen === 'immunityLap';
+}
+
+/**
+ * @param {FlowScreen} screen
+ * @returns {boolean}
+ */
+export function isTimedScreen(screen) {
+  return TIMED_SCREENS.includes(screen);
+}
+
+/**
+ * Effects grouped by kind; `finish` emits them in the fixed order profile, persist, stage, simulation, announce,
+ * so progress is always saved before any stage change.
+ * @typedef {object} EffectPlan
+ * @property {FlowEffect[]} [profile] createProfile, selectProfile, deleteProfile, recordCompletion,
+ *   markCampaignComplete, markReunionSeen.
+ * @property {boolean} [persist] Adds persistSave.
+ * @property {FlowEffect[]} [stage] startStage, restartStage, playReunion, showHint (unloadStage is automatic).
+ * @property {AnnounceKey} [announce]
+ */
+
+/**
+ * @param {FlowState} state
+ * @returns {FlowResult} The same state reference and no effects.
+ */
+function unhandled(state) {
+  return { state, effects: [] };
+}
+
+/**
+ * Builds the next state from a patch, applying the screen-change rules, and orders the effects.
+ * @param {FlowState} prev
+ * @param {Partial<FlowState>} patch
+ * @param {EffectPlan} [plan]
+ * @returns {FlowResult}
+ */
+function finish(prev, patch, plan = {}) {
+  /** @type {FlowState} */
+  const next = { ...prev, boot: { ...prev.boot }, ...patch };
+  /** @type {FlowEffect[]} */
+  const stageEffects = [];
+  if (next.screen !== prev.screen) {
+    if (!('elapsed' in patch) && !keepsElapsed(prev.screen, next.screen)) next.elapsed = 0;
+    if (CLEARING_SCREENS.includes(next.screen)) {
+      next.returnTo = null;
+      next.resumeTo = null;
+      next.confirm = null;
+    }
+    if (next.screen === 'title' && next.stageId !== null) {
+      stageEffects.push({ type: 'unloadStage' });
+      next.stageId = null;
+      next.stageReady = false;
+    }
+  }
+  /** @type {FlowEffect[]} */
+  const effects = [...(plan.profile ?? [])];
+  if (plan.persist) effects.push({ type: 'persistSave' });
+  effects.push(...stageEffects, ...(plan.stage ?? []));
+  if (isSimulationRunning(prev) !== isSimulationRunning(next)) {
+    effects.push({ type: 'clearInput' }, { type: 'resetFrameTiming' });
+  }
+  if (plan.announce) effects.push({ type: 'announce', key: plan.announce });
+  return { state: next, effects };
+}
+
+/**
+ * The paused immunity lap keeps its elapsed time through the pause menu and its submenus.
+ * @param {FlowScreen} from
+ * @param {FlowScreen} to
+ * @returns {boolean}
+ */
+function keepsElapsed(from, to) {
+  return (from === 'paused' && PAUSE_NEIGHBORS.includes(to)) || (to === 'paused' && PAUSE_NEIGHBORS.includes(from));
+}
+
+/**
+ * @param {FlowState} state
+ * @param {AnnounceKey} key
+ * @returns {FlowResult} The same state reference with one announcement.
+ */
+function announceOnly(state, key) {
+  return { state, effects: [{ type: 'announce', key }] };
+}
+
+/**
+ * @param {FlowState} state
+ * @param {string} stageId
+ * @param {EffectPlan} [plan]
+ * @returns {FlowResult} Enters the transition curtain and requests the stage load.
+ */
+function startTransition(state, stageId, plan = {}) {
+  const stage = [{ type: /** @type {const} */ ('startStage'), stageId, immune: false }];
+  return finish(state, { screen: 'transition', stageId, stageReady: false, elapsed: 0 }, { ...plan, stage });
+}
+
+/**
+ * @param {unknown} value
+ * @returns {value is string}
+ */
+function isId(value) {
+  return typeof value === 'string' && value.length > 0;
+}
+
+/**
+ * @param {unknown} seconds
+ * @returns {number} Non-finite or negative values count as 0.
+ */
+function tickSeconds(seconds) {
+  return typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
+}
+
+/**
+ * Pure reducer. Never mutates `state` or `ctx`. An event the current screen does not handle returns the same state
+ * reference and an empty effects array, so late events are harmless and the controller can skip renders with ===.
+ * @param {FlowState} state
+ * @param {FlowEvent} event
+ * @param {FlowContext} ctx
+ * @returns {FlowResult}
+ */
+export function reduce(state, event, ctx) {
+  if (state.screen === 'fatal' || !event || typeof event !== 'object') return unhandled(state);
+  if (event.type === 'fatal') {
+    if (!FATAL_REASONS.includes(event.reason)) return unhandled(state);
+    return { state: { ...state, boot: { ...state.boot }, screen: 'fatal', fatalReason: event.reason }, effects: [] };
+  }
+  const handler = HANDLERS[state.screen];
+  return handler ? handler(state, event, ctx) : unhandled(state);
+}
+
+/** @typedef {(state: FlowState, event: FlowEvent, ctx: FlowContext) => FlowResult} ScreenHandler */
+
+/** @type {ScreenHandler} */
+function onBoot(state, event) {
+  if (event.type === 'booted') {
+    if (state.boot.ready) return unhandled(state);
+    if (event.webgl !== true) return finish(state, { screen: 'fatal', fatalReason: 'webgl' });
+    const directStageId = isId(event.directStageId) ? event.directStageId : null;
+    return completeBoot(state, { ...state.boot, ready: true, directStageId });
+  }
+  if (event.type === 'activate') {
+    if (state.boot.activated) return unhandled(state);
+    return completeBoot(state, { ...state.boot, activated: true });
+  }
+  return unhandled(state);
+}
+
+/**
+ * @param {FlowState} state
+ * @param {FlowState['boot']} boot
+ * @returns {FlowResult}
+ */
+function completeBoot(state, boot) {
+  if (!boot.ready || !boot.activated) return finish(state, { boot });
+  // The development-only preview shortcut skips the unlock check by design.
+  if (boot.directStageId !== null) return startTransition({ ...state, boot }, boot.directStageId);
+  return finish(state, { boot, screen: 'title' });
+}
+
+/**
+ * @param {FlowContext} ctx
+ * @returns {FlowScreen} The profile slots when profiles exist, otherwise profile creation.
+ */
+function profileEntry(ctx) {
+  return ctx.profileCount > 0 ? 'profiles' : 'profileCreate';
+}
+
+/** @type {ScreenHandler} */
+function onTitle(state, event, ctx) {
+  switch (event.type) {
+    case 'play':
+      return finish(state, { screen: profileEntry(ctx) });
+    case 'profiles':
+      return finish(state, { screen: 'profiles' });
+    case 'levels':
+      if (ctx.activeProfileId === null) return finish(state, { screen: profileEntry(ctx) });
+      return finish(state, { screen: 'levelSelect', returnTo: 'title' });
+    case 'options':
+      return finish(state, { screen: 'options', returnTo: 'title' });
+    case 'credits':
+      return finish(state, { screen: 'credits' });
+    default:
+      return unhandled(state);
+  }
+}
+
+/** @type {ScreenHandler} */
+function onProfiles(state, event, ctx) {
+  if (state.confirm !== null) {
+    // The confirmation dialog is modal: only its answers and back are handled.
+    switch (event.type) {
+      case 'confirmYes': {
+        const { profileId } = state.confirm;
+        return finish(state, { confirm: null }, { profile: [{ type: 'deleteProfile', profileId }], persist: true });
+      }
+      case 'confirmNo':
+      case 'back':
+        return finish(state, { confirm: null });
+      default:
+        return unhandled(state);
+    }
+  }
+  switch (event.type) {
+    case 'selectProfile':
+      if (!isId(event.profileId)) return unhandled(state);
+      return finish(
+        state,
+        { screen: 'levelSelect', returnTo: 'title' },
+        { profile: [{ type: 'selectProfile', profileId: event.profileId }], persist: true },
+      );
+    case 'newProfile':
+      if (ctx.profileCount >= ctx.maxProfiles) return announceOnly(state, 'profilesFull');
+      return finish(state, { screen: 'profileCreate' });
+    case 'deleteProfile':
+      if (!isId(event.profileId)) return unhandled(state);
+      return finish(state, { confirm: { kind: 'deleteProfile', profileId: event.profileId } });
+    case 'back':
+      return finish(state, { screen: 'title' });
+    default:
+      return unhandled(state);
+  }
+}
+
+/** @type {ScreenHandler} */
+function onProfileCreate(state, event, ctx) {
+  if (event.type === 'back') return finish(state, { screen: ctx.profileCount > 0 ? 'profiles' : 'title' });
+  if (event.type !== 'submitName' || typeof event.name !== 'string') return unhandled(state);
+  if (ctx.profileCount >= ctx.maxProfiles) return announceOnly(state, 'profilesFull');
+  if (!ctx.isValidName(event.name)) return announceOnly(state, 'invalidName');
+  const first = firstStageId(ctx.order);
+  if (first === null) return unhandled(state);
+  // A new profile starts the first stage directly; the name is passed on unchanged for the save layer to normalize.
+  return startTransition(state, first, { profile: [{ type: 'createProfile', name: event.name }], persist: true });
+}
+
+/** @type {ScreenHandler} */
+function onLevelSelect(state, event, ctx) {
+  if (event.type === 'back') return finish(state, { screen: state.returnTo ?? 'title' });
+  if (event.type !== 'chooseStage' || !isId(event.stageId)) return unhandled(state);
+  if (!ctx.isUnlocked(event.stageId)) return announceOnly(state, 'locked');
+  return startTransition(state, event.stageId);
+}
+
+/** @type {ScreenHandler} */
+function onPlaying(state, event, ctx) {
+  if (event.type === 'pause') return finish(state, { screen: 'paused', resumeTo: 'playing' }, { announce: 'paused' });
+  if (event.type !== 'stageCompleted' || !isId(event.stageId) || event.stageId !== state.stageId) {
+    return unhandled(state);
+  }
+  const { stageId } = event;
+  const hasProfile = ctx.activeProfileId !== null;
+  if (stageId === ctx.finalStageId) {
+    return finish(
+      state,
+      { screen: 'reunion' },
+      {
+        profile: hasProfile ? [{ type: 'recordCompletion', stageId }, { type: 'markCampaignComplete' }] : [],
+        persist: hasProfile,
+        stage: [{ type: 'playReunion', stageId }],
+      },
+    );
+  }
+  return finish(
+    state,
+    { screen: 'victory' },
+    {
+      profile: hasProfile ? [{ type: 'recordCompletion', stageId }] : [],
+      persist: hasProfile,
+      announce: 'stageCleared',
+    },
+  );
+}
+
+/** @type {ScreenHandler} */
+function onPaused(state, event) {
+  const resumeTo = state.resumeTo ?? 'playing';
+  switch (event.type) {
+    case 'resume':
+    case 'back':
+    case 'pause':
+      return finish(state, { screen: resumeTo });
+    case 'restart':
+      // Same path as R; a restart from the immunity lap keeps immunity because session resets keep rule overrides.
+      return finish(state, { screen: resumeTo }, { stage: [{ type: 'restartStage' }] });
+    case 'options':
+      return finish(state, { screen: 'options', returnTo: 'paused' });
+    case 'levels':
+      return finish(state, { screen: 'levelSelect', returnTo: 'paused' });
+    case 'hint':
+      if (state.stageId === null) return unhandled(state);
+      return { state, effects: [{ type: 'showHint', stageId: state.stageId }] };
+    case 'quit':
+      // Progress is saved per stage, so quitting to the title never asks for confirmation.
+      return finish(state, { screen: 'title' });
+    default:
+      return unhandled(state);
+  }
+}
+
+/** @type {ScreenHandler} */
+function onOptions(state, event) {
+  if (event.type !== 'back') return unhandled(state);
+  // Settings are per device, not per profile, so the save is written with or without an active profile.
+  return finish(state, { screen: state.returnTo ?? 'title' }, { persist: true });
+}
+
+/**
+ * Leaves the victory card: the next available stage, or the castle map (title without a profile) when none follows.
+ * @param {FlowState} state
+ * @param {FlowContext} ctx
+ * @param {Partial<FlowState>} [patch]
+ * @returns {FlowResult}
+ */
+function advanceFromVictory(state, ctx, patch = {}) {
+  const from = { ...state, ...patch };
+  const next = from.stageId === null ? null : nextStageId(ctx.order, from.stageId);
+  if (next !== null) return startTransition(from, next);
+  if (ctx.activeProfileId !== null) return finish(from, { screen: 'levelSelect', returnTo: 'title' });
+  return finish(from, { screen: 'title' });
+}
+
+/** @type {ScreenHandler} */
+function onVictory(state, event, ctx) {
+  if (event.type === 'confirm' || event.type === 'skip') return advanceFromVictory(state, ctx);
+  if (event.type !== 'tick') return unhandled(state);
+  const elapsed = state.elapsed + tickSeconds(event.seconds);
+  if (elapsed >= FLOW.victorySeconds) return advanceFromVictory(state, ctx, { elapsed });
+  return elapsed === state.elapsed ? unhandled(state) : finish(state, { elapsed });
+}
+
+/** @type {ScreenHandler} */
+function onTransition(state, event) {
+  if (event.type === 'tick') {
+    const elapsed = state.elapsed + tickSeconds(event.seconds);
+    if (elapsed >= FLOW.transitionSeconds && state.stageReady) return finish(state, { screen: 'playing' });
+    return elapsed === state.elapsed ? unhandled(state) : finish(state, { elapsed });
+  }
+  if (!('stageId' in event) || event.stageId !== state.stageId) return unhandled(state);
+  if (event.type === 'stageFailed') return finish(state, { screen: 'fatal', fatalReason: 'stageLoad' });
+  if (event.type !== 'stageReady' || state.stageReady) return unhandled(state);
+  if (state.elapsed >= FLOW.transitionSeconds) return finish(state, { screen: 'playing', stageReady: true });
+  return finish(state, { stageReady: true });
+}
+
+/**
+ * @param {FlowState} state
+ * @param {FlowEffect[]} profile
+ * @returns {FlowResult} Starts the immune lap by reloading the final stage without light death.
+ */
+function startImmunityLap(state, profile) {
+  const stageId = /** @type {string} */ (state.stageId);
+  return finish(
+    state,
+    { screen: 'immunityLap', elapsed: 0 },
+    { profile, persist: profile.length > 0, stage: [{ type: 'startStage', stageId, immune: true }] },
+  );
+}
+
+/** @type {ScreenHandler} */
+function onReunion(state, event, ctx) {
+  if (state.stageId === null) return unhandled(state);
+  if (event.type === 'skip') return ctx.canSkipReunion === true ? startImmunityLap(state, []) : unhandled(state);
+  if (event.type !== 'tick') return unhandled(state);
+  const elapsed = state.elapsed + tickSeconds(event.seconds);
+  if (elapsed >= FLOW.reunionSeconds) {
+    return startImmunityLap(state, ctx.activeProfileId !== null ? [{ type: 'markReunionSeen' }] : []);
+  }
+  return elapsed === state.elapsed ? unhandled(state) : finish(state, { elapsed });
+}
+
+/** @type {ScreenHandler} */
+function onImmunityLap(state, event) {
+  switch (event.type) {
+    case 'pause':
+      return finish(state, { screen: 'paused', resumeTo: 'immunityLap' }, { announce: 'paused' });
+    case 'tick': {
+      const elapsed = state.elapsed + tickSeconds(event.seconds);
+      if (elapsed >= FLOW.immunityLapSeconds) return finish(state, { screen: 'credits' });
+      return elapsed === state.elapsed ? unhandled(state) : finish(state, { elapsed });
+    }
+    case 'stageCompleted':
+      if (event.stageId !== state.stageId) return unhandled(state);
+      return finish(state, { screen: 'credits' });
+    case 'stageFailed':
+      if (event.stageId !== state.stageId) return unhandled(state);
+      return finish(state, { screen: 'fatal', fatalReason: 'stageLoad' });
+    default:
+      return unhandled(state);
+  }
+}
+
+/** @type {ScreenHandler} */
+function onCredits(state, event) {
+  if (event.type !== 'confirm' && event.type !== 'back') return unhandled(state);
+  return finish(state, { screen: 'title' });
+}
+
+/** @type {Partial<Record<FlowScreen, ScreenHandler>>} */
+const HANDLERS = {
+  boot: onBoot,
+  title: onTitle,
+  profiles: onProfiles,
+  profileCreate: onProfileCreate,
+  levelSelect: onLevelSelect,
+  playing: onPlaying,
+  paused: onPaused,
+  options: onOptions,
+  victory: onVictory,
+  transition: onTransition,
+  reunion: onReunion,
+  immunityLap: onImmunityLap,
+  credits: onCredits,
+};
