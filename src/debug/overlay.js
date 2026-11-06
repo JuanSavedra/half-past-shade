@@ -1,78 +1,121 @@
 import * as THREE from 'three';
-import { EXPOSURE, PLAYER, SHADOW_VIEW } from '../config.js';
+import { EXPOSURE, LAMP, PLAYER, SHADOW_VIEW } from '../config.js';
 import { COPY } from '../ui/copy.js';
 import { stageName } from '../ui/stage-card.js';
-import { isPointSafe } from '../shadow/query.js';
-import { createEdgeSampleOffsets, NO_EXPOSURE } from '../game/exposure.js';
+import { createEdgeSampleOffsets } from '../game/exposure.js';
+import { clockHour } from '../time/clock.js';
+import {
+  appendEventHistory,
+  buildDebugLines,
+  exitSegments,
+  interactTarget,
+  lampSegments,
+  lightPolygonSegments,
+  probeStatuses,
+  raySegments,
+  solutionPath,
+} from './readout.js';
 
-export function createDebugOverlay(scene, { stages, onSelectStage }) {
+/**
+ * Development-only F1 overlay: per-light shadow outlines, lamp reach and interaction rings, light rays, the exit,
+ * the level solution, creature probes, and a text readout, all read from the live session. It never changes state.
+ * @param {THREE.Scene} scene
+ * @param {{ stages?: Array<{ id: string }>, onSelectStage?: (id: string) => void }} [options]
+ */
+export function createDebugOverlay(scene, { stages, onSelectStage } = {}) {
+  // Segment color and draw layer (lowest first) by kind; built here so production builds drop it with the overlay.
+  const KIND_STYLE = {
+    sun: { color: SHADOW_VIEW.debugPolygonColor, layer: 0 },
+    moon: { color: SHADOW_VIEW.debugMoonPolygonColor, layer: 1 },
+    lamp: { color: SHADOW_VIEW.debugLampPolygonColor, layer: 2 },
+    'lamp-reach-on': { color: SHADOW_VIEW.debugLampReachOnColor, layer: 3 },
+    'lamp-reach-off': { color: SHADOW_VIEW.debugLampReachOffColor, layer: 3 },
+    'interact-range': { color: SHADOW_VIEW.debugInteractColor, layer: 4 },
+    'interact-target': { color: SHADOW_VIEW.debugInteractColor, layer: 4 },
+    exit: { color: SHADOW_VIEW.debugExitColor, layer: 5 },
+    ray: { color: SHADOW_VIEW.debugRayColor, layer: 6 },
+    solution: { color: SHADOW_VIEW.debugSolutionColor, layer: 7 },
+    'solution-mark': { color: SHADOW_VIEW.debugSolutionColor, layer: 7 },
+  };
+  const KIND_RGB = Object.fromEntries(
+    Object.entries(KIND_STYLE).map(([kind, { color }]) => [kind, new THREE.Color(color)]),
+  );
   const root = new THREE.Group();
   root.visible = false;
   scene.add(root);
-  const material = new THREE.MeshBasicMaterial({ color: SHADOW_VIEW.debugOutsideColor, depthTest: false });
-  const insideMaterial = new THREE.MeshBasicMaterial({ color: SHADOW_VIEW.debugInsideColor, depthTest: false });
-  const inactiveMaterial = new THREE.MeshBasicMaterial({ color: SHADOW_VIEW.debugInactiveColor, depthTest: false });
+  const materials = {
+    lit: new THREE.MeshBasicMaterial({ color: SHADOW_VIEW.debugOutsideColor, depthTest: false }),
+    shaded: new THREE.MeshBasicMaterial({ color: SHADOW_VIEW.debugInsideColor, depthTest: false }),
+    inactive: new THREE.MeshBasicMaterial({ color: SHADOW_VIEW.debugInactiveColor, depthTest: false }),
+  };
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(PLAYER.radius - 0.015, PLAYER.radius, 40).rotateX(-Math.PI / 2),
-    material,
+    materials.inactive,
   );
   root.add(ring);
   const pointGeometry = new THREE.SphereGeometry(0.05, 8, 6);
-  const sampleRadius = PLAYER.sampleRadiusFactor * PLAYER.radius;
-  const createProbe = (x, y) => {
-    const point = new THREE.Mesh(pointGeometry, material);
-    point.position.set(x, 0, y);
-    point.renderOrder = 10;
-    root.add(point);
-    return point;
-  };
-  const centerProbe = createProbe(0, 0);
-  // Same offsets as the gameplay edge exposure, colored from session.exposure (the game's own query).
-  const edgeProbes = createEdgeSampleOffsets(sampleRadius, EXPOSURE.edgeSampleCount).map(({ dx, dy }) =>
-    createProbe(dx, dy),
-  );
+  const defaultOffsets = createEdgeSampleOffsets(PLAYER.sampleRadiusFactor * PLAYER.radius, EXPOSURE.edgeSampleCount);
+  /** @type {THREE.Mesh[]} */
+  const probes = [];
 
-  const polygonGeometry = new THREE.BufferGeometry();
-  const polygonMaterial = new THREE.LineBasicMaterial({
-    color: SHADOW_VIEW.debugPolygonColor,
-    depthTest: false,
-    depthWrite: false,
-  });
-  const polygons = new THREE.LineSegments(polygonGeometry, polygonMaterial);
-  polygons.visible = false;
-  polygons.frustumCulled = false;
-  polygons.renderOrder = 20;
-  scene.add(polygons);
-  let previousShadows;
-  let previousField;
-  let fieldShadows = [];
+  /** @param {number} count */
+  function ensureProbes(count) {
+    while (probes.length < count) {
+      const probe = new THREE.Mesh(pointGeometry, materials.inactive);
+      probe.renderOrder = 10;
+      root.add(probe);
+      probes.push(probe);
+    }
+    while (probes.length > count) probes.pop()?.removeFromParent();
+  }
 
-  function updatePolygons(shadows) {
-    if (previousShadows === shadows) return;
-    previousShadows = shadows;
-    const vertexCount = shadows.reduce((sum, { polygon }) => sum + polygon.length * 2, 0);
+  const lineGeometry = new THREE.BufferGeometry();
+  const lineMaterial = new THREE.LineBasicMaterial({ vertexColors: true, depthTest: false, depthWrite: false });
+  const lines = new THREE.LineSegments(lineGeometry, lineMaterial);
+  lines.visible = false;
+  lines.frustumCulled = false;
+  lines.renderOrder = 20;
+  scene.add(lines);
+  let capacity = 0;
+
+  /** @param {Array<{ a: { x: number, y: number }, b: { x: number, y: number }, kind: keyof typeof KIND_STYLE }>} segments */
+  function writeSegments(segments) {
+    const vertexCount = segments.length * 2;
     if (vertexCount === 0) {
-      polygonGeometry.setDrawRange(0, 0);
+      lineGeometry.setDrawRange(0, 0);
       return;
     }
-    let position = polygonGeometry.getAttribute('position');
-    if (!position || position.count < vertexCount) {
-      polygonGeometry.dispose();
-      position = new THREE.BufferAttribute(new Float32Array(vertexCount * 3 * 2), 3);
+    if (vertexCount > capacity) {
+      capacity = Math.max(vertexCount, capacity * 2);
+      lineGeometry.dispose();
+      const position = new THREE.BufferAttribute(new Float32Array(capacity * 3), 3);
+      const color = new THREE.BufferAttribute(new Float32Array(capacity * 3), 3);
       position.setUsage(THREE.DynamicDrawUsage);
-      polygonGeometry.setAttribute('position', position);
+      color.setUsage(THREE.DynamicDrawUsage);
+      lineGeometry.setAttribute('position', position);
+      lineGeometry.setAttribute('color', color);
     }
+    const position = lineGeometry.getAttribute('position');
+    const color = lineGeometry.getAttribute('color');
     let vertex = 0;
-    for (const { polygon } of shadows) {
-      for (let index = 0; index < polygon.length; index++) {
-        for (const point of [polygon[index], polygon[(index + 1) % polygon.length]]) {
-          position.setXYZ(vertex++, point.x, SHADOW_VIEW.debugHeight, point.y);
-        }
+    for (const { a, b, kind } of segments) {
+      const height = SHADOW_VIEW.debugHeight + KIND_STYLE[kind].layer * SHADOW_VIEW.debugLayerStep;
+      const rgb = KIND_RGB[kind];
+      for (const point of [a, b]) {
+        position.setXYZ(vertex, point.x, height, point.y);
+        color.setXYZ(vertex, rgb.r, rgb.g, rgb.b);
+        vertex += 1;
       }
     }
     position.needsUpdate = true;
-    polygonGeometry.setDrawRange(0, vertexCount);
+    color.needsUpdate = true;
+    lineGeometry.setDrawRange(0, vertexCount);
   }
+
+  // Identity caches: each segment list is rebuilt only when the state it reads changes.
+  let cache = {};
+  let history = [];
+  let previousText = '';
 
   const panel = document.createElement('section');
   panel.className = 'debug-overlay';
@@ -80,22 +123,26 @@ export function createDebugOverlay(scene, { stages, onSelectStage }) {
   panel.hidden = true;
   const title = document.createElement('h2');
   title.textContent = COPY.debug.title;
-  const stageButtons = document.createElement('div');
-  stageButtons.className = 'debug-stage-buttons';
-  stageButtons.setAttribute('role', 'group');
-  stageButtons.setAttribute('aria-label', COPY.debug.stages);
-  const buttons = stages.map((stage) => {
+  panel.append(title);
+  const buttons = (stages ?? []).map((stage) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = stageName(stage.id);
-    const select = () => onSelectStage(stage.id);
+    const select = () => onSelectStage?.(stage.id);
     button.addEventListener('click', select);
-    stageButtons.append(button);
     return { id: stage.id, button, select };
   });
-  const note = document.createElement('p');
-  note.className = 'debug-stage-note';
-  note.textContent = COPY.debug.stageNote;
+  if (stages) {
+    const stageButtons = document.createElement('div');
+    stageButtons.className = 'debug-stage-buttons';
+    stageButtons.setAttribute('role', 'group');
+    stageButtons.setAttribute('aria-label', COPY.debug.stages);
+    stageButtons.append(...buttons.map(({ button }) => button));
+    const note = document.createElement('p');
+    note.className = 'debug-stage-note';
+    note.textContent = COPY.debug.stageNote;
+    panel.append(stageButtons, note);
+  }
   const label = document.createElement('pre');
   label.className = 'debug-readout';
   // Native button navigation must not also send movement or clock input to the game.
@@ -103,14 +150,20 @@ export function createDebugOverlay(scene, { stages, onSelectStage }) {
     if (event.code !== 'F1') event.stopPropagation();
   };
   panel.addEventListener('keydown', onPanelKeydown);
-  panel.append(title, stageButtons, note, label);
+  panel.append(label);
   document.body.append(panel);
+
+  function invalidate() {
+    cache = {};
+    previousText = '';
+  }
 
   return {
     toggle() {
       root.visible = !root.visible;
-      polygons.visible = root.visible;
+      lines.visible = root.visible;
       panel.hidden = !root.visible;
+      if (root.visible) invalidate();
     },
     setStage(stageId) {
       for (const { id, button } of buttons) {
@@ -118,62 +171,83 @@ export function createDebugOverlay(scene, { stages, onSelectStage }) {
         button.disabled = selected;
         button.setAttribute('aria-pressed', String(selected));
       }
+      history = [];
+      invalidate();
+      lineGeometry.setDrawRange(0, 0);
     },
-    update(state, hour, lighting, field, phase, session) {
+    /** @param {import('./readout.js').DebugSnapshot} snapshot */
+    update(snapshot) {
       if (!root.visible) return;
-      if (field !== previousField) {
-        previousField = field;
-        // Every active light's shadows: sun and moon plus each lit lamp.
-        fieldShadows = field.lights.some((light) => light.kind === 'lamp')
-          ? field.lights.flatMap((light) => light.shadows)
-          : field.directionalShadows;
+      const { session, stage } = snapshot;
+      const { player, field, lighting, lamps } = session;
+      const world = stage.world;
+      const exit = snapshot.exit ?? world.exit;
+      let changed = false;
+
+      if (cache.field !== field) {
+        cache.polygons = lightPolygonSegments(field);
+        changed = true;
       }
-      const shadows = fieldShadows;
-      updatePolygons(shadows);
-      polygons.visible = shadows.length > 0;
-      root.position.set(state.x, 0.05, state.y);
-      const lit = field.lights.length > 0;
-      const exposure = session?.exposure ?? NO_EXPOSURE;
-      const measured = exposure !== NO_EXPOSURE && lit;
-      centerProbe.material = !measured ? inactiveMaterial : exposure.centerLit ? material : insideMaterial;
-      edgeProbes.forEach((probe, index) => {
-        const sample = exposure.samples[index];
-        probe.material = !measured || !sample ? inactiveMaterial : sample.lit ? material : insideMaterial;
+      const moved = cache.x !== player.x || cache.y !== player.y;
+      if (moved || cache.lamps !== lamps) {
+        cache.lampSegments = lampSegments(
+          lamps,
+          player,
+          LAMP.interactRadius,
+          interactTarget(world, player)?.id ?? null,
+        );
+        changed = true;
+      }
+      if (moved || cache.field !== field) {
+        cache.rays = raySegments(lighting, field, player, SHADOW_VIEW.debugRayLength);
+        changed = true;
+      }
+      if (cache.levelId !== stage.levelId || cache.level !== stage.level || cache.exit !== exit) {
+        cache.stageSegments = [
+          ...exitSegments(exit, PLAYER.radius),
+          ...solutionPath(stage.level?.solution, world.start).segments,
+        ];
+        changed = true;
+      }
+      Object.assign(cache, {
+        field,
+        lamps,
+        x: player.x,
+        y: player.y,
+        levelId: stage.levelId,
+        level: stage.level,
+        exit,
       });
-      const edgeLine = `${COPY.debug.edge}: ${exposure.litCount}/${exposure.sampleCount} · ${exposure.lightId ?? COPY.debug.edgeNoLight}`;
-      const degrees = (radians) => ((radians * 180) / Math.PI).toFixed(1);
-      const { sun, moon } = lighting;
-      const lightDescription = sun.isDaytime
-        ? `${COPY.debug.sun}: ${degrees(sun.azimuth)}° / ${degrees(sun.elevation)}°`
-        : moon?.isUp
-          ? `${COPY.debug.moon}: ${degrees(moon.azimuth)}° / ${degrees(moon.elevation)}°`
-          : lit
-            ? COPY.debug.lampLightOnly
-            : COPY.debug.noLight;
-      const centerQuery = !lit
-        ? COPY.debug.queryInactive
-        : isPointSafe(state, field)
-          ? COPY.debug.inside
-          : COPY.debug.outside;
-      const lamps = session?.lamps ?? [];
-      const lampLine = lamps.length
-        ? `\n${COPY.debug.lamps}: ${lamps.map((lamp) => `${lamp.id} ${lamp.active ? COPY.debug.lampOn : COPY.debug.lampOff}`).join(', ')} · ${COPY.debug.lampToggles}: ${session.lampLog.length}`
-        : '';
-      label.textContent = `x: ${state.x.toFixed(2)}  y: ${state.y.toFixed(2)}\n${COPY.debug.radius}: ${PLAYER.radius} · ${COPY.debug.samples}\n${COPY.debug.time}: ${hour.toFixed(2)}\n${COPY.debug.lighting}\n${lightDescription}\n${COPY.debug.collisions}\n${COPY.debug.shadows}: ${shadows.length}${lampLine}\n${COPY.debug.centerQuery}: ${centerQuery}\n${edgeLine}\n${COPY.debug.phase}: ${COPY.debug.phases[phase]}\n${session?.rules.lethalLight === false ? COPY.debug.safetyImmune : COPY.debug.safetyLethal}\n${COPY.debug.contact}`;
+      if (changed) writeSegments([...cache.polygons, ...cache.lampSegments, ...cache.rays, ...cache.stageSegments]);
+
+      root.position.set(player.x, 0.05, player.y);
+      const statuses = probeStatuses(session, defaultOffsets);
+      ensureProbes(statuses.length);
+      statuses.forEach((probe, index) => {
+        probes[index].position.set(probe.dx, 0, probe.dy);
+        probes[index].material = materials[probe.status];
+      });
+      ring.material = materials[statuses[0].status];
+
+      const hour = clockHour(session.clock, world.time);
+      history = appendEventHistory(history, snapshot.events, hour, SHADOW_VIEW.debugEventHistory);
+      const text = buildDebugLines(snapshot, history, COPY.debug).join('\n');
+      if (text !== previousText) {
+        previousText = text;
+        label.textContent = text;
+      }
     },
     dispose() {
       panel.removeEventListener('keydown', onPanelKeydown);
       for (const { button, select } of buttons) button.removeEventListener('click', select);
       panel.remove();
       root.removeFromParent();
-      polygons.removeFromParent();
+      lines.removeFromParent();
       ring.geometry.dispose();
       pointGeometry.dispose();
-      material.dispose();
-      insideMaterial.dispose();
-      inactiveMaterial.dispose();
-      polygonGeometry.dispose();
-      polygonMaterial.dispose();
+      for (const material of Object.values(materials)) material.dispose();
+      lineGeometry.dispose();
+      lineMaterial.dispose();
     },
   };
 }
