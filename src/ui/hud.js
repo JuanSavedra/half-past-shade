@@ -44,7 +44,7 @@ export function createHud(canvas) {
     mountLevel(ctx) {
       unmountLevel();
       const { stageCopy } = ctx;
-      subtitle.textContent = stageCopy.subtitle;
+      subtitle.textContent = stageCopy.name;
       area.textContent = stageCopy.area;
       chapter.textContent = stageCopy.chapter;
       reset.textContent = stageCopy.reset;

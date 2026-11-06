@@ -7,6 +7,7 @@
   "start": { "x": -20, "y": 2.5 },
   "exit": { "kind": "flag", "x": 20, "y": -2.5, "radius": 0.65 },
   "time": { "min": 6, "max": 17.75 },
+  "moon": null,
   "rules": { "lethalLight": true },
   "island": { "radiusX": 26, "radiusY": 18, "depth": 10, "seed": 7 },
   "solution": [

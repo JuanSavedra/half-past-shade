@@ -1,4 +1,5 @@
 import { COPY } from './copy.js';
+import { resolveStageCopy } from './stage-copy.js';
 
 /**
  * The single player-facing stage name lookup (curtain card, victory card, F1 buttons).
@@ -6,7 +7,7 @@ import { COPY } from './copy.js';
  * @returns {string} The stage copy name, or the id when the stage has no copy.
  */
 export function stageName(stageId) {
-  return COPY.stages[stageId]?.name ?? stageId;
+  return COPY.stages[stageId] ? resolveStageCopy(stageId).name : stageId;
 }
 
 /**

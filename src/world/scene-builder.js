@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COPY } from '../ui/copy.js';
+import { resolveStageCopy } from '../ui/stage-copy.js';
 import { disposeObject3D } from '../app/dispose.js';
 import { createShadowRenderer } from '../shadow/render.js';
 import { createStageScenery, getStandaloneBackdrop } from './stage-scenery.js';
@@ -37,7 +37,7 @@ export function buildLevelView(stage, { scene, camera, hud }) {
       root.add(mechanismViews.root);
     }
     cameraRig = createCameraRig(camera, stage.level.camera);
-    const stageCopy = { ...COPY, ...COPY.scenes[stage.levelId] };
+    const stageCopy = resolveStageCopy(stage.levelId);
     hud.mountLevel({ level: stage.level, levelId: stage.levelId, stageCopy, cameraMode: cameraRig.mode });
   } catch (error) {
     hud.unmountLevel();
