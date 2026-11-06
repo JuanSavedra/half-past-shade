@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { PLAYER, SHADOW_VIEW } from '../config.js';
 import { COPY } from '../ui/copy.js';
-import { isPointInShadow } from '../shadow/query.js';
+import { isPointSafe } from '../shadow/query.js';
 
 export function createDebugOverlay(scene, { stages, onSelectStage }) {
   const root = new THREE.Group();
@@ -117,24 +117,30 @@ export function createDebugOverlay(scene, { stages, onSelectStage }) {
         button.setAttribute('aria-pressed', String(selected));
       }
     },
-    update(state, hour, sun, shadows, phase) {
+    update(state, hour, lighting, field, phase) {
       if (!root.visible) return;
+      const shadows = field.directionalShadows;
       updatePolygons(shadows);
       polygons.visible = shadows.length > 0;
       root.position.set(state.x, 0.05, state.y);
+      const lit = field.lights.length > 0;
       for (const sample of samples) {
-        const shaded = sun.isDaytime && isPointInShadow({ x: state.x + sample.x, y: state.y + sample.y }, shadows);
-        sample.point.material = !sun.isDaytime ? inactiveMaterial : shaded ? insideMaterial : material;
+        const shaded = isPointSafe({ x: state.x + sample.x, y: state.y + sample.y }, field);
+        sample.point.material = !lit ? inactiveMaterial : shaded ? insideMaterial : material;
       }
-      const sunDescription = sun.isDaytime
-        ? `${COPY.debug.sun}: ${((sun.azimuth * 180) / Math.PI).toFixed(1)}° / ${((sun.elevation * 180) / Math.PI).toFixed(1)}°`
-        : COPY.debug.night;
-      const centerQuery = !sun.isDaytime
+      const degrees = (radians) => ((radians * 180) / Math.PI).toFixed(1);
+      const { sun, moon } = lighting;
+      const lightDescription = sun.isDaytime
+        ? `${COPY.debug.sun}: ${degrees(sun.azimuth)}° / ${degrees(sun.elevation)}°`
+        : moon?.isUp
+          ? `${COPY.debug.moon}: ${degrees(moon.azimuth)}° / ${degrees(moon.elevation)}°`
+          : COPY.debug.noLight;
+      const centerQuery = !lit
         ? COPY.debug.queryInactive
-        : isPointInShadow(state, shadows)
+        : isPointSafe(state, field)
           ? COPY.debug.inside
           : COPY.debug.outside;
-      label.textContent = `x: ${state.x.toFixed(2)}  y: ${state.y.toFixed(2)}\n${COPY.debug.radius}: ${PLAYER.radius} · ${COPY.debug.samples}\n${COPY.debug.time}: ${hour.toFixed(2)}\n${COPY.debug.lighting}\n${sunDescription}\n${COPY.debug.collisions}\n${COPY.debug.shadows}: ${shadows.length}\n${COPY.debug.centerQuery}: ${centerQuery}\n${COPY.debug.phase}: ${COPY.debug.phases[phase]}\n${COPY.debug.safety}\n${COPY.debug.contact}`;
+      label.textContent = `x: ${state.x.toFixed(2)}  y: ${state.y.toFixed(2)}\n${COPY.debug.radius}: ${PLAYER.radius} · ${COPY.debug.samples}\n${COPY.debug.time}: ${hour.toFixed(2)}\n${COPY.debug.lighting}\n${lightDescription}\n${COPY.debug.collisions}\n${COPY.debug.shadows}: ${shadows.length}\n${COPY.debug.centerQuery}: ${centerQuery}\n${COPY.debug.phase}: ${COPY.debug.phases[phase]}\n${COPY.debug.safety}\n${COPY.debug.contact}`;
     },
     dispose() {
       panel.removeEventListener('keydown', onPanelKeydown);

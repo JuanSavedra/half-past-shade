@@ -95,3 +95,19 @@ export const DAYLIGHT = {
     },
   ],
 };
+
+// Lethal moon: same directional curve as the sun, with a lower arc. Rise/set are global only, never per stage.
+export const MOON = {
+  riseHour: 18, // must equal SUN.sunsetHour (no unlit gap)
+  setHour: 6, // must equal SUN.sunriseHour
+  maxElevationDegrees: 40,
+  minElevationDegrees: 12, // longest night shadow is about 4.7x the occluder height
+  azimuthOffsetDegrees: 0,
+  defaultPhase: 0.5, // cosmetic only: 0 = new, 0.5 = full, wraps at 1
+};
+
+// Moonlight presentation (visual only; gameplay reads the analytical moon shadows).
+export const MOONLIGHT = {
+  color: 0xa9b8ff,
+  intensity: 0.8,
+};

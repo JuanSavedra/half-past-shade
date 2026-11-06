@@ -31,11 +31,12 @@ All models use simple procedural low-poly geometry with flat shading and warm ca
 
 - **Movement:** WASD or arrow keys, relative to the camera. Diagonals have the same speed as cardinal movement. Movement remains available while advancing or rewinding time. The creature collides with solid footprints and stays inside the active scene's rectangular bounds.
 - **Time:** each stage has a time window and starts at its lower bound. Hold **right Shift** to rewind time or **left Shift** to advance it at a configurable one in-game hour per second, including while moving. Release both to freeze time; holding both also freezes time without stopping movement. The clock stops at both ends of the window and never wraps. The First Shade runs from 06:00 to 17:45, Forest Entrance from 06:00 to 17:30, The Gatehouse from 06:00 to 12:00, Lower Courtyard from 08:00 to 16:00, The Arcade from 13:00 to 17:00, Covered Walk from 06:00 to 11:00, The Noon Terrace from 09:00 to 15:00, and the archived courtyard one full day from 06:00 to the next 06:00.
-- **Environment:** the sun direction, ambient lighting, background, fog color, and analytical shadows come from the clock. Night uses ambient illumination; point-light mechanics remain deferred.
+- **Environment:** the sun direction, ambient lighting, background, fog color, and analytical shadows come from the clock. The rendered directional light follows the sun by day and the moon by night (`MOONLIGHT` color and intensity in `src/config/sun.js`); point-light mechanics remain deferred.
+- **Moon and lights:** night is not automatically safe. The moon is lethal like the sun, with a lower arc (`MOON`: 40° peak, 12° floor) from 18:00 until just before 06:00, so long shadows flip 180° in one step at 18:00 and 06:00. A level may declare `"moon": null` (no moon) or `"moon": { "azimuthOffsetDegrees", "phase" }` (phase in `[0, 1)`, cosmetic only); rise/set hours are global. `getLighting(hour, sky)` lists the active lights (sun, then moon), and `createLightField` projects every occluder from each one; `isPointSafe` keeps a point safe only when every active light reaching it has a shadow containing it (union within a light, intersection across lights). The field takes lights with a `reach` disk so point lights can be added without changing it. `rules.lethalLight: false` disables light death.
 - **Shadows:** convex ground polygons are projected from each structural prism or convex volume, including individual arch stones (adjacent stones share their joints, so an arch ring casts no lit seams), pitched roof ridges, branches, rocks, and elevated tree canopies. The same polygons drive rendering, shadow queries, and sun death. The daytime minimum elevation prevents infinite shadows. Floating roofs keep detached projections; open archways are not filled by bounding-box shadows. Polygons are clipped to the active stage and disappear at night.
 - **Shadow presentation:** a translucent batch preserves paving detail. A stencil mask shades each ground pixel once so overlaps do not accumulate darkness. This is presentation of analytical polygons, not a GPU shadow map. Shadows currently fall on the ground only.
 - **Safe start:** the first island starts in the central tree's projected dawn shade, without an invisible safety exemption or extra shelter. Advancing time can expose that start. The first island's start is guaranteed only at 06:00. The forest cave, The Gatehouse's roofed niche, the Lower Courtyard and archived courtyard cloisters, The Arcade's south porch, Covered Walk's chapel, The Noon Terrace's west hut, and The Sundial Court's west alcove remain protected throughout their whole time windows. All starts have collision-clearance checks. Cutaway transparency never changes collision or shadow geometry.
-- **Death:** exposing the creature's **center** to sunlight starts a **0.28-second** crumbling effect, then resets to the sheltered start and the window start. Movement and clock input freeze during death. Exposed edge probes alone do not kill. There is no automatic blocking at shadow boundaries.
+- **Death:** exposing the creature's **center** to sunlight or moonlight starts a **0.28-second** crumbling effect, then resets to the sheltered start and the window start. Movement and clock input freeze during death. Exposed edge probes alone do not kill. There is no automatic blocking at shadow boundaries.
 - **Reset:** **R** restores position, heading, movement state, clock, sun, and shadows, including during death. Character animation, fragments, and splashes reset together. Both campaign cameras remain fixed.
 
 The creature remains procedural, with walking hops, arm motion, breathing, blinking, a fixed cosmetic contact shadow, and continuous cosmetic goo while alive. These effects do not create safe areas. Edge danger feedback, audio, and nighttime lamp safety are not implemented yet.
@@ -53,7 +54,7 @@ The creature remains procedural, with walking hops, arm motion, breathing, blink
 
 F1 is available only in development. Its stage buttons switch directly between The First Shade, Forest Entrance, and the preserved Sunlit Court. The current stage is highlighted. Switching creates fresh state at the window start at that stage's safe start, clears held input/effects and any pending transition, and keeps the overlay open. It does not change the launch URL or campaign order; a normal reload still starts on island one.
 
-The overlay also displays time, sun angles, shadow polygon outlines, collision status, center/edge queries, and the alive/crumbling/complete state. Green probes are in shadow, red outside, and gray indicates that solar queries are inactive at night. Edge probes are diagnostic only. Keyboard state clears on focus loss or a hidden tab.
+The overlay also displays time, sun angles, shadow polygon outlines, collision status, center/edge queries, and the alive/crumbling/complete state. Green probes are safe under every active light (sun or moon), red are exposed, and gray means no light is active. Edge probes are diagnostic only. Keyboard state clears on focus loss or a hidden tab.
 
 ## Agent skills
 
@@ -117,9 +118,11 @@ src/
   player/model.js          # Procedural creature and animation
   time/clock.js            # Pure per-stage clock window
   time/sun.js              # Pure sun geometry
+  time/moon.js             # Pure moon geometry (lower arc, cosmetic phase)
+  time/lighting.js         # Pure active lights at an hour (sun, moon)
   level/registry.js        # Campaign order plus discovered levels/NN-id.json files and extras
   level/select.js          # Pure ?preview= level selection (development only)
-  level/world.js           # Pure createWorld: compiled level plus shadow field, clock window, sun, rules
+  level/world.js           # Pure createWorld: compiled level plus light field, clock window, sky (sun, moon), rules
   level/validate.js        # Pure level schema (documented here) and static validator
   level/compile.js         # Pure compileLevel: parts, colliders, and cutaway covers
   level/kit.js             # Structure kit registry built from level/kit/
@@ -148,7 +151,7 @@ src/
   world/backdrop.js        # Noninteractive distant scenery
   world/daylight.js        # Clock-driven lighting and fog
   shadow/geometry.js       # Pure hulls, projections, clipping, and containment
-  shadow/query.js          # Shared ground polygons and queries
+  shadow/query.js          # Multi-light field, isPointSafe, and shared ground polygons
   shadow/render.js         # Analytical polygon presentation
   fx/                      # Goo and short crumbling effect
   ui/copy.js               # Index: builds COPY from ui/copy/ (en-US)
@@ -209,13 +212,14 @@ Level tests run without WebGL or the DOM through one shared harness, `tests/help
 
 - structural validation with `validateLevel`;
 - the start circle inside bounds and clear of colliders, under a static `roof` part when the start policy requires cover;
-- the start safe at every clock tick of the window, statically with every lamp on and without awning fabric shadows (`sampleWorld(fixture, hour, lampMask, { excludeRoles })` drops mechanism shadows by part role), and through a real session that holds time forward to `max` and back to `min` without dying, resetting, being pushed, or moving;
+- an active light at every clock tick of the window (`findUnlitSteps`; a stage whose night has no moon and no lamp fails, without exception);
+- the start safe under every active light at every clock tick of the window, statically with every lamp on and without awning fabric shadows (`sampleWorld(fixture, hour, lampMask, { excludeRoles })` drops mechanism shadows by part role), and through a real session that holds time forward to `max` and back to `min` without dying, resetting, being pushed, or moving;
 - a free side for every pushing mechanism (`pushProbes`);
 - every push replayed through one real `stepSession` tick in each time direction around the pushing mechanism's marks: one `pushed` event with the probe's `from`/`to`, a target inside bounds and clear of colliders, and `died` exactly when the target is lit;
 - mechanism frames that match a fresh evaluation at marks, between marks, and at `min`/`max`, whether the clock advanced from `min` or rewound from `max`;
 - for campaign stages only: a non-empty `solution` that replays to completion without dying, identical results across two 60 Hz replays, the same solution completing at 30 and 144 frames per second through the fixed-step accumulator with every hour on the tick grid, and a static exploit sweep that runs within budget.
 
-**Start policies.** The default policy (`window`) requires cover and a safe start at every tick. `START_POLICIES` in the harness lists exceptions by id; today only `first-shade` uses `min-only`: its start is real tree shade with no roof, so only `min` (06:00) is checked, and its per-stage file asserts that the exception is still needed. The contract fails if `START_POLICIES` names an unregistered level. Level JSON has no start policy field.
+**Start policies.** The default policy (`window`) requires cover and a safe start at every tick. `START_POLICIES` in the harness lists exceptions by id; `first-shade` uses `min-only`: its start is real tree shade with no roof, so only `min` (06:00) is checked, and its per-stage file asserts that the exception is still needed. The preserved `castle-courtyard` uses `until-moonrise`: only the ticks before the first tick with an active moon are checked, because its cloister start, designed against the sun, is exposed to the default moon from about 21:40 to 02:15 and its night behavior awaits a decision. The contract fails if `START_POLICIES` names an unregistered level. Level JSON has no start policy field.
 
 **Writing a `solution`.** Every campaign level stores an ordered `solution` in its JSON. Each step has exactly one operation, plus an optional `"expectPush": true`:
 

@@ -14,6 +14,7 @@ import { createPlayer, stepPlayer } from '../src/player/movement.js';
 import { pointInPolygon, projectDirectionalVertices } from '../src/shadow/geometry.js';
 import { hourToClockStep } from '../src/time/clock.js';
 import { assertMechanismFramesDeterministic, fixtureFromLevel } from './helpers/level-harness.js';
+import { fullShadeLightField } from './helpers/light-fixtures.js';
 
 /** The hour hand of the sundial court design, verbatim. */
 const HOUR_HAND = Object.freeze({
@@ -110,18 +111,7 @@ describe('clock hand determinism', () => {
     const fixture = fixtureFromLevel(court());
     const { world } = fixture;
     // Full shade keeps the creature alive, so only the clock drives the mechanism.
-    const { minX, maxX, minY, maxY } = world.bounds;
-    const fullShade = [
-      {
-        polygon: [
-          { x: minX - 1, y: minY - 1 },
-          { x: maxX + 1, y: minY - 1 },
-          { x: maxX + 1, y: maxY + 1 },
-          { x: minX - 1, y: maxY + 1 },
-        ],
-      },
-    ];
-    const shaded = { ...world, shadowField: { update: () => fullShade } };
+    const shaded = { ...world, lightField: fullShadeLightField(world.bounds) };
     const input = (timeDirection) => ({ movement: { x: 0, y: 0, timeMode: true }, timeDirection, restart: false });
     const runTo = (session, targetHour, direction) => {
       const target = hourToClockStep(targetHour, world.time);

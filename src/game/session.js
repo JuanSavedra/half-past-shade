@@ -9,7 +9,7 @@ import {
   secondsToClockSteps,
   stepClock,
 } from '../time/clock.js';
-import { getSunState } from '../time/sun.js';
+import { getLighting } from '../time/lighting.js';
 import { hasReachedExit } from './objectives.js';
 import { NO_MECHANISMS } from './mechanisms.js';
 import { isExposed } from './exposure.js';
@@ -32,13 +32,16 @@ const solidColliders = (world, frame) => (world.mechanisms ? frame.solidCollider
 export function createSession(world) {
   const clock = createClock();
   const hour = clockHour(clock, world.time);
-  const sun = getSunState(hour, world.sun);
+  const lighting = getLighting(hour, world.sky);
   const mechanisms = mechanismSystem(world).frameAt(hour);
+  const field = world.lightField.update(lighting, mechanisms.parts);
   return {
     player: createPlayer(world.start),
     clock,
-    sun,
-    shadows: world.shadowField.update(sun, mechanisms.parts),
+    lighting,
+    field,
+    sun: lighting.sun,
+    shadows: field.directionalShadows,
     phase: 'alive',
     deathElapsed: 0,
     mechanisms,
@@ -92,12 +95,12 @@ export function stepSession(session, input, deltaSeconds, world) {
   }
 
   player = stepPlayer(player, input.movement, delta, solidColliders(world, mechanisms), world.bounds);
-  const sun = clockMoved ? getSunState(hour, world.sun) : session.sun;
-  const shadows =
-    sun === session.sun && mechanisms === session.mechanisms
-      ? session.shadows
-      : world.shadowField.update(sun, mechanisms.parts);
-  const died = isExposed(player, { sun, shadows });
+  const lighting = clockMoved ? getLighting(hour, world.sky) : session.lighting;
+  const field =
+    lighting === session.lighting && mechanisms === session.mechanisms
+      ? session.field
+      : world.lightField.update(lighting, mechanisms.parts);
+  const died = isExposed(player, { field }, world.rules);
   const complete = !died && hasReachedExit(player, world.exit);
   if (died) events.push({ type: 'died' });
   else if (complete) events.push({ type: 'completed' });
@@ -107,8 +110,10 @@ export function stepSession(session, input, deltaSeconds, world) {
     session: {
       player,
       clock,
-      sun,
-      shadows,
+      lighting,
+      field,
+      sun: lighting.sun,
+      shadows: field.directionalShadows,
       phase: died ? 'dying' : complete ? 'complete' : 'alive',
       deathElapsed: 0,
       mechanisms,

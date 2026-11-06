@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GATE, PLAYER, SIM } from '../src/config.js';
 import { exposureAt } from '../src/game/exposure.js';
+import { fullShadeLightField, sessionAtHour } from './helpers/light-fixtures.js';
 import { createSession, stepSession } from '../src/game/session.js';
 import {
   gateMarks,
@@ -13,7 +14,6 @@ import {
 import { collectMarks } from '../src/mechanisms/registry.js';
 import { validateLevel } from '../src/level/validate.js';
 import { clockHour, hourToClockStep } from '../src/time/clock.js';
-import { getSunState } from '../src/time/sun.js';
 import {
   assertMechanismFramesDeterministic,
   assertPushFreeSides,
@@ -69,21 +69,7 @@ const rewind = { ...advance, timeDirection: -1 };
 const idle = { movement: { x: 0, y: 0, timeMode: false }, timeDirection: 0, restart: false };
 
 /** Real initial session moved to an exact clock hour with the creature at `position`. */
-function sessionAt({ world }, hour, position = world.start) {
-  const initial = createSession(world);
-  const clock = { step: hourToClockStep(hour, world.time), limit: null };
-  const exact = clockHour(clock, world.time);
-  const sun = getSunState(exact, world.sun);
-  const mechanisms = world.mechanisms.frameAt(exact);
-  return {
-    ...initial,
-    player: { ...initial.player, ...position },
-    clock,
-    sun,
-    mechanisms,
-    shadows: world.shadowField.update(sun, mechanisms.parts),
-  };
-}
+const sessionAt = ({ world }, hour, position = world.start) => sessionAtHour(world, hour, position);
 
 const step = (session, input, { world }) => stepSession(session, input, SIM.stepSeconds, world);
 
@@ -101,16 +87,7 @@ function turnClockTo(session, hour, fixtureOrWorld) {
 }
 
 /** The same world under full shade: mechanisms unchanged, but the creature can never die while time sweeps. */
-const fullyShaded = (world) => {
-  const { minX, maxX, minY, maxY } = world.bounds;
-  const polygon = [
-    { x: minX - 1, y: minY - 1 },
-    { x: maxX + 1, y: minY - 1 },
-    { x: maxX + 1, y: maxY + 1 },
-    { x: minX - 1, y: maxY + 1 },
-  ];
-  return { ...world, shadowField: { update: () => [{ polygon }] } };
-};
+const fullyShaded = (world) => ({ ...world, lightField: fullShadeLightField(world.bounds) });
 const pushedEvents = (events) => events.filter((event) => event.type === 'pushed');
 const validationErrors = (level) => validateLevel(level).errors.map((error) => error.message);
 const bars = (output) => output.parts.filter((part) => part.role === 'gate-bar');

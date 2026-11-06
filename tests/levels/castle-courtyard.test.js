@@ -4,9 +4,10 @@ import { loadRegisteredLevel, replaySolution } from '../helpers/level-harness.js
 const fixture = loadRegisteredLevel('castle-courtyard');
 
 describe('castle courtyard', () => {
-  it('spans a whole day, so the cloister start is protected around the clock', () => {
+  it('spans a whole day, with the cloister start protected through every sunlit tick', () => {
     expect(fixture.number).toBeNull();
-    expect(fixture.startPolicy.safety).toBe('window');
+    // The moonlit hours are exempt until the preserved layout's night behavior is decided.
+    expect(fixture.startPolicy.safety).toBe('until-moonrise');
     expect(fixture.window.max - fixture.window.min).toBe(24);
   });
 

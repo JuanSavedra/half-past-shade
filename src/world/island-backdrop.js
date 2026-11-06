@@ -49,9 +49,10 @@ export function createIslandBackdrop(history) {
     day = new THREE.Color(0xf2e2cd);
   return {
     root,
-    update(sun) {
-      cloudMaterial.color.copy(sun.isDaytime ? day : night);
-      for (const { world, shadows } of islands) shadows.update(world.shadowField.update(sun));
+    update(lighting) {
+      cloudMaterial.color.copy(lighting.sun.isDaytime ? day : night);
+      // Earlier islands show the shadows of the current stage's lights.
+      for (const { world, shadows } of islands) shadows.update(world.lightField.update(lighting).directionalShadows);
     },
   };
 }

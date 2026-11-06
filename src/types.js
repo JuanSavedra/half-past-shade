@@ -39,6 +39,44 @@
  */
 
 /**
+ * Moon (src/time/moon.js): same directional curve as the sun with a lower arc; phase is cosmetic only.
+ * @typedef {{ riseHour: number, setHour: number, maxElevationDegrees: number, minElevationDegrees: number, azimuthOffsetDegrees: number, defaultPhase: number }} MoonSettings
+ * @typedef {{ azimuthOffsetDegrees?: number, phase?: number }} LevelMoon
+ * @typedef {{ azimuthOffsetDegrees: number, phase: number }} MoonOverrides
+ * @typedef {object} MoonState
+ * @property {number} hour Normalized hour in [0, 24).
+ * @property {boolean} isUp True in [riseHour, setHour).
+ * @property {number} azimuth Radians.
+ * @property {number} elevation Radians; at least the minimum elevation while up.
+ * @property {Point3} direction Unit vector toward the moon; x/y ground plane, z height.
+ * @property {number} phase Cosmetic, in [0, 1); the simulation never reads it.
+ */
+
+/**
+ * Lights and the multi-light exposure field (src/time/lighting.js, src/shadow/query.js).
+ * @typedef {'sun' | 'moon' | 'lamp'} LightKind
+ * @typedef {{ x: number, y: number, radius: number }} LightReach Ground disk; its edge counts as lit.
+ * @typedef {object} Light
+ * @property {string} id 'sun' | 'moon' (lamp ids are reserved for point lights).
+ * @property {LightKind} kind
+ * @property {Point3 | null} direction Directional lights only.
+ * @property {LightReach | null} reach null reaches every point.
+ * @typedef {{ sun: SunSettings, moon: MoonOverrides | null }} Sky Normalized per-stage sky; moon null = no moon.
+ * @typedef {object} Lighting
+ * @property {number} hour Unwrapped stage hour, as received.
+ * @property {SunState} sun Always present (isDaytime may be false).
+ * @property {MoonState | null} moon null when the stage has no moon.
+ * @property {Light[]} lights Active lights only, in fixed order: sun, moon, then point lights by id.
+ * @typedef {{ id: string, kind: LightKind, reach: LightReach | null, shadows: ShadowPolygon[] }} LitRegion
+ * @typedef {object} LightField
+ * @property {number} hour
+ * @property {LitRegion[]} lights One entry per active light, in the same order as Lighting.lights.
+ * @property {ShadowPolygon[]} directionalShadows Sun and moon shadows concatenated (render/overlay).
+ * @typedef {{ update(lighting: Lighting, extraParts?: readonly OccluderPart[]): LightField }} LightFieldBuilder
+ *   Returns the same field while both lighting and extraParts are the same objects as in the previous call.
+ */
+
+/**
  * @typedef {object} PlayerState
  * @property {number} x
  * @property {number} y
@@ -59,8 +97,10 @@
  * @typedef {object} Session
  * @property {PlayerState} player
  * @property {ClockState} clock
- * @property {SunState} sun
- * @property {ShadowPolygon[]} shadows
+ * @property {Lighting} lighting Lighting at the current clock hour.
+ * @property {LightField} field Exposure field for that lighting; the death rule reads it.
+ * @property {SunState} sun Alias of lighting.sun (presentation compatibility).
+ * @property {ShadowPolygon[]} shadows Alias of field.directionalShadows (presentation compatibility).
  * @property {SessionPhase} phase
  * @property {number} deathElapsed Seconds since death started.
  * @property {MechanismFrame} mechanisms Mechanism frame evaluated at the current clock hour.
@@ -104,9 +144,9 @@
  * @property {Bounds} bounds
  * @property {LevelExit} [exit]
  * @property {Rect[]} colliders
- * @property {ShadowField} shadowField
+ * @property {LightFieldBuilder} lightField
  * @property {TimeWindow} [time] Defaults to CLOCK.defaultWindow.
- * @property {SunSettings} [sun] Defaults to SUN.
+ * @property {Sky} [sky] Defaults to the configured sun and the default moon.
  * @property {LevelRules} [rules]
  * @property {Part[]} [parts]
  * @property {Cover[]} [covers]
@@ -142,7 +182,7 @@
  * @property {LevelExit} [exit]
  * @property {TimeWindow} [time]
  * @property {LevelSun} [sun]
- * @property {null} [moon]
+ * @property {LevelMoon | null} [moon] Absent = default moon; null = stage without a moon.
  * @property {Lamp[]} [lamps]
  * @property {MechanismData[]} [mechanisms]
  * @property {LevelRules} [rules]

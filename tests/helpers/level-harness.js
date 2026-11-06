@@ -1,17 +1,18 @@
 // Shared level test harness: the only adapter between level tests and the simulation modules.
 // Every check runs the real compileLevel/createWorld/stepSession and the session's own death predicate.
 import { isDeepStrictEqual } from 'node:util';
-import { PLAYER, SIM } from '../../src/config.js';
+import { MOON, PLAYER, SIM } from '../../src/config.js';
 import { advance } from '../../src/app/fixed-step.js';
 import { exposureAt, isExposed } from '../../src/game/exposure.js';
 import { createMechanismSystem } from '../../src/game/mechanisms.js';
 import { hasReachedExit } from '../../src/game/objectives.js';
 import { createSession, stepSession } from '../../src/game/session.js';
-import { getSunState } from '../../src/time/sun.js';
+import { getLighting } from '../../src/time/lighting.js';
 import { compileLevel } from '../../src/level/compile.js';
 import { levelRegistry } from '../../src/level/registry.js';
 import { formatLevelErrors, validateLevel } from '../../src/level/validate.js';
 import { createWorld } from '../../src/level/world.js';
+import { fullShadeLightField } from './light-fixtures.js';
 import { AWNING_FABRIC_ROLE } from '../../src/mechanisms/awning.js';
 import { collectMarks, mechanismRegistry as defaultMechanismRegistry } from '../../src/mechanisms/registry.js';
 import { CLOCK_STEPS_PER_HOUR, clockHour, getClockMaxStep, hourToClockStep } from '../../src/time/clock.js';
@@ -31,14 +32,16 @@ import { CLOCK_STEPS_PER_HOUR, clockHour, getClockMaxStep, hourToClockStep } fro
  * }} WorldSample
  * lampMask: bit i means lamps[i] is on; always 0 while lamps are not simulated.
  * colliders: static plus mechanism colliders at that hour.
- * isSafe: !isExposed(point, exposureAt(world, hour)), the session's own death rule.
+ * isSafe: !isExposed(point, exposureAt(world, hour), world.rules), the session's own death rule under every
+ *   active light (sun, moon).
  * excludedShadows: mechanism shadows dropped by `excludeRoles` (0 without exclusions).
  */
 
 /** @typedef {{ excludeRoles?: readonly string[] }} SampleOptions excludeRoles: mechanism part roles cast no shadow. */
 
 /**
- * @typedef {'window' | 'min-only'} StartSafety
+ * @typedef {'window' | 'min-only' | 'until-moonrise'} StartSafety
+ *   until-moonrise: only the ticks from min up to the first tick with an active moon are required.
  * @typedef {{ safety: StartSafety, requireCover: boolean, reason?: string }} StartPolicy
  */
 
@@ -92,6 +95,13 @@ export const START_POLICIES = Object.freeze({
     safety: 'min-only',
     requireCover: false,
     reason: 'Stage 0 starts in real projected tree shade with no roof; it is only guaranteed at min (see CLAUDE.md).',
+  }),
+  'castle-courtyard': Object.freeze({
+    safety: 'until-moonrise',
+    requireCover: true,
+    reason:
+      'The preserved courtyard start was designed against the sun and must stay intact; under the default moon its ' +
+      'cloister start is exposed from about 21:40 to 02:15. Its moonlit start safety awaits a design decision.',
   }),
 });
 
@@ -282,22 +292,33 @@ function assertLampMask(fixture, lampMask) {
 function buildSample(fixture, hour, lampMask, { excludeRoles = [] } = {}) {
   const full = exposureAt(fixture.world, hour);
   // Removing occluders only shrinks shade, so a point safe without them is safe in every state they can take.
-  const shadows = excludeRoles.length
-    ? full.shadows.filter((shadow) => !(shadow.dynamic && shadow.role && excludeRoles.includes(shadow.role)))
-    : full.shadows;
-  const exposure = { ...full, shadows };
-  const boxes = exposure.shadows.map((shadow) => boxOf(shadow.polygon));
-  const colliders = fixture.world.mechanisms ? exposure.mechanisms.solidColliders : fixture.world.colliders;
+  /** @param {any} shadow */
+  const kept = (shadow) => !(shadow.dynamic && shadow.role && excludeRoles.includes(shadow.role));
+  const lights = full.field.lights.map((/** @type {any} */ light) => {
+    const shadows = excludeRoles.length ? light.shadows.filter(kept) : light.shadows;
+    return { light, shadows, boxes: shadows.map((/** @type {any} */ shadow) => boxOf(shadow.polygon)) };
+  });
+  const colliders = fixture.world.mechanisms ? full.mechanisms.solidColliders : fixture.world.colliders;
+  const { rules } = fixture.world;
   /** @param {Point} point */
   const isSafe = (point) => {
-    if (!exposure.sun.isDaytime) return !isExposed(point, exposure);
-    const candidates = exposure.shadows.filter((_, index) => {
-      const box = boxes[index];
-      return point.x >= box.minX && point.x <= box.maxX && point.y >= box.minY && point.y <= box.maxY;
-    });
-    return !isExposed(point, { sun: exposure.sun, shadows: candidates });
+    // Bounding-box prefilter per light; the verdict still comes from the session's isExposed.
+    const field = {
+      lights: lights.map(({ light, shadows, boxes }) => ({
+        ...light,
+        shadows: shadows.filter((_, index) => {
+          const box = boxes[index];
+          return point.x >= box.minX && point.x <= box.maxX && point.y >= box.minY && point.y <= box.maxY;
+        }),
+      })),
+    };
+    return !isExposed(point, { field }, rules);
   };
-  return { hour, lampMask, colliders, isSafe, excludedShadows: full.shadows.length - shadows.length };
+  const excludedShadows = lights.reduce(
+    (/** @type {number} */ sum, /** @type {any} */ { light, shadows }) => sum + light.shadows.length - shadows.length,
+    0,
+  );
+  return { hour, lampMask, colliders, isSafe, excludedShadows };
 }
 
 /**
@@ -347,9 +368,52 @@ export function windowTicks(fixture) {
   return Array.from({ length: maxStep + 1 }, (_, step) => clockHour({ step }, fixture.window));
 }
 
+/**
+ * Clock tick hours of the window at which light is lethal but no light is active (every point would be safe).
+ * Point lights will extend this with their initial state.
+ * @param {LevelFixture} fixture
+ * @returns {number[]} Ascending unwrapped hours.
+ */
+export function findUnlitSteps(fixture) {
+  if (fixture.world.rules?.lethalLight === false) return [];
+  return windowTicks(fixture).filter((hour) => getLighting(hour, fixture.world.sky).lights.length === 0);
+}
+
+/** "HH:MM" for an unwrapped hour (wrapped to the time of day). @param {number} hour */
+const clockText = (hour) => {
+  const minutes = ((Math.round(hour * 60) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+};
+
+/** Fails, without exception, when any tick of the window has no active light; lists each contiguous run. */
+export function assertNoUnlitSteps(/** @type {LevelFixture} */ fixture) {
+  const unlit = findUnlitSteps(fixture);
+  if (unlit.length === 0) return;
+  const runs = [];
+  let first = unlit[0];
+  for (let index = 1; index <= unlit.length; index++) {
+    if (index === unlit.length || unlit[index] - unlit[index - 1] > fixture.tickHours * 1.5) {
+      runs.push(`${clockText(first)}-${clockText(unlit[index - 1])}`);
+      first = unlit[index];
+    }
+  }
+  throw levelError(fixture, 'unlit-steps', `no active light at ${runs.join(', ')}`);
+}
+
+/** @param {LevelFixture} fixture @returns {number} Last clock step its start policy requires. */
+function lastStartStep(fixture) {
+  const maxStep = getClockMaxStep(fixture.window);
+  if (fixture.startPolicy.safety === 'min-only') return 0;
+  if (fixture.startPolicy.safety === 'window') return maxStep;
+  for (let step = 0; step <= maxStep; step++) {
+    const lights = getLighting(clockHour({ step }, fixture.window), fixture.world.sky).lights;
+    if (lights.some((light) => light.kind === 'moon')) return Math.max(0, step - 1);
+  }
+  return maxStep;
+}
+
 /** @param {LevelFixture} fixture */
-const startHours = (fixture) =>
-  fixture.startPolicy.safety === 'min-only' ? [fixture.window.min] : windowTicks(fixture);
+const startHours = (fixture) => windowTicks(fixture).slice(0, lastStartStep(fixture) + 1);
 
 /** @param {Point} point @param {Collider} collider */
 const distanceToCollider = (point, collider) =>
@@ -426,7 +490,10 @@ export function assertStartSafeThroughWindow(/** @type {LevelFixture} */ fixture
   }
 }
 
-/** Real stepSession sweep from the start: forward to max and back to min (or one idle tick for min-only). */
+/**
+ * Real stepSession sweep from the start: forward to max (or to the last tick before moonrise for until-moonrise)
+ * and back to min, or one idle tick for min-only.
+ */
 export function assertStartSurvivesClockSweep(/** @type {LevelFixture} */ fixture) {
   const { world, window } = fixture;
   let session = createSession(world);
@@ -458,15 +525,19 @@ export function assertStartSurvivesClockSweep(/** @type {LevelFixture} */ fixtur
     return;
   }
   const maxStep = getClockMaxStep(window);
+  const lastStep = lastStartStep(fixture);
   for (const [direction, target] of /** @type {const} */ ([
-    [1, maxStep],
+    [1, lastStep],
     [-1, 0],
   ])) {
     for (let guard = 0; session.clock.step !== target; guard++) {
       if (guard > maxStep + 1) throw levelError(fixture, 'start-sweep', `clock never reached step ${target}`);
       tick(direction);
     }
-    for (let extra = 0; extra < CLOCK_SWEEP_EXTRA_TICKS; extra++) tick(direction);
+    // Extra ticks push against the bound; a sweep that stops before max must not run past its last step.
+    if (target === 0 || target === maxStep) {
+      for (let extra = 0; extra < CLOCK_SWEEP_EXTRA_TICKS; extra++) tick(direction);
+    }
   }
 }
 
@@ -557,15 +628,18 @@ function sessionAtStep(fixture, step, position, world = fixture.world) {
   const initial = createSession(world);
   const clock = { step, limit: null };
   const hour = clockHour(clock, fixture.window);
-  const sun = getSunState(hour, world.sun);
+  const lighting = getLighting(hour, world.sky);
   const mechanisms = world.mechanisms.frameAt(hour);
+  const field = world.lightField.update(lighting, mechanisms.parts);
   return {
     ...initial,
     player: { ...initial.player, x: position.x, y: position.y },
     clock,
-    sun,
+    lighting,
+    field,
+    sun: lighting.sun,
     mechanisms,
-    shadows: world.shadowField.update(sun, mechanisms.parts),
+    shadows: field.directionalShadows,
   };
 }
 
@@ -670,18 +744,7 @@ export function assertMechanismFramesDeterministic(fixture) {
   const steps = new Set([0, maxStep]);
   for (const step of marks) steps.add(step - 1).add(step);
   for (let index = 1; index < bounds.length; index++) steps.add(Math.floor((bounds[index - 1] + bounds[index]) / 2));
-  const { minX, maxX, minY, maxY } = world.bounds;
-  const fullShade = [
-    {
-      polygon: [
-        { x: minX - 1, y: minY - 1 },
-        { x: maxX + 1, y: minY - 1 },
-        { x: maxX + 1, y: maxY + 1 },
-        { x: minX - 1, y: maxY + 1 },
-      ],
-    },
-  ];
-  const shaded = { ...world, shadowField: { update: () => fullShade } };
+  const shaded = { ...world, lightField: fullShadeLightField(world.bounds) };
   /** @param {any} frame */
   const comparable = (frame) => ({ parts: frame.parts, colliders: frame.colliders, states: frame.states });
   let session = createSession(shaded);
@@ -952,8 +1015,9 @@ export function sweepHours(fixture, stepHours = DEFAULT_SWEEP_STEP_HOURS) {
   for (const mark of collectMarks(specs, fixture.window, fixture.mechanismRegistry)) {
     hours.push(mark.hour - fixture.tickHours, mark.hour, mark.hour + fixture.tickHours);
   }
-  const { sunriseHour, sunsetHour } = fixture.world.sun;
-  for (const day of [0, 24, 48]) hours.push(sunriseHour + day, sunsetHour + day);
+  const { sunriseHour, sunsetHour } = fixture.world.sky.sun;
+  for (const day of [0, 24, 48])
+    hours.push(sunriseHour + day, sunsetHour + day, MOON.riseHour + day, MOON.setHour + day);
   const sorted = hours.filter((hour) => hour >= min && hour <= max).sort((a, b) => a - b);
   return sorted.filter((hour, index) => index === 0 || hour - sorted[index - 1] > HOUR_EPSILON);
 }

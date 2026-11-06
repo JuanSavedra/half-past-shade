@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DAYLIGHT } from '../config.js';
+import { DAYLIGHT, MOONLIGHT } from '../config.js';
 
 export function createDaylight(scene, renderer) {
   const ambient = new THREE.HemisphereLight();
@@ -14,12 +14,15 @@ export function createDaylight(scene, renderer) {
     sunColor: new THREE.Color(frame.sunColor),
   }));
   const sky = new THREE.Color();
-  let previousSun;
+  const moonColor = new THREE.Color(MOONLIGHT.color);
+  let previousLighting;
 
   return {
-    update(sun) {
-      if (sun === previousSun) return sun;
-      previousSun = sun;
+    /** Sky and ambient follow the sun's hour; the directional light follows the sun by day and the moon by night. */
+    update(lighting) {
+      if (lighting === previousLighting) return lighting;
+      previousLighting = lighting;
+      const { sun, moon } = lighting;
       const nextIndex = keyframes.findIndex((frame) => frame.hour > sun.hour);
       const from = keyframes[nextIndex - 1];
       const to = keyframes[nextIndex];
@@ -32,14 +35,21 @@ export function createDaylight(scene, renderer) {
       ambient.color.copy(from.ambientSky).lerp(to.ambientSky, blend);
       ambient.groundColor.copy(from.ambientGround).lerp(to.ambientGround, blend);
       ambient.intensity = THREE.MathUtils.lerp(from.ambientIntensity, to.ambientIntensity, blend);
-      sunlight.color.copy(from.sunColor).lerp(to.sunColor, blend);
-      sunlight.intensity = sun.isDaytime ? THREE.MathUtils.lerp(from.sunIntensity, to.sunIntensity, blend) : 0;
+      const moonlit = !sun.isDaytime && moon?.isUp;
+      const direction = moonlit ? moon.direction : sun.direction;
+      if (moonlit) {
+        sunlight.color.copy(moonColor);
+        sunlight.intensity = MOONLIGHT.intensity;
+      } else {
+        sunlight.color.copy(from.sunColor).lerp(to.sunColor, blend);
+        sunlight.intensity = sun.isDaytime ? THREE.MathUtils.lerp(from.sunIntensity, to.sunIntensity, blend) : 0;
+      }
       sunlight.position.set(
-        sun.direction.x * DAYLIGHT.sunDistance,
-        sun.direction.z * DAYLIGHT.sunDistance,
-        sun.direction.y * DAYLIGHT.sunDistance,
+        direction.x * DAYLIGHT.sunDistance,
+        direction.z * DAYLIGHT.sunDistance,
+        direction.y * DAYLIGHT.sunDistance,
       );
-      return sun;
+      return lighting;
     },
     dispose() {
       ambient.removeFromParent();

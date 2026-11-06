@@ -10,8 +10,10 @@ import {
 import { createMechanismSystem } from '../src/game/mechanisms.js';
 import { createSession, stepSession } from '../src/game/session.js';
 import { validateLevel } from '../src/level/validate.js';
-import { createShadowField, isPointInShadow } from '../src/shadow/query.js';
-import { clockHour, getClockMaxStep, hourToClockStep } from '../src/time/clock.js';
+import { createLightField, isPointInShadow } from '../src/shadow/query.js';
+import { sessionAtHour } from './helpers/light-fixtures.js';
+
+import { getClockMaxStep } from '../src/time/clock.js';
 import { getSunState } from '../src/time/sun.js';
 import testDoor from './fixtures/mechanisms/test-door.js';
 
@@ -46,27 +48,13 @@ function doorWorld(specs = [door()], colliders = []) {
     bounds: BOUNDS,
     time: TIME,
     colliders,
-    shadowField: createShadowField([SHELTER], BOUNDS),
+    lightField: createLightField([SHELTER], BOUNDS),
     mechanisms: createMechanismSystem({ specs, registry, staticColliders: colliders }),
   };
 }
 
 /** Session state at an unwrapped hour with the creature at `position`. */
-function sessionAt(world, hour, position = world.start) {
-  const initial = createSession(world);
-  const clock = { step: hourToClockStep(hour, world.time), limit: null };
-  const exact = clockHour(clock, world.time);
-  const sun = getSunState(exact, world.sun);
-  const mechanisms = world.mechanisms.frameAt(exact);
-  return {
-    ...initial,
-    player: { ...initial.player, ...position },
-    clock,
-    sun,
-    mechanisms,
-    shadows: world.shadowField.update(sun, mechanisms.parts),
-  };
-}
+const sessionAt = sessionAtHour;
 
 function run(session, input, steps, world) {
   let current = session;
