@@ -20,6 +20,84 @@ body {
   width: 100%;
   height: 100%;
 }
+.time-vignette {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.time-vignette__layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, transparent var(--vignette-inner), var(--vignette-color) 100%);
+}
+.time-vignette__layer.is-forward {
+  --vignette-color: var(--vignette-forward);
+}
+.time-vignette__layer.is-rewind {
+  --vignette-color: var(--vignette-rewind);
+}
+.time-vignette__layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  opacity: 0.5;
+  animation: time-vignette-pulse var(--vignette-pulse-seconds) ease-in-out infinite;
+}
+.time-vignette__layer.is-rewind::after {
+  animation-direction: reverse;
+}
+.time-vignette:not(.is-active) .time-vignette__layer::after,
+.time-vignette.is-blocked .time-vignette__layer::after {
+  animation-play-state: paused;
+}
+@keyframes time-vignette-pulse {
+  from {
+    transform: scale(calc(1 + var(--vignette-pulse-scale)));
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.interact-prompt {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--interact-fade-seconds) ease,
+    visibility 0s var(--interact-fade-seconds);
+}
+.interact-prompt.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.interact-prompt__label {
+  display: block;
+  padding: 5px 10px;
+  border: 1px solid var(--gold);
+  border-radius: 7px;
+  background: #f7dfb7;
+  color: var(--ink);
+  font:
+    14px 'Trebuchet MS',
+    sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 2px 7px #35233055;
+}
+@media (prefers-reduced-motion: reduce) {
+  .time-vignette__layer::after {
+    animation: none;
+  }
+  .interact-prompt {
+    transition: none;
+  }
+}
 .hud {
   position: fixed;
   inset: 0;

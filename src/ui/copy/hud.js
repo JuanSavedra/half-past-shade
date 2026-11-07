@@ -9,4 +9,5 @@ export const HUD_COPY = {
   zoom: 'Scroll to zoom',
   interactKey: 'E',
   toggleLamp: 'toggle a lamp (time still)',
+  interactPrompt: 'Press {interact}',
 };

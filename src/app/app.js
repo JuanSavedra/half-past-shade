@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CLOCK, FLOW, VIEW, SIM, HINTS, CRT, ENDING } from '../config.js';
+import { CLOCK, FLOW, VIEW, SIM, HINTS, CRT, ENDING, INTERACT_PROMPT } from '../config.js';
 import { resetAccumulator } from './fixed-step.js';
 import { frameSteps } from './pause.js';
 import { createSceneManager, LevelLoadError } from './scene-manager.js';
@@ -33,6 +33,8 @@ import { createCrumbleEffects } from '../fx/crumble.js';
 import { createPostprocess } from '../fx/postprocess.js';
 import { parseCrtOverride, resolveCrtEnabled } from '../fx/crt-settings.js';
 import { resolveShadowStyle } from '../shadow/style.js';
+import { createTimeVignette, resolveTimeFeedback } from '../fx/time-vignette.js';
+import { createInteractPrompt, resolveInteractPrompt } from '../fx/interact-prompt.js';
 import { createHud } from '../ui/hud.js';
 import { createCurtain } from '../ui/curtain.js';
 import { createAnnouncer } from '../ui/announcer.js';
@@ -126,6 +128,13 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
   const creature = createCreatureModel();
   const splashEffects = createSplashEffects();
   const crumbleEffects = createCrumbleEffects();
+  const interactPrompt = createInteractPrompt(canvas);
+  const timeVignette = createTimeVignette(canvas);
+  const promptPoint = new THREE.Vector3();
+  let canvasRect = canvas.getBoundingClientRect();
+  let promptLabel = '',
+    promptBindings = null,
+    promptDevice = null;
   scene.add(creature.root, splashEffects.root, crumbleEffects.root);
   const hud = createHud(canvas);
   const curtain = createCurtain();
@@ -260,6 +269,8 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
   }
 
   function clearInput() {
+    timeVignette.reset();
+    interactPrompt.reset();
     keyboard.clear();
     gamepad.clear();
     actionMemory = clearActionLatch(actionMemory);
@@ -287,6 +298,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     const [width, height] = viewportSize();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, VIEW.maxPixelRatio));
     renderer.setSize(width, height);
+    canvasRect = canvas.getBoundingClientRect();
     postprocess.setSize(width, height, renderer.getPixelRatio());
     current()?.view.cameraRig.resize(width, height);
   }
@@ -348,6 +360,9 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
    * @throws {LevelLoadError} when the level is unknown or invalid; the current stage stays loaded.
    */
   function loadLevel(levelId, devStart, options) {
+    timeVignette.reset();
+    interactPrompt.reset();
+    promptBindings = null;
     let start = devStart;
     if (import.meta.env.DEV && !start && pendingDevHour?.levelId === levelId) start = { rawHour: pendingDevHour.raw };
     const stage = sceneManager.load(levelId);
@@ -370,7 +385,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     stage.view.cameraRig.resize(...viewportSize());
     resetPresentation(session.player);
     daylight.update(session.lighting);
-    stage.view.update({ session, deltaSeconds: 0, instant: true, shadowStyle });
+    stage.view.update({ session, deltaSeconds: 0, instant: true, shadowStyle, exit: activeWorld.exit });
     nightSky.update(session.lighting, camera, daylight.skyColor);
     hud.update({
       session,
@@ -582,6 +597,8 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       instant: resetThisFrame,
       shadowStyle,
       reunionProgress,
+      exit: activeWorld.exit,
+      feedbackSeconds: frameRunning || ['victory', 'reunion'].includes(lifecycle.state.screen) ? renderSeconds : 0,
     });
     nightSky.update(lighting, camera, daylight.skyColor);
     creature.root.visible = alive;
@@ -603,6 +620,38 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     crumbleEffects.update(deathElapsed);
     hud.update({ session, hour, advancingTime, events: frameEvents, hints: stageHints.port.get().view, rewindPrompt });
     debug?.update({ session, stage: current(), exit: activeWorld.exit, events: frameEvents });
+    if (frameRunning && lifecycle.stepping) {
+      timeVignette.update({
+        ...resolveTimeFeedback(session, timeDirection, frameEvents),
+        deltaSeconds: renderSeconds,
+        instant: resetThisFrame,
+      });
+      const target = resolveInteractPrompt(session, timeDirection, frameEvents);
+      let visible = false,
+        left = 0,
+        top = 0;
+      if (target) {
+        promptPoint.set(target.x, target.h + INTERACT_PROMPT.headOffset, target.y).project(camera);
+        left = canvasRect.left + ((promptPoint.x + 1) * canvasRect.width) / 2;
+        top = canvasRect.top + ((1 - promptPoint.y) * canvasRect.height) / 2 + INTERACT_PROMPT.screenOffsetY;
+        visible =
+          promptPoint.z >= -1 &&
+          promptPoint.z <= 1 &&
+          left >= canvasRect.left &&
+          left <= canvasRect.right &&
+          top >= canvasRect.top &&
+          top <= canvasRect.bottom;
+      }
+      if (promptBindings !== bindings || promptDevice !== inputDevice) {
+        promptLabel = formatBindingText(COPY.interactPrompt, bindings, COPY.bindings, { device: inputDevice });
+        promptBindings = bindings;
+        promptDevice = inputDevice;
+      }
+      interactPrompt.update({ visible, label: promptLabel, left, top });
+    } else {
+      timeVignette.reset();
+      interactPrompt.reset();
+    }
     audio?.update();
     curtain.update(renderSeconds);
     notifyFrame({ deltaSeconds: renderSeconds, raw, running: stepping, pausePressed, gamepadDisconnected });
@@ -801,6 +850,8 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       debug?.dispose();
       daylight.dispose();
       nightSky.dispose();
+      timeVignette.dispose();
+      interactPrompt.dispose();
       for (const root of [creature.root, splashEffects.root, crumbleEffects.root]) disposeObject3D(root);
       for (const message of messages) message.remove();
       postprocess.dispose();
