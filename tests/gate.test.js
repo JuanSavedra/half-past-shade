@@ -10,6 +10,7 @@ import {
   resolveGate,
   resolveGatePlayer,
   validateGate,
+  validateRewindPrompt,
 } from '../src/mechanisms/gate.js';
 import { collectMarks } from '../src/mechanisms/registry.js';
 import { validateLevel } from '../src/level/validate.js';
@@ -63,6 +64,48 @@ const gatehouse = ({ gate = {}, structures = [], mechanisms, ...overrides } = {}
   ...overrides,
 });
 const fixture = (options) => fixtureFromLevel(gatehouse(options));
+
+describe('rewind lesson gate opt-in validation', () => {
+  it('accepts absent and boolean flags, without changing physical gate output', () => {
+    for (const rewindPrompt of [undefined, false, true]) {
+      const level = gatehouse({ gate: { rewindPrompt } });
+      expect(validateRewindPrompt(level.mechanisms[0], level)).toEqual([]);
+      expect(resolveGate(level.mechanisms[0], 10.5)).toEqual(resolveGate(PORTCULLIS, 10.5));
+      expect(validateLevel(level).ok).toBe(true);
+    }
+  });
+  it('rejects non-boolean opt-ins through the registered level validator', () => {
+    const level = gatehouse({ gate: { rewindPrompt: 'yes' } });
+    expect(validateLevel(level).errors.some((error) => error.message.includes('rewindPrompt must be a boolean'))).toBe(
+      true,
+    );
+  });
+  it('rejects only the second opted-in mechanism and supports a copied spec', () => {
+    const first = { ...PORTCULLIS, rewindPrompt: true };
+    const second = { ...first, id: 'second', x: 8 };
+    const level = gatehouse({ mechanisms: [first, second] });
+    expect(validateRewindPrompt(first, level)).toEqual([]);
+    const message = 'only one mechanism may set rewindPrompt (already set by "portcullis")';
+    expect(validateRewindPrompt(second, level)).toEqual([message]);
+    expect(validateRewindPrompt({ ...second }, level)).toEqual([message]);
+  });
+  it('requires opposite start and exit sides on the thickness axis, including points on the plane', () => {
+    const spec = { ...PORTCULLIS, rewindPrompt: true };
+    const message = 'rewindPrompt requires start and exit on opposite sides of the gate plane';
+    for (const x of [spec.x, 9])
+      expect(validateRewindPrompt(spec, gatehouse({ start: { x, y: 1 } }))).toContain(message);
+    expect(validateRewindPrompt(spec, gatehouse({ exit: { x: spec.x, y: 1 } }))).toContain(message);
+    const horizontal = { ...spec, w: 3, d: 0.3 };
+    expect(validateRewindPrompt(horizontal, gatehouse({ start: { x: 2, y: -2 }, exit: { x: 12, y: 3 } }))).toEqual([]);
+    expect(validateRewindPrompt(horizontal, gatehouse({ start: { x: 2, y: 2 }, exit: { x: 12, y: 3 } }))).toContain(
+      message,
+    );
+    expect(validateRewindPrompt(spec, { start: null, exit: null })).toEqual([]);
+    const noExit = gatehouse({ gate: { rewindPrompt: true } });
+    delete noExit.exit;
+    expect(validateLevel(noExit).errors.some((error) => error.message.includes(message))).toBe(true);
+  });
+});
 
 const advance = { movement: { x: 0, y: 0, timeMode: true }, timeDirection: 1, restart: false };
 const rewind = { ...advance, timeDirection: -1 };

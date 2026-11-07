@@ -36,3 +36,27 @@ export function formatActionBinding(bindings, action, device, names, layoutMap =
   const binding = bindings[action].find((entry) => entry.device === device);
   return binding ? formatBinding(binding, names, layoutMap) : names.unbound;
 }
+
+/**
+ * Shared action tokens in player-facing copy; unknown tokens remain intact.
+ * @param {string} text @param {import('./bindings.js').BindingMap} bindings @param {BindingNames} names
+ * @param {{device?:'keyboard'|'gamepad', allSlots?:boolean, separator?:string}} [options]
+ */
+export function formatBindingText(
+  text,
+  bindings,
+  names,
+  { device = 'keyboard', allSlots = false, separator = ' / ' } = {},
+) {
+  return text.replace(/\{(\w+)\}/g, (token, key) => {
+    if (!Object.hasOwn(bindings, key)) return token;
+    const action = /** @type {import('./bindings.js').BindingAction} */ (key);
+    if (!allSlots) return formatActionBinding(bindings, action, device, names);
+    return (
+      bindings[action]
+        .filter((binding) => binding.device === device)
+        .map((binding) => formatBinding(binding, names))
+        .join(separator) || names.unbound
+    );
+  });
+}

@@ -251,6 +251,12 @@ Hint is always available between Restart and Options in pause, including a fallb
 
 `game/hints.js` counts only `died` events. The HUD offers the first hint after three deaths and the next after six, hides the notice during crumbling or after completion, and stops offering once all hints are revealed. Clicking the notice pauses and opens the card. Device-wide Hint notice in Options hides only that notice. R, pause Restart, death resets, and Options preserve the current attempt; a successful stage load (including the same stage or HMR) starts fresh. Hint state stays out of the session and saves. Stage hint text supports action tokens such as `{interact}`, formatted from the current keyboard bindings.
 
+### Rewind lesson
+
+The Gatehouse portcullis opts into a single, non-modal rewind card with `rewindPrompt: true`. It appears only when that gate closes while time advances and the creature's resulting center is on the side opposite the exit, including after a push. The card uses the current rewind binding and Hold/Toggle wording. Its action tokens use the same formatter as progressive hints.
+
+The app checks adjacent fixed steps and saves `rewindCardSeen` immediately in the active profile. Other profiles retain their own first lesson; a development preview without a profile shows it once per stage load. Death and R preserve a visible card and do not count as rewinding. It hides after 0.25 game hours of actual accumulated rewind or stage completion, and unloading discards it. The opt-in is limited to one gate per stage, with start and exit on opposite sides of its thickness plane. It changes no gate physics, shadows, or clock rules. Pure tests cover these triggers, persistence, accumulated rewind, validation, and a real session closing and reopening the gate.
+
 ### Castle map
 
 The Climb replaces the temporary continuation panel with a static SVG castle in cross section above the opening grass and forest islands. Real HTML buttons follow the available campaign order, with locked, open, and cleared states derived from the existing progress queries. Pending stages and extras never enter the map. The pure model in `ui/castle-map.js` validates position coverage and chooses an unlocked initial focus: remembered stage, current paused stage, first open stage, or the final cleared stage. Model tests protect these rules without testing appearance.

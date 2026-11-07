@@ -6,7 +6,7 @@ import { createSceneManager, LevelLoadError } from './scene-manager.js';
 import { disposeObject3D } from './dispose.js';
 import { createKeyboard } from '../input/keyboard.js';
 import { applyBindingOverrides } from '../input/bindings.js';
-import { formatBinding } from '../input/binding-labels.js';
+import { formatBindingText } from '../input/binding-labels.js';
 import { inputPrefsFromSettings } from './settings.js';
 import { createGamepadSource } from '../input/gamepad.js';
 import { createActionMemory, clearActionLatch, resolveActions } from '../input/actions.js';
@@ -20,6 +20,7 @@ import { createSession, stepSession } from '../game/session.js';
 import { stageRuleOverrides } from '../game/rules.js';
 import { EVENT, hasEvent } from '../game/events.js';
 import { createHintState, stepHints, revealNextHint, getHintView } from '../game/hints.js';
+import { createRewindPrompt, stepRewindPrompt, REWIND_CARD_FLAG } from '../game/rewind-prompt.js';
 import { clockHour } from '../time/clock.js';
 import { buildLevelView } from '../world/scene-builder.js';
 import { createDaylight } from '../world/daylight.js';
@@ -158,15 +159,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
     const texts = resolveStageCopy(levelId).hints;
     const rules = { offerAfterDeaths: HINTS.offerAfterDeaths, available: texts.length };
     const formatHint = (text) =>
-      text.replace(/\{(\w+)\}/g, (token, action) => {
-        if (!Object.hasOwn(bindings, action)) return token;
-        return (
-          bindings[action]
-            .filter((binding) => binding.device === 'keyboard')
-            .map((binding) => formatBinding(binding, COPY.bindings))
-            .join(COPY.pause.keyJoin) || COPY.bindings.unbound
-        );
-      });
+      formatBindingText(text, bindings, COPY.bindings, { allSlots: true, separator: COPY.pause.keyJoin });
     /** @type {HintsPort} */
     const port = {
       get: () => ({ view: getHintView(state, rules), texts: texts.map(formatHint) }),
@@ -191,6 +184,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
     };
   }
   let stageHints = null;
+  let rewindPrompt = null;
   const sceneManager = createSceneManager({
     registry: managerRegistry,
     previousStageIds: (levelId) => previousStageIds(levelRegistry.order, levelId),
@@ -206,6 +200,11 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
         hintsPort: attempt.port,
         requestPause: () => lifecycle.dispatch({ type: 'pause' }),
         announce: announcer.say,
+        getControls: () => ({ bindings, shiftMode: prefs.shiftMode }),
+        onControlsChange: (listener) =>
+          settingsService.subscribe((_settings, changed) => {
+            if (changed.includes('bindings') || changed.includes('shiftMode')) listener();
+          }),
       });
       stageHints = attempt;
       return view;
@@ -322,6 +321,9 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
     if (import.meta.env.DEV && !start && pendingDevHour?.levelId === levelId) start = { rawHour: pendingDevHour.raw };
     const stage = sceneManager.load(levelId);
     session = createSession(stage.world, { ruleOverrides: stageRuleOverrides(options) });
+    rewindPrompt = createRewindPrompt(stage.level, {
+      seen: progress.getFlag(progress.getActiveProfile(saveStore.get()), REWIND_CARD_FLAG),
+    });
     let positionKept = false;
     if (import.meta.env.DEV && start) {
       pendingDevHour = null;
@@ -336,7 +338,14 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
     resetPresentation(session.player);
     daylight.update(session.lighting);
     stage.view.update({ session, deltaSeconds: 0, instant: true });
-    hud.update({ session, hour: hourOf(), advancingTime: false, events: [], hints: stageHints.port.get().view });
+    hud.update({
+      session,
+      hour: hourOf(),
+      advancingTime: false,
+      events: [],
+      hints: stageHints.port.get().view,
+      rewindPrompt,
+    });
     debug?.setStage(levelId);
     return { positionKept };
   }
@@ -350,6 +359,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
   function unloadLevel() {
     sceneManager.unload();
     stageHints = null;
+    rewindPrompt = null;
     session = undefined;
     creature.root.visible = false;
     splashEffects.reset();
@@ -468,6 +478,12 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
       const edges = i === 0 ? lifecycle.takeEdges() : { restart: false, interact: false };
       const input = { movement, timeDirection, ...edges };
       const result = stepSession(session, input, SIM.stepSeconds, stage.world);
+      const prompt = stepRewindPrompt(rewindPrompt, session, result.session, result.events);
+      rewindPrompt = prompt.state;
+      if (prompt.shown) {
+        saveStore.update((save, now) => progress.setFlag(save, REWIND_CARD_FLAG, true, now));
+        saveStore.commitIfDirty();
+      }
       session = result.session;
       frameEvents.push(...result.events);
     }
@@ -497,7 +513,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
     creature.update(state, elapsedSeconds, presentationSeconds);
     splashEffects.update(state, presentationSeconds, alive);
     crumbleEffects.update(deathElapsed);
-    hud.update({ session, hour, advancingTime, events: frameEvents, hints: stageHints.port.get().view });
+    hud.update({ session, hour, advancingTime, events: frameEvents, hints: stageHints.port.get().view, rewindPrompt });
     debug?.update({ session, stage: current(), events: frameEvents });
     curtain.update(renderSeconds);
     notifyFrame({ deltaSeconds: renderSeconds, raw, running: stepping, pausePressed, gamepadDisconnected });

@@ -320,7 +320,7 @@
  * @typedef {{ mechanismId: string, from: Point2, to: Point2 }} MechanismPush
  * Portcullis gate (src/mechanisms/gate.js): w !== d; the smaller side is the thickness and pushTo lies on its axis.
  * Open while openFrom <= hour < openTo.
- * @typedef {{ id: string, type: 'gate', x: number, y: number, w: number, d: number, h: number, openFrom: number, openTo: number, pushTo: '+x' | '-x' | '+y' | '-y', bars?: number }} GateDef
+ * @typedef {{ id: string, type: 'gate', x: number, y: number, w: number, d: number, h: number, openFrom: number, openTo: number, pushTo: '+x' | '-x' | '+y' | '-y', bars?: number, rewindPrompt?: boolean }} GateDef
  * @typedef {{ open: boolean, lift: number }} GateState lift: cosmetic bar lift in [0, 1].
  * Awning (src/mechanisms/awning.js): x, y, w, d is the fully extended rectangle; the fabric unrolls from the anchor
  * edge (depth d for north/south, w for east/west) and never collides; posts sit on the anchor-edge corners.
