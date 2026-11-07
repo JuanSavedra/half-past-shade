@@ -6,7 +6,7 @@
 // Implemented menu screens suspend the stage. Screens still missing their views retain the temporary fallback:
 // they keep the loaded stage on screen and playable instead. On those held screens the loaded stage keeps stepping (so
 // a completed stage stays frozen), the flow's timer is held, and unloadStage is deferred.
-import { createFlowState, isSimulationRunning, reduce } from './flow.js';
+import { createFlowState, isSimulationRunning, reduce, screenTicks } from './flow.js';
 import { applySaveEffect, profileFlowContext } from './save-effects.js';
 import { createStageLoader } from './stage-loader.js';
 import { isCampaignStage } from '../game/campaign.js';
@@ -263,7 +263,8 @@ export function createStageLifecycle(deps) {
      * @param {number} seconds Real frame seconds.
      */
     beginFrame(seconds) {
-      if (!isHeld(controller.getState().screen)) dispatch({ type: 'tick', seconds });
+      // Other screens return the same state for a tick; skipping it avoids rebuilding the flow context every frame.
+      if (screenTicks(controller.getState().screen)) dispatch({ type: 'tick', seconds });
       loader.update(seconds);
     },
     /**

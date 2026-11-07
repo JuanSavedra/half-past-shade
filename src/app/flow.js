@@ -32,6 +32,9 @@ export const SCREENS = Object.freeze([
 /** Screens whose timers keep running and that ignore `pause`. @type {readonly FlowScreen[]} */
 export const TIMED_SCREENS = Object.freeze(['victory', 'transition', 'reunion']);
 
+/** Screens whose state advances with `tick`; every other screen returns the same state for it. @type {readonly FlowScreen[]} */
+export const TICKING_SCREENS = Object.freeze([...TIMED_SCREENS, 'immunityLap']);
+
 /** @type {readonly FatalReason[]} */
 const FATAL_REASONS = Object.freeze(['webgl', 'contextLost', 'stageLoad']);
 
@@ -71,6 +74,14 @@ export function isSimulationRunning(state) {
  */
 export function isTimedScreen(screen) {
   return TIMED_SCREENS.includes(screen);
+}
+
+/**
+ * @param {FlowScreen} screen
+ * @returns {boolean} True when a `tick` can change the state, so the controller may skip it elsewhere.
+ */
+export function screenTicks(screen) {
+  return TICKING_SCREENS.includes(screen);
 }
 
 /**

@@ -35,6 +35,8 @@ export function createScreenHost({
   return {
     render(state) {
       const module = registry.get(state.screen);
+      // Viewless screens (playing, the immunity lap) change state every frame through timers: nothing to render.
+      if (!mounted && !module && lastScreen === state.screen) return;
       const props = {
         state,
         copy: COPY,
@@ -47,7 +49,6 @@ export function createScreenHost({
         mounted.instance.update(props);
         return;
       }
-      if (!mounted && !module && lastScreen === state.screen) return;
       unmount();
       lastScreen = state.screen;
       if (module) {

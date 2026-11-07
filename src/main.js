@@ -120,10 +120,17 @@ function mountGame() {
     },
   });
   const sync = (state, previous) => {
-    const nextAudioView = { screen: state.screen, returnTo: state.returnTo, running: isSimulationRunning(state) };
-    audio.handle(mapFlowChange(audioView, nextAudioView));
-    audio.setMode(audioMode(nextAudioView, document.hidden));
-    audioView = nextAudioView;
+    // Timer-only changes (victory, reunion, the immunity lap) arrive every frame and leave the audio view as is.
+    if (
+      audioView?.screen !== state.screen ||
+      audioView.returnTo !== state.returnTo ||
+      audioView.running !== isSimulationRunning(state)
+    ) {
+      const nextAudioView = { screen: state.screen, returnTo: state.returnTo, running: isSimulationRunning(state) };
+      audio.handle(mapFlowChange(audioView, nextAudioView));
+      audio.setMode(audioMode(nextAudioView, document.hidden));
+      audioView = nextAudioView;
+    }
     if (state.screen !== previous?.screen) pausedSeconds = 0;
     freshPause = state.screen === 'paused' && previous && isSimulationRunning(previous);
     host.render(state);

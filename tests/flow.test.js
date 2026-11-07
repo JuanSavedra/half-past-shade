@@ -7,6 +7,7 @@ import {
   isSimulationRunning,
   isTimedScreen,
   reduce,
+  screenTicks,
 } from '../src/app/flow.js';
 
 const ORDER = Object.freeze(['first', 'second', 'third', 'summit']);
@@ -487,6 +488,19 @@ describe('app flow: timed screens and ending', () => {
       expect(result.state).toBe(state);
       expect(result.effects).toEqual([]);
     }
+  });
+
+  it('ignores tick on every screen the controller skips ticking', () => {
+    // The lifecycle dispatches tick only where screenTicks is true, so every other screen must not depend on it.
+    for (const screen of SCREENS.filter((candidate) => !screenTicks(candidate))) {
+      for (const stageId of [null, 'first-shade']) {
+        const state = { ...createFlowState(), screen, stageId, resumeTo: screen === 'paused' ? 'immunityLap' : null };
+        const result = step(state, { type: 'tick', seconds: 100 });
+        expect(result.state).toBe(state);
+        expect(result.effects).toEqual([]);
+      }
+    }
+    for (const screen of ['victory', 'transition', 'reunion', 'immunityLap']) expect(screenTicks(screen)).toBe(true);
   });
 
   it('treats a negative or invalid tick as zero seconds', () => {
