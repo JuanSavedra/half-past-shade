@@ -1,33 +1,43 @@
 import { selectActivePad, readGamepad } from './gamepad-state.js';
 
+const IDLE = Object.freeze({ state: null, disconnected: false });
+
 /** One polling source shared by gameplay, menu navigation, and remapping capture. */
 export function createGamepadSource({ getGamepads = () => navigator.getGamepads?.() ?? [], target = window } = {}) {
   let memory = null;
   let activeId = null;
   let blocked = false;
   let disposed = false;
-  const onConnection = () => {};
+  function readPads() {
+    try {
+      return [...getGamepads()];
+    } catch {
+      return [];
+    }
+  }
+  // The hardware is read only while a controller may be connected: a page reload or rebuild sees pads the
+  // browser already exposes, and later ones announce themselves through `gamepadconnected`.
+  let polling = readPads().some((pad) => pad?.connected);
+  const onConnection = () => {
+    polling = true;
+  };
   target.addEventListener('gamepadconnected', onConnection);
   target.addEventListener('gamepaddisconnected', onConnection);
   return {
     clear() {
-      blocked = true;
+      if (polling) blocked = true;
     },
     snapshot() {
-      if (disposed) return { state: null, disconnected: false };
-      let pads;
-      try {
-        pads = [...getGamepads()];
-      } catch {
-        pads = [];
-      }
-      const pad = selectActivePad(pads);
+      if (disposed || !polling) return IDLE;
+      const pad = selectActivePad(readPads());
       if (!pad) {
         const disconnected = activeId !== null;
         activeId = null;
         memory = null;
         blocked = false;
-        return { state: null, disconnected };
+        // Report the loss once, then sleep until the browser announces another controller.
+        polling = false;
+        return disconnected ? { state: null, disconnected } : IDLE;
       }
       // Include the slot: two identical controller models still have independent edge memories.
       const identity = `${pad.index}:${pad.id}`;

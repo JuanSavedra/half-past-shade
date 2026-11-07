@@ -38,23 +38,27 @@ export function readGamepad(pad, previous, config = GAMEPAD) {
     axes[i] = pair.x;
     if (i + 1 < axes.length) axes[i + 1] = pair.y;
   }
-  const buttonsDown = new Set(buttons.flatMap((value, index) => (value >= config.buttonThreshold ? [index] : [])));
-  const axesDown = new Set(
-    axes.flatMap((value, index) =>
-      [-1, 1]
-        .filter((direction) => value * direction >= config.axisThreshold)
-        .map((direction) => axisKey(index, direction)),
-    ),
-  );
   const priming = previous === null || previous.id !== pad.id;
-  const state = {
-    id: pad.id,
-    buttons,
-    axes,
-    buttonsDown,
-    axesDown,
-    pressedButtons: new Set([...buttonsDown].filter((index) => !priming && !previous?.buttonsDown.has(index))),
-    pressedAxes: new Set([...axesDown].filter((key) => !priming && !previous?.axesDown.has(key))),
-  };
+  /** @type {Set<number>} */
+  const buttonsDown = new Set();
+  /** @type {Set<number>} */
+  const pressedButtons = new Set();
+  for (let index = 0; index < buttons.length; index++) {
+    if (buttons[index] < config.buttonThreshold) continue;
+    buttonsDown.add(index);
+    if (!priming && !previous?.buttonsDown.has(index)) pressedButtons.add(index);
+  }
+  /** @type {Set<string>} */
+  const axesDown = new Set();
+  /** @type {Set<string>} */
+  const pressedAxes = new Set();
+  for (let index = 0; index < axes.length; index++) {
+    const direction = axes[index] >= config.axisThreshold ? 1 : axes[index] <= -config.axisThreshold ? -1 : 0;
+    if (!direction) continue;
+    const key = axisKey(index, direction);
+    axesDown.add(key);
+    if (!priming && !previous?.axesDown.has(key)) pressedAxes.add(key);
+  }
+  const state = { id: pad.id, buttons, axes, buttonsDown, axesDown, pressedButtons, pressedAxes };
   return { state, memory: { id: pad.id, buttonsDown, axesDown } };
 }

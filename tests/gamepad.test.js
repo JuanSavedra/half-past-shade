@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { applyRadialDeadZone, selectActivePad, readGamepad } from '../src/input/gamepad-state.js';
+import { createGamepadSource } from '../src/input/gamepad.js';
 import { resolveActions } from '../src/input/actions.js';
 import { applyBindingOverrides, DEFAULT_BINDINGS } from '../src/input/bindings.js';
 import { createMenuMemory, resolveMenuActions } from '../src/input/menu-actions.js';
@@ -88,6 +89,52 @@ describe('controller input', () => {
         actions.memory,
       ).timeDirection,
     ).toBe(0);
+  });
+});
+describe('controller polling source', () => {
+  function fakeBrowser(initialPads = []) {
+    const listeners = new Map();
+    const browser = {
+      pads: initialPads,
+      reads: 0,
+      getGamepads: () => {
+        browser.reads += 1;
+        return browser.pads;
+      },
+      target: {
+        addEventListener: (type, listener) => listeners.set(type, listener),
+        removeEventListener: (type) => listeners.delete(type),
+      },
+      emit: (type) => listeners.get(type)?.(),
+    };
+    return browser;
+  }
+
+  it('reads no hardware until a controller connects, then reports its loss once', () => {
+    const browser = fakeBrowser();
+    const source = createGamepadSource(browser);
+    const readsAtCreation = browser.reads;
+    expect(source.snapshot()).toEqual({ state: null, disconnected: false });
+    expect(browser.reads).toBe(readsAtCreation);
+
+    browser.pads = [pad({ 0: 1 })];
+    browser.emit('gamepadconnected');
+    expect(source.snapshot().state?.buttonsDown.has(0)).toBe(true);
+
+    browser.pads = [null];
+    browser.emit('gamepaddisconnected');
+    expect(source.snapshot()).toEqual({ state: null, disconnected: true });
+    const readsAfterLoss = browser.reads;
+    expect(source.snapshot()).toEqual({ state: null, disconnected: false });
+    expect(browser.reads).toBe(readsAfterLoss);
+  });
+
+  it('reads a controller the browser already exposes when the source is created', () => {
+    const browser = fakeBrowser([pad({}, [1, 0, 0, 0])]);
+    const source = createGamepadSource(browser);
+    expect(source.snapshot().state?.axesDown.has('0:1')).toBe(true);
+    browser.pads = [];
+    expect(source.snapshot().disconnected).toBe(true);
   });
 });
 describe('controller menu navigation', () => {
