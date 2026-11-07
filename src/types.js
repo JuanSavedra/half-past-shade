@@ -197,6 +197,8 @@
  * @typedef {{ kind: 'flag', x: number, y: number, radius: number }} FlagExit
  * @typedef {Rect & { kind?: 'rect' }} RectExit
  * @typedef {FlagExit | RectExit} LevelExit
+ * @typedef {Point3} CompanionDef
+ * @typedef {{companion: CompanionDef, lapStart: Point2, lapExit: Rect}} EndingDef
  */
 
 /**
@@ -206,6 +208,7 @@
  * @property {Point2} start
  * @property {Bounds} bounds
  * @property {LevelExit} [exit]
+ * @property {EndingDef | null} [ending]
  * @property {Rect[]} colliders
  * @property {LightFieldBuilder} lightField
  * @property {TimeWindow} [time] Defaults to CLOCK.defaultWindow.
@@ -256,6 +259,7 @@
  * @property {Bounds} bounds
  * @property {Point2} [start]
  * @property {LevelExit} [exit]
+ * @property {EndingDef} [ending]
  * @property {TimeWindow} [time]
  * @property {LevelSun} [sun]
  * @property {LevelMoon | null} [moon] Absent = default moon; null = stage without a moon.
@@ -296,7 +300,7 @@
  * A rectangle drawn as a drop in the ground (chasm). Presentation only; never an occluder.
  * @typedef {{ structureId: string, x: number, y: number, w: number, d: number }} VoidRect
  * @typedef {{ parts: Part[], colliders: Part[], covers: Cover[], voids?: VoidRect[] }} PieceResult
- * @typedef {{ parts: Part[], colliders: Part[], covers: Cover[], voids: VoidRect[], bounds: Bounds, level: Level, mechanisms: MechanismData[], lamps: Lamp[] }} CompiledLevel
+ * @typedef {{ parts: Part[], colliders: Part[], covers: Cover[], voids: VoidRect[], bounds: Bounds, level: Level, mechanisms: MechanismData[], lamps: Lamp[], ending: EndingDef | null }} CompiledLevel
  *   voids: every piece's voids in structure order, for the presentation only.
  *   mechanisms: shallow copy of level.mechanisms (specs unchanged); never compiled into static parts.
  *   lamps: copies of level.lamps in level order; each lamp's post (role 'lamp-post', structureId = lamp id) is
@@ -521,13 +525,14 @@
  * @typedef {{ type: 'persistSave' }} PersistSaveEffect
  * @typedef {{ type: 'showHint', stageId: string }} ShowHintEffect
  * @typedef {{ type: 'playReunion', stageId: string }} PlayReunionEffect
+ * @typedef {{ type: 'beginImmunityLap', stageId: string }} BeginImmunityLapEffect
  * @typedef {{ type: 'clearInput' }} ClearInputEffect Held keys and the time latch.
  * @typedef {{ type: 'resetFrameTiming' }} ResetFrameTimingEffect Fixed-step accumulator and previous frame time.
  * @typedef {{ type: 'announce', key: AnnounceKey }} AnnounceEffect Screen-reader message; its text lives in ui/copy.
  * @typedef {StartStageEffect | RestartStageEffect | UnloadStageEffect | RecordCompletionEffect
  *   | MarkCampaignCompleteEffect | MarkReunionSeenEffect | CreateProfileEffect | SelectProfileEffect
  *   | DeleteProfileEffect | PersistSaveEffect | ShowHintEffect | PlayReunionEffect | ClearInputEffect
- *   | ResetFrameTimingEffect | AnnounceEffect} FlowEffect
+ *   | ResetFrameTimingEffect | AnnounceEffect | BeginImmunityLapEffect} FlowEffect
  * @typedef {{ state: FlowState, effects: FlowEffect[] }} FlowResult
  */
 

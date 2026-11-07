@@ -126,13 +126,13 @@ describe('save effects', () => {
     const completed = reduce(playing, { type: 'stageCompleted', stageId: 'summit' }, flowContext(store.get()));
     runSaveEffects(store, completed.effects);
     const first = adapter.dump()[saveKeys('fx').main];
-    expect(JSON.parse(first).slots[0].flags).toEqual({ campaignComplete: true });
+    expect(JSON.parse(first).slots[0].flags).toEqual({ campaignComplete: true, endingSeen: true });
     expect(JSON.parse(first).slots[0].stages.summit).toEqual({ completed: true, firstCompletedAt: T0 });
     store.update((save) => applySaveEffect(save, { type: 'recordCompletion', stageId: 'summit' }, T1));
     runSaveEffects(store, completed.effects.slice(1));
     const repeat = JSON.parse(adapter.dump()[saveKeys('fx').main]).slots[0];
     expect(repeat.stages.summit).toEqual({ completed: true, firstCompletedAt: T0 });
-    expect(repeat.flags).toEqual({ campaignComplete: true });
+    expect(repeat.flags).toEqual({ campaignComplete: true, endingSeen: true });
     expect(store.dirty).toBe(false);
   });
 });

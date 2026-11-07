@@ -10,10 +10,11 @@ import {
   firstEmptySlot,
   getActiveProfile,
   getFlag,
+  markCampaignComplete,
+  markReunionSeen,
   isStageUnlocked,
   recordStageComplete,
   selectProfile,
-  setFlag,
   setLastStage,
 } from '../game/progress.js';
 
@@ -66,7 +67,7 @@ export function profileFlowContext(save, order) {
  * no free slot, no active profile), return the same reference.
  * - createProfile: the chosen empty slot (or the first empty slot), made active.
  * - recordCompletion: completion plus the map cursor (lastStageId) on the active profile.
- * - markCampaignComplete: the campaignComplete flag (idempotent).
+ * - markCampaignComplete: the campaignComplete and endingSeen flags (idempotent).
  * - markReunionSeen: the reunionSeen flag, which allows skipping the reunion afterwards.
  * @param {SaveData} save
  * @param {FlowEffect} effect
@@ -90,9 +91,9 @@ export function applySaveEffect(save, effect, now) {
     case 'recordCompletion':
       return setLastStage(recordStageComplete(save, effect.stageId, now), effect.stageId, now);
     case 'markCampaignComplete':
-      return setFlag(save, PROFILE_FLAGS.campaignComplete, true, now);
+      return markCampaignComplete(save, now);
     case 'markReunionSeen':
-      return setFlag(save, PROFILE_FLAGS.reunionSeen, true, now);
+      return markReunionSeen(save, now);
     default:
       return save;
   }

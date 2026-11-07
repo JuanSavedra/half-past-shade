@@ -9,6 +9,8 @@ import {
   firstEmptySlot,
   getActiveProfile,
   getFlag,
+  markCampaignComplete,
+  markReunionSeen,
   isStageCompleted,
   isStageUnlocked,
   listProfiles,
@@ -25,6 +27,25 @@ const T0 = '2026-11-04T12:00:00.000Z';
 const T1 = '2026-11-04T12:05:00.000Z';
 const T2 = '2026-11-04T12:10:00.000Z';
 const ORDER = Object.freeze(['first-shade', 'forest-entrance', 'gatehouse', 'summit']);
+
+describe('ending progress', () => {
+  it('marks the active profile ending without affecting another profile and is idempotent', () => {
+    const save = createProfile(createProfile(createDefaultSave(T0), 0, 'First', T0), 1, 'Second', T0);
+    const complete = markCampaignComplete(save, T1);
+    expect(complete.slots[1].flags).toMatchObject({ endingSeen: true, campaignComplete: true });
+    expect(complete.slots[0]).toBe(save.slots[0]);
+    expect(save.slots[1].flags.endingSeen).toBeUndefined();
+    expect(markCampaignComplete(complete, T2)).toBe(complete);
+    const seen = markReunionSeen(complete, T1);
+    expect(seen.slots[1].flags.reunionSeen).toBe(true);
+    expect(markReunionSeen(seen, T2)).toBe(seen);
+  });
+  it('does not write ending flags without an active profile', () => {
+    const save = createDefaultSave(T0);
+    expect(markCampaignComplete(save, T1)).toBe(save);
+    expect(markReunionSeen(save, T1)).toBe(save);
+  });
+});
 
 function deepFreeze(value) {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {

@@ -5,8 +5,7 @@
 //
 // Implemented menu screens suspend the stage. Screens still missing their views retain the temporary fallback:
 // they keep the loaded stage on screen and playable instead. On those held screens the loaded stage keeps stepping (so
-// a completed stage stays frozen until R, as before), the flow's timer is held (so the unimplemented reunion never
-// starts the immunity lap), and unloadStage is deferred.
+// a completed stage stays frozen), the flow's timer is held, and unloadStage is deferred.
 import { createFlowState, isSimulationRunning, reduce } from './flow.js';
 import { applySaveEffect, profileFlowContext } from './save-effects.js';
 import { createStageLoader } from './stage-loader.js';
@@ -22,16 +21,7 @@ import { createEffectRunner } from './effects.js';
  */
 
 /** Screens that have no view yet; see the temporary path above. @type {readonly FlowScreen[]} */
-export const HELD_SCREENS = Object.freeze([
-  'title',
-  'profiles',
-  'profileCreate',
-  'levelSelect',
-  'paused',
-  'options',
-  'reunion',
-  'credits',
-]);
+export const HELD_SCREENS = Object.freeze(['title', 'profiles', 'profileCreate', 'levelSelect', 'paused', 'options']);
 
 /** Flow effects that change the save document. */
 const SAVE_EFFECTS = new Set([
@@ -55,6 +45,7 @@ const SAVE_EFFECTS = new Set([
  * @property {() => void} [unloadStage]
  * @property {() => void} [flushSettings] Merge pending settings before committing the current save.
  * @property {(stageId: string) => void} [playReunion]
+ * @property {(stageId: string) => boolean | void} [beginImmunityLap] False requests the compatibility immune load.
  * @property {(stageId: string) => void} [showHint]
  * @property {(result: SaveCommitResult) => void} [commitFailed] A write failed for a reason other than not-persistent.
  * @property {(error: unknown, stageId: string) => void} [loadFailed]
@@ -131,6 +122,12 @@ export function createStageLifecycle(deps) {
       case 'playReunion':
         ports.playReunion?.(effect.stageId);
         return;
+      case 'beginImmunityLap':
+        if (!ports.beginImmunityLap || ports.beginImmunityLap(effect.stageId) === false) {
+          ports.stageEntering?.(effect.stageId);
+          loader.request(effect.stageId, { immune: true });
+        }
+        return;
       case 'showHint':
         ports.showHint?.(effect.stageId);
         return;
@@ -190,6 +187,7 @@ export function createStageLifecycle(deps) {
     'restartStage',
     'unloadStage',
     'playReunion',
+    'beginImmunityLap',
     'showHint',
     'clearInput',
     'resetFrameTiming',

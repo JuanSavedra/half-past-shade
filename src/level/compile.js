@@ -69,6 +69,13 @@ export function compileLevel(level, { kit = KIT } = {}) {
     level: source,
     mechanisms: [...(source.mechanisms ?? [])],
     lamps,
+    ending: source.ending
+      ? Object.freeze({
+          companion: Object.freeze({ ...source.ending.companion }),
+          lapStart: Object.freeze({ ...source.ending.lapStart }),
+          lapExit: Object.freeze({ ...source.ending.lapExit }),
+        })
+      : null,
   };
 }
 

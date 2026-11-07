@@ -420,14 +420,14 @@ function onTransition(state, event) {
 /**
  * @param {FlowState} state
  * @param {FlowEffect[]} profile
- * @returns {FlowResult} Starts the immune lap by reloading the final stage without light death.
+ * @returns {FlowResult} Resumes the completed scene in place without light death.
  */
 function startImmunityLap(state, profile) {
   const stageId = /** @type {string} */ (state.stageId);
   return finish(
     state,
     { screen: 'immunityLap', elapsed: 0 },
-    { profile, persist: profile.length > 0, stage: [{ type: 'startStage', stageId, immune: true }] },
+    { profile, persist: profile.length > 0, stage: [{ type: 'beginImmunityLap', stageId }] },
   );
 }
 

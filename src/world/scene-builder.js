@@ -9,6 +9,7 @@ import { createCameraRig } from './camera-rig.js';
 import { createMechanismViews } from './mechanism-views/index.js';
 import { createLampLightView } from './lamp-light-view.js';
 import { createDialStage } from '../ui/clock-dial.js';
+import { createEndingView } from './ending-view.js';
 
 function createStageBackdrop(stage) {
   if (stage.inCampaign) return createIslandBackdrop(stage.history);
@@ -20,14 +21,15 @@ function createStageBackdrop(stage) {
  * Builds the presentation of one loaded stage. Everything it owns lives below `root`, which is
  * added to the scene only once fully built and removed and disposed by `dispose()`.
  * @param {import('../app/scene-manager.js').StageData} stage
- * @param {{ scene: THREE.Scene, camera: THREE.OrthographicCamera, hud: ReturnType<typeof import('../ui/hud.js').createHud>, hintsPort: import('../app/app.js').HintsPort, requestPause: () => void, announce: (text:string) => void, getControls: () => object, onControlsChange: (listener:()=>void) => ()=>void }} host
+ * @param {{ scene: THREE.Scene, camera: THREE.OrthographicCamera, reducedMotion: boolean, hud: ReturnType<typeof import('../ui/hud.js').createHud>, hintsPort: import('../app/app.js').HintsPort, requestPause: () => void, announce: (text:string) => void, getControls: () => object, onControlsChange: (listener:()=>void) => ()=>void }} host
  */
 export function buildLevelView(
   stage,
-  { scene, camera, hud, hintsPort, requestPause, announce, getControls, onControlsChange },
+  { scene, camera, reducedMotion, hud, hintsPort, requestPause, announce, getControls, onControlsChange },
 ) {
   const root = new THREE.Group();
   let scenery, backdrop, shadowRenderer, cameraRig, mechanismViews, lampLight;
+  let ending = null;
   try {
     scenery = createStageScenery(stage.world);
     backdrop = createStageBackdrop(stage);
@@ -37,6 +39,10 @@ export function buildLevelView(
       voids: stage.world.voids ?? [],
     });
     root.add(scenery.root, backdrop.root, shadowRenderer.root);
+    if (stage.world.ending) {
+      ending = createEndingView(stage.world.ending, { camera, reducedMotion });
+      root.add(ending.root);
+    }
     lampLight = createLampLightView(stage.world.lamps ?? []);
     if (lampLight) root.add(lampLight.root);
     // Views receive the prepared specs the simulation evaluates.
@@ -63,6 +69,7 @@ export function buildLevelView(
     hud.unmountLevel();
     mechanismViews?.dispose();
     shadowRenderer?.dispose();
+    ending?.dispose();
     for (const part of [scenery?.root, backdrop?.root, lampLight?.root]) if (part) root.add(part);
     disposeObject3D(root);
     throw error;
@@ -72,9 +79,11 @@ export function buildLevelView(
 
   return {
     root,
+    ending,
     cameraRig,
     update(frame) {
       const { session, deltaSeconds, instant } = frame;
+      ending?.update({ player: session.player, deltaSeconds, instant, reunionProgress: frame.reunionProgress });
       shadowRenderer.setStyle(frame.shadowStyle);
       shadowRenderer.update(session.field, getActiveDirectional(session));
       lampLight?.update(session.lamps);
@@ -90,6 +99,7 @@ export function buildLevelView(
       for (const view of scenery.views) view.dispose?.();
       mechanismViews?.dispose();
       shadowRenderer.dispose();
+      ending?.dispose();
       hud.unmountLevel();
       disposeObject3D(root);
     },

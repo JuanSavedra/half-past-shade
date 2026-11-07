@@ -674,6 +674,34 @@ pre.render-error {
   white-space: pre-wrap;
 }
 
+.screen[data-screen='reunion'] {
+  background: none;
+  pointer-events: none;
+}
+.panel.reunion-card {
+  position: absolute;
+  bottom: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(400px, calc(100% - 48px));
+  text-align: center;
+}
+.reunion-skip {
+  position: absolute;
+  bottom: 18px;
+  right: 18px;
+  pointer-events: auto;
+}
+.ending-return {
+  pointer-events: auto;
+  margin-top: 12px;
+}
+.hud[data-ending-mode='lap'] .hint-notice,
+.hud[data-ending-mode='complete'] .hint-notice,
+.hud[data-ending-mode='complete'] .controls {
+  display: none;
+}
+
 #ui-root {
   position: fixed;
   inset: 0;

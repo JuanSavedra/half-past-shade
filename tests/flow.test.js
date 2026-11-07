@@ -516,7 +516,7 @@ describe('app flow: timed screens and ending', () => {
     expect(almost.state.screen).toBe('reunion');
     const { state, effects } = step(almost.state, { type: 'tick', seconds: 0.01 }, ctx);
     expect(state).toMatchObject({ screen: 'immunityLap', stageId: 'summit', elapsed: 0 });
-    expect(effects).toEqual([{ type: 'startStage', stageId: 'summit', immune: true }, ...SIM_EDGES]);
+    expect(effects).toEqual([{ type: 'beginImmunityLap', stageId: 'summit' }, ...SIM_EDGES]);
     expect(isSimulationRunning(state)).toBe(true);
   });
 
@@ -527,7 +527,7 @@ describe('app flow: timed screens and ending', () => {
     expect(refused.effects).toEqual([]);
     const allowed = step(reunion, { type: 'skip' }, makeCtx({ canSkipReunion: true }));
     expect(allowed.state.screen).toBe('immunityLap');
-    expect(allowed.effects).toEqual([{ type: 'startStage', stageId: 'summit', immune: true }, ...SIM_EDGES]);
+    expect(allowed.effects).toEqual([{ type: 'beginImmunityLap', stageId: 'summit' }, ...SIM_EDGES]);
     expect(FLOW).not.toHaveProperty('reunionSkippable');
   });
 
@@ -536,7 +536,7 @@ describe('app flow: timed screens and ending', () => {
     expect(ended.effects).toEqual([
       { type: 'markReunionSeen' },
       { type: 'persistSave' },
-      { type: 'startStage', stageId: 'summit', immune: true },
+      { type: 'beginImmunityLap', stageId: 'summit' },
       ...SIM_EDGES,
     ]);
     const skipped = step(toReunion(), { type: 'skip' }, makeCtx({ canSkipReunion: true }));

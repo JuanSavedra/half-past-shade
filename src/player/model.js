@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PLAYER, VIEW } from '../config.js';
+import { PLAYER, VIEW, ENDING } from '../config.js';
 
 export function createCreatureModel() {
   const root = new THREE.Group();
@@ -87,9 +87,16 @@ export function createCreatureModel() {
 
   let walkAmount = 0;
   let armAmount = 0;
+  const originalColor = bodyMaterial.color.clone(),
+    warmColor = new THREE.Color(ENDING.creatureWarmTint);
 
   return {
     root,
+    setEndingPose({ warmth = 0, squash = 0 } = {}) {
+      bodyMaterial.color.copy(originalColor).lerp(warmColor, warmth);
+      bodyRig.scale.x *= 1 + squash / 2;
+      bodyRig.scale.y *= 1 - squash;
+    },
     reset(state) {
       walkAmount = 0;
       armAmount = 0;

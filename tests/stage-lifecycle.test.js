@@ -280,20 +280,36 @@ describe('stage lifecycle: completion', () => {
 });
 
 describe('stage lifecycle: the final stage until the ending exists', () => {
-  it('records the campaign and keeps the completed final stage playable without starting the immunity lap', () => {
-    const { lifecycle, frame, until, kinds, savedProfile } = setup();
-    lifecycle.boot('summit');
+  it('saves the ending before reunion and starts the lap in place exactly once', () => {
+    let starts = 0;
+    const { lifecycle, frame, until, kinds, savedProfile } = setup({
+      hasView: () => true,
+      ports: {
+        beginImmunityLap: () => {
+          starts++;
+          expect(savedProfile().flags.reunionSeen).toBe(true);
+          return true;
+        },
+      },
+    });
+    lifecycle.boot(FINAL);
     until('playing');
     frame({ completed: true });
     expect(lifecycle.state.screen).toBe('reunion');
-    expect(savedProfile().stages.summit.completed).toBe(true);
-    expect(savedProfile().flags.campaignComplete).toBe(true);
-    for (let i = 0; i < Math.ceil((FLOW.reunionSeconds * 2) / DT); i += 1) frame();
-    expect(lifecycle.state.screen).toBe('reunion');
+    expect(savedProfile().flags).toMatchObject({ campaignComplete: true, endingSeen: true });
+    expect(lifecycle.stepping).toBe(false);
+    expect(frame({ actions: { restart: true, interact: true } })).toBeNull();
+    until('immunityLap');
+    expect(starts).toBe(1);
     expect(kinds('load')).toHaveLength(1);
-    // R still restarts the completed stage, as before the flow existed.
-    expect(lifecycle.stepping).toBe(true);
-    expect(frame({ actions: { restart: true, interact: false } })).toEqual({ restart: true, interact: false });
+    expect(lifecycle.takeEdges()).toEqual(NO_EDGES);
+    frame();
+    expect(starts).toBe(1);
+    frame({ completed: true });
+    expect(lifecycle.state.screen).toBe('credits');
+    expect(lifecycle.stepping).toBe(false);
+    lifecycle.dispatch({ type: 'back' });
+    expect(lifecycle.state.screen).toBe('title');
   });
 });
 
