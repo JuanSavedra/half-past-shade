@@ -41,6 +41,7 @@ const PURE_MODULES = [
   'src/time/**/*.js',
   'src/shadow/geometry.js',
   'src/shadow/night-layers.js',
+  'src/shadow/style.js',
   'src/shadow/query.js',
   'src/player/movement.js',
   'src/player/collision.js',

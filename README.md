@@ -233,7 +233,7 @@ Options opens from the title without a profile or from pause without resuming th
 
 `app/settings.js` owns one sanitized, immutable settings snapshot per device, shared by every profile. Updates notify consumers immediately and commit after 300 ms of quiet time; the bootstrap merges them into the latest save so progress written meanwhile is retained. Leaving Options, hiding the page, pagehide, and HMR disposal flush pending changes. No-op updates do not schedule writes. The app reads saved input preferences at boot and subscribes to mode changes.
 
-Hold/Toggle, four volume sliders, Hint notice, and CRT filter are visible. `SETTINGS.rows` keeps high contrast hidden until its effect is implemented. Its saved value is preserved. CRT null follows the provisional off build default; an explicit choice is saved per device. The HUD control wording still describes Hold; adapting those HUD labels belongs to the binding-text work.
+Hold/Toggle, four volume sliders, Hint notice, high-contrast shadows, and CRT filter are visible. All use the shared device settings service. CRT null follows the provisional off build default; an explicit choice is saved per device. The HUD control wording still describes Hold; adapting those HUD labels belongs to the binding-text work.
 
 ### Pause
 
@@ -289,7 +289,7 @@ The gate fires a one-time synchronous gesture port, ready for audio unlock, then
 
 A fresh press is required after entering gameplay: operating-system repeats from a key held in a menu never restore that key after input was cleared. `input/keyboard-state.js` tests this raw state rule without the browser. Controller, effect-runner, gesture, navigation, registry, and lifecycle tests are pure; the screens themselves are validated in the browser.
 
-In development, `?preview=<id>` still shows the gate over the first island at 06:00, then enters that preview after activation, with `?hour=` applied to the preview load. Production ignores the preview parameter and follows gate, title, and profiles. Credits, audio content, and high contrast remain pending. Progressive hints and the silent audio infrastructure are implemented.
+In development, `?preview=<id>` still shows the gate over the first island at 06:00, then enters that preview after activation, with `?hour=` applied to the preview load. Production ignores the preview parameter and follows gate, title, and profiles. Credits and audio content remain pending. Progressive hints and the silent audio infrastructure are implemented.
 
 ### Saved progress
 
@@ -394,3 +394,11 @@ Options exposes a saved CRT filter switch. The prototype defaults to off and nat
 `src/fx/postprocess.js` lazily allocates a depth/stencil/MSAA render target, preserving the analytical shadow masks. It uses half-float HDR where supported, with tone mapping and display color conversion in the final shader. Switching off releases its GPU resources and restores direct rendering. Resize follows the renderer's effective pixel ratio. The filter never changes simulation or safety.
 
 The pure CRT preference resolver treats null as the build default and honors explicit saved booleans. Development-only `?crt=on|off|1|0` overrides the preference for comparison; production ignores it. `app.setQualityAllowsCrt(false)` provides the future quality fallback hook, overriding both preference and development query without rewriting the save. Adaptive quality itself remains pending.
+
+## High-contrast shadows
+
+Options exposes a saved High-contrast shadows switch, off by default. It applies immediately and persists across stage loads, reset, and death. `SHADOW_STYLE` in `src/config/shadow.js` holds normal and high-contrast presets; the normal preset preserves the existing sun/moon fills and lamp presentation. Moon shadow fill now lives here rather than in `NIGHT_VIEW`. The pure `src/shadow/style.js` resolver returns stable frozen styles, delivered to views through `frame.shadowStyle`.
+
+High contrast darkens directional shade, highlights lit ground, and draws an external outline using stencil bit 0. Overlapping shadows have no internal lines, stage-bound clipping edges are skipped, and layers are clipped away from chasm voids. Active lamps gain an inner lit rim clipped by their own shadows and a complete reach ring; extinguished lamps show neither. Lamp masks keep their separate stencil bits. Earlier islands retain their normal backdrop rendering.
+
+The presentation never changes analytical polygons, exposure, collision, or death. The danger style override is reserved for the future edge-danger effect, which does not exist yet. Initial browser checks covered forest dawn/noon/late afternoon, courtyard arches, moonlight, a lamp toggle, saved settings, CRT, grayscale, and repeated stage/style switches. Final campaign-wide palette and comfort approval remain pending REL-08.

@@ -31,6 +31,7 @@ import { createSplashEffects } from '../fx/splashes.js';
 import { createCrumbleEffects } from '../fx/crumble.js';
 import { createPostprocess } from '../fx/postprocess.js';
 import { parseCrtOverride, resolveCrtEnabled } from '../fx/crt-settings.js';
+import { resolveShadowStyle } from '../shadow/style.js';
 import { createHud } from '../ui/hud.js';
 import { createCurtain } from '../ui/curtain.js';
 import { createAnnouncer } from '../ui/announcer.js';
@@ -102,8 +103,10 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
   const postprocess = createPostprocess(renderer);
   const crtOverride = import.meta.env.DEV ? parseCrtOverride(window.location.search) : null;
   let qualityAllowsCrt = true;
+  let shadowStyle = resolveShadowStyle(false);
   /** @param {import('../types.js').Settings} settings */
   function applySettings(settings) {
+    shadowStyle = resolveShadowStyle(settings.highContrast);
     postprocess.setEnabled(
       resolveCrtEnabled({
         setting: settings.crt,
@@ -141,7 +144,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
   let prefs = inputPrefsFromSettings(settingsService.get());
   let actionMemory = createActionMemory();
   const unsubscribeSettings = settingsService.subscribe((settings, changed) => {
-    if (changed.includes('crt')) applySettings(settings);
+    if (changed.includes('crt') || changed.includes('highContrast')) applySettings(settings);
     if (changed.includes('bindings')) {
       bindings = applyBindingOverrides(settings.bindings);
       keyboard.setBindings(bindings);
@@ -360,7 +363,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     stage.view.cameraRig.resize(...viewportSize());
     resetPresentation(session.player);
     daylight.update(session.lighting);
-    stage.view.update({ session, deltaSeconds: 0, instant: true });
+    stage.view.update({ session, deltaSeconds: 0, instant: true, shadowStyle });
     nightSky.update(session.lighting, camera, daylight.skyColor);
     hud.update({
       session,
@@ -535,7 +538,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     const presentationSeconds = frameRunning && lifecycle.stepping ? renderSeconds : 0;
     elapsedSeconds += presentationSeconds;
     daylight.update(lighting);
-    stage.view.update({ session, deltaSeconds: presentationSeconds, instant: resetThisFrame });
+    stage.view.update({ session, deltaSeconds: presentationSeconds, instant: resetThisFrame, shadowStyle });
     nightSky.update(lighting, camera, daylight.skyColor);
     creature.root.visible = alive;
     creature.update(state, elapsedSeconds, presentationSeconds);

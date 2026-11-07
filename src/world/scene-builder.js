@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { resolveStageCopy } from '../ui/stage-copy.js';
 import { disposeObject3D } from '../app/dispose.js';
 import { createLightFieldRenderer } from '../shadow/render.js';
+import { getActiveDirectional } from '../shadow/style.js';
 import { createStageScenery, getStandaloneBackdrop } from './stage-scenery.js';
 import { createIslandBackdrop } from './island-backdrop.js';
 import { createCameraRig } from './camera-rig.js';
@@ -61,7 +62,8 @@ export function buildLevelView(
   } catch (error) {
     hud.unmountLevel();
     mechanismViews?.dispose();
-    for (const part of [scenery?.root, backdrop?.root, shadowRenderer?.root, lampLight?.root]) if (part) root.add(part);
+    shadowRenderer?.dispose();
+    for (const part of [scenery?.root, backdrop?.root, lampLight?.root]) if (part) root.add(part);
     disposeObject3D(root);
     throw error;
   }
@@ -73,7 +75,8 @@ export function buildLevelView(
     cameraRig,
     update(frame) {
       const { session, deltaSeconds, instant } = frame;
-      shadowRenderer.update(session.field);
+      shadowRenderer.setStyle(frame.shadowStyle);
+      shadowRenderer.update(session.field, getActiveDirectional(session));
       lampLight?.update(session.lamps);
       backdrop.update(session.lighting);
       scenery.update(session.player, deltaSeconds, instant);
@@ -86,6 +89,7 @@ export function buildLevelView(
       disposed = true;
       for (const view of scenery.views) view.dispose?.();
       mechanismViews?.dispose();
+      shadowRenderer.dispose();
       hud.unmountLevel();
       disposeObject3D(root);
     },

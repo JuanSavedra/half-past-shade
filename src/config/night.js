@@ -2,7 +2,6 @@
 // Night presentation.
 export const NIGHT_VIEW = {
   moonlight: { color: 0xb8c6ff, intensity: 0.9, distance: 100 },
-  moonShadow: { color: 0x1d1a2e, opacity: 0.55 },
   moonLitOverlay: { color: 0xc9d4f2, opacity: 0.32, height: 0.007 },
   pool: {
     color: 0xffb35c,

@@ -66,6 +66,15 @@
 
 /**
  * Lights and the multi-light exposure field (src/time/lighting.js, src/shadow/query.js).
+ * @typedef {object} ShadowStyle
+ * @property {'normal'|'highContrast'} id
+ * @property {{fillColor:number,fillOpacity:number}} sun
+ * @property {{fillColor:number,fillOpacity:number}} moon
+ * @property {{color:number,opacity:number,width:number}|null} outline
+ * @property {{color:number,opacity:number}|null} litGround
+ * @property {{fillColor:number,fillOpacity:number,rimColor:number,rimOpacity:number,rimWidth:number,reachRingColor:number,reachRingOpacity:number,reachRingWidth:number}|null} lampPool
+ * @property {{litColor:number,unlitColor:number,opacity:number}|null} danger
+ *
  * @typedef {'sun' | 'moon' | 'lamp'} LightKind
  * @typedef {{ x: number, y: number, radius: number }} LightReach Ground disk; its edge counts as lit.
  * @typedef {object} Light
