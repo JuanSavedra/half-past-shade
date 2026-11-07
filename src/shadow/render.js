@@ -5,7 +5,65 @@ import { clipHullToBounds } from './geometry.js';
 import { resolveShadowStyle } from './style.js';
 import { disposeObject3D } from '../app/dispose.js';
 
-export function createShadowRenderer({ stencilRef = 1 } = {}) {
+/**
+ * Stencil layout. The active island draws first (negative render orders) and owns the low bits: directional shade
+ * and outlines in bit 0, a lamp's own shadow mask in bit 1, and lit pools in bit 2 so overlapping pools never add
+ * brightness. Earlier islands draw afterwards and replace whole values from BACKDROP_STENCIL_BASE upward, which can
+ * never equal an active-island value.
+ */
+const STENCIL_SHADE = 1;
+const STENCIL_LAMP_SHADOW = 2;
+const STENCIL_POOL = 4;
+export const BACKDROP_STENCIL_BASE = 8;
+
+/** @param {readonly (readonly {x:number,y:number}[])[]} polygons */
+function triangleVertexCount(polygons) {
+  let count = 0;
+  for (const polygon of polygons) count += Math.max(0, polygon.length - 2) * 3;
+  return count;
+}
+
+/** Fan-triangulates convex ground polygons into `position`, from vertex 0. */
+function fillTriangles(position, polygons, height) {
+  let index = 0;
+  for (const polygon of polygons) {
+    const first = polygon[0];
+    for (let i = 1; i < polygon.length - 1; i++) {
+      const b = polygon[i],
+        c = polygon[i + 1];
+      position.setXYZ(index++, first.x, height, first.y);
+      position.setXYZ(index++, b.x, height, b.y);
+      position.setXYZ(index++, c.x, height, c.y);
+    }
+  }
+}
+
+/** Rewrites a dynamic geometry in place, growing its buffer with headroom only when needed. @returns {number} vertices */
+function writePolygons(geometry, polygons, height) {
+  const count = triangleVertexCount(polygons);
+  let position = geometry.getAttribute('position');
+  if (!position || position.count < count) {
+    // Dispose the old GPU buffer before increasing capacity.
+    geometry.dispose();
+    position = new THREE.BufferAttribute(new Float32Array(Math.max(1, count) * 6), 3);
+    position.setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute('position', position);
+  }
+  fillTriangles(position, polygons, height);
+  position.needsUpdate = true;
+  geometry.setDrawRange(0, count);
+  return count;
+}
+
+function polygonGeometry(polygons, height) {
+  const position = new THREE.BufferAttribute(new Float32Array(triangleVertexCount(polygons) * 3), 3);
+  fillTriangles(position, polygons, height);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', position);
+  return geometry;
+}
+
+export function createShadowRenderer({ stencilRef = STENCIL_SHADE } = {}) {
   const geometry = new THREE.BufferGeometry();
   const material = new THREE.MeshBasicMaterial({
     color: resolveShadowStyle(false).sun.fillColor,
@@ -27,45 +85,22 @@ export function createShadowRenderer({ stencilRef = 1 } = {}) {
   root.visible = false;
   let previousShadows;
 
+  /** @returns {boolean} Whether any triangle remains to draw. */
+  function updatePolygons(polygons) {
+    root.visible = writePolygons(geometry, polygons, SHADOW_VIEW.groundHeight) > 0;
+    return root.visible;
+  }
+
   return {
     root,
+    updatePolygons,
+    /** @returns {boolean} Whether any triangle remains to draw. */
     update(shadows) {
-      if (shadows === previousShadows) return;
+      if (shadows === previousShadows) return root.visible;
       previousShadows = shadows;
-      const vertexCount = shadows.reduce((sum, { polygon }) => sum + (polygon.length - 2) * 3, 0);
-      root.visible = vertexCount > 0;
-      if (!root.visible) return;
-
-      let position = geometry.getAttribute('position');
-      if (!position || position.count < vertexCount) {
-        // Dispose the old GPU buffer before increasing capacity.
-        geometry.dispose();
-        position = new THREE.BufferAttribute(new Float32Array(vertexCount * 3 * 2), 3);
-        position.setUsage(THREE.DynamicDrawUsage);
-        geometry.setAttribute('position', position);
-      }
-      let index = 0;
-      for (const { polygon } of shadows) {
-        for (let triangle = 1; triangle < polygon.length - 1; triangle++) {
-          for (const point of [polygon[0], polygon[triangle], polygon[triangle + 1]]) {
-            position.setXYZ(index++, point.x, SHADOW_VIEW.groundHeight, point.y);
-          }
-        }
-      }
-      position.needsUpdate = true;
-      geometry.setDrawRange(0, vertexCount);
+      return updatePolygons(shadows.map((shadow) => shadow.polygon));
     },
   };
-}
-
-function polygonGeometry(polygons, height) {
-  const vertices = [];
-  for (const polygon of polygons)
-    for (let i = 1; i < polygon.length - 1; i++)
-      for (const point of [polygon[0], polygon[i], polygon[i + 1]]) vertices.push(point.x, height, point.y);
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-  return geometry;
 }
 
 // Presentation strips only. The analytical field remains the source of safety.
@@ -113,30 +148,13 @@ function outlinePolygons(shadows, width, bounds) {
   return strips;
 }
 
-function writePolygons(geometry, polygons, height) {
-  const count = polygons.reduce((n, polygon) => n + Math.max(0, polygon.length - 2) * 3, 0);
-  let position = geometry.getAttribute('position');
-  if (!position || position.count < count) {
-    geometry.dispose();
-    position = new THREE.BufferAttribute(new Float32Array(Math.max(1, count) * 6), 3);
-    position.setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute('position', position);
-  }
-  let index = 0;
-  for (const polygon of polygons)
-    for (let i = 1; i < polygon.length - 1; i++)
-      for (const p of [polygon[0], polygon[i], polygon[i + 1]]) position.setXYZ(index++, p.x, height, p.y);
-  position.needsUpdate = true;
-  geometry.setDrawRange(0, count);
-}
-
 /** The playable island reads the complete field. Earlier islands keep the lightweight shadow-only renderer above. */
 export function createLightFieldRenderer({ bounds, lamps = [], voids = [] }) {
   const root = new THREE.Group();
   let style = resolveShadowStyle(false),
     disposed = false;
   const directional = createShadowRenderer();
-  Object.assign(directional.root.material, { stencilFuncMask: 1, stencilWriteMask: 1 });
+  Object.assign(directional.root.material, { stencilFuncMask: STENCIL_SHADE, stencilWriteMask: STENCIL_SHADE });
   directional.root.renderOrder = -30;
   const rectangle = [
     { x: bounds.minX, y: bounds.minY },
@@ -155,11 +173,12 @@ export function createLightFieldRenderer({ bounds, lamps = [], voids = [] }) {
       stencilWrite: true,
       stencilRef: 0,
       stencilFunc: THREE.EqualStencilFunc,
-      stencilFuncMask: 1,
+      stencilFuncMask: STENCIL_SHADE,
       stencilWriteMask: 0,
     }),
   );
-  overlay.renderOrder = -29;
+  // After the outline, which marks its strips as shade so the overlay never covers them.
+  overlay.renderOrder = -28;
   overlay.visible = false;
   overlay.frustumCulled = false;
   const outline = new THREE.Mesh(
@@ -171,22 +190,25 @@ export function createLightFieldRenderer({ bounds, lamps = [], voids = [] }) {
       stencilWrite: true,
       stencilFunc: THREE.EqualStencilFunc,
       stencilRef: 0,
-      stencilFuncMask: 1,
-      stencilWriteMask: 1,
+      stencilFuncMask: STENCIL_SHADE,
+      stencilWriteMask: STENCIL_SHADE,
       stencilZPass: THREE.IncrementStencilOp,
     }),
   );
   outline.renderOrder = -29;
   outline.frustumCulled = false;
   outline.visible = false;
-  overlay.renderOrder = -28;
   root.add(directional.root, outline, overlay);
   const pools = lamps.map((lamp, index) => {
     const config = NIGHT_VIEW.pool;
-    const mask = createShadowRenderer({ stencilRef: 2 });
+    const mask = createShadowRenderer({ stencilRef: STENCIL_LAMP_SHADOW });
     mask.root.position.y = config.height - SHADOW_VIEW.groundHeight;
     mask.root.renderOrder = -26 + index * 5;
-    Object.assign(mask.root.material, { colorWrite: false, stencilFunc: THREE.AlwaysStencilFunc, stencilWriteMask: 2 });
+    Object.assign(mask.root.material, {
+      colorWrite: false,
+      stencilFunc: THREE.AlwaysStencilFunc,
+      stencilWriteMask: STENCIL_LAMP_SHADOW,
+    });
     const pool = new THREE.Mesh(
       polygonGeometry(clipGroundPolygons([buildReachPolygon(lamp, bounds)], voids), config.height),
       new THREE.MeshBasicMaterial({
@@ -198,8 +220,8 @@ export function createLightFieldRenderer({ bounds, lamps = [], voids = [] }) {
         stencilWrite: true,
         stencilRef: 0,
         stencilFunc: THREE.EqualStencilFunc,
-        stencilFuncMask: 6,
-        stencilWriteMask: 4,
+        stencilFuncMask: STENCIL_LAMP_SHADOW | STENCIL_POOL,
+        stencilWriteMask: STENCIL_POOL,
         stencilZPass: THREE.InvertStencilOp,
       }),
     );
@@ -222,7 +244,11 @@ export function createLightFieldRenderer({ bounds, lamps = [], voids = [] }) {
     );
     rim.material.color.set(config.rimColor);
     rim.material.opacity = config.rimOpacity;
-    Object.assign(rim.material, { stencilFuncMask: 2, stencilWriteMask: 0, stencilZPass: THREE.KeepStencilOp });
+    Object.assign(rim.material, {
+      stencilFuncMask: STENCIL_LAMP_SHADOW,
+      stencilWriteMask: 0,
+      stencilZPass: THREE.KeepStencilOp,
+    });
     rim.renderOrder = mask.root.renderOrder + 2;
     const reachRing = new THREE.Mesh(
       new THREE.BufferGeometry(),
@@ -244,16 +270,15 @@ export function createLightFieldRenderer({ bounds, lamps = [], voids = [] }) {
       mesh.visible = false;
     }
     root.add(mask.root, pool, rim, reachRing, unmask);
-    return { id: lamp.id, mask, pool, rim, reachRing, unmask, ring, radius, shadows: null };
+    return { id: lamp.id, mask, pool, rim, reachRing, unmask, ring, radius, shadows: null, masked: false };
   });
   let previousField, previousDirectional, previousKind, outlineShadows, outlineWidth;
   let warned = false;
-  const clipped = (shadows) =>
-    voids.length
-      ? shadows.flatMap((shadow) =>
-          clipGroundPolygons([shadow.polygon], voids).map((polygon) => ({ ...shadow, polygon })),
-        )
-      : shadows;
+  /** Ground polygons of the shadows, minus chasm voids: no layer is drawn over a drop. */
+  const clippedPolygons = (shadows) => {
+    const polygons = shadows.map((shadow) => shadow.polygon);
+    return voids.length ? clipGroundPolygons(polygons, voids) : polygons;
+  };
   return {
     root,
     setStyle(next) {
@@ -296,7 +321,7 @@ export function createLightFieldRenderer({ bounds, lamps = [], voids = [] }) {
       }
       if (layers.directional.shadows !== previousDirectional) {
         previousDirectional = layers.directional.shadows;
-        directional.update(clipped(previousDirectional));
+        directional.updatePolygons(clippedPolygons(previousDirectional));
       }
       previousKind = activeDirectional === undefined ? layers.directional.kind : activeDirectional;
       const fill = previousKind === 'moon' ? style.moon : style.sun;
@@ -321,14 +346,14 @@ export function createLightFieldRenderer({ bounds, lamps = [], voids = [] }) {
       overlay.visible = style.litGround ? previousKind !== null : layers.moonLit;
       for (const view of pools) {
         const source = layers.pools.find((pool) => pool.id === view.id);
-        view.pool.visible = view.rim.visible = Boolean(source);
-        view.reachRing.visible = Boolean(source && style.lampPool);
-        view.mask.root.visible = view.unmask.visible = Boolean(source?.shadows.length);
         if (source && source.shadows !== view.shadows) {
           view.shadows = source.shadows;
-          view.mask.update(clipped(source.shadows));
-          view.unmask.visible = view.mask.root.visible;
+          // Clipping can empty a non-empty shadow list (every shadow over a chasm): never redraw stale triangles.
+          view.masked = view.mask.updatePolygons(clippedPolygons(source.shadows));
         }
+        view.pool.visible = view.rim.visible = Boolean(source);
+        view.reachRing.visible = Boolean(source && style.lampPool);
+        view.mask.root.visible = view.unmask.visible = Boolean(source) && view.masked;
       }
     },
     dispose() {

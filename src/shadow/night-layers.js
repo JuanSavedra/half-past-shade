@@ -57,14 +57,41 @@ export function clipGroundPolygons(polygons, voids) {
   let pieces = polygons.map((polygon) => [...polygon]);
   for (const v of voids) {
     const [x0, x1, y0, y1] = [v.x - v.w / 2, v.x + v.w / 2, v.y - v.d / 2, v.y + v.d / 2];
-    pieces = pieces.flatMap((piece) =>
-      [
+    /** @type {Point2[][]} */
+    const next = [];
+    for (const piece of pieces) {
+      // Most pieces lie clear of a given void: keep them whole instead of splitting them along its edges.
+      if (!overlapsBox(piece, x0, x1, y0, y1)) {
+        next.push(piece);
+        continue;
+      }
+      const middle = clipHalfPlane(clipHalfPlane(piece, -1, 0, -x0), 1, 0, x1);
+      for (const part of [
         clipHalfPlane(piece, 1, 0, x0),
         clipHalfPlane(piece, -1, 0, -x1),
-        clipHalfPlane(clipHalfPlane(clipHalfPlane(piece, -1, 0, -x0), 1, 0, x1), 0, 1, y0),
-        clipHalfPlane(clipHalfPlane(clipHalfPlane(piece, -1, 0, -x0), 1, 0, x1), 0, -1, -y1),
-      ].filter((polygon) => polygon.length >= 3),
-    );
+        clipHalfPlane(middle, 0, 1, y0),
+        clipHalfPlane(middle, 0, -1, -y1),
+      ])
+        if (part.length >= 3) next.push(part);
+    }
+    pieces = next;
   }
   return pieces;
+}
+
+/** True when the polygon's bounding box overlaps the open box.
+ * @param {readonly Point2[]} polygon @param {number} x0 @param {number} x1 @param {number} y0 @param {number} y1
+ */
+function overlapsBox(polygon, x0, x1, y0, y1) {
+  let minX = Infinity,
+    maxX = -Infinity,
+    minY = Infinity,
+    maxY = -Infinity;
+  for (const { x, y } of polygon) {
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+  return maxX > x0 && minX < x1 && maxY > y0 && minY < y1;
 }
