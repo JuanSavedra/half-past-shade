@@ -89,13 +89,18 @@ export function createCreatureModel() {
   let armAmount = 0;
   const originalColor = bodyMaterial.color.clone(),
     warmColor = new THREE.Color(ENDING.creatureWarmTint);
+  let endingWarmth = 0,
+    endingSquash = 0;
 
   return {
     root,
+    /** Applies on top of the next `update`, whatever the call order within a frame. */
     setEndingPose({ warmth = 0, squash = 0 } = {}) {
-      bodyMaterial.color.copy(originalColor).lerp(warmColor, warmth);
-      bodyRig.scale.x *= 1 + squash / 2;
-      bodyRig.scale.y *= 1 - squash;
+      if (warmth !== endingWarmth) {
+        endingWarmth = warmth;
+        bodyMaterial.color.copy(originalColor).lerp(warmColor, warmth);
+      }
+      endingSquash = squash;
     },
     reset(state) {
       walkAmount = 0;
@@ -118,7 +123,11 @@ export function createCreatureModel() {
       const breathe = Math.sin(elapsedSeconds * 2.7);
       const bounce = hop * walkAmount;
       bodyRig.position.y = bounce * VIEW.hopHeight;
-      bodyRig.scale.set(1 + breathe * 0.012 - bounce * 0.045, 1 - breathe * 0.012 + bounce * 0.07, 1);
+      bodyRig.scale.set(
+        (1 + breathe * 0.012 - bounce * 0.045) * (1 + endingSquash / 2),
+        (1 - breathe * 0.012 + bounce * 0.07) * (1 - endingSquash),
+        1,
+      );
       bodyRig.rotation.z = Math.sin(stride) * walkAmount * 0.065;
 
       for (let index = 0; index < arms.length; index++) {

@@ -576,18 +576,21 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     };
     /** @type {import('../types.js').SessionEvent[]} */
     const frameEvents = [];
+    let rewindCardShown = false;
     for (let i = 0; i < steps; i += 1) {
       const edges = i === 0 ? lifecycle.takeEdges() : { restart: false, interact: false };
       const input = { movement, timeDirection, ...edges };
       const result = stepSession(session, input, SIM.stepSeconds, activeWorld);
       const prompt = stepRewindPrompt(rewindPrompt, session, result.session, result.events);
       rewindPrompt = prompt.state;
-      if (prompt.shown) {
-        saveStore.update((save, now) => progress.setFlag(save, REWIND_CARD_FLAG, true, now));
-        saveStore.commitIfDirty();
-      }
+      rewindCardShown ||= prompt.shown;
       session = result.session;
       frameEvents.push(...result.events);
+    }
+    // Storage writes are synchronous: keep them out of the fixed-step loop, still in the frame the card appears.
+    if (rewindCardShown) {
+      saveStore.update((save, now) => progress.setFlag(save, REWIND_CARD_FLAG, true, now));
+      saveStore.commitIfDirty();
     }
     stageHints.step(frameEvents);
     audio?.handle(mapSessionEvents(frameEvents));
@@ -626,7 +629,6 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     });
     nightSky.update(lighting, camera, daylight.skyColor);
     creature.root.visible = alive;
-    creature.update(state, elapsedSeconds, presentationSeconds);
     const lapActive = activeWorld !== stage.world;
     const meetingProgress =
       reunionProgress === null
@@ -640,6 +642,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       warmth: lapActive ? 1 : meetingProgress,
       squash: reducedMotion ? 0 : Math.sin(meetingProgress * Math.PI) * ENDING.reunion.squash,
     });
+    creature.update(state, elapsedSeconds, presentationSeconds);
     splashEffects.update(state, presentationSeconds, alive);
     crumbleEffects.update(deathElapsed);
     hud.update({ session, hour, advancingTime, events: frameEvents, hints: stageHints.port.get().view, rewindPrompt });

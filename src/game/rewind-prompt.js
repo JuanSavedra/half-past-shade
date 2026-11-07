@@ -16,25 +16,27 @@ export function findRewindPromptGate(level) {
     ) ?? null
   );
 }
+/** @typedef {Pick<RewindPromptState,'axis'|'plane'|'exitSign'>} GatePlane */
+/** The gate's thickness plane and the side of it the exit lies on. @param {GateDef} gate @param {Point2} exit @returns {GatePlane} */
+function gatePlane(gate, exit) {
+  const axis = gate.w < gate.d ? 'x' : 'y';
+  return { axis, plane: gate[axis], exitSign: exit[axis] > gate[axis] ? 1 : -1 };
+}
+/** On the plane or on the side away from the exit. @param {GatePlane} side @param {Point2} point */
+function isBehindPlane(side, point) {
+  return (point[side.axis] - side.plane) * side.exitSign <= 0;
+}
 /** @param {GateDef} gate @param {Point2} exit @param {Point2} point */
 export function isOnWrongSide(gate, exit, point) {
-  const axis = gate.w < gate.d ? 'x' : 'y';
-  return (point[axis] - gate[axis]) * Math.sign(exit[axis] - gate[axis]) <= 0;
+  return isBehindPlane(gatePlane(gate, exit), point);
 }
 /** @param {Pick<Level,'mechanisms'|'exit'>} level @param {{seen:boolean}} options @returns {RewindPromptState} */
 export function createRewindPrompt(level, { seen }) {
   const gate = findRewindPromptGate(level);
   if (!gate) return { status: 'off', gateId: null, axis: 'x', plane: 0, exitSign: 1, rewoundSteps: 0 };
-  const axis = gate.w < gate.d ? 'x' : 'y';
-  const exit = /** @type {Point2} */ (level.exit); // Validated prompt gates require an exit across the plane.
-  return {
-    status: seen ? 'done' : 'armed',
-    gateId: gate.id,
-    axis,
-    plane: gate[axis],
-    exitSign: exit[axis] > gate[axis] ? 1 : -1,
-    rewoundSteps: 0,
-  };
+  // Validated prompt gates require an exit across the plane.
+  const side = gatePlane(gate, /** @type {Point2} */ (level.exit));
+  return { status: seen ? 'done' : 'armed', gateId: gate.id, ...side, rewoundSteps: 0 };
 }
 /**
  * Reads adjacent fixed steps so a close/open cycle cannot be lost in a long rendered frame.
@@ -53,7 +55,7 @@ export function stepRewindPrompt(state, previous, next, events) {
       next.clock.step > previous.clock.step &&
       before?.open === true &&
       after?.open === false &&
-      (next.player[state.axis] - state.plane) * state.exitSign <= 0
+      isBehindPlane(state, next.player)
     )
       return { state: { ...state, status: 'visible', rewoundSteps: 0 }, shown: true };
     return { state, shown: false };
