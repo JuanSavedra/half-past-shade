@@ -24,6 +24,7 @@ import { createRewindPrompt, stepRewindPrompt, REWIND_CARD_FLAG } from '../game/
 import { clockHour } from '../time/clock.js';
 import { buildLevelView } from '../world/scene-builder.js';
 import { createDaylight } from '../world/daylight.js';
+import { createNightSky } from '../world/night-sky.js';
 import { createCreatureModel } from '../player/model.js';
 import { createSplashEffects } from '../fx/splashes.js';
 import { createCrumbleEffects } from '../fx/crumble.js';
@@ -98,6 +99,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
   scene.fog = new THREE.Fog(0xd9bcaa, 72, 140);
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 250);
   const daylight = createDaylight(scene, renderer);
+  const nightSky = createNightSky(scene);
   const creature = createCreatureModel();
   const splashEffects = createSplashEffects();
   const crumbleEffects = createCrumbleEffects();
@@ -338,6 +340,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
     resetPresentation(session.player);
     daylight.update(session.lighting);
     stage.view.update({ session, deltaSeconds: 0, instant: true });
+    nightSky.update(session.lighting, camera, daylight.skyColor);
     hud.update({
       session,
       hour: hourOf(),
@@ -358,6 +361,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
 
   function unloadLevel() {
     sceneManager.unload();
+    nightSky.clear();
     stageHints = null;
     rewindPrompt = null;
     session = undefined;
@@ -509,6 +513,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
     elapsedSeconds += presentationSeconds;
     daylight.update(lighting);
     stage.view.update({ session, deltaSeconds: presentationSeconds, instant: resetThisFrame });
+    nightSky.update(lighting, camera, daylight.skyColor);
     creature.root.visible = alive;
     creature.update(state, elapsedSeconds, presentationSeconds);
     splashEffects.update(state, presentationSeconds, alive);
@@ -684,6 +689,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
       hud.dispose();
       debug?.dispose();
       daylight.dispose();
+      nightSky.dispose();
       for (const root of [creature.root, splashEffects.root, crumbleEffects.root]) disposeObject3D(root);
       for (const message of messages) message.remove();
       renderer.dispose();

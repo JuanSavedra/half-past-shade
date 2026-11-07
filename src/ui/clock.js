@@ -1,6 +1,7 @@
 import { CLOCK_DIAL } from '../config.js';
 import { COPY } from './copy.js';
 import { dialAngle, formatDialHour, latestLimitEdge, resolveDialMoon } from './clock-dial.js';
+import { getMoonPhaseOffset } from '../time/moon-phase.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 let descriptionId = 0;
@@ -24,12 +25,6 @@ function radialLine(line, angle, inner, outer) {
   for (const [name, value] of Object.entries({ x1: from.x, y1: from.y, x2: to.x, y2: to.y }))
     line.setAttribute(name, value);
 }
-function moonPath(phase) {
-  const outerSweep = phase < 0.5 ? 1 : 0;
-  const cosine = Math.cos(2 * Math.PI * phase);
-  const terminatorSweep = cosine >= 0 ? 1 - outerSweep : outerSweep;
-  return `M 0 -8 A 8 8 0 0 ${outerSweep} 0 8 A ${8 * Math.abs(cosine)} 8 0 0 ${terminatorSweep} 0 -8 Z`;
-}
 
 export function createClockDisplay(parent) {
   const panel = document.createElement('section');
@@ -51,13 +46,28 @@ export function createClockDisplay(parent) {
       </g>
       <g data-moon>
         <circle class="clock-moon-dark" r="8" />
-        <path class="clock-moon" />
+        <g data-moon-phase><circle class="clock-moon" r="8" /></g>
       </g>
       </g>
     </svg>`;
   const description = document.createElement('span');
   description.className = 'visually-hidden';
   description.id = `clock-window-${++descriptionId}`;
+  // A local mask makes the shading disc transparent outside the lunar silhouette.
+  const phaseId = `clock-phase-${descriptionId}`;
+  const defs = document.createElementNS(SVG_NS, 'defs');
+  const mask = document.createElementNS(SVG_NS, 'mask');
+  mask.id = phaseId;
+  const maskDisc = document.createElementNS(SVG_NS, 'circle');
+  maskDisc.setAttribute('r', '8');
+  maskDisc.setAttribute('fill', 'white');
+  const maskShade = document.createElementNS(SVG_NS, 'circle');
+  maskShade.setAttribute('r', '8');
+  maskShade.setAttribute('fill', 'black');
+  mask.append(maskDisc, maskShade);
+  defs.append(mask);
+  panel.querySelector('svg').append(defs);
+  panel.querySelector('[data-moon-phase]').setAttribute('mask', `url(#${phaseId})`);
   panel.setAttribute('aria-describedby', description.id);
   panel.append(description);
   parent.append(panel);
@@ -85,7 +95,7 @@ export function createClockDisplay(parent) {
   panel.addEventListener('animationend', animationEnded);
   function setMoon(state) {
     moon.style.display = state ? '' : 'none';
-    if (state) moon.querySelector('path').setAttribute('d', moonPath(state.phase));
+    if (state) maskShade.setAttribute('cx', getMoonPhaseOffset(state.phase) * 8);
   }
   function unmountStage() {
     cancelJolt();

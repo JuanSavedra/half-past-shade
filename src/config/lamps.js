@@ -18,16 +18,3 @@ export const LAMP_VIEW = {
   headSize: 0.42, // glass box edge
   capHeight: 0.28,
 };
-
-// Lamp light on the ground (cosmetic only; the simulation never reads it). A lit lamp draws a warm pool over its
-// reach disk with its analytical shadows cut out, and a point light without shadow maps that warms nearby models.
-export const LAMP_LIGHT_VIEW = {
-  poolColor: 0xffc86a,
-  poolOpacity: 0.34,
-  poolSegments: 48,
-  poolLift: 0.004, // above the ground shadows, so the pool tints moon-shaded ground too
-  pointLightColor: 0xffb45c,
-  pointLightIntensity: 14, // candela (physical light units)
-  pointLightDistanceScale: 1.6, // light falls to zero at radius x this
-  pointLightDecay: 1.4,
-};

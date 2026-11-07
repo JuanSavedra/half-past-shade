@@ -105,9 +105,3 @@ export const MOON = {
   azimuthOffsetDegrees: 0,
   defaultPhase: 0.5, // cosmetic only: 0 = new, 0.5 = full, wraps at 1
 };
-
-// Moonlight presentation (visual only; gameplay reads the analytical moon shadows).
-export const MOONLIGHT = {
-  color: 0xa9b8ff,
-  intensity: 0.8,
-};

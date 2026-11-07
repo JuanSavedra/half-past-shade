@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { resolveStageCopy } from '../ui/stage-copy.js';
 import { disposeObject3D } from '../app/dispose.js';
-import { createShadowRenderer } from '../shadow/render.js';
+import { createLightFieldRenderer } from '../shadow/render.js';
 import { createStageScenery, getStandaloneBackdrop } from './stage-scenery.js';
 import { createIslandBackdrop } from './island-backdrop.js';
 import { createCameraRig } from './camera-rig.js';
@@ -30,9 +30,13 @@ export function buildLevelView(
   try {
     scenery = createStageScenery(stage.world);
     backdrop = createStageBackdrop(stage);
-    shadowRenderer = createShadowRenderer();
+    shadowRenderer = createLightFieldRenderer({
+      bounds: stage.world.bounds,
+      lamps: stage.world.lamps ?? [],
+      voids: stage.world.voids ?? [],
+    });
     root.add(scenery.root, backdrop.root, shadowRenderer.root);
-    lampLight = createLampLightView(stage.world.lamps ?? [], stage.world.voids ?? []);
+    lampLight = createLampLightView(stage.world.lamps ?? []);
     if (lampLight) root.add(lampLight.root);
     // Views receive the prepared specs the simulation evaluates.
     const mechanismSpecs = stage.world.mechanisms?.specs ?? [];
@@ -69,8 +73,8 @@ export function buildLevelView(
     cameraRig,
     update(frame) {
       const { session, deltaSeconds, instant } = frame;
-      shadowRenderer.update(session.shadows);
-      lampLight?.update(session);
+      shadowRenderer.update(session.field);
+      lampLight?.update(session.lamps);
       backdrop.update(session.lighting);
       scenery.update(session.player, deltaSeconds, instant);
       cameraRig.update(session.player, deltaSeconds);
