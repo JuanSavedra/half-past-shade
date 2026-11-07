@@ -48,7 +48,7 @@ All models use simple procedural low-poly geometry with flat shading and warm ca
 - **Immunity:** the ending's post-reunion lap will need light that cannot kill. `src/game/rules.js` resolves the effective rules as defaults, then the level's `rules`, then a runtime-only override that is never written to level JSON or saves. `createSession(world, { ruleOverrides: { lethalLight: false } })`, `createCampaign(id, worlds, { immune: true })`, and the app's `loadLevel(id, undefined, { immune: true })` start a stage immune; `withRuleOverrides(session, overrides, world)` switches the rule between fixed steps. `stepSession` reads only `session.rules`: with `lethalLight: false` neither sun, moon, nor lit lamps kill, and everything else (clock, light field, lamps, mechanisms, pushes, collision, exit, events other than `died`) is unchanged. The override belongs to the current stage load: R and the post-death reset keep it, rewinding never revokes it (it is not tied to the clock), a switch during crumbling does not cancel that death, and stage advancement or any load without `immune` starts lethal again. In development, F1 shows whether light death is active. No stage uses it yet; the ending that triggers it is not implemented.
 - **Reset:** **R** restores position, heading, movement state, clock, sun, and shadows, including during death. Character animation, fragments, and splashes reset together. Both campaign cameras remain fixed.
 
-The creature remains procedural, with walking hops, arm motion, breathing, blinking, a fixed cosmetic contact shadow, and continuous cosmetic goo while alive. These effects do not create safe areas. Edge danger feedback and audio are not implemented yet.
+The creature remains procedural, with walking hops, arm motion, breathing, blinking, a fixed cosmetic contact shadow, and continuous cosmetic goo while alive. These effects do not create safe areas. Edge danger feedback and audio content are not implemented yet.
 
 ## Controls and debugging
 
@@ -233,7 +233,7 @@ Options opens from the title without a profile or from pause without resuming th
 
 `app/settings.js` owns one sanitized, immutable settings snapshot per device, shared by every profile. Updates notify consumers immediately and commit after 300 ms of quiet time; the bootstrap merges them into the latest save so progress written meanwhile is retained. Leaving Options, hiding the page, pagehide, and HMR disposal flush pending changes. No-op updates do not schedule writes. The app reads saved input preferences at boot and subscribes to mode changes.
 
-Hold/Toggle and Hint notice are visible. `SETTINGS.rows` keeps four volume sliders, high contrast, and CRT hidden until their effects are implemented. Their saved values are preserved. The prepared controls use the same service and schema; CRT null displays the provisional off default. The HUD control wording still describes Hold; adapting those HUD labels belongs to the binding-text work.
+Hold/Toggle, four volume sliders, and Hint notice are visible. `SETTINGS.rows` keeps high contrast and CRT hidden until their effects are implemented. Their saved values are preserved. The prepared controls use the same service and schema; CRT null displays the provisional off default. The HUD control wording still describes Hold; adapting those HUD labels belongs to the binding-text work.
 
 ### Pause
 
@@ -250,6 +250,14 @@ Pure tests protect step gating, resumption, auto-pause decisions, navigation gua
 Hint is always available between Restart and Options in pause, including a fallback for stages without hint text. Opening the card reveals nothing automatically: the player chooses a gentle nudge, then a clearer hint. Back or Backspace closes the card and restores focus to Hint; the keyboard pause binding resumes directly. Keyboard and controller navigation use the shared menus.
 
 `game/hints.js` counts only `died` events. The HUD offers the first hint after three deaths and the next after six, hides the notice during crumbling or after completion, and stops offering once all hints are revealed. Clicking the notice pauses and opens the card. Device-wide Hint notice in Options hides only that notice. R, pause Restart, death resets, and Options preserve the current attempt; a successful stage load (including the same stage or HMR) starts fresh. Hint state stays out of the session and saves. Stage hint text supports action tokens such as `{interact}`, formatted from the current keyboard bindings.
+
+### Audio infrastructure (silent)
+
+The game currently has no audio files, synthesized stand-ins, or automatically registered buffers, by the user's decision. All four device-wide volume controls (master, music, sound effects, ambience) are visible, work with keyboard/controller navigation, and persist through the existing settings service. A slider of zero maps to silence; positive values map linearly in decibels with fixed bus trims. Changing the master never applies its gain twice.
+
+`audio/engine.js` creates its Web Audio context and fixed gain graph only after a user gesture. Music and ambience pass through a shared duck gain before the master; sound effects connect directly to the master. The pure dispatcher maps session events and flow changes to commands, deduplicates frame cues, and resolves the latest danger-loop intention. Pause, pause-origin submenus, and hidden tabs suspend the context; returning to an active screen resumes it. Stops can clear paused loops before resuming a menu. Context/gesture listeners, sources, and gains are disposed with the app and HMR.
+
+No source is created for a cue without registered content, and missing/locked/suspended playback commands are dropped rather than queued. Future content can use `registerBuffers(cue, buffers)` (deterministic round-robin), `getBusInput(bus)`, and `context` for decoding. Cues have routing, gain, retrigger, voice-limit, and duck metadata; pure mix helpers also provide equal-power crossfades. The engine handles unavailable audio devices without affecting gameplay. Audio content, ambience by time, and final mixing remain deferred until the user selects the files. Do not add synthesized placeholders or assets automatically.
 
 ### Night presentation
 
@@ -281,7 +289,7 @@ The gate fires a one-time synchronous gesture port, ready for audio unlock, then
 
 A fresh press is required after entering gameplay: operating-system repeats from a key held in a menu never restore that key after input was cleared. `input/keyboard-state.js` tests this raw state rule without the browser. Controller, effect-runner, gesture, navigation, registry, and lifecycle tests are pure; the screens themselves are validated in the browser.
 
-In development, `?preview=<id>` still shows the gate over the first island at 06:00, then enters that preview after activation, with `?hour=` applied to the preview load. Production ignores the preview parameter and follows gate, title, and profiles. Progressive hints, credits, audio, CRT, and high contrast remain pending.
+In development, `?preview=<id>` still shows the gate over the first island at 06:00, then enters that preview after activation, with `?hour=` applied to the preview load. Production ignores the preview parameter and follows gate, title, and profiles. Credits, audio content, CRT, and high contrast remain pending. Progressive hints and the silent audio infrastructure are implemented.
 
 ### Saved progress
 

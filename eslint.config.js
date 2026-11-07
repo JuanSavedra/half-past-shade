@@ -5,6 +5,9 @@ import globals from 'globals';
 // Renderer-independent modules: no Three.js, DOM, or browser storage.
 const PURE_MODULES = [
   'src/types.js',
+  'src/audio/mix.js',
+  'src/audio/cues.js',
+  'src/audio/dispatch.js',
   'src/app/fixed-step.js',
   'src/app/flow.js',
   'src/app/controller.js',

@@ -17,6 +17,8 @@ import { createSettingsService } from './app/settings.js';
 import { sanitizeSettings } from './save/schema.js';
 import { updateSettings } from './game/progress.js';
 import { createMenuMemory, resolveMenuActions } from './input/menu-actions.js';
+import { createAudioEngine } from './audio/engine.js';
+import { audioMode, mapFlowChange } from './audio/dispatch.js';
 
 const launchUrl = new URL(window.location.href);
 if (launchUrl.searchParams.has('scene')) {
@@ -63,14 +65,27 @@ window.addEventListener('pagehide', flushSave);
 
 function mountGame() {
   const canvas = document.querySelector('#game');
+  const audio = createAudioEngine();
+  audio.setVolumes(settingsService.get().volumes);
   let app;
   try {
-    app = createApp(canvas, { saveStore, settingsService, hasScreenView: viewRegistry.has });
+    app = createApp(canvas, { saveStore, settingsService, hasScreenView: viewRegistry.has, audio });
   } catch (error) {
+    audio.dispose();
     console.error(error);
     return null;
   }
   const gesture = createGestureGate();
+  const removeUnlock = audio.attachGestureUnlock(window);
+  const offGesture = gesture.subscribe(() => audio.unlock());
+  const offVolumes = settingsService.subscribe((settings, changed) => {
+    if (changed.includes('volumes')) audio.setVolumes(settings.volumes);
+  });
+  let audioView = null;
+  const onAudioVisibility = () => {
+    if (audioView) audio.setMode(audioMode(audioView, document.hidden));
+  };
+  document.addEventListener('visibilitychange', onAudioVisibility);
   let pausedSeconds = 0;
   let freshPause = false;
   let menuMemory = createMenuMemory();
@@ -104,6 +119,10 @@ function mountGame() {
     },
   });
   const sync = (state, previous) => {
+    const nextAudioView = { screen: state.screen, returnTo: state.returnTo, running: isSimulationRunning(state) };
+    audio.handle(mapFlowChange(audioView, nextAudioView));
+    audio.setMode(audioMode(nextAudioView, document.hidden));
+    audioView = nextAudioView;
     if (state.screen !== previous?.screen) pausedSeconds = 0;
     freshPause = state.screen === 'paused' && previous && isSimulationRunning(previous);
     host.render(state);
@@ -142,12 +161,17 @@ function mountGame() {
   return {
     app,
     dispose() {
+      removeUnlock();
+      offGesture();
+      offVolumes();
+      document.removeEventListener('visibilitychange', onAudioVisibility);
       disposeAutoPause();
       app.hud.setPauseHandler(null);
       offFrame();
       unsubscribe();
       host.dispose();
       app.dispose();
+      audio.dispose();
     },
   };
 }

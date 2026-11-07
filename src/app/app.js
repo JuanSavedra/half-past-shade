@@ -25,6 +25,7 @@ import { clockHour } from '../time/clock.js';
 import { buildLevelView } from '../world/scene-builder.js';
 import { createDaylight } from '../world/daylight.js';
 import { createNightSky } from '../world/night-sky.js';
+import { mapSessionEvents } from '../audio/dispatch.js';
 import { createCreatureModel } from '../player/model.js';
 import { createSplashEffects } from '../fx/splashes.js';
 import { createCrumbleEffects } from '../fx/crumble.js';
@@ -61,10 +62,11 @@ import { fastForwardSession, isPositionClear } from '../dev/carry-over.js';
  * through the scene manager, always behind the closed curtain.
  * @param {HTMLCanvasElement} canvas
  * @param {{ saveStore: import('../types.js').SaveStore, settingsService: import('./settings.js').SettingsService,
- *   hasScreenView?: (screen: import('../types.js').FlowScreen) => boolean }} options The save store created and loaded by the
+ *   hasScreenView?: (screen: import('../types.js').FlowScreen) => boolean,
+ *   audio?: ReturnType<typeof import('../audio/engine.js').createAudioEngine> }} options The save store created and loaded by the
  *   bootstrap; stage completions are recorded in its active profile.
  */
-export function createApp(canvas, { saveStore, settingsService, hasScreenView }) {
+export function createApp(canvas, { saveStore, settingsService, hasScreenView, audio }) {
   const messages = [];
   function showMessage(text, tag = 'p') {
     const message = document.createElement(tag);
@@ -444,6 +446,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
     if (bindings.debug.some((binding) => binding.device === 'keyboard' && raw.keys.pressed.has(binding.code)))
       debug?.toggle();
     if (stage === null || session === undefined) {
+      audio?.update();
       // No stage yet (first load pending) or the last build failed: render the persistent objects only.
       curtain.update(renderSeconds);
       notifyFrame({
@@ -492,6 +495,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
       frameEvents.push(...result.events);
     }
     stageHints.step(frameEvents);
+    audio?.handle(mapSessionEvents(frameEvents));
     // Same frame as the event and before rendering, so the completion is saved before any victory animation.
     lifecycle.stageEvents(frameEvents, stage.levelId);
     const resetThisFrame = stageEntered || hasEvent(frameEvents, EVENT.reset);
@@ -520,6 +524,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView })
     crumbleEffects.update(deathElapsed);
     hud.update({ session, hour, advancingTime, events: frameEvents, hints: stageHints.port.get().view, rewindPrompt });
     debug?.update({ session, stage: current(), events: frameEvents });
+    audio?.update();
     curtain.update(renderSeconds);
     notifyFrame({ deltaSeconds: renderSeconds, raw, running: stepping, pausePressed, gamepadDisconnected });
     renderer.render(scene, camera);

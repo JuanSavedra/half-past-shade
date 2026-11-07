@@ -38,7 +38,14 @@ export function mount(root, props, api) {
   }
   function row(key, element, focusTarget) {
     element.dataset.optionRow = key;
-    rows.push({ key, focusable: true, focus: () => focusTarget().focus({ preventScroll: true }) });
+    rows.push({
+      key,
+      focusable: true,
+      focus() {
+        focusTarget().focus({ preventScroll: true });
+        element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      },
+    });
   }
   function button(attrs, label) {
     return h('button', { type: 'button', class: 'menu-button', ...attrs }, label);
