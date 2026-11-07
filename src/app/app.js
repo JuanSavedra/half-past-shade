@@ -136,6 +136,16 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     promptBindings = null,
     promptDevice = null;
   scene.add(creature.root, splashEffects.root, crumbleEffects.root);
+  // Three.js compiles a material on its first visible frame, which stalls mid-play on hidden layers (moonlight,
+  // lamp pools, high-contrast outlines, the night sky). Compiling the whole scene up front, hidden objects
+  // included, moves that cost behind the curtain.
+  function precompile() {
+    try {
+      postprocess.compile(scene, camera);
+    } catch (error) {
+      console.error(error);
+    }
+  }
   const hud = createHud(canvas);
   const curtain = createCurtain();
   const announcer = createAnnouncer();
@@ -155,6 +165,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
   let actionMemory = createActionMemory();
   const unsubscribeSettings = settingsService.subscribe((settings, changed) => {
     if (changed.includes('crt') || changed.includes('highContrast')) applySettings(settings);
+    if (changed.includes('crt')) precompile();
     if (changed.includes('bindings')) {
       bindings = applyBindingOverrides(settings.bindings);
       keyboard.setBindings(bindings);
@@ -387,6 +398,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     daylight.update(session.lighting);
     stage.view.update({ session, deltaSeconds: 0, instant: true, shadowStyle, exit: activeWorld.exit });
     nightSky.update(session.lighting, camera, daylight.skyColor);
+    precompile();
     hud.update({
       session,
       hour: hourOf(),
@@ -797,6 +809,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     setQualityAllowsCrt(allowed) {
       qualityAllowsCrt = allowed !== false;
       applySettings(settingsService.get());
+      precompile();
     },
     get currentLevelId() {
       return current()?.levelId ?? null;

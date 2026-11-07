@@ -121,6 +121,24 @@ export function createPostprocess(renderer, params = CRT) {
       }
       renderer.render(pass.scene, pass.camera);
     },
+    /** Builds every shader program `render` will need, including hidden objects, for the current target. */
+    compile(scene, camera) {
+      if (disposed) return;
+      if (!enabled) {
+        renderer.compile(scene, camera);
+        return;
+      }
+      allocate();
+      const previous = renderer.getRenderTarget();
+      try {
+        // Programs rendered into the pass target skip tone mapping, so compile them against that target.
+        renderer.setRenderTarget(target);
+        renderer.compile(scene, camera);
+      } finally {
+        renderer.setRenderTarget(previous);
+      }
+      renderer.compile(pass.scene, pass.camera);
+    },
     setSize(nextWidth, nextHeight, ratio) {
       if (disposed) return;
       width = Math.max(1, Number.isFinite(nextWidth) ? nextWidth : 1);
