@@ -233,7 +233,7 @@ Options opens from the title without a profile or from pause without resuming th
 
 `app/settings.js` owns one sanitized, immutable settings snapshot per device, shared by every profile. Updates notify consumers immediately and commit after 300 ms of quiet time; the bootstrap merges them into the latest save so progress written meanwhile is retained. Leaving Options, hiding the page, pagehide, and HMR disposal flush pending changes. No-op updates do not schedule writes. The app reads saved input preferences at boot and subscribes to mode changes.
 
-Hold/Toggle, four volume sliders, and Hint notice are visible. `SETTINGS.rows` keeps high contrast and CRT hidden until their effects are implemented. Their saved values are preserved. The prepared controls use the same service and schema; CRT null displays the provisional off default. The HUD control wording still describes Hold; adapting those HUD labels belongs to the binding-text work.
+Hold/Toggle, four volume sliders, Hint notice, and CRT filter are visible. `SETTINGS.rows` keeps high contrast hidden until its effect is implemented. Its saved value is preserved. CRT null follows the provisional off build default; an explicit choice is saved per device. The HUD control wording still describes Hold; adapting those HUD labels belongs to the binding-text work.
 
 ### Pause
 
@@ -289,7 +289,7 @@ The gate fires a one-time synchronous gesture port, ready for audio unlock, then
 
 A fresh press is required after entering gameplay: operating-system repeats from a key held in a menu never restore that key after input was cleared. `input/keyboard-state.js` tests this raw state rule without the browser. Controller, effect-runner, gesture, navigation, registry, and lifecycle tests are pure; the screens themselves are validated in the browser.
 
-In development, `?preview=<id>` still shows the gate over the first island at 06:00, then enters that preview after activation, with `?hour=` applied to the preview load. Production ignores the preview parameter and follows gate, title, and profiles. Credits, audio content, CRT, and high contrast remain pending. Progressive hints and the silent audio infrastructure are implemented.
+In development, `?preview=<id>` still shows the gate over the first island at 06:00, then enters that preview after activation, with `?hour=` applied to the preview load. Production ignores the preview parameter and follows gate, title, and profiles. Credits, audio content, and high contrast remain pending. Progressive hints and the silent audio infrastructure are implemented.
 
 ### Saved progress
 
@@ -386,3 +386,11 @@ Options provides keyboard and controller slots for every gameplay action. Activa
 ### Gamepad
 
 Standard controllers resolve through the same input actions as the keyboard. Left stick/D-pad move, RT/RB advance, LT/LB rewind, both directions freeze time, south interacts, Start pauses, and Back restarts. Movement remains independent of time. Stick input uses a radial dead zone and the existing fixed movement speed. Menus use fixed stick/D-pad navigation, south to confirm, and east/Start to go back. Disconnecting or replacing the active controller pauses gameplay; reconnecting never resumes it. Stage and menu transitions require held inputs to return to neutral before accepting another command. Gameplay, menus, and binding capture share one polling snapshot per frame.
+
+## Optional CRT presentation
+
+Options exposes a saved CRT filter switch. The prototype defaults to off and native resolution (`CRT.enabledByDefault: false`, `resolutionScale: 1`); final intensity, palette, and default remain subject to the REL-08 visual review. The static pass combines faint scanlines, vignette, chromatic separation, and ordered dithering/posterization. It has no animated noise, rolling, or flicker, and DOM screens and HUD remain outside the pass.
+
+`src/fx/postprocess.js` lazily allocates a depth/stencil/MSAA render target, preserving the analytical shadow masks. It uses half-float HDR where supported, with tone mapping and display color conversion in the final shader. Switching off releases its GPU resources and restores direct rendering. Resize follows the renderer's effective pixel ratio. The filter never changes simulation or safety.
+
+The pure CRT preference resolver treats null as the build default and honors explicit saved booleans. Development-only `?crt=on|off|1|0` overrides the preference for comparison; production ignores it. `app.setQualityAllowsCrt(false)` provides the future quality fallback hook, overriding both preference and development query without rewriting the save. Adaptive quality itself remains pending.

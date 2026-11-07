@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CLOCK, FLOW, VIEW, SIM, HINTS } from '../config.js';
+import { CLOCK, FLOW, VIEW, SIM, HINTS, CRT } from '../config.js';
 import { resetAccumulator } from './fixed-step.js';
 import { frameSteps } from './pause.js';
 import { createSceneManager, LevelLoadError } from './scene-manager.js';
@@ -29,6 +29,8 @@ import { mapSessionEvents } from '../audio/dispatch.js';
 import { createCreatureModel } from '../player/model.js';
 import { createSplashEffects } from '../fx/splashes.js';
 import { createCrumbleEffects } from '../fx/crumble.js';
+import { createPostprocess } from '../fx/postprocess.js';
+import { parseCrtOverride, resolveCrtEnabled } from '../fx/crt-settings.js';
 import { createHud } from '../ui/hud.js';
 import { createCurtain } from '../ui/curtain.js';
 import { createAnnouncer } from '../ui/announcer.js';
@@ -97,6 +99,21 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     }
   }
 
+  const postprocess = createPostprocess(renderer);
+  const crtOverride = import.meta.env.DEV ? parseCrtOverride(window.location.search) : null;
+  let qualityAllowsCrt = true;
+  /** @param {import('../types.js').Settings} settings */
+  function applySettings(settings) {
+    postprocess.setEnabled(
+      resolveCrtEnabled({
+        setting: settings.crt,
+        buildDefault: CRT.enabledByDefault,
+        override: crtOverride,
+        qualityAllowsCrt,
+      }),
+    );
+  }
+  applySettings(settingsService.get());
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xd9bcaa, 72, 140);
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 250);
@@ -124,6 +141,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
   let prefs = inputPrefsFromSettings(settingsService.get());
   let actionMemory = createActionMemory();
   const unsubscribeSettings = settingsService.subscribe((settings, changed) => {
+    if (changed.includes('crt')) applySettings(settings);
     if (changed.includes('bindings')) {
       bindings = applyBindingOverrides(settings.bindings);
       keyboard.setBindings(bindings);
@@ -261,6 +279,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     const [width, height] = viewportSize();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, VIEW.maxPixelRatio));
     renderer.setSize(width, height);
+    postprocess.setSize(width, height, renderer.getPixelRatio());
     current()?.view.cameraRig.resize(width, height);
   }
 
@@ -456,7 +475,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
         pausePressed: false,
         gamepadDisconnected: false,
       });
-      renderer.render(scene, camera);
+      postprocess.render(scene, camera);
       lifecycle.afterRender();
       return;
     }
@@ -527,7 +546,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     audio?.update();
     curtain.update(renderSeconds);
     notifyFrame({ deltaSeconds: renderSeconds, raw, running: stepping, pausePressed, gamepadDisconnected });
-    renderer.render(scene, camera);
+    postprocess.render(scene, camera);
     stageEntered = false;
     simulationChanged = false;
     lifecycle.afterRender();
@@ -646,6 +665,12 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       renderer.setAnimationLoop(frame);
     },
     loadLevel,
+    applySettings,
+    /** Runtime quality cap; keeps the saved player preference intact. */
+    setQualityAllowsCrt(allowed) {
+      qualityAllowsCrt = allowed !== false;
+      applySettings(settingsService.get());
+    },
     get currentLevelId() {
       return current()?.levelId ?? null;
     },
@@ -697,6 +722,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       nightSky.dispose();
       for (const root of [creature.root, splashEffects.root, crumbleEffects.root]) disposeObject3D(root);
       for (const message of messages) message.remove();
+      postprocess.dispose();
       renderer.dispose();
     },
   };

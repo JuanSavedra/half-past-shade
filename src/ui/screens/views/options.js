@@ -1,7 +1,8 @@
 import { h, setText } from '../dom.js';
 import { initialFocusIndex, nextFocusIndex, resolveMenuNav } from '../navigation.js';
 import { formatBinding } from '../../../input/binding-labels.js';
-import { SETTINGS } from '../../../config.js';
+import { SETTINGS, CRT } from '../../../config.js';
+import { resolveCrtEnabled } from '../../../fx/crt-settings.js';
 import { mountRemapping } from '../remapping.js';
 import { applyBindingOverrides } from '../../../input/bindings.js';
 
@@ -112,7 +113,12 @@ export function mount(root, props, api) {
     field.append(wrapper);
     row(key, wrapper, () => control);
     switches.set(key, { control, state });
-    listen(control, 'click', () => service.update({ [key]: !(service.get()[key] ?? false) }));
+    listen(control, 'click', () => service.update({ [key]: !switchValue(service.get(), key) }));
+  }
+  function switchValue(settings, key) {
+    return key === 'crt'
+      ? resolveCrtEnabled({ setting: settings.crt, buildDefault: CRT.enabledByDefault })
+      : (settings[key] ?? false);
   }
   if (SETTINGS.rows.hintNotice) toggle(fieldset(copy.hintsGroup), 'hintNotice', copy.hintNotice, copy.hintNoticeHint);
   if (SETTINGS.rows.highContrast || SETTINGS.rows.crt) {
@@ -159,7 +165,7 @@ export function mount(root, props, api) {
       setText(output, copy.percent.replace('{value}', String(percent)));
     }
     for (const [key, { control, state }] of switches) {
-      const on = settings[key] ?? false; // CRT follows the provisional off default until its effect is available.
+      const on = switchValue(settings, key);
       control.setAttribute('aria-checked', String(on));
       setText(state, on ? copy.on : copy.off);
     }
