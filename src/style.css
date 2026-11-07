@@ -32,6 +32,11 @@ body {
   opacity: 0;
   background: radial-gradient(ellipse at center, transparent var(--vignette-inner), var(--vignette-color) 100%);
 }
+/* Idle layers leave the render tree: no full-screen compositing or pulse while time is still. */
+.time-vignette:not(.is-active),
+.time-vignette__layer:not(.is-shown) {
+  display: none;
+}
 .time-vignette__layer.is-forward {
   --vignette-color: var(--vignette-forward);
 }

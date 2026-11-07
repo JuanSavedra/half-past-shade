@@ -2,16 +2,14 @@ import { INTERACT_PROMPT } from '../config.js';
 import { findInteractableLamp } from '../game/lamps.js';
 import { hasEvent } from '../game/events.js';
 
+const CLEARING_EVENTS = ['reset', 'died', 'completed'];
+
 /** Use the same nearest-lamp query as the session; never decide interaction or safety.
  * @param {import('../types.js').Session} session @param {number} timeDirection
  * @param {import('../types.js').SessionEvent[]} events
  */
 export function resolveInteractPrompt(session, timeDirection, events = []) {
-  if (
-    session.phase !== 'alive' ||
-    timeDirection !== 0 ||
-    ['reset', 'died', 'completed'].some((type) => hasEvent(events, type))
-  )
+  if (session.phase !== 'alive' || timeDirection !== 0 || CLEARING_EVENTS.some((type) => hasEvent(events, type)))
     return null;
   const lamp = findInteractableLamp(session.lamps ?? [], session.player);
   return lamp ? { lampId: lamp.id, x: lamp.x, y: lamp.y, h: lamp.h, active: lamp.active } : null;

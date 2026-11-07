@@ -93,6 +93,8 @@ export function createClockDisplay(parent) {
     if (event.animationName === 'clock-limit-jolt' || event.animationName === 'clock-limit-flash') cancelJolt();
   }
   panel.addEventListener('animationend', animationEnded);
+  let lastAngle = null,
+    lastAdvancing = null;
   function setMoon(state) {
     moon.style.display = state ? '' : 'none';
     if (state) maskShade.setAttribute('cx', getMoonPhaseOffset(state.phase) * 8);
@@ -145,12 +147,20 @@ export function createClockDisplay(parent) {
     },
     unmountStage,
     update(hour, advancing, events = []) {
+      // The dial sits under a drop-shadow filter and a mask: touch it only when it visibly changes.
       const angle = dialAngle(hour);
-      const sunPoint = point(angle, CLOCK_DIAL.trackRadius),
-        moonPoint = point(angle + Math.PI, CLOCK_DIAL.trackRadius);
-      sun.setAttribute('transform', `translate(${sunPoint.x} ${sunPoint.y})`);
-      moon.setAttribute('transform', `translate(${moonPoint.x} ${moonPoint.y})`);
-      panel.classList.toggle('is-advancing', advancing);
+      if (angle !== lastAngle) {
+        lastAngle = angle;
+        const sunPoint = point(angle, CLOCK_DIAL.trackRadius),
+          moonPoint = point(angle + Math.PI, CLOCK_DIAL.trackRadius);
+        sun.setAttribute('transform', `translate(${sunPoint.x} ${sunPoint.y})`);
+        moon.setAttribute('transform', `translate(${moonPoint.x} ${moonPoint.y})`);
+      }
+      if (advancing !== lastAdvancing) {
+        lastAdvancing = advancing;
+        panel.classList.toggle('is-advancing', advancing);
+      }
+      if (!events.length) return;
       if (events.some((event) => event.type === 'reset')) cancelJolt();
       const edge = latestLimitEdge(events);
       if (edge) {

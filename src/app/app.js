@@ -206,9 +206,19 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     const rules = { offerAfterDeaths: HINTS.offerAfterDeaths, available: texts.length };
     const formatHint = (text) =>
       formatBindingText(text, bindings, COPY.bindings, { allSlots: true, separator: COPY.pause.keyJoin });
+    // The HUD reads the view every frame; hint texts are formatted again only when the bindings change.
+    let formattedFor = null,
+      formatted = [];
+    const formattedTexts = () => {
+      if (formattedFor !== bindings) {
+        formatted = texts.map(formatHint);
+        formattedFor = bindings;
+      }
+      return formatted;
+    };
     /** @type {HintsPort} */
     const port = {
-      get: () => ({ view: getHintView(state, rules), texts: texts.map(formatHint) }),
+      get: () => ({ view: getHintView(state, rules), texts: formattedTexts() }),
       revealNext() {
         state = revealNextHint(state, rules);
       },
@@ -496,6 +506,8 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     },
   });
 
+  const FEEDBACK_SCREENS = ['victory', 'reunion'];
+
   /** @param {AppFrame} frame */
   function notifyFrame(frame) {
     for (const listener of [...frameListeners]) {
@@ -610,7 +622,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       shadowStyle,
       reunionProgress,
       exit: activeWorld.exit,
-      feedbackSeconds: frameRunning || ['victory', 'reunion'].includes(lifecycle.state.screen) ? renderSeconds : 0,
+      feedbackSeconds: frameRunning || FEEDBACK_SCREENS.includes(lifecycle.state.screen) ? renderSeconds : 0,
     });
     nightSky.update(lighting, camera, daylight.skyColor);
     creature.root.visible = alive;
