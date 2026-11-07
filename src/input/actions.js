@@ -9,7 +9,7 @@ import { DEFAULT_BINDINGS, DEFAULT_INPUT_PREFS } from './bindings.js';
  * @property {{ down: ReadonlySet<string>, pressed?: ReadonlySet<string> }} keys
  *   down: codes currently held; pressed: codes with a non-repeat keydown since the previous snapshot.
  * @property {boolean} [focusLost] Window blur or hidden tab since the previous snapshot.
- * @property {null} [gamepad] Reserved for gamepad state; gamepad bindings are ignored while absent.
+ * @property {import('./gamepad-state.js').GamepadRawState | null} [gamepad]
  * @typedef {{ timeLatched: -1 | 0 | 1 }} ActionMemory
  */
 
@@ -54,9 +54,36 @@ export function resolveActions(
   const matches = (action, codes) =>
     (bindings[action] ?? []).some((binding) => binding.device === 'keyboard' && codes.has(binding.code));
   /** @param {BindingAction} action */
-  const isDown = (action) => matches(action, down);
+  const isDown = (action) => matches(action, down) || padMatches(action, false);
   /** @param {BindingAction} action */
-  const wasPressed = (action) => matches(action, pressed);
+  const wasPressed = (action) => matches(action, pressed) || padMatches(action, true);
+  /** @param {BindingAction} action @param {boolean} edge */
+  function padMatches(action, edge) {
+    const pad = rawState.gamepad;
+    return Boolean(
+      pad &&
+      bindings[action].some(
+        (binding) =>
+          binding.device === 'gamepad' &&
+          ('button' in binding
+            ? (edge ? pad.pressedButtons : pad.buttonsDown).has(binding.button)
+            : (edge ? pad.pressedAxes : pad.axesDown).has(`${binding.axis}:${binding.direction}`)),
+      ),
+    );
+  }
+  /** @param {BindingAction} action */
+  function strength(action) {
+    return Math.max(
+      Number(matches(action, down)),
+      ...bindings[action].map((binding) => {
+        const pad = rawState.gamepad;
+        if (!pad || binding.device !== 'gamepad') return 0;
+        return 'button' in binding
+          ? Number(pad.buttonsDown.has(binding.button))
+          : Math.max(0, (pad.axes[binding.axis] ?? 0) * binding.direction);
+      }),
+    );
+  }
 
   const toggle = prefs.shiftMode === 'toggle';
   /** @type {-1 | 0 | 1} */
@@ -75,8 +102,8 @@ export function resolveActions(
     ? timeLatched
     : /** @type {-1 | 0 | 1} */ (Number(isDown('timeAdvance')) - Number(isDown('timeRewind')));
   const move = {
-    x: Number(isDown('moveRight')) - Number(isDown('moveLeft')) || 0,
-    y: Number(isDown('moveDown')) - Number(isDown('moveUp')) || 0,
+    x: strength('moveRight') - strength('moveLeft') || 0,
+    y: strength('moveDown') - strength('moveUp') || 0,
   };
 
   return {

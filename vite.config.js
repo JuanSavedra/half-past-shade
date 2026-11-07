@@ -30,6 +30,10 @@ export default defineConfig({
   base: './',
   plugins: [levelHotReload()],
   server: { watch: { ignored: ['**/artifacts/**'] } },
-  // Local agent worktrees under .claude/ hold other checkouts; their tests are not this suite.
-  test: { exclude: [...configDefaults.exclude, '.claude/**'] },
+  test: {
+    // Local artifacts and other checkouts are not part of this project's suite.
+    exclude: [...configDefaults.exclude, '.claude/**', 'artifacts/**'],
+    // Bound contention between CPU-heavy route searches without weakening their time budgets.
+    maxWorkers: 2,
+  },
 });

@@ -1,6 +1,18 @@
 // @ts-check
 
 /**
+ * Presentation-only audio contracts. No sources exist until audio files are registered.
+ * @typedef {'master'|'music'|'sfx'|'ambience'} AudioBus
+ * @typedef {VolumeSettings} AudioVolumes
+ * @typedef {'crumble'|'respawn'|'victory'|'hourTick'|'rewindTick'|'timeLock'|'lampOn'|'lampOff'|'gateMove'|'mechanismMove'|'push'|'sizzle'} CueId
+ * @typedef {{bus:Exclude<AudioBus,'master'>,gainDb:number,loop:boolean,duckSeconds:number,minIntervalSeconds:number}} CueSpec
+ * @typedef {{type:'play'|'startLoop'|'stopLoop',cue:CueId}|{type:'stopLoops'}} AudioCommand
+ * @typedef {{screen:string,returnTo:string|null,running:boolean}} AudioFlowView
+ * @typedef {'running'|'suspended'} AudioMode
+ * @typedef {{start:number,holdSeconds:number}} DuckRequest
+ */
+
+/**
  * @typedef {{ x: number, y: number }} Point2
  * @typedef {{ x: number, y: number, z: number }} Point3
  * @typedef {{ minX: number, maxX: number, minY: number, maxY: number }} Bounds
@@ -54,6 +66,15 @@
 
 /**
  * Lights and the multi-light exposure field (src/time/lighting.js, src/shadow/query.js).
+ * @typedef {object} ShadowStyle
+ * @property {'normal'|'highContrast'} id
+ * @property {{fillColor:number,fillOpacity:number}} sun
+ * @property {{fillColor:number,fillOpacity:number}} moon
+ * @property {{color:number,opacity:number,width:number}|null} outline
+ * @property {{color:number,opacity:number}|null} litGround
+ * @property {{fillColor:number,fillOpacity:number,rimColor:number,rimOpacity:number,rimWidth:number,reachRingColor:number,reachRingOpacity:number,reachRingWidth:number}|null} lampPool
+ * @property {{litColor:number,unlitColor:number,opacity:number}|null} danger
+ *
  * @typedef {'sun' | 'moon' | 'lamp'} LightKind
  * @typedef {{ x: number, y: number, radius: number }} LightReach Ground disk; its edge counts as lit.
  * @typedef {object} Light
@@ -176,6 +197,8 @@
  * @typedef {{ kind: 'flag', x: number, y: number, radius: number }} FlagExit
  * @typedef {Rect & { kind?: 'rect' }} RectExit
  * @typedef {FlagExit | RectExit} LevelExit
+ * @typedef {Point3} CompanionDef
+ * @typedef {{companion: CompanionDef, lapStart: Point2, lapExit: Rect}} EndingDef
  */
 
 /**
@@ -185,6 +208,7 @@
  * @property {Point2} start
  * @property {Bounds} bounds
  * @property {LevelExit} [exit]
+ * @property {EndingDef | null} [ending]
  * @property {Rect[]} colliders
  * @property {LightFieldBuilder} lightField
  * @property {TimeWindow} [time] Defaults to CLOCK.defaultWindow.
@@ -235,6 +259,7 @@
  * @property {Bounds} bounds
  * @property {Point2} [start]
  * @property {LevelExit} [exit]
+ * @property {EndingDef} [ending]
  * @property {TimeWindow} [time]
  * @property {LevelSun} [sun]
  * @property {LevelMoon | null} [moon] Absent = default moon; null = stage without a moon.
@@ -275,7 +300,7 @@
  * A rectangle drawn as a drop in the ground (chasm). Presentation only; never an occluder.
  * @typedef {{ structureId: string, x: number, y: number, w: number, d: number }} VoidRect
  * @typedef {{ parts: Part[], colliders: Part[], covers: Cover[], voids?: VoidRect[] }} PieceResult
- * @typedef {{ parts: Part[], colliders: Part[], covers: Cover[], voids: VoidRect[], bounds: Bounds, level: Level, mechanisms: MechanismData[], lamps: Lamp[] }} CompiledLevel
+ * @typedef {{ parts: Part[], colliders: Part[], covers: Cover[], voids: VoidRect[], bounds: Bounds, level: Level, mechanisms: MechanismData[], lamps: Lamp[], ending: EndingDef | null }} CompiledLevel
  *   voids: every piece's voids in structure order, for the presentation only.
  *   mechanisms: shallow copy of level.mechanisms (specs unchanged); never compiled into static parts.
  *   lamps: copies of level.lamps in level order; each lamp's post (role 'lamp-post', structureId = lamp id) is
@@ -320,7 +345,7 @@
  * @typedef {{ mechanismId: string, from: Point2, to: Point2 }} MechanismPush
  * Portcullis gate (src/mechanisms/gate.js): w !== d; the smaller side is the thickness and pushTo lies on its axis.
  * Open while openFrom <= hour < openTo.
- * @typedef {{ id: string, type: 'gate', x: number, y: number, w: number, d: number, h: number, openFrom: number, openTo: number, pushTo: '+x' | '-x' | '+y' | '-y', bars?: number }} GateDef
+ * @typedef {{ id: string, type: 'gate', x: number, y: number, w: number, d: number, h: number, openFrom: number, openTo: number, pushTo: '+x' | '-x' | '+y' | '-y', bars?: number, rewindPrompt?: boolean }} GateDef
  * @typedef {{ open: boolean, lift: number }} GateState lift: cosmetic bar lift in [0, 1].
  * Awning (src/mechanisms/awning.js): x, y, w, d is the fully extended rectangle; the fabric unrolls from the anchor
  * edge (depth d for north/south, w for east/west) and never collides; posts sit on the anchor-edge corners.
@@ -446,6 +471,7 @@
  * @property {boolean} stageReady True once the runtime confirmed stageId is built.
  * @property {number} elapsed Seconds in the current timed screen or immunity lap (kept through its pause menus).
  * @property {null | { kind: 'deleteProfile', profileId: string }} confirm Pending confirmation dialog.
+ * @property {SlotIndex | null} profileSlot Empty slot chosen for profile creation; null uses the first empty slot.
  * @property {FlowBoot} boot
  * @property {FatalReason | null} fatalReason
  */
@@ -461,6 +487,7 @@
  * @property {number} maxProfiles
  * @property {(name: string) => boolean} isValidName True for the empty name (a default name is applied later).
  * @property {boolean} canSkipReunion True only when the active profile has already seen the reunion.
+ * @property {(slot: SlotIndex) => boolean} [isProfileSlotEmpty] Checks a chosen creation slot against the current save.
  */
 
 /**
@@ -469,7 +496,7 @@
  * @typedef {{ type: 'tick', seconds: number }} TickEvent Real frame seconds, dispatched every frame.
  * @typedef {{ type: 'play' | 'levels' | 'options' | 'profiles' | 'credits' }} MenuEvent
  * @typedef {{ type: 'back' | 'confirm' | 'resume' | 'restart' | 'quit' | 'hint' | 'pause' | 'skip' }} CommandEvent
- * @typedef {{ type: 'newProfile' }} NewProfileEvent
+ * @typedef {{ type: 'newProfile', slotIndex?: SlotIndex }} NewProfileEvent
  * @typedef {{ type: 'selectProfile', profileId: string }} SelectProfileEvent
  * @typedef {{ type: 'deleteProfile', profileId: string }} DeleteProfileEvent
  * @typedef {{ type: 'confirmYes' | 'confirmNo' }} ConfirmAnswerEvent
@@ -492,19 +519,20 @@
  * @typedef {{ type: 'recordCompletion', stageId: string }} RecordCompletionEffect
  * @typedef {{ type: 'markCampaignComplete' }} MarkCampaignCompleteEffect Must be idempotent.
  * @typedef {{ type: 'markReunionSeen' }} MarkReunionSeenEffect
- * @typedef {{ type: 'createProfile', name: string }} CreateProfileEffect Also makes the new profile active.
+ * @typedef {{ type: 'createProfile', name: string, slotIndex?: SlotIndex }} CreateProfileEffect Also makes the new profile active.
  * @typedef {{ type: 'selectProfile', profileId: string }} SelectProfileEffect
  * @typedef {{ type: 'deleteProfile', profileId: string }} DeleteProfileEffect
  * @typedef {{ type: 'persistSave' }} PersistSaveEffect
  * @typedef {{ type: 'showHint', stageId: string }} ShowHintEffect
  * @typedef {{ type: 'playReunion', stageId: string }} PlayReunionEffect
+ * @typedef {{ type: 'beginImmunityLap', stageId: string }} BeginImmunityLapEffect
  * @typedef {{ type: 'clearInput' }} ClearInputEffect Held keys and the time latch.
  * @typedef {{ type: 'resetFrameTiming' }} ResetFrameTimingEffect Fixed-step accumulator and previous frame time.
  * @typedef {{ type: 'announce', key: AnnounceKey }} AnnounceEffect Screen-reader message; its text lives in ui/copy.
  * @typedef {StartStageEffect | RestartStageEffect | UnloadStageEffect | RecordCompletionEffect
  *   | MarkCampaignCompleteEffect | MarkReunionSeenEffect | CreateProfileEffect | SelectProfileEffect
  *   | DeleteProfileEffect | PersistSaveEffect | ShowHintEffect | PlayReunionEffect | ClearInputEffect
- *   | ResetFrameTimingEffect | AnnounceEffect} FlowEffect
+ *   | ResetFrameTimingEffect | AnnounceEffect | BeginImmunityLapEffect} FlowEffect
  * @typedef {{ state: FlowState, effects: FlowEffect[] }} FlowResult
  */
 

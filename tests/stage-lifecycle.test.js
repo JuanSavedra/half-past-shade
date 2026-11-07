@@ -4,7 +4,15 @@ import { createStageLifecycle } from '../src/app/stage-lifecycle.js';
 import { LevelLoadError } from '../src/app/scene-manager.js';
 import { createSaveStore } from '../src/save/save-store.js';
 import { createMemoryStorageAdapter, saveKeys } from '../src/save/storage.js';
-import { createProfile, getActiveProfile, isStageUnlocked } from '../src/game/progress.js';
+import {
+  createProfile,
+  getActiveProfile,
+  isStageUnlocked,
+  recordStageComplete,
+  updateSettings,
+} from '../src/game/progress.js';
+import { createSettingsService } from '../src/app/settings.js';
+import { sanitizeSettings } from '../src/save/schema.js';
 
 const T0 = '2026-11-06T12:00:00.000Z';
 // 'gatehouse' is planned between the forest and the summit but has no level file: it is pending.
@@ -18,7 +26,7 @@ const DT = 1 / 60;
  * A lifecycle over a real memory-backed save store, with a fake stage loader and curtain. The shared log records
  * storage writes, stage loads, and curtain calls in the order they happen.
  */
-function setup({ profile = true, failOn = null } = {}) {
+function setup({ profile = true, failOn = null, hasView, ports = {} } = {}) {
   const log = [];
   const adapter = createMemoryStorageAdapter();
   const write = adapter.write;
@@ -38,6 +46,7 @@ function setup({ profile = true, failOn = null } = {}) {
     store,
     order: ORDER,
     finalStageId: FINAL,
+    hasView,
     closeSeconds: FLOW.curtainCloseSeconds,
     curtain: {
       close: () => log.push(['curtain', 'close']),
@@ -48,7 +57,7 @@ function setup({ profile = true, failOn = null } = {}) {
       log.push(['load', stageId, options]);
       loaded = stageId;
     },
-    ports: { stageShown: (stageId) => log.push(['shown', stageId]) },
+    ports: { stageShown: (stageId) => log.push(['shown', stageId]), ...ports },
   });
   /** One app frame: flow tick and loader, edge latch, fixed steps, completion, render. */
   function frame({ seconds = DT, actions = NO_EDGES, completed = false } = {}) {
@@ -76,6 +85,79 @@ function setup({ profile = true, failOn = null } = {}) {
 }
 
 describe('stage lifecycle: entering a stage', () => {
+  it('flushes pending options into the latest progress before returning to the title', () => {
+    let service;
+    const { lifecycle, store, savedProfile, kinds } = setup({
+      hasView: () => true,
+      ports: { flushSettings: () => service.flush() },
+    });
+    service = createSettingsService({
+      initial: store.get().settings,
+      sanitize: sanitizeSettings,
+      timers: { set: () => 0, clear() {} },
+      persist(settings) {
+        store.update((save) => updateSettings(save, settings));
+        store.commitIfDirty();
+      },
+    });
+    lifecycle.prepare();
+    lifecycle.dispatch({ type: 'activate' });
+    lifecycle.dispatch({ type: 'options' });
+    service.update({ shiftMode: 'toggle' });
+    // Progress can change after the settings service was created; it must not be overwritten by its flush.
+    store.update((save, now) => recordStageComplete(save, 'first-shade', now));
+    lifecycle.dispatch({ type: 'back' });
+    expect(lifecycle.state.screen).toBe('title');
+    expect(savedProfile().stages['first-shade'].completed).toBe(true);
+    expect(store.load().save.settings.shiftMode).toBe('toggle');
+    expect(kinds('write').filter((entry) => entry[1] === saveKeys('test').main)).toHaveLength(1);
+    service.dispose();
+  });
+
+  it('discards edges waiting before pause but preserves a menu restart until its next fixed step', () => {
+    const { lifecycle, until } = setup({ hasView: () => true });
+    lifecycle.boot('first-shade');
+    until('playing');
+    lifecycle.latch({ restart: true, interact: true });
+    lifecycle.dispatch({ type: 'pause' });
+    expect(lifecycle.stepping).toBe(false);
+    expect(lifecycle.takeEdges()).toEqual(NO_EDGES);
+    lifecycle.dispatch({ type: 'restart' });
+    lifecycle.beginFrame(0);
+    expect(lifecycle.stepping).toBe(true);
+    expect(lifecycle.takeEdges()).toEqual({ restart: true, interact: false });
+    expect(lifecycle.takeEdges()).toEqual(NO_EDGES);
+  });
+
+  it('waits for activation and keeps an implemented title frozen without loading a stage', () => {
+    const { lifecycle, frame, kinds } = setup({ hasView: (screen) => ['boot', 'title'].includes(screen) });
+    lifecycle.prepare();
+    expect(lifecycle.state).toMatchObject({ screen: 'boot', boot: { ready: true, activated: false } });
+    expect(lifecycle.stepping).toBe(false);
+    frame();
+    expect(kinds('load')).toEqual([]);
+    lifecycle.dispatch({ type: 'activate' });
+    expect(lifecycle.state.screen).toBe('title');
+    expect(lifecycle.stepping).toBe(false);
+    frame();
+    expect(kinds('load')).toEqual([]);
+  });
+
+  it('defers a direct preview until activation and notifies presentation only after saving', () => {
+    const { lifecycle, until, savedProfile, frame, kinds } = setup({ hasView: () => true });
+    lifecycle.prepare('first-shade');
+    frame();
+    expect(kinds('load')).toEqual([]);
+    lifecycle.dispatch({ type: 'activate' });
+    until('playing');
+    let completed = false;
+    lifecycle.subscribe((state) => {
+      if (state.screen === 'victory') completed = savedProfile().stages['first-shade'].completed;
+    });
+    frame({ completed: true });
+    expect(completed).toBe(true);
+  });
+
   it('boots straight into the stage behind the curtain and plays only once it is ready', () => {
     const { lifecycle, frame, until, kinds, log } = setup();
     lifecycle.boot('first-shade');
@@ -198,20 +280,36 @@ describe('stage lifecycle: completion', () => {
 });
 
 describe('stage lifecycle: the final stage until the ending exists', () => {
-  it('records the campaign and keeps the completed final stage playable without starting the immunity lap', () => {
-    const { lifecycle, frame, until, kinds, savedProfile } = setup();
-    lifecycle.boot('summit');
+  it('saves the ending before reunion and starts the lap in place exactly once', () => {
+    let starts = 0;
+    const { lifecycle, frame, until, kinds, savedProfile } = setup({
+      hasView: () => true,
+      ports: {
+        beginImmunityLap: () => {
+          starts++;
+          expect(savedProfile().flags.reunionSeen).toBe(true);
+          return true;
+        },
+      },
+    });
+    lifecycle.boot(FINAL);
     until('playing');
     frame({ completed: true });
     expect(lifecycle.state.screen).toBe('reunion');
-    expect(savedProfile().stages.summit.completed).toBe(true);
-    expect(savedProfile().flags.campaignComplete).toBe(true);
-    for (let i = 0; i < Math.ceil((FLOW.reunionSeconds * 2) / DT); i += 1) frame();
-    expect(lifecycle.state.screen).toBe('reunion');
+    expect(savedProfile().flags).toMatchObject({ campaignComplete: true, endingSeen: true });
+    expect(lifecycle.stepping).toBe(false);
+    expect(frame({ actions: { restart: true, interact: true } })).toBeNull();
+    until('immunityLap');
+    expect(starts).toBe(1);
     expect(kinds('load')).toHaveLength(1);
-    // R still restarts the completed stage, as before the flow existed.
-    expect(lifecycle.stepping).toBe(true);
-    expect(frame({ actions: { restart: true, interact: false } })).toEqual({ restart: true, interact: false });
+    expect(lifecycle.takeEdges()).toEqual(NO_EDGES);
+    frame();
+    expect(starts).toBe(1);
+    frame({ completed: true });
+    expect(lifecycle.state.screen).toBe('credits');
+    expect(lifecycle.stepping).toBe(false);
+    lifecycle.dispatch({ type: 'back' });
+    expect(lifecycle.state.screen).toBe('title');
   });
 });
 

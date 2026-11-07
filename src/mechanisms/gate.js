@@ -15,7 +15,7 @@ import { clockHour, getClockMaxStep, resolveTimeWindow } from '../time/clock.js'
  * @property {(hour: number, excludeId: string) => readonly Collider[]} collidersAt Static plus other mechanisms' colliders.
  */
 
-const KEYS = ['id', 'type', 'x', 'y', 'w', 'd', 'h', 'openFrom', 'openTo', 'pushTo', 'bars'];
+const KEYS = ['id', 'type', 'x', 'y', 'w', 'd', 'h', 'openFrom', 'openTo', 'pushTo', 'bars', 'rewindPrompt'];
 const PUSH_DIRECTIONS = ['+x', '-x', '+y', '-y'];
 const MAX_HOUR = 48;
 
@@ -333,6 +333,40 @@ export function gateValidationContext(level, { registry, kit } = {}) {
   };
 }
 
+/**
+ * Presentation opt-in only; never changes bars, pushes, collisions, or the clock schedule.
+ * @param {Record<string,unknown>} spec
+ * @param {Pick<import('../types.js').Level,'start'|'exit'|'mechanisms'>} level
+ * @returns {string[]}
+ */
+export function validateRewindPrompt(spec, level) {
+  if (spec.rewindPrompt === undefined) return [];
+  if (typeof spec.rewindPrompt !== 'boolean') return ['rewindPrompt must be a boolean'];
+  if (!spec.rewindPrompt) return [];
+  const messages = [];
+  const specs = Array.isArray(level?.mechanisms) ? level.mechanisms : [];
+  const referenceIndex = specs.findIndex((item) => item === spec);
+  const index = referenceIndex >= 0 ? referenceIndex : specs.findIndex((item) => item?.id === spec.id);
+  const earlier = specs.slice(0, index < 0 ? 0 : index).find((item) => item?.rewindPrompt === true);
+  if (earlier) messages.push(`only one mechanism may set rewindPrompt (already set by "${earlier.id}")`);
+  // Exit is optional in the level schema, but the lesson needs it to define the correct side.
+  if (level?.exit === undefined) {
+    messages.push('rewindPrompt requires start and exit on opposite sides of the gate plane');
+    return messages;
+  }
+  if (![level?.start?.x, level?.start?.y, level?.exit?.x, level?.exit?.y, spec.w, spec.d].every(isFiniteNumber))
+    return messages;
+  const axis = Number(spec.w) < Number(spec.d) ? 'x' : 'y';
+  const start = level?.start?.[axis],
+    exit = level?.exit?.[axis],
+    plane = spec[axis];
+  if (isFiniteNumber(start) && isFiniteNumber(exit) && isFiniteNumber(plane)) {
+    if ((start - plane) * (exit - plane) >= 0)
+      messages.push('rewindPrompt requires start and exit on opposite sides of the gate plane');
+  }
+  return messages;
+}
+
 export default {
   type: 'gate',
   validate: (
@@ -341,7 +375,10 @@ export default {
     /** @type {{ registry?: MechanismRegistry, kit?: Readonly<Record<string, KitPiece>> }} */ options,
   ) => {
     const fieldErrors = validateGate(spec, null);
-    return fieldErrors.length ? fieldErrors : validateGate(spec, gateValidationContext(level, options));
+    return [
+      ...(fieldErrors.length ? fieldErrors : validateGate(spec, gateValidationContext(level, options))),
+      ...validateRewindPrompt(spec, level),
+    ];
   },
   evaluate: resolveGate,
   resolvePlayer: (

@@ -1,30 +1,27 @@
 import { boundKeyCodes } from './bindings.js';
+import { createKeyboardState } from './keyboard-state.js';
 
 /**
  * Raw keyboard source. Call snapshot() exactly once per frame.
  * @param {import('./bindings.js').BindingMap} bindings
  */
 export function createKeyboard(bindings) {
-  const gameCodes = boundKeyCodes(bindings);
-  const down = new Set();
-  const pressed = new Set();
-  let focusLost = false;
+  let gameCodes = boundKeyCodes(bindings);
+  const state = createKeyboardState();
+  const clear = state.clear;
+
+  const editable = (target) => target?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName);
 
   function keydown(event) {
+    if (editable(event.target)) return;
     if (!gameCodes.has(event.code)) return;
     event.preventDefault();
-    down.add(event.code);
-    if (!event.repeat) pressed.add(event.code);
+    state.press(event.code, event.repeat);
   }
 
   function keyup(event) {
-    down.delete(event.code);
-  }
-
-  function clear() {
-    down.clear();
-    pressed.clear();
-    focusLost = true;
+    // Always release: focus may have moved into an editable field while the key was held.
+    state.release(event.code);
   }
 
   function visibilitychange() {
@@ -37,12 +34,11 @@ export function createKeyboard(bindings) {
   document.addEventListener('visibilitychange', visibilitychange);
 
   return {
-    snapshot() {
-      const state = { keys: { down: new Set(down), pressed: new Set(pressed) }, focusLost, gamepad: null };
-      pressed.clear();
-      focusLost = false;
-      return state;
+    setBindings(next) {
+      gameCodes = boundKeyCodes(next);
+      clear();
     },
+    snapshot: state.snapshot,
     clear,
     dispose() {
       window.removeEventListener('keydown', keydown);

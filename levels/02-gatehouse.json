@@ -32,7 +32,8 @@
       "h": 4.6,
       "openFrom": 9,
       "openTo": 10.5,
-      "pushTo": "-x"
+      "pushTo": "-x",
+      "rewindPrompt": true
     }
   ],
   "banners": [
