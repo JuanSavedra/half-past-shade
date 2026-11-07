@@ -429,9 +429,6 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
           )
         )
           curtain.hideCard();
-        // PRO-20 will replace this completion handoff with the credits view.
-        if (state.screen === 'credits' && !hasScreenView?.('credits'))
-          hud.setEndingMode('complete', () => lifecycle.dispatch({ type: 'confirm' }));
       },
       stageEntering: (stageId) => curtain.showCard(cardOf(stageId)),
       stageShown: (stageId) => announcer.say(stageCardText(cardOf(stageId))),

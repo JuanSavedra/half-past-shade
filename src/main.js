@@ -152,8 +152,6 @@ function mountGame() {
       );
       // The keyboard pause action resumes directly, including while the local hint card is open.
       if (nav.back && keyboardNav.back && app.flow.state.screen === 'paused') app.flow.dispatch({ type: 'resume' });
-      else if (app.flow.state.screen === 'credits' && !viewRegistry.has('credits') && (nav.confirm || nav.back))
-        app.flow.dispatch({ type: nav.back ? 'back' : 'confirm' });
       else host.handleMenuIntent(nav);
     }
   });

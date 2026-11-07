@@ -1,4 +1,11 @@
 export const SCREENS_COPY = {
+  // Portuguese credits wording explicitly requested by the user.
+  credits: {
+    heading: 'Jogo feito por',
+    names: ['Juan Savedra', 'Vitor Savedra'],
+    jam: 'Um jogo para: Game Off 2026',
+    back: 'Back to title',
+  },
   gate: {
     eyebrow: 'A little journey through light and time',
     label: 'Start the game',

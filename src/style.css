@@ -692,13 +692,7 @@ pre.render-error {
   right: 18px;
   pointer-events: auto;
 }
-.ending-return {
-  pointer-events: auto;
-  margin-top: 12px;
-}
-.hud[data-ending-mode='lap'] .hint-notice,
-.hud[data-ending-mode='complete'] .hint-notice,
-.hud[data-ending-mode='complete'] .controls {
+.hud[data-ending-mode='lap'] .hint-notice {
   display: none;
 }
 
@@ -720,6 +714,7 @@ pre.render-error {
 .screen[data-screen='profiles'],
 .screen[data-screen='profileCreate'],
 .screen[data-screen='options'],
+.screen[data-screen='credits'],
 .screen[data-screen='levelSelect'] {
   position: absolute;
   inset: 0;
@@ -743,6 +738,30 @@ pre.render-error {
     inset 0 0 0 5px #f5dab466,
     inset 0 0 0 6px #8f655233,
     0 18px 65px #35233066;
+}
+.screen[data-screen='credits'] {
+  align-items: safe center;
+}
+.panel.credits-panel {
+  width: min(600px, 100%);
+}
+.credits-panel h1 {
+  margin: 0 0 32px;
+  font-size: clamp(32px, 5.5vw, 56px);
+  letter-spacing: -0.025em;
+}
+.credits-names {
+  font-size: clamp(22px, 3vw, 32px);
+  line-height: 1.4;
+}
+.credits-names p {
+  margin: 8px 0;
+}
+.credits-jam {
+  margin: 40px 0 28px;
+  font-size: clamp(16px, 2vw, 21px);
+  line-height: 1.5;
+  text-wrap: balance;
 }
 .panel h1 {
   margin: 12px 0 18px;

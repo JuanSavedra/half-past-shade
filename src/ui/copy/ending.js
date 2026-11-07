@@ -6,5 +6,4 @@ export const ENDING_COPY = {
   lapGoal: 'Walk back to the hut',
   lapReset: 'Return to reunion',
   reunionLive: 'The little sun comes down to meet you.',
-  returnToTitle: 'Return to title',
 };

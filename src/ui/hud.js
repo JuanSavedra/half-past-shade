@@ -44,16 +44,8 @@ export function createHud(canvas) {
   const zoomHint = field('zoom-hint');
   const lampHint = field('lamp-hint');
   const endingGoal = h('p', { class: 'description ending-goal', hidden: true }, COPY.ending.lapGoal);
-  const endingReturn = h(
-    'button',
-    { type: 'button', class: 'menu-button ending-return', hidden: true },
-    COPY.ending.returnToTitle,
-  );
-  hud.querySelector('.heading').append(endingGoal, endingReturn);
-  let endingMode = null,
-    returnHandler = null;
-  const onReturn = () => returnHandler?.();
-  endingReturn.addEventListener('click', onReturn);
+  hud.querySelector('.heading').append(endingGoal);
+  let endingMode = null;
   const clockDisplay = createClockDisplay(hud);
   let widgets = [];
   let activeBindings;
@@ -66,20 +58,12 @@ export function createHud(canvas) {
   }
 
   return {
-    setEndingMode(mode, onComplete) {
+    setEndingMode(mode) {
       endingMode = mode;
-      returnHandler = onComplete ?? null;
       hud.dataset.endingMode = mode ?? '';
       endingGoal.hidden = mode !== 'lap';
-      endingReturn.hidden = mode !== 'complete';
       reset.textContent = mode === 'lap' ? COPY.ending.lapReset : (activeStage?.reset ?? '');
-      area.textContent =
-        mode === 'lap'
-          ? COPY.ending.lapStatus
-          : mode === 'complete'
-            ? COPY.ending.reunionCard
-            : (activeStage?.area ?? '');
-      pauseButton.hidden = mode === 'complete' || !pauseHandler;
+      area.textContent = mode === 'lap' ? COPY.ending.lapStatus : (activeStage?.area ?? '');
     },
     setPauseHandler(handler) {
       pauseHandler = handler;
@@ -131,7 +115,7 @@ export function createHud(canvas) {
       chapter.textContent = stageCopy.chapter;
       reset.textContent = stageCopy.reset;
       activeStage = stageCopy;
-      this.setEndingMode(endingMode, returnHandler);
+      this.setEndingMode(endingMode);
       if (activeBindings) this.setPauseBindings(activeBindings);
       zoomHint.hidden = ctx.cameraMode !== 'follow';
       lampHint.hidden = !(ctx.level.lamps?.length > 0);
@@ -148,7 +132,6 @@ export function createHud(canvas) {
     dispose() {
       pauseHandler = null;
       pauseButton.removeEventListener('click', onPause);
-      endingReturn.removeEventListener('click', onReturn);
       unmountLevel();
       clockDisplay.dispose();
       hud.remove();
