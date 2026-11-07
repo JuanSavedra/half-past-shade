@@ -1,18 +1,18 @@
 import * as THREE from 'three';
-import { CLOCK, FLOW, VIEW, SIM, HINTS, CRT, ENDING, INTERACT_PROMPT } from '../config.js';
+import { CLOCK, FLOW, VIEW, SIM, CRT, ENDING } from '../config.js';
 import { resetAccumulator } from './fixed-step.js';
 import { frameSteps } from './pause.js';
 import { createSceneManager, LevelLoadError } from './scene-manager.js';
 import { disposeObject3D } from './dispose.js';
 import { createKeyboard } from '../input/keyboard.js';
 import { applyBindingOverrides } from '../input/bindings.js';
-import { formatBindingText } from '../input/binding-labels.js';
 import { inputPrefsFromSettings } from './settings.js';
+import { createStageHints } from './stage-hints.js';
 import { createGamepadSource } from '../input/gamepad.js';
 import { createActionMemory, clearActionLatch, resolveActions } from '../input/actions.js';
 import { cameraRelativeMovement, createPlayer } from '../player/movement.js';
 import { levelRegistry } from '../level/registry.js';
-import { assertValidLevel, formatLevelErrors, validateLevel } from '../level/validate.js';
+import { assertValidLevel, validateLevel } from '../level/validate.js';
 import { compileLevel } from '../level/compile.js';
 import { previousStageIds } from '../game/campaign.js';
 import * as progress from '../game/progress.js';
@@ -20,7 +20,6 @@ import { createSession, stepSession } from '../game/session.js';
 import { beginImmunityLap, createLapWorld } from '../game/ending.js';
 import { stageRuleOverrides } from '../game/rules.js';
 import { EVENT, hasEvent } from '../game/events.js';
-import { createHintState, stepHints, revealNextHint, getHintView } from '../game/hints.js';
 import { createRewindPrompt, stepRewindPrompt, REWIND_CARD_FLAG } from '../game/rewind-prompt.js';
 import { clockHour } from '../time/clock.js';
 import { buildLevelView } from '../world/scene-builder.js';
@@ -33,28 +32,21 @@ import { createCrumbleEffects } from '../fx/crumble.js';
 import { createPostprocess } from '../fx/postprocess.js';
 import { parseCrtOverride, resolveCrtEnabled } from '../fx/crt-settings.js';
 import { resolveShadowStyle } from '../shadow/style.js';
-import { createTimeVignette, resolveTimeFeedback } from '../fx/time-vignette.js';
-import { createInteractPrompt, resolveInteractPrompt } from '../fx/interact-prompt.js';
+import { createGameplayFeedback } from '../fx/gameplay-feedback.js';
 import { createHud } from '../ui/hud.js';
 import { createCurtain } from '../ui/curtain.js';
 import { createAnnouncer } from '../ui/announcer.js';
 import { stageCard, stageCardText } from '../ui/stage-card.js';
-import { resolveStageCopy } from '../ui/stage-copy.js';
 import { COPY } from '../ui/copy.js';
 import { createStageLifecycle } from './stage-lifecycle.js';
 import { createDebugOverlay } from '../debug/overlay.js';
 import { formatDevHour, parseDevParams, resolveDevHour } from '../dev/params.js';
 import { fastForwardSession, isPositionClear } from '../dev/carry-over.js';
+import { parseLevelUpdate } from '../dev/level-update.js';
 
 /**
  * Development-only start overrides for loadLevel.
  * @typedef {{ hour?: number, rawHour?: string, position?: import('../types.js').Point2 }} DevStart
- * @typedef {object} HintsPort
- * @property {() => {view:import('../game/hints.js').HintView, texts:readonly string[]}} get
- * @property {() => void} revealNext
- * @property {() => void} requestOpen
- * @property {() => boolean} consumeOpenRequest
- * @property {() => boolean} isNoticeEnabled
  */
 
 /**
@@ -128,13 +120,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
   const creature = createCreatureModel();
   const splashEffects = createSplashEffects();
   const crumbleEffects = createCrumbleEffects();
-  const interactPrompt = createInteractPrompt(canvas);
-  const timeVignette = createTimeVignette(canvas);
-  const promptPoint = new THREE.Vector3();
-  let canvasRect = canvas.getBoundingClientRect();
-  let promptLabel = '',
-    promptBindings = null,
-    promptDevice = null;
+  const feedback = createGameplayFeedback(canvas, camera);
   scene.add(creature.root, splashEffects.root, crumbleEffects.root);
   // Three.js compiles a material on its first visible frame, which stalls mid-play on hidden layers (moonlight,
   // lamp pools, high-contrast outlines, the night sky). Compiling the whole scene up front, hidden objects
@@ -198,47 +184,10 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       }
     : levelRegistry;
 
-  // An attempt belongs to a loaded stage, independently of world resets and saved progress.
-  function createStageHints(levelId) {
-    let state = createHintState();
-    let openRequested = false;
-    const texts = resolveStageCopy(levelId).hints;
-    const rules = { offerAfterDeaths: HINTS.offerAfterDeaths, available: texts.length };
-    const formatHint = (text) =>
-      formatBindingText(text, bindings, COPY.bindings, { allSlots: true, separator: COPY.pause.keyJoin });
-    // The HUD reads the view every frame; hint texts are formatted again only when the bindings change.
-    let formattedFor = null,
-      formatted = [];
-    const formattedTexts = () => {
-      if (formattedFor !== bindings) {
-        formatted = texts.map(formatHint);
-        formattedFor = bindings;
-      }
-      return formatted;
-    };
-    /** @type {HintsPort} */
-    const port = {
-      get: () => ({ view: getHintView(state, rules), texts: formattedTexts() }),
-      revealNext() {
-        state = revealNextHint(state, rules);
-      },
-      requestOpen() {
-        openRequested = true;
-      },
-      consumeOpenRequest() {
-        const requested = openRequested;
-        openRequested = false;
-        return requested;
-      },
-      isNoticeEnabled: () => settingsService.get().hintNotice !== false,
-    };
-    return {
-      port,
-      step(events) {
-        state = stepHints(state, events);
-      },
-    };
-  }
+  const hintDeps = {
+    getBindings: () => bindings,
+    isNoticeEnabled: () => settingsService.get().hintNotice !== false,
+  };
   let stageHints = null;
   let rewindPrompt = null;
   const sceneManager = createSceneManager({
@@ -248,7 +197,8 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     compileLevel,
     buildView(stage) {
       stageHints = null;
-      const attempt = createStageHints(stage.levelId);
+      // An attempt belongs to a loaded stage, independently of world resets and saved progress.
+      const attempt = createStageHints(stage.levelId, hintDeps);
       const view = buildLevelView(stage, {
         reducedMotion,
         scene,
@@ -290,8 +240,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
   }
 
   function clearInput() {
-    timeVignette.reset();
-    interactPrompt.reset();
+    feedback.reset();
     keyboard.clear();
     gamepad.clear();
     actionMemory = clearActionLatch(actionMemory);
@@ -319,7 +268,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     const [width, height] = viewportSize();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, VIEW.maxPixelRatio));
     renderer.setSize(width, height);
-    canvasRect = canvas.getBoundingClientRect();
+    feedback.measure();
     postprocess.setSize(width, height, renderer.getPixelRatio());
     current()?.view.cameraRig.resize(width, height);
   }
@@ -381,9 +330,8 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
    * @throws {LevelLoadError} when the level is unknown or invalid; the current stage stays loaded.
    */
   function loadLevel(levelId, devStart, options) {
-    timeVignette.reset();
-    interactPrompt.reset();
-    promptBindings = null;
+    feedback.reset();
+    feedback.invalidateLabel();
     let start = devStart;
     if (import.meta.env.DEV && !start && pendingDevHour?.levelId === levelId) start = { rawHour: pendingDevHour.raw };
     const stage = sceneManager.load(levelId);
@@ -647,38 +595,17 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     crumbleEffects.update(deathElapsed);
     hud.update({ session, hour, advancingTime, events: frameEvents, hints: stageHints.port.get().view, rewindPrompt });
     debug?.update({ session, stage: current(), exit: activeWorld.exit, events: frameEvents });
-    if (frameRunning && lifecycle.stepping) {
-      timeVignette.update({
-        ...resolveTimeFeedback(session, timeDirection, frameEvents),
+    if (frameRunning && lifecycle.stepping)
+      feedback.update({
+        session,
+        timeDirection,
+        events: frameEvents,
         deltaSeconds: renderSeconds,
         instant: resetThisFrame,
+        bindings,
+        inputDevice,
       });
-      const target = resolveInteractPrompt(session, timeDirection, frameEvents);
-      let visible = false,
-        left = 0,
-        top = 0;
-      if (target) {
-        promptPoint.set(target.x, target.h + INTERACT_PROMPT.headOffset, target.y).project(camera);
-        left = canvasRect.left + ((promptPoint.x + 1) * canvasRect.width) / 2;
-        top = canvasRect.top + ((1 - promptPoint.y) * canvasRect.height) / 2 + INTERACT_PROMPT.screenOffsetY;
-        visible =
-          promptPoint.z >= -1 &&
-          promptPoint.z <= 1 &&
-          left >= canvasRect.left &&
-          left <= canvasRect.right &&
-          top >= canvasRect.top &&
-          top <= canvasRect.bottom;
-      }
-      if (promptBindings !== bindings || promptDevice !== inputDevice) {
-        promptLabel = formatBindingText(COPY.interactPrompt, bindings, COPY.bindings, { device: inputDevice });
-        promptBindings = bindings;
-        promptDevice = inputDevice;
-      }
-      interactPrompt.update({ visible, label: promptLabel, left, top });
-    } else {
-      timeVignette.reset();
-      interactPrompt.reset();
-    }
+    else feedback.reset();
     audio?.update();
     curtain.update(renderSeconds);
     notifyFrame({ deltaSeconds: renderSeconds, raw, running: stepping, pausePressed, gamepadDisconnected });
@@ -693,30 +620,14 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
    * are reported and leave the current stage and session untouched.
    * @param {{ file: string, text: string }} update
    */
-  function applyLevelJson({ file, text }) {
-    let json;
-    try {
-      json = JSON.parse(text);
-    } catch (error) {
-      console.error(`[level-hmr] ${file}: invalid JSON: ${error instanceof Error ? error.message : String(error)}`);
+  function applyLevelJson(update) {
+    const parsed = parseLevelUpdate(update, (levelId) => levelRegistry.has(levelId));
+    if (!parsed.ok) {
+      if (parsed.severity === 'warn') console.warn(parsed.message);
+      else console.error(parsed.message);
       return;
     }
-    const base = file.slice(file.lastIndexOf('/') + 1);
-    const expectedId = /^\d{2}-([a-z0-9]+(?:-[a-z0-9]+)*)\.json$/.exec(base)?.[1] ?? base.replace(/\.json$/, '');
-    const id = json && typeof json === 'object' ? json.id : undefined;
-    if (id !== expectedId) {
-      console.error(`[level-hmr] ${file}: "id" must be "${expectedId}" (got "${id}")`);
-      return;
-    }
-    if (!levelRegistry.has(id)) {
-      console.warn(`[level-hmr] ${file}: ${id} is not in the registry; reload the page`);
-      return;
-    }
-    const { ok, errors } = validateLevel(json);
-    if (!ok) {
-      console.error(formatLevelErrors(id, errors));
-      return;
-    }
+    const { id, level: json } = parsed;
     const previousOverride = levelOverrides.get(id);
     const restoreOverride = () => {
       if (previousOverride) levelOverrides.set(id, previousOverride);
@@ -878,8 +789,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       debug?.dispose();
       daylight.dispose();
       nightSky.dispose();
-      timeVignette.dispose();
-      interactPrompt.dispose();
+      feedback.dispose();
       for (const root of [creature.root, splashEffects.root, crumbleEffects.root]) disposeObject3D(root);
       for (const message of messages) message.remove();
       postprocess.dispose();

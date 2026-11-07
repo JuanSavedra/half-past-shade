@@ -22,7 +22,7 @@ function createStageBackdrop(stage) {
  * Builds the presentation of one loaded stage. Everything it owns lives below `root`, which is
  * added to the scene only once fully built and removed and disposed by `dispose()`.
  * @param {import('../app/scene-manager.js').StageData} stage
- * @param {{ scene: THREE.Scene, camera: THREE.OrthographicCamera, reducedMotion: boolean, hud: ReturnType<typeof import('../ui/hud.js').createHud>, hintsPort: import('../app/app.js').HintsPort, requestPause: () => void, announce: (text:string) => void, getControls: () => object, onControlsChange: (listener:()=>void) => ()=>void }} host
+ * @param {{ scene: THREE.Scene, camera: THREE.OrthographicCamera, reducedMotion: boolean, hud: ReturnType<typeof import('../ui/hud.js').createHud>, hintsPort: import('../app/stage-hints.js').HintsPort, requestPause: () => void, announce: (text:string) => void, getControls: () => object, onControlsChange: (listener:()=>void) => ()=>void }} host
  */
 export function buildLevelView(
   stage,
