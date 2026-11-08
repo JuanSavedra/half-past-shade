@@ -4,7 +4,7 @@
   align-items: safe center;
   background: #54334418;
 }
-.panel:is(.profiles-panel, .profile-create-panel) {
+.panel:is(.profiles-panel, .profile-create-panel, .confirm-dialog) {
   position: relative;
   width: min(900px, 100%);
   min-width: 0;
@@ -17,6 +17,90 @@
     inset 0 0 0 6px #cb9b706e,
     0 8px 0 #744d3570,
     0 20px 44px #4b2d3a38;
+}
+.confirm-overlay {
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 80px 20px 32px;
+  background: #3926368c;
+  backdrop-filter: blur(5px);
+  align-items: safe center;
+}
+.panel.confirm-dialog {
+  width: min(620px, 100%);
+  padding: 30px 42px 36px;
+}
+.confirm-dialog .profile-heading {
+  margin-bottom: 22px;
+}
+.confirm-dialog .profile-heading h2 {
+  font-size: clamp(30px, 3.2vw, 40px);
+}
+.confirm-dialog > p {
+  margin: 0 auto 30px;
+  max-width: 450px;
+  color: #79523b;
+  font-size: 20px;
+  line-height: 1.6;
+}
+.confirm-dialog .confirm-actions {
+  gap: 16px;
+}
+.confirm-dialog .confirm-actions .menu-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 12px 16px;
+  border: 2px solid #ae7951;
+  border-radius: 16px;
+  background: linear-gradient(#fff0d5, #f6d2a5);
+  box-shadow:
+    inset 0 0 0 3px #fff2d7,
+    0 3px 3px #83563138;
+  color: #62402a;
+  font-size: 24px;
+}
+.confirm-actions .screen-ornament {
+  width: 24px;
+  margin: 0;
+  color: inherit;
+}
+.confirm-actions .screen-ornament svg {
+  height: 24px;
+}
+.confirm-dialog .confirm-actions .destructive {
+  background: linear-gradient(125deg, #914c54, #72323e);
+  border-color: #9e6747;
+  box-shadow:
+    inset 0 0 0 3px #f6d39c,
+    0 3px 3px #83563138;
+  color: #ffebc4;
+}
+.confirm-dialog .confirm-actions .menu-button:is(:hover, :focus-visible) {
+  outline: 2px solid #e4b96d;
+  outline-offset: 3px;
+  filter: brightness(1.04);
+}
+@media (max-width: 600px) {
+  .panel.confirm-dialog {
+    padding: 24px 22px 26px;
+    border-radius: 28px;
+  }
+  .confirm-dialog > p {
+    font-size: 18px;
+  }
+  .confirm-dialog .confirm-actions {
+    gap: 12px;
+  }
+  .confirm-dialog .confirm-actions .menu-button {
+    gap: 8px;
+    min-height: 54px;
+    padding: 10px 8px;
+    font-size: 20px;
+  }
 }
 .profile-heading {
   position: relative;
