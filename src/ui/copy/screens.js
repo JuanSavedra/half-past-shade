@@ -117,6 +117,10 @@ export const SCREENS_COPY = {
     percent: '{value}%',
   },
   levelSelect: {
+    play: 'Play',
+    playAria: 'Play {name}',
+    progress: 'Stages cleared',
+    progressCount: '{done} / {total}',
     title: 'The Climb',
     subtitle: 'Choose where to wake on the climb',
     back: 'Back',

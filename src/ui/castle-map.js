@@ -3,20 +3,20 @@
 
 /** @type {Readonly<Record<string, Readonly<{ x: number, y: number }>>>} */
 export const CASTLE_MAP_NODES = Object.freeze({
-  'first-shade': Object.freeze({ x: 18, y: 132 }),
-  'forest-entrance': Object.freeze({ x: 40, y: 124 }),
-  gatehouse: Object.freeze({ x: 62, y: 120 }),
-  'lower-courtyard': Object.freeze({ x: 84, y: 108 }),
-  arcade: Object.freeze({ x: 64, y: 100 }),
-  'covered-walk': Object.freeze({ x: 42, y: 94 }),
-  'kitchen-garden': Object.freeze({ x: 20, y: 94 }),
-  'noon-terrace': Object.freeze({ x: 28, y: 74 }),
-  'sundial-court': Object.freeze({ x: 54, y: 68 }),
-  battlements: Object.freeze({ x: 80, y: 58 }),
-  'lamplit-bridge': Object.freeze({ x: 60, y: 48 }),
-  'tower-interior': Object.freeze({ x: 34, y: 44 }),
-  'summit-approach': Object.freeze({ x: 54, y: 28 }),
-  summit: Object.freeze({ x: 50, y: 8 }),
+  'first-shade': Object.freeze({ x: 25, y: 132 }),
+  'forest-entrance': Object.freeze({ x: 46, y: 127 }),
+  gatehouse: Object.freeze({ x: 74, y: 115 }),
+  'lower-courtyard': Object.freeze({ x: 55, y: 108 }),
+  arcade: Object.freeze({ x: 36, y: 99 }),
+  'covered-walk': Object.freeze({ x: 14, y: 99 }),
+  'kitchen-garden': Object.freeze({ x: 25, y: 83 }),
+  'noon-terrace': Object.freeze({ x: 50, y: 77 }),
+  'sundial-court': Object.freeze({ x: 85, y: 69 }),
+  battlements: Object.freeze({ x: 64, y: 63 }),
+  'lamplit-bridge': Object.freeze({ x: 35, y: 56 }),
+  'tower-interior': Object.freeze({ x: 44, y: 42 }),
+  'summit-approach': Object.freeze({ x: 61, y: 30 }),
+  summit: Object.freeze({ x: 50, y: 21 }),
 });
 
 /** @typedef {'locked' | 'open' | 'cleared'} MapNodeState */
