@@ -1,5 +1,18 @@
 // @ts-check
 // Visual effects.
+export const MENU_ATMOSPHERE = {
+  parallaxPixels: 4,
+  parallaxEase: 7,
+  settlePixels: 0.01,
+  overscanPixels: 6,
+  leafCount: 16,
+  leafMinSize: 11,
+  leafMaxSize: 22,
+  leafMinSeconds: 18,
+  leafMaxSeconds: 30,
+  leafColors: ['#727641', '#9b934d', '#b1a15c', '#626c43'],
+};
+
 export const CRUMBLE_FX = {
   fragmentCount: 72,
   minSize: 0.08,

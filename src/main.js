@@ -1,5 +1,6 @@
 import './style.css';
 import { createApp } from './app/app.js';
+import { createMenuBackground } from './ui/menu-background.js';
 import { levelRegistry } from './level/registry.js';
 import { selectLevelId } from './level/select.js';
 import { parseDevParams } from './dev/params.js';
@@ -65,12 +66,14 @@ window.addEventListener('pagehide', flushSave);
 
 function mountGame() {
   const canvas = document.querySelector('#game');
+  const background = selection.source === 'default' ? createMenuBackground(canvas) : null;
   const audio = createAudioEngine();
   audio.setVolumes(settingsService.get().volumes);
   let app;
   try {
     app = createApp(canvas, { saveStore, settingsService, hasScreenView: viewRegistry.has, audio });
   } catch (error) {
+    background?.dispose();
     audio.dispose();
     console.error(error);
     return null;
@@ -120,6 +123,10 @@ function mountGame() {
     },
   });
   const sync = (state, previous) => {
+    background?.setVisible(
+      ['boot', 'title', 'profiles', 'profileCreate', 'credits'].includes(state.screen) ||
+        (['options', 'levelSelect'].includes(state.screen) && state.returnTo === 'title'),
+    );
     // Timer-only changes (victory, reunion, the immunity lap) arrive every frame and leave the audio view as is.
     if (
       audioView?.screen !== state.screen ||
@@ -166,6 +173,8 @@ function mountGame() {
   const disposeAutoPause = installAutoPause({ requestPause });
   sync(app.flow.state);
   app.start(import.meta.env.DEV && selection.source !== 'default' ? levelId : null);
+  // The title is now the entry screen. Real menu gestures still unlock audio.
+  if (selection.source === 'default') app.flow.dispatch({ type: 'activate' });
   return {
     app,
     dispose() {
@@ -178,6 +187,7 @@ function mountGame() {
       offFrame();
       unsubscribe();
       host.dispose();
+      background?.dispose();
       app.dispose();
       audio.dispose();
     },
@@ -188,7 +198,7 @@ const mounted = mountGame();
 if (import.meta.hot) {
   const hot = import.meta.hot;
   /** @param {{ file: string, text: string }} update */
-  const onLevelJson = (update) => mounted?.app.dev?.applyLevelJson(update);
+  const onLevelJson = (update) => mounted?.app?.dev?.applyLevelJson(update);
   hot.on('hps:level-json', onLevelJson);
   hot.dispose(() => {
     hot.off('hps:level-json', onLevelJson);

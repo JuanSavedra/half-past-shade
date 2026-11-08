@@ -4,6 +4,14 @@ A browser puzzle game about a little shadow climbing a castle spread across floa
 
 Built with **JavaScript ES modules, Three.js, Vite, and Vitest**, using **Node.js 24 LTS**. [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md) contain identical development instructions. Project content uses **US English (en-US)**; conversation with the user may use **pt-BR**.
 
+## UI work in progress
+
+The image backdrop now has a restrained mouse parallax (at most 4 pixels per axis) and sixteen windblown falling leaves. Only the artwork moves; menu controls stay fixed. `MENU_ATMOSPHERE` in `src/config/fx.js` controls the motion, leaf sizes, palette, and count. Reduced motion disables both effects, hidden tabs pause the leaves, and leaving the menu cancels pointer animation and hides the leaf layer. Pointer listeners and pending frames are removed on disposal.
+
+Normal entry now opens the title directly over the user-supplied image at `src/assets/menu-background.png`. The left-side menu uses the actual Half Past Shade title, a gold sun ornament, action icons, and a parchment selection treatment inspired by the supplied menu reference. Its existing Play, Castle map, Options, Profiles, and Credits actions remain connected to the shared flow, keyboard, and controller navigation. Project text stays en-US. No new How to Play or Quit action is added.
+
+`src/ui/menu-background.js` mounts the original image full-screen, preserving its proportions with central cropping. The static image remains behind title-origin menu screens and hides when gameplay or a stage transition begins; the existing game shell handles profiles, stage loads, and progress. Development stage links such as `?preview=first-shade` retain their gesture gate and stage entry. Real menu gestures unlock the existing silent audio infrastructure. The user explicitly authorized this supplied image for the menu background; the restriction on generating new main visual assets remains in effect. The menu no longer uses the rejected procedural 3D diorama.
+
 ## Current stages
 
 The castle now rises across a chain of **floating islands**. Each completed island remains visible below and behind later stages. The final stage, The Summit, leads to the friendly sun reunion and an immunity lap back to the starting hut. The credits screen is implemented with the user-selected team names and Game Off 2026 dedication.

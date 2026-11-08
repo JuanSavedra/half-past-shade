@@ -43,3 +43,9 @@ export const castleMap = `<svg viewBox="0 0 100 140" fill="none" aria-hidden="tr
   </g>
   <g fill="#d9ac69" stroke="#bc915d" stroke-width=".65"><circle cx="50" cy="5" r="3.8"/><path d="M50 0v-2m0 14v-2m-7-5h-2m18 0h-2M45 0l-1-1m12 12-1-1M45 10l-1 1M55 0l1-1"/></g>
 </svg>`;
+export const titleSun = `<svg viewBox="0 0 240 70" fill="none" aria-hidden="true"><g fill="currentColor"><path d="m120 1 5 20h-10Zm-34 9 14 16-9 5ZM60 30l23 5-5 9Zm94-20-14 16 9 5Zm26 20-23 5 5 9Z"/><path d="M93 56a27 27 0 0 1 54 0h-6a21 21 0 0 0-42 0Z"/></g><path d="M5 57c33-22 53 17 87-1m56 0c34 18 54-21 87 1" stroke="currentColor" stroke-width="1.5"/></svg>`;
+export const titlePlay = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3a1 1 0 0 1 1.5-.86l15 9a1 1 0 0 1 0 1.72l-15 9A1 1 0 0 1 6 21Z" fill="currentColor"/></svg>`;
+export const titleLevels = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Zm6-2v16m6-14v16" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>`;
+export const titleOptions = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 3 1-2h4l1 2 2 1 3-.1 2 3-1.5 2.5v3L22 15l-2 3-3-.1-2 1-1 2h-4l-1-2-2-1-3 .1-2-3 1.5-2.6v-3L2 7l2-3 3 .1Z" fill="currentColor"/><circle cx="12" cy="11.5" r="4" fill="#876076"/></svg>`;
+export const titleProfiles = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="7" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M4 22v-3a8 8 0 0 1 16 0v3M20 4a4 4 0 0 1 0 7m2 3a7 7 0 0 1 2 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+export const titleCredits = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5C8 2 4 2 1 3v17c4-1 8-1 11 2 3-3 7-3 11-2V3c-3-1-7-1-11 2Zm0 0v17" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>`;
