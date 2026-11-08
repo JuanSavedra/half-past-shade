@@ -1,4 +1,5 @@
 import './style.css';
+import './ui/options.css';
 import { createApp } from './app/app.js';
 import { createMenuBackground } from './ui/menu-background.js';
 import { levelRegistry } from './level/registry.js';

@@ -1,0 +1,418 @@
+#ui-root .screen[data-screen='options'] {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 80px 24px 32px;
+  background: #49304330;
+  backdrop-filter: blur(4px);
+}
+.panel.options-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(1220px, 100%);
+  min-width: 0;
+  max-width: 100%;
+  height: min(760px, calc(100dvh - 112px));
+  min-height: 340px;
+  padding: 24px 24px 0;
+  border: 2px solid #c99a71;
+  border-radius: 30px;
+  background: radial-gradient(ellipse at 65% 25%, #fff0d4, #f9dfb8 65%, #f0cda3);
+  box-shadow:
+    inset 0 0 0 4px #ffe8bf,
+    inset 0 0 0 6px #d5a77d80,
+    0 18px 60px #4025364d;
+}
+.options-heading {
+  position: relative;
+  flex: 0 0 auto;
+  text-align: center;
+  margin-top: -65px;
+  padding: 0 0 22px;
+}
+.options-heading::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  top: -15px;
+  left: 50%;
+  width: 210px;
+  height: 100px;
+  transform: translateX(-50%);
+  border: 2px solid #c99a71;
+  border-bottom: 0;
+  border-radius: 110px 110px 0 0;
+  background: #fbe4c1;
+  box-shadow: inset 0 4px 0 2px #ffe8bf;
+}
+.options-heading > .screen-ornament {
+  position: relative;
+  z-index: 1;
+  width: 48px;
+  margin: 0 auto 4px;
+  color: #b9854f;
+}
+.options-heading > .screen-ornament svg {
+  height: 48px;
+}
+.options-heading h2 {
+  position: relative;
+  margin: 0;
+  font-size: 48px;
+  font-weight: normal;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+.options-layout {
+  display: grid;
+  grid-template-columns: 205px minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 16px;
+}
+.options-sidebar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.options-tabs {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+.options-tabs .options-tab {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  min-height: 62px;
+  padding: 13px 18px;
+  border: 1px solid #c5966b99;
+  border-radius: 12px 8px;
+  background: linear-gradient(120deg, #fff0d080, #f0cfaa50);
+  box-shadow: inset 0 1px 0 #fff6df;
+  color: #68432e;
+  font-size: 21px;
+  text-align: left;
+}
+.options-tab .screen-ornament {
+  flex: 0 0 26px;
+  width: 26px;
+  margin: 0;
+  color: #986b43;
+}
+.options-tab .screen-ornament svg {
+  width: 26px;
+  height: 26px;
+}
+.options-tabs .options-tab[aria-selected='true'] {
+  color: #ffe4b0;
+  background: linear-gradient(120deg, #86404e, #71343f);
+  border-color: #8a4e41;
+  box-shadow:
+    inset 0 0 0 2px #f9d49b,
+    0 0 0 2px #bd8a5f;
+}
+.options-tab[aria-selected='true'] .screen-ornament {
+  color: #f9d18d;
+}
+.options-tabs .options-tab[aria-selected='true']::after {
+  content: '◆';
+  position: absolute;
+  right: 8px;
+  color: #f6c77e;
+  font-size: 11px;
+}
+.options-sidebar > .screen-ornament {
+  width: 90%;
+  margin: auto auto -20px;
+  padding-top: 28px;
+  opacity: 0.2;
+  pointer-events: none;
+}
+.options-sidebar > .screen-ornament svg {
+  height: auto;
+}
+.options-content {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 24px 30px;
+  border-left: 1px solid #d5a57866;
+  border-radius: 20px 0 0 20px;
+  background: #fff5df45;
+  scrollbar-color: #b28568 #f7dfbd;
+  scrollbar-width: thin;
+}
+.options-page[hidden] {
+  display: none;
+}
+.options-page {
+  min-width: 0;
+}
+.options-page .options-group {
+  margin-bottom: 32px;
+  padding-top: 20px;
+}
+.options-page .options-group legend {
+  font-size: 23px;
+  font-weight: bold;
+}
+.options-page .option-label {
+  font-size: 19px;
+}
+.options-page .option-radio-group {
+  width: min(340px, 100%);
+  gap: 0;
+}
+.options-page .option-radio-group .menu-button:first-child {
+  border-radius: 8px 0 0 8px;
+}
+.options-page .option-radio-group .menu-button:last-child {
+  border-radius: 0 8px 8px 0;
+}
+.options-page .option-hint {
+  max-width: 620px;
+  color: #946b58;
+  font-size: 15px;
+}
+.options-page .remapping > .option-hint:empty {
+  display: none;
+}
+.options-page .option-volume {
+  grid-template-columns: minmax(140px, 1fr) minmax(140px, 1.6fr) 50px;
+  gap: 16px;
+  align-items: center;
+  min-height: 64px;
+  font-size: 20px;
+}
+.options-page .option-volume label {
+  grid-column: 1;
+}
+.options-page .option-volume input {
+  grid-column: 2;
+  grid-row: 1;
+  cursor: pointer;
+}
+.options-page .option-volume output {
+  grid-column: 3;
+  text-align: right;
+  font-size: 18px;
+}
+.options-page .options-group [role='switch'] {
+  min-height: 66px;
+  padding: 16px 4px;
+  border: 0;
+  border-bottom: 1px solid #d2a57855;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 20px;
+}
+.options-page .option-value {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 90px;
+  font-size: 16px;
+}
+.options-page .option-value::before {
+  content: '';
+  width: 48px;
+  height: 26px;
+  border-radius: 20px;
+  background: radial-gradient(circle at 13px 13px, #fff6e6 9px, #c3ac95 10px, transparent 11px), #c8b29e;
+}
+.options-page [aria-checked='true'] .option-value::before {
+  background: radial-gradient(circle at 35px 13px, #fff6e6 9px, #e7caa8 10px, transparent 11px), #7d364c;
+}
+.binding-header,
+.options-page .binding-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) minmax(140px, 1.4fr) minmax(140px, 1.4fr);
+  align-items: center;
+  gap: 12px;
+}
+.binding-header {
+  padding: 14px 12px;
+  border-radius: 10px 10px 0 0;
+  color: var(--wine);
+  background: #e6bd9166;
+  font-size: 16px;
+  font-weight: bold;
+}
+.options-page .binding-row {
+  margin: 0;
+  padding: 10px 12px;
+  border-bottom: 1px solid #d2a57855;
+  font-size: 16px;
+}
+.options-page .binding-row p {
+  margin: 0;
+}
+.options-page .binding-slots {
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+}
+.options-page .binding-slots > span {
+  display: none;
+}
+.options-page .binding-slots .menu-button {
+  min-height: 40px;
+  padding: 6px 4px;
+  background: #fff1d76b;
+  border-color: #bd8d62;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.options-page .remapping > .menu-button {
+  width: auto;
+  margin-top: 20px;
+}
+.options-footer {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-left: 221px;
+  padding: 18px 0 22px;
+  border-top: 1px solid #d2a57888;
+}
+.options-footer p {
+  margin: 0;
+  color: #946b58;
+  font-size: 14px;
+  font-style: italic;
+}
+.options-footer .options-back {
+  width: min(190px, 40%);
+  min-height: 50px;
+  border: 2px solid #b9865c;
+  border-radius: 12px 8px;
+  background: linear-gradient(120deg, #86404e, #71343f);
+  box-shadow: inset 0 0 0 2px #ffe0a7;
+  color: #ffe4b0;
+  font-size: 21px;
+}
+@media (max-width: 900px) {
+  .options-layout {
+    grid-template-columns: 170px minmax(0, 1fr);
+  }
+  .options-tabs .options-tab {
+    padding-inline: 12px;
+    gap: 10px;
+    font-size: 18px;
+  }
+  .options-content {
+    padding: 20px 16px;
+  }
+  .options-footer {
+    margin-left: 186px;
+  }
+  .binding-header,
+  .options-page .binding-row {
+    grid-template-columns: minmax(90px, 1fr) minmax(100px, 1.2fr) minmax(100px, 1.2fr);
+    gap: 6px;
+  }
+}
+@media (max-width: 700px) {
+  #ui-root .screen[data-screen='options'] {
+    padding: 60px 12px 16px;
+  }
+  .panel.options-panel {
+    height: calc(100dvh - 76px);
+    padding: 18px 12px 0;
+    border-radius: 22px;
+  }
+  .options-heading {
+    margin-top: -48px;
+    padding-bottom: 16px;
+  }
+  .options-heading::before {
+    width: 170px;
+    height: 80px;
+  }
+  .options-heading > .screen-ornament svg {
+    height: 36px;
+  }
+  .options-heading h2 {
+    font-size: 36px;
+  }
+  .options-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .options-sidebar {
+    flex-shrink: 0;
+  }
+  .options-sidebar > .screen-ornament {
+    display: none;
+  }
+  .options-tabs {
+    display: flex;
+    overflow-x: auto;
+    padding: 3px;
+  }
+  .options-tabs .options-tab {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 48px;
+    gap: 8px;
+    padding: 8px 12px;
+    font-size: 16px;
+  }
+  .options-tab .screen-ornament,
+  .options-tab .screen-ornament svg {
+    width: 20px;
+    height: 20px;
+    flex-basis: 20px;
+  }
+  .options-tabs .options-tab[aria-selected='true']::after {
+    display: none;
+  }
+  .options-content {
+    flex: 1 1 auto;
+    padding: 16px 12px;
+    border-left: 0;
+    border-radius: 12px;
+  }
+  .options-footer {
+    margin-left: 0;
+    padding-block: 12px;
+  }
+  .options-footer p {
+    font-size: 12px;
+  }
+  .options-page .option-volume {
+    grid-template-columns: 1fr 50px;
+    gap: 0 10px;
+    font-size: 18px;
+  }
+  .options-page .option-volume output {
+    grid-column: 2;
+  }
+  .options-page .option-volume input {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .binding-header {
+    display: none;
+  }
+  .options-page .binding-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding-block: 16px;
+  }
+  .options-page .binding-slots {
+    grid-template-columns: 80px 1fr 1fr;
+  }
+  .options-page .binding-slots > span {
+    display: block;
+    font-size: 13px;
+  }
+}

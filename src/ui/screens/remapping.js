@@ -166,6 +166,7 @@ export function mountRemapping(container, service, copy, names, announce, onFram
     element: field,
     focus: () => field.querySelector('button:not(:disabled)').focus(),
     capturing: () => Boolean(capture),
+    cancelCapture: finish,
     dispose() {
       finish();
       off();
