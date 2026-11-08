@@ -1,4 +1,5 @@
-import { h, setText } from '../dom.js';
+import { h, ornament, setText } from '../dom.js';
+import { profileHeading } from '../profile-presentation.js';
 import { firstEmptySlot } from '../../../game/progress.js';
 import { defaultProfileName, isValidProfileName } from '../../../save/schema.js';
 
@@ -24,15 +25,22 @@ export function mount(root, props, api) {
   });
   input.value = defaultProfileName(slot);
   const error = h('p', { id: 'profile-name-error', class: 'profile-error', role: 'alert' });
-  const start = h('button', { type: 'submit', class: 'menu-button', dataset: { focusKey: 'start' } }, copy.start);
+  const start = h(
+    'button',
+    { type: 'submit', class: 'menu-button profile-start', dataset: { focusKey: 'start' } },
+    ornament('profileBranch'),
+    h('span', {}, copy.start),
+    ornament('profileBranch'),
+  );
   const back = h(
     'button',
     {
       type: 'button',
-      class: 'menu-button',
+      class: 'menu-button profile-back',
       dataset: { focusKey: 'back' },
       on: { click: () => api.dispatch({ type: 'back' }) },
     },
+    ornament('profileBack'),
     copy.back,
   );
   const form = h(
@@ -43,12 +51,13 @@ export function mount(root, props, api) {
     h('p', { id: 'profile-name-hint', class: 'screen-hint' }, copy.nameHint),
     error,
     h('div', { class: 'profile-actions' }, start, back),
+    ornament('flourish'),
   );
   const notice = h('p', { class: 'save-notice', role: 'status' });
   const panel = h(
     'div',
     { class: 'panel profile-create-panel', 'aria-labelledby': 'profile-create-title' },
-    h('h2', { id: 'profile-create-title' }, copy.createTitle),
+    profileHeading('profile-create-title', copy.createTitle),
     form,
     notice,
   );
