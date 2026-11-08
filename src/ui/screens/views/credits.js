@@ -1,11 +1,16 @@
-import { h } from '../dom.js';
+import { h, ornament } from '../dom.js';
 
 export const screens = ['credits'];
 export const presentation = { hud: 'hidden' };
 
 export function mount(root, props, api) {
   const copy = props.copy.credits;
-  const back = h('button', { type: 'button', class: 'menu-button', dataset: { focusKey: 'back' } }, copy.back);
+  const back = h(
+    'button',
+    { type: 'button', class: 'menu-button credits-back', dataset: { focusKey: 'back' } },
+    ornament('profileBack'),
+    h('span', {}, copy.back),
+  );
   const panel = h(
     'div',
     {
@@ -17,12 +22,24 @@ export function mount(root, props, api) {
     h(
       'div',
       { class: 'credits-content', lang: 'pt-BR' },
-      h('h1', { id: 'credits-heading' }, copy.heading),
+      h(
+        'header',
+        { class: 'credits-heading' },
+        ornament('creditsSun'),
+        h(
+          'div',
+          { class: 'credits-heading-title' },
+          ornament('creditsLaurel'),
+          h('h1', { id: 'credits-heading' }, copy.heading),
+          ornament('creditsLaurel'),
+        ),
+      ),
       h(
         'div',
         { class: 'credits-names' },
         copy.names.map((name) => h('p', {}, name)),
       ),
+      ornament('flourish'),
       h('p', { class: 'credits-jam' }, copy.jam),
     ),
     back,
