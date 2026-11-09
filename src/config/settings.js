@@ -7,3 +7,9 @@ export const SETTINGS_DEFAULTS = {
   crt: null, // null follows the build's CRT default; true/false only once the player changes it
   hintNotice: true, // false hides only the HUD's "Hint available" notice
 };
+
+export const SETTINGS = {
+  commitDebounceMs: 300,
+  volumeStepPercent: 5,
+  rows: { shiftMode: true, volume: true, hintNotice: true, highContrast: true, crt: true },
+};

@@ -1,0 +1,244 @@
+import { AUDIO } from '../config.js';
+import { CUES } from './cues.js';
+import { busGains, canRetrigger, combinedDuckDb, dbToGain, pruneDucks } from './mix.js';
+
+function browserContext() {
+  const Context = window.AudioContext ?? window.webkitAudioContext;
+  return Context ? new Context() : null;
+}
+
+/** Browser shell. No files, synthesis, placeholders, or sources are created at boot or unlock. */
+export function createAudioEngine({ createContext = browserContext, cues = CUES, config = AUDIO } = {}) {
+  let context = null;
+  let unavailable = false;
+  let disposed = false;
+  let mode = 'running';
+  let volumes = null;
+  let buses = {};
+  let duckNode = null;
+  let ducks = [];
+  let previousDuckDb = 0;
+  const buffers = new Map();
+  const rotations = new Map();
+  const lastPlayedAt = new Map();
+  const voices = new Map();
+  const loops = new Map();
+  const gestureRemovers = new Set();
+
+  function applyMode() {
+    if (!context || disposed || context.state === 'closed' || context.state === mode) return;
+    const requested = mode;
+    try {
+      const operation = requested === 'running' ? context.resume() : context.suspend();
+      Promise.resolve(operation)
+        .then(() => {
+          // A rapid pause/resume can change the desired state while an operation is pending.
+          if (!disposed && requested !== mode) applyMode();
+        })
+        .catch(() => {});
+    } catch {
+      /* An unavailable browser audio device must not affect the game. */
+    }
+  }
+  function applyVolumes(initial = false) {
+    if (!context || !duckNode) return;
+    const gains = busGains(volumes, config);
+    for (const [bus, node] of Object.entries(buses)) {
+      node.gain.cancelScheduledValues(context.currentTime);
+      if (initial) {
+        // Establish silence/defaults even before the first audio rendering quantum.
+        node.gain.value = gains[bus];
+        node.gain.setValueAtTime(gains[bus], context.currentTime);
+      } else node.gain.setTargetAtTime(gains[bus], context.currentTime, config.smoothingSeconds);
+    }
+  }
+  function release(voice) {
+    if (voice.ended) return;
+    voice.ended = true;
+    voice.source.onended = null;
+    voice.source.disconnect();
+    voice.gain.disconnect();
+    const remaining = (voices.get(voice.cue) ?? []).filter((item) => item !== voice);
+    if (remaining.length) voices.set(voice.cue, remaining);
+    else voices.delete(voice.cue);
+    if (loops.get(voice.cue) === voice) loops.delete(voice.cue);
+  }
+  function stop(voice, fade = true) {
+    if (voice.ended || voice.stopping) return;
+    voice.stopping = true;
+    if (loops.get(voice.cue) === voice) loops.delete(voice.cue);
+    const seconds = fade && mode === 'running' && context?.state === 'running' ? config.loopFadeSeconds : 0;
+    if (seconds) {
+      voice.gain.gain.cancelScheduledValues(context.currentTime);
+      voice.gain.gain.setTargetAtTime(0, context.currentTime, seconds / 3);
+    }
+    try {
+      voice.source.stop((context?.currentTime ?? 0) + seconds);
+    } catch {
+      release(voice);
+    }
+  }
+  function start(cue, loop) {
+    const spec = cues[cue];
+    const choices = buffers.get(cue);
+    // Missing content is dropped, not queued, throttled, ducked, or synthesized.
+    if (!spec || !choices?.length || (loop && (!spec.loop || loops.has(cue)))) return;
+    const now = context.currentTime;
+    if (!loop && !canRetrigger(lastPlayedAt.get(cue) ?? null, now, spec.minIntervalSeconds)) return;
+    const rotation = rotations.get(cue) ?? 0;
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    const voice = { cue, source, gain, ended: false, stopping: false };
+    source.buffer = choices[rotation % choices.length];
+    source.loop = loop;
+    gain.gain.setValueAtTime(dbToGain(spec.gainDb), now);
+    source.connect(gain);
+    gain.connect(buses[spec.bus]);
+    source.onended = () => release(voice);
+    try {
+      source.start();
+    } catch {
+      release(voice);
+      return;
+    }
+    rotations.set(cue, rotation + 1);
+    lastPlayedAt.set(cue, now);
+    const active = [...(voices.get(cue) ?? []), voice];
+    voices.set(cue, active);
+    if (loop) loops.set(cue, voice);
+    if (spec.duckSeconds > 0) ducks.push({ start: now, holdSeconds: spec.duckSeconds });
+    const playing = active.filter((item) => !item.stopping);
+    for (const oldest of playing.slice(0, Math.max(0, playing.length - config.maxVoicesPerCue))) stop(oldest);
+  }
+  const engine = {
+    get status() {
+      if (disposed) return 'locked';
+      if (unavailable || context?.state === 'closed') return 'unavailable';
+      return context ? (context.state === 'running' ? 'running' : 'suspended') : 'locked';
+    },
+    get context() {
+      return context;
+    },
+    unlock() {
+      if (disposed || unavailable) return;
+      if (!context) {
+        try {
+          context = createContext();
+          if (!context) {
+            unavailable = true;
+            return;
+          }
+          for (const bus of ['master', 'music', 'sfx', 'ambience']) buses[bus] = context.createGain();
+          duckNode = context.createGain();
+          duckNode.gain.setValueAtTime(1, context.currentTime);
+          buses.music.connect(duckNode);
+          buses.ambience.connect(duckNode);
+          duckNode.connect(buses.master);
+          buses.sfx.connect(buses.master);
+          buses.master.connect(context.destination);
+          applyVolumes(true);
+        } catch {
+          unavailable = true;
+          try {
+            context?.close()?.catch(() => {});
+          } catch {
+            /* Nothing to close. */
+          }
+          context = null;
+          buses = {};
+          duckNode = null;
+          return;
+        }
+      }
+      applyMode();
+    },
+    attachGestureUnlock(target) {
+      if (disposed) return () => {};
+      const unlock = () => engine.unlock();
+      const options = { capture: true, passive: true };
+      target.addEventListener('pointerdown', unlock, options);
+      target.addEventListener('keydown', unlock, options);
+      const remove = () => {
+        target.removeEventListener('pointerdown', unlock, true);
+        target.removeEventListener('keydown', unlock, true);
+        gestureRemovers.delete(remove);
+      };
+      gestureRemovers.add(remove);
+      return remove;
+    },
+    setVolumes(next) {
+      if (disposed) return;
+      volumes = { ...next };
+      applyVolumes();
+    },
+    setMode(next) {
+      if (disposed || next === mode || !['running', 'suspended'].includes(next)) return;
+      mode = next;
+      applyMode();
+    },
+    handle(commands) {
+      if (disposed) return;
+      for (const command of commands) {
+        // Stops must still clear paused voices before a menu resumes the context.
+        if (command.type === 'stopLoop') {
+          const voice = loops.get(command.cue);
+          if (voice) stop(voice);
+        } else if (command.type === 'stopLoops') {
+          for (const [cue, voice] of loops) if (cues[cue]?.bus === 'sfx') stop(voice);
+        } else if (context?.state === 'running' && mode === 'running') {
+          if (command.type === 'play' || command.type === 'startLoop') start(command.cue, command.type === 'startLoop');
+        }
+      }
+    },
+    update() {
+      if (disposed || mode !== 'running' || context?.state !== 'running') return;
+      ducks = pruneDucks(ducks, context.currentTime, config.duck);
+      const db = combinedDuckDb(ducks, context.currentTime, config.duck);
+      if (db === previousDuckDb) return;
+      previousDuckDb = db;
+      duckNode.gain.setTargetAtTime(dbToGain(db), context.currentTime, config.smoothingSeconds);
+    },
+    registerBuffers(cue, choices) {
+      if (
+        disposed ||
+        !Object.hasOwn(cues, cue) ||
+        !Array.isArray(choices) ||
+        !choices.length ||
+        choices.some((buffer) => !buffer || typeof buffer.getChannelData !== 'function' || !(buffer.duration > 0))
+      )
+        return false;
+      buffers.set(cue, [...choices]);
+      rotations.set(cue, 0);
+      return true;
+    },
+    getBusInput(bus) {
+      return disposed ? null : (buses[bus] ?? null);
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      for (const remove of [...gestureRemovers]) remove();
+      for (const list of [...voices.values()])
+        for (const voice of list) {
+          stop(voice, false);
+          release(voice);
+        }
+      loops.clear();
+      voices.clear();
+      buffers.clear();
+      rotations.clear();
+      lastPlayedAt.clear();
+      ducks = [];
+      for (const node of [...Object.values(buses), duckNode]) node?.disconnect();
+      try {
+        context?.close()?.catch(() => {});
+      } catch {
+        /* A closed device needs no further cleanup. */
+      }
+      context = null;
+      buses = {};
+      duckNode = null;
+    },
+  };
+  return engine;
+}

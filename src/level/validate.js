@@ -68,6 +68,7 @@ const TOP_LEVEL_KEYS = Object.freeze([
   'bounds',
   'start',
   'exit',
+  'ending',
   'time',
   'sun',
   'moon',
@@ -370,6 +371,22 @@ export function validateLevel(level, { kit = KIT, mechanisms = mechanismRegistry
     }
   }
 
+  const ending = objectAt('ending', false);
+  if (ending) {
+    checkKeys(ending, ['companion', 'lapStart', 'lapExit'], 'ending');
+    point(ending, 'companion', 'ending', ['x', 'y', 'z']);
+    point(ending, 'lapStart', 'ending', ['x', 'y']);
+    point(ending, 'lapExit', 'ending', ['x', 'y', 'w', 'd']);
+    if (isPlainObject(ending.companion)) checker(ending.companion, 'ending.companion').number('z', { gt: 0 });
+    if (isPlainObject(ending.lapExit)) {
+      const check = checker(ending.lapExit, 'ending.lapExit');
+      check.number('w', { gt: 0 });
+      check.number('d', { gt: 0 });
+    }
+    if (!exit) report('ending', 'ending requires an exit');
+    else if ((exit.kind ?? 'rect') !== 'rect') report('ending', 'ending requires a rectangle exit');
+  }
+
   const time = objectAt('time', true);
   if (time) {
     checkKeys(time, ['min', 'max'], 'time');
@@ -661,6 +678,32 @@ function checkGeometry(level, lamps, kit, mechanisms, report) {
         `exit center (${exit.x}, ${exit.y}) overlaps collider ${JSON.stringify(exitBlocker.structureId)} (role ${exitBlocker.role})`,
       );
     }
+  }
+
+  if (level.ending) {
+    const { companion, lapStart, lapExit } = level.ending;
+    if (!inside(companion.x, companion.y, 0)) report('ending.companion', 'ending.companion must be inside bounds');
+    if (!inside(lapStart.x, lapStart.y, radius))
+      report('ending.lapStart', 'ending.lapStart must be inside bounds by the creature radius');
+    if (blockedBy(lapStart.x, lapStart.y)) report('ending.lapStart', 'ending.lapStart overlaps a collider');
+    if (
+      !inside(lapExit.x, lapExit.y, 0) ||
+      lapExit.x - lapExit.w / 2 < bounds.minX ||
+      lapExit.x + lapExit.w / 2 > bounds.maxX ||
+      lapExit.y - lapExit.d / 2 < bounds.minY ||
+      lapExit.y + lapExit.d / 2 > bounds.maxY
+    )
+      report('ending.lapExit', 'ending.lapExit must lie inside bounds');
+    if (blockedBy(lapExit.x, lapExit.y)) report('ending.lapExit', 'ending.lapExit center overlaps a collider');
+    if (Math.abs(lapStart.x - lapExit.x) <= lapExit.w / 2 && Math.abs(lapStart.y - lapExit.y) <= lapExit.d / 2)
+      report('ending.lapStart', 'ending.lapStart must be outside ending.lapExit');
+    if (
+      exit &&
+      exit.kind !== 'flag' &&
+      Math.abs(exit.x - lapExit.x) < (exit.w + lapExit.w) / 2 &&
+      Math.abs(exit.y - lapExit.y) < (exit.d + lapExit.d) / 2
+    )
+      report('ending.lapExit', 'ending.lapExit must not overlap exit');
   }
 
   lamps.forEach((lamp, index) => {

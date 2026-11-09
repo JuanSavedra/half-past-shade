@@ -1,0 +1,18 @@
+// @ts-check
+/** @import {CueId,CueSpec} from '../types.js' */
+/** Routing metadata only. Audio buffers are supplied separately when content is selected. @type {Readonly<Record<CueId,Readonly<CueSpec>>>} */
+export const CUES = Object.freeze({
+  crumble: { bus: 'sfx', gainDb: 0, loop: false, duckSeconds: 0.6, minIntervalSeconds: 0.2 },
+  respawn: { bus: 'sfx', gainDb: -4, loop: false, duckSeconds: 0, minIntervalSeconds: 0.2 },
+  victory: { bus: 'sfx', gainDb: 0, loop: false, duckSeconds: 1.5, minIntervalSeconds: 1 },
+  hourTick: { bus: 'sfx', gainDb: -10, loop: false, duckSeconds: 0, minIntervalSeconds: 0.08 },
+  rewindTick: { bus: 'sfx', gainDb: -10, loop: false, duckSeconds: 0, minIntervalSeconds: 0.08 },
+  timeLock: { bus: 'sfx', gainDb: -3, loop: false, duckSeconds: 0, minIntervalSeconds: 0.4 },
+  lampOn: { bus: 'sfx', gainDb: -4, loop: false, duckSeconds: 0, minIntervalSeconds: 0.1 },
+  lampOff: { bus: 'sfx', gainDb: -4, loop: false, duckSeconds: 0, minIntervalSeconds: 0.1 },
+  gateMove: { bus: 'sfx', gainDb: -3, loop: false, duckSeconds: 0, minIntervalSeconds: 0.3 },
+  mechanismMove: { bus: 'sfx', gainDb: -6, loop: false, duckSeconds: 0, minIntervalSeconds: 0.3 },
+  push: { bus: 'sfx', gainDb: -3, loop: false, duckSeconds: 0, minIntervalSeconds: 0.2 },
+  sizzle: { bus: 'sfx', gainDb: -8, loop: true, duckSeconds: 0, minIntervalSeconds: 0 },
+});
+Object.values(CUES).forEach(Object.freeze);

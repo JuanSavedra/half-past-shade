@@ -17,7 +17,7 @@ export const DAYLIGHT = {
       sky: 0x202336,
       ambientSky: 0x8293bf,
       ambientGround: 0x393248,
-      ambientIntensity: 0.85, // bright enough at night for the dark creature to read against moon shade
+      ambientIntensity: 0.55,
       sunColor: 0xffb36b,
       sunIntensity: 0,
     },
@@ -80,7 +80,7 @@ export const DAYLIGHT = {
       sky: 0x202336,
       ambientSky: 0x8293bf,
       ambientGround: 0x393248,
-      ambientIntensity: 0.85, // bright enough at night for the dark creature to read against moon shade
+      ambientIntensity: 0.55,
       sunColor: 0xffb36b,
       sunIntensity: 0,
     },
@@ -89,7 +89,7 @@ export const DAYLIGHT = {
       sky: 0x202336,
       ambientSky: 0x8293bf,
       ambientGround: 0x393248,
-      ambientIntensity: 0.85, // bright enough at night for the dark creature to read against moon shade
+      ambientIntensity: 0.55,
       sunColor: 0xffb36b,
       sunIntensity: 0,
     },

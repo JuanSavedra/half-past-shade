@@ -22,6 +22,10 @@ import {
 const campaign = new Set(campaignIds());
 
 describe('level contract', () => {
+  it('declares an ending only on the final campaign stage', () => {
+    const ids = campaignIds();
+    for (const id of ids) expect(Boolean(loadRegisteredLevel(id).level.ending), id).toBe(id === ids.at(-1));
+  });
   it('declares start policy exceptions only for registered levels', () => {
     const registered = new Set(loadAllRegisteredLevels().map((fixture) => fixture.id));
     for (const id of Object.keys(START_POLICIES)) expect(registered.has(id), id).toBe(true);

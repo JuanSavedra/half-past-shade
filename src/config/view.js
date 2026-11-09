@@ -1,4 +1,18 @@
 // @ts-check
+import { MOON } from './sun.js';
+
+export const CLOCK_DIAL = {
+  center: { x: 56, y: 56 },
+  trackRadius: 36,
+  markInnerRadius: 39,
+  markOuterRadius: 43,
+  markStackStep: 3,
+  stopLength: 7,
+  joltMs: 220,
+  joltDegrees: 3,
+  defaultMoonPhase: MOON.defaultPhase,
+};
+
 // Camera, frame timing, and creature presentation.
 export const VIEW = {
   cameraOffset: { x: 24, y: 34, z: 36 },

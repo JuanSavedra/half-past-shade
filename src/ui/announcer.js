@@ -8,14 +8,20 @@ export function createAnnouncer(parent = document.body) {
   region.setAttribute('role', 'status');
   region.setAttribute('aria-live', 'polite');
   parent.append(region);
+  let pendingFrame = 0;
   return {
     /** @param {string} text */
     say(text) {
       // Clearing first makes a repeated message announce again.
       region.textContent = '';
-      region.textContent = text;
+      cancelAnimationFrame(pendingFrame);
+      pendingFrame = requestAnimationFrame(() => {
+        region.textContent = text;
+        pendingFrame = 0;
+      });
     },
     dispose() {
+      cancelAnimationFrame(pendingFrame);
       region.remove();
     },
   };
