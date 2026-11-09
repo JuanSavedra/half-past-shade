@@ -1,19 +1,23 @@
 // @ts-check
-// Night presentation (visual only; gameplay reads the analytical light field). Prototype values to tune by playing.
+// Night presentation.
 export const NIGHT_VIEW = {
-  // The rendered directional light while the moon is the active light.
-  moonlight: { color: 0xa9b8ff, intensity: 0.8 },
-  // Ground shadows drawn while the moon (and not the sun) is the active directional light.
-  moonShadow: { color: 0x1d1a2e, opacity: 0.45 },
-  // Silver wash over the ground the moon lights (stage bounds minus the moon shadows and chasm voids): lethal.
-  moonLitOverlay: { color: 0xd6e0ff, opacity: 0.3, lift: 0.001 },
-  // Moon disc in the night sky, pinned to the fixed camera view and drawn behind the whole scene.
+  moonlight: { color: 0xb8c6ff, intensity: 0.9, distance: 100 },
+  moonLitOverlay: { color: 0xc9d4f2, opacity: 0.32, height: 0.007 },
+  pool: {
+    color: 0xffb35c,
+    opacity: 0.45,
+    height: 0.008,
+    segments: 40,
+    rimColor: 0xffe2a8,
+    rimOpacity: 0.9,
+    rimWidth: 0.08,
+  },
+  pointLight: { enabled: true, color: 0xffc27a, intensity: 6, distanceFactor: 0.6, decay: 2 },
   sky: {
     moonColor: 0xf3ead2,
-    radiusFraction: 0.035, // of the camera's vertical span
-    // Fractions of the half view size. The disc sits left or right of center by the moon's side in the camera view,
-    // never closer than innerX, so it stays clear of the clock dial at the top center.
-    band: { innerX: 0.2, outerX: 0.42, minY: 0.62, maxY: 0.86 },
+    radiusFraction: 0.035,
+    // Keep the arc to the right of the centered dial and away from the heading.
+    band: { minX: 0.3, maxX: 0.74, minY: 0.62, maxY: 0.86 },
     segments: 24,
   },
 };

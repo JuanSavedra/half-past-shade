@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ISLANDS as I } from '../config.js';
 import { variation } from './castle-kit.js';
 import { createStageScenery } from './stage-scenery.js';
-import { createShadowRenderer } from '../shadow/render.js';
+import { BACKDROP_STENCIL_BASE, createShadowRenderer } from '../shadow/render.js';
 
 /** @param {object[]} history Earlier campaign worlds, oldest first; may be empty (clouds only). */
 export function createIslandBackdrop(history) {
@@ -11,7 +11,7 @@ export function createIslandBackdrop(history) {
   // Earlier stages keep their own data, shapes, and shadows, below the current island.
   for (const [index, world] of [...history].reverse().entries()) {
     const scenery = createStageScenery(world);
-    const shadows = createShadowRenderer({ stencilRef: index + 2 });
+    const shadows = createShadowRenderer({ stencilRef: BACKDROP_STENCIL_BASE + index });
     scenery.root.add(shadows.root);
     scenery.root.position.set(
       I.historyOffset.x - index * 3,
@@ -52,7 +52,7 @@ export function createIslandBackdrop(history) {
     update(lighting) {
       cloudMaterial.color.copy(lighting.sun.isDaytime ? day : night);
       // Earlier islands show the shadows of the current stage's lights.
-      for (const { world, shadows } of islands) shadows.update(world.lightField.update(lighting));
+      for (const { world, shadows } of islands) shadows.update(world.lightField.update(lighting).directionalShadows);
     },
   };
 }

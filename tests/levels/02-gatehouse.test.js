@@ -31,7 +31,11 @@ function variant(change) {
   return fixtureFromLevel(level);
 }
 
-const courtyardLeg = variant((level) => (level.exit = { x: 6.0, y: 1, w: 0.8, d: 1.4 }));
+const courtyardLeg = variant((level) => {
+  // This route probe ends before the gate, so it has no opposite-side lesson destination.
+  level.mechanisms[0].rewindPrompt = false;
+  level.exit = { x: 6.0, y: 1, w: 0.8, d: 1.4 };
+});
 const hallLeg = variant((level) => (level.start = { ...WAIT_SPOT }));
 const hallLegGateNeverOpen = variant((level) => {
   level.start = { ...WAIT_SPOT };

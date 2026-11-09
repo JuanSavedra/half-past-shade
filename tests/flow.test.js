@@ -7,6 +7,7 @@ import {
   isSimulationRunning,
   isTimedScreen,
   reduce,
+  screenTicks,
 } from '../src/app/flow.js';
 
 const ORDER = Object.freeze(['first', 'second', 'third', 'summit']);
@@ -69,6 +70,30 @@ const toReunion = (ctx = makeCtx()) =>
 const toLap = (ctx = makeCtx()) => step(toReunion(ctx), { type: 'tick', seconds: FLOW.reunionSeconds }, ctx).state;
 
 describe('app flow: boot and title', () => {
+  it('keeps the chosen empty slot through creation and rejects an occupied or invalid slot', () => {
+    const ctx = makeCtx({ isProfileSlotEmpty: (slot) => slot === 2 });
+    const profiles = step(toTitle(ctx), { type: 'profiles' }, ctx).state;
+    const creation = step(profiles, { type: 'newProfile', slotIndex: 2 }, ctx).state;
+    expect(creation).toMatchObject({ screen: 'profileCreate', profileSlot: 2 });
+    const submitted = step(creation, { type: 'submitName', name: '' }, ctx);
+    expect(submitted.state).toMatchObject({ screen: 'transition', stageId: 'first', profileSlot: null });
+    expect(submitted.effects.slice(0, 3)).toEqual([
+      { type: 'createProfile', slotIndex: 2, name: '' },
+      { type: 'persistSave' },
+      { type: 'startStage', stageId: 'first', immune: false },
+    ]);
+    for (const slotIndex of [0, -1, 3, 1.5, '2', null]) {
+      expect(step(profiles, { type: 'newProfile', slotIndex }, ctx).state).toBe(profiles);
+    }
+    expect(step(creation, { type: 'submitName', name: '' }, makeCtx({ isProfileSlotEmpty: () => false }))).toEqual({
+      state: creation,
+      effects: [],
+    });
+    const back = step(creation, { type: 'back' }, ctx).state;
+    expect(back.profileSlot).toBe(null);
+    expect(step(back, { type: 'newProfile' }, ctx).state.profileSlot).toBe(null);
+  });
+
   it('starts in boot with simulation stopped', () => {
     const state = createFlowState();
     expect(state.screen).toBe('boot');
@@ -465,6 +490,19 @@ describe('app flow: timed screens and ending', () => {
     }
   });
 
+  it('ignores tick on every screen the controller skips ticking', () => {
+    // The lifecycle dispatches tick only where screenTicks is true, so every other screen must not depend on it.
+    for (const screen of SCREENS.filter((candidate) => !screenTicks(candidate))) {
+      for (const stageId of [null, 'first-shade']) {
+        const state = { ...createFlowState(), screen, stageId, resumeTo: screen === 'paused' ? 'immunityLap' : null };
+        const result = step(state, { type: 'tick', seconds: 100 });
+        expect(result.state).toBe(state);
+        expect(result.effects).toEqual([]);
+      }
+    }
+    for (const screen of ['victory', 'transition', 'reunion', 'immunityLap']) expect(screenTicks(screen)).toBe(true);
+  });
+
   it('treats a negative or invalid tick as zero seconds', () => {
     const victory = toVictory();
     for (const seconds of [-1, Number.NaN, Infinity, -Infinity, undefined]) {
@@ -492,7 +530,7 @@ describe('app flow: timed screens and ending', () => {
     expect(almost.state.screen).toBe('reunion');
     const { state, effects } = step(almost.state, { type: 'tick', seconds: 0.01 }, ctx);
     expect(state).toMatchObject({ screen: 'immunityLap', stageId: 'summit', elapsed: 0 });
-    expect(effects).toEqual([{ type: 'startStage', stageId: 'summit', immune: true }, ...SIM_EDGES]);
+    expect(effects).toEqual([{ type: 'beginImmunityLap', stageId: 'summit' }, ...SIM_EDGES]);
     expect(isSimulationRunning(state)).toBe(true);
   });
 
@@ -503,7 +541,7 @@ describe('app flow: timed screens and ending', () => {
     expect(refused.effects).toEqual([]);
     const allowed = step(reunion, { type: 'skip' }, makeCtx({ canSkipReunion: true }));
     expect(allowed.state.screen).toBe('immunityLap');
-    expect(allowed.effects).toEqual([{ type: 'startStage', stageId: 'summit', immune: true }, ...SIM_EDGES]);
+    expect(allowed.effects).toEqual([{ type: 'beginImmunityLap', stageId: 'summit' }, ...SIM_EDGES]);
     expect(FLOW).not.toHaveProperty('reunionSkippable');
   });
 
@@ -512,7 +550,7 @@ describe('app flow: timed screens and ending', () => {
     expect(ended.effects).toEqual([
       { type: 'markReunionSeen' },
       { type: 'persistSave' },
-      { type: 'startStage', stageId: 'summit', immune: true },
+      { type: 'beginImmunityLap', stageId: 'summit' },
       ...SIM_EDGES,
     ]);
     const skipped = step(toReunion(), { type: 'skip' }, makeCtx({ canSkipReunion: true }));

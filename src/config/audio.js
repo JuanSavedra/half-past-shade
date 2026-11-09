@@ -1,3 +1,10 @@
 // @ts-check
 // Audio mix and ambience.
-export {};
+export const AUDIO = {
+  sliderFloorDb: -40,
+  busTrimDb: { master: 0, music: -6, sfx: 0, ambience: -3 },
+  smoothingSeconds: 0.03,
+  loopFadeSeconds: 0.08,
+  duck: { depthDb: -9, attackSeconds: 0.04, releaseSeconds: 0.5 },
+  maxVoicesPerCue: 4,
+};

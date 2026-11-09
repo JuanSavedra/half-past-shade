@@ -25,7 +25,7 @@ import {
 export const PROFILE_FLAGS = Object.freeze({
   reunionSeen: 'reunionSeen', // left the reunion without skipping; allows skipping it afterwards
   campaignComplete: 'campaignComplete', // completed the final campaign stage at least once
-  endingSeen: 'endingSeen', // reserved for the ending
+  endingSeen: 'endingSeen', // reached the reunion
   rewindCardSeen: 'rewindCardSeen', // reserved for the one-time rewind card
 });
 
@@ -317,4 +317,16 @@ export function continueStageId(profile, order) {
   const next = order.find((id) => isStageUnlocked(profile, order, id) && !isStageCompleted(profile, id));
   if (next !== undefined) return next;
   return profile.lastStageId !== null && indexOfStage(order, profile.lastStageId) >= 0 ? profile.lastStageId : first;
+}
+
+/** Preserve the established completion flag and record reaching the ending.
+ * @param {SaveData} save @param {string} now @returns {SaveData}
+ */
+export function markCampaignComplete(save, now) {
+  return setFlag(setFlag(save, PROFILE_FLAGS.campaignComplete, true, now), PROFILE_FLAGS.endingSeen, true, now);
+}
+
+/** @param {SaveData} save @param {string} now @returns {SaveData} */
+export function markReunionSeen(save, now) {
+  return setFlag(save, PROFILE_FLAGS.reunionSeen, true, now);
 }

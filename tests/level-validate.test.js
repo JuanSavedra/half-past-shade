@@ -22,6 +22,63 @@ const errorsOf = (level, options) => validateLevel(level, options).errors;
 const paths = (level, options) => errorsOf(level, options).map((error) => error.path);
 const messageAt = (level, path) => errorsOf(level).find((error) => error.path === path)?.message;
 
+describe('ending level data', () => {
+  const withEnding = () => ({
+    ...baseLevel(),
+    exit: { x: 6, y: -6, w: 2, d: 2 },
+    ending: { companion: { x: 8, y: -6, z: 3 }, lapStart: { x: 6, y: -6 }, lapExit: { x: -6, y: -6, w: 2, d: 2 } },
+  });
+  it('accepts a valid ending block', () => expect(validateLevel(withEnding())).toEqual({ ok: true, errors: [] }));
+  it('requires a stage rectangle exit', () => {
+    const level = withEnding();
+    delete level.exit;
+    expect(messageAt(level, 'ending')).toBe('ending requires an exit');
+    expect(messageAt({ ...level, exit: { kind: 'flag', x: 6, y: -6, radius: 1 } }, 'ending')).toContain(
+      'rectangle exit',
+    );
+  });
+  it.each(['ending', 'companion', 'lapStart', 'lapExit'])('rejects unknown keys in %s', (group) => {
+    const level = withEnding();
+    const target = group === 'ending' ? level.ending : level.ending[group];
+    target.typo = true;
+    expect(errorsOf(level).some((e) => e.path.endsWith('.typo') && e.message.includes('unknown key'))).toBe(true);
+  });
+  it('rejects overlapping exits and a start inside the lap exit', () => {
+    const level = withEnding();
+    level.ending.lapExit = { ...level.exit };
+    expect(messageAt(level, 'ending.lapExit')).toContain('must not overlap exit');
+    expect(messageAt(level, 'ending.lapStart')).toContain('must be outside ending.lapExit');
+  });
+  it.each([
+    { x: 0, y: 4 },
+    { x: 11, y: 0 },
+  ])('rejects a blocked or out-of-bounds lap start %j', (start) => {
+    const level = withEnding();
+    level.ending.lapStart = start;
+    expect(paths(level)).toContain('ending.lapStart');
+  });
+  it.each([0, -1, Infinity, NaN])('rejects companion height %s', (z) => {
+    const level = withEnding();
+    level.ending.companion.z = z;
+    expect(paths(level)).toContain('ending.companion.z');
+  });
+  it.each(['companion', 'lapStart', 'lapExit'])('rejects missing %s data', (key) => {
+    const level = withEnding();
+    delete level.ending[key];
+    expect(paths(level)).toContain(`ending.${key}`);
+  });
+  it.each([
+    ['companion', { x: 20, y: 0, z: 3 }],
+    ['lapExit', { x: 0, y: 4, w: 2, d: 2 }],
+    ['lapExit', { x: 9.5, y: 0, w: 2, d: 2 }],
+    ['lapExit', { x: -6, y: -6, w: 0, d: 2 }],
+  ])('rejects invalid %s geometry %j', (key, value) => {
+    const level = withEnding();
+    level.ending[key] = value;
+    expect(validateLevel(level).ok).toBe(false);
+  });
+});
+
 describe('level validation', () => {
   it('accepts the first shade, forest entrance and castle courtyard levels', () => {
     for (const level of [firstShade, forestEntrance, castleCourtyard]) {

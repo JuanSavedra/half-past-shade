@@ -54,6 +54,26 @@ describe('flow context from the save', () => {
 });
 
 describe('save effects', () => {
+  it('creates in the chosen slot without filling earlier holes or overwriting another profile', () => {
+    const { store, adapter } = loadedStore();
+    const ctx = flowContext(store.get());
+    expect([0, 1, 2].every(ctx.isProfileSlotEmpty)).toBe(true);
+    const profiles = { ...createFlowState(), screen: 'profiles' };
+    const creating = reduce(profiles, { type: 'newProfile', slotIndex: 2 }, ctx).state;
+    const submission = reduce(creating, { type: 'submitName', name: '   ' }, flowContext(store.get()));
+    runSaveEffects(store, submission.effects);
+    const written = JSON.parse(adapter.dump()[saveKeys('fx').main]);
+    expect(written.activeSlot).toBe(2);
+    expect(written.slots.slice(0, 2)).toEqual([null, null]);
+    expect(written.slots[2].name).toBe('Shade 3');
+    expect(flowContext(store.get()).isProfileSlotEmpty(2)).toBe(false);
+    for (const slotIndex of [2, -1, 3]) {
+      expect(applySaveEffect(store.get(), { type: 'createProfile', slotIndex, name: 'Other' }, T1)).toBe(store.get());
+    }
+    const reloaded = createSaveStore({ adapter, namespace: 'fx', now: () => T1 });
+    expect(reloaded.load().save).toEqual(written);
+  });
+
   it('creates the profile in the first empty slot and ignores creation when full', () => {
     let save = createProfile(createDefaultSave(T0), 0, 'Ana', T0);
     save = applySaveEffect(save, { type: 'createProfile', name: '' }, T0);
@@ -106,13 +126,13 @@ describe('save effects', () => {
     const completed = reduce(playing, { type: 'stageCompleted', stageId: 'summit' }, flowContext(store.get()));
     runSaveEffects(store, completed.effects);
     const first = adapter.dump()[saveKeys('fx').main];
-    expect(JSON.parse(first).slots[0].flags).toEqual({ campaignComplete: true });
+    expect(JSON.parse(first).slots[0].flags).toEqual({ campaignComplete: true, endingSeen: true });
     expect(JSON.parse(first).slots[0].stages.summit).toEqual({ completed: true, firstCompletedAt: T0 });
     store.update((save) => applySaveEffect(save, { type: 'recordCompletion', stageId: 'summit' }, T1));
     runSaveEffects(store, completed.effects.slice(1));
     const repeat = JSON.parse(adapter.dump()[saveKeys('fx').main]).slots[0];
     expect(repeat.stages.summit).toEqual({ completed: true, firstCompletedAt: T0 });
-    expect(repeat.flags).toEqual({ campaignComplete: true });
+    expect(repeat.flags).toEqual({ campaignComplete: true, endingSeen: true });
     expect(store.dirty).toBe(false);
   });
 });

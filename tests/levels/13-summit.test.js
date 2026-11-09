@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SIM } from '../../src/config.js';
+import { beginImmunityLap } from '../../src/game/ending.js';
 import { advanceCampaign, createCampaign, nextStageId, stepCampaign } from '../../src/game/campaign.js';
 import { clockHour, hourToClockStep } from '../../src/time/clock.js';
 import {
@@ -122,6 +123,22 @@ function driveCampaign(campaign, worlds, steps) {
 const SUNLIT_WALK = [{ advanceTo: 7.5 }, { walkTo: [MOUTH.x, MOUTH.y] }, { walkTo: [0, -6] }, { walkTo: [EXIT.x, EXIT.y] }];
 
 describe('stage 13 summit', () => {
+  it('completes the real puzzle and returns to the hut in full daylight during the immunity lap', () => {
+    const done = replaySolution(fixture);
+    expect(done.completed).toBe(true);
+    expect(done.died).toBe(false);
+    const lap = beginImmunityLap(done.session, fixture.world);
+    const first = stepCampaign({ stageId: 'summit', session: lap.session }, STILL, SIM.stepSeconds, { summit: lap.world });
+    expect(first.events.some(event => event.type === 'completed')).toBe(false);
+    const result = driveCampaign(first.campaign, { summit: lap.world }, [
+      { advanceTo: 8 }, { walkTo: [4.8, -4] }, { walkTo: [-13, 0.4] }, { walkTo: [-13, 4] },
+    ]);
+    expect(result.events).not.toContain('died');
+    expect(result.events.filter(type => type === 'completed')).toHaveLength(1);
+    expect(result.campaign.session.phase).toBe('complete');
+    expect(clockHour(result.campaign.session.clock, lap.world.time)).toBe(8);
+    expect(result.campaign.session.rules.lethalLight).toBe(false);
+  });
   let results;
   const sweepResults = () => (results ??= sweepStaticRoutes(fixture, { hours: sweepHours(fixture, 0.05) }));
 

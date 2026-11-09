@@ -5,6 +5,20 @@ import { selectLevelId } from './level/select.js';
 import { parseDevParams } from './dev/params.js';
 import { createSaveStore } from './save/save-store.js';
 import { DEV_SAVE_NAMESPACE, SAVE_NAMESPACE, clearSave, createWebStorageAdapter } from './save/storage.js';
+import { createGestureGate } from './app/gesture.js';
+import { createScreenHost } from './ui/screens/host.js';
+import { viewRegistry } from './ui/screens/views/index.js';
+import { resolveMenuNav } from './ui/screens/navigation.js';
+import { guardResumeNav, pauseRequestFor, trackPausedSeconds } from './app/pause.js';
+import { installAutoPause } from './app/auto-pause.js';
+import { FLOW } from './config.js';
+import { isSimulationRunning } from './app/flow.js';
+import { createSettingsService } from './app/settings.js';
+import { sanitizeSettings } from './save/schema.js';
+import { updateSettings } from './game/progress.js';
+import { createMenuMemory, resolveMenuActions } from './input/menu-actions.js';
+import { createAudioEngine } from './audio/engine.js';
+import { audioMode, mapFlowChange } from './audio/dispatch.js';
 
 const launchUrl = new URL(window.location.href);
 if (launchUrl.searchParams.has('scene')) {
@@ -12,7 +26,8 @@ if (launchUrl.searchParams.has('scene')) {
   window.history.replaceState(null, '', launchUrl);
 }
 
-const { levelId, warning } = selectLevelId(launchUrl.search, levelRegistry, { allowPreview: import.meta.env.DEV });
+const selection = selectLevelId(launchUrl.search, levelRegistry, { allowPreview: import.meta.env.DEV });
+const { levelId, warning } = selection;
 if (import.meta.env.DEV) {
   if (levelRegistry.pending.length > 0)
     console.warn(`Pending campaign levels (no file yet): ${levelRegistry.pending.join(', ')}`);
@@ -30,25 +45,156 @@ const saveStore = createSaveStore({ adapter: saveAdapter, namespace: saveNamespa
 const saveLoad = saveStore.load();
 if (import.meta.env.DEV) console.info('[save]', saveLoad.status, { persistent: saveLoad.persistent });
 
-const flushSave = () => saveStore.commitIfDirty();
+const settingsService = createSettingsService({
+  initial: saveStore.get().settings,
+  sanitize: sanitizeSettings,
+  persist(settings) {
+    saveStore.update((save) => updateSettings(save, settings));
+    saveStore.commitIfDirty();
+  },
+});
+const flushSave = () => {
+  settingsService.flush();
+  saveStore.commitIfDirty();
+};
 const onVisibilityChange = () => {
   if (document.visibilityState === 'hidden') flushSave();
 };
 document.addEventListener('visibilitychange', onVisibilityChange);
 window.addEventListener('pagehide', flushSave);
 
-const app = createApp(document.querySelector('#game'), { saveStore });
-app.start(levelId);
+function mountGame() {
+  const canvas = document.querySelector('#game');
+  const audio = createAudioEngine();
+  audio.setVolumes(settingsService.get().volumes);
+  let app;
+  try {
+    app = createApp(canvas, { saveStore, settingsService, hasScreenView: viewRegistry.has, audio });
+  } catch (error) {
+    audio.dispose();
+    console.error(error);
+    return null;
+  }
+  const gesture = createGestureGate();
+  const removeUnlock = audio.attachGestureUnlock(window);
+  const offGesture = gesture.subscribe(() => audio.unlock());
+  const offVolumes = settingsService.subscribe((settings, changed) => {
+    if (changed.includes('volumes')) audio.setVolumes(settings.volumes);
+  });
+  let audioView = null;
+  const onAudioVisibility = () => {
+    if (audioView) audio.setMode(audioMode(audioView, document.hidden));
+  };
+  document.addEventListener('visibilitychange', onAudioVisibility);
+  let pausedSeconds = 0;
+  let freshPause = false;
+  let menuMemory = createMenuMemory();
+  const requestPause = () => {
+    const event = pauseRequestFor(app.flow.state);
+    if (event) app.flow.dispatch(event);
+  };
+  const host = createScreenHost({
+    root: document.querySelector('#ui-root'),
+    registry: viewRegistry,
+    announcer: app.announcer,
+    api: {
+      dispatch: (event) => app.flow.dispatch(event),
+      focusGame: app.focusGame,
+      gesture,
+    },
+    getProps: () => ({
+      save: saveStore.get(),
+      saveStatus: saveStore.status,
+      persistent: saveStore.persistent,
+      order: levelRegistry.order,
+      settingsService,
+      bindings: app.bindings,
+      inputDevice: app.inputDevice,
+      onInputFrame: app.onFrame,
+      hints: app.getHintsPort(),
+      ...(freshPause ? { focusKey: 'resume' } : {}),
+    }),
+    setBackdrop({ hudVisible, inert }) {
+      app.hud.setPresentation({ visible: hudVisible, inert });
+      canvas.inert = inert;
+    },
+  });
+  const sync = (state, previous) => {
+    // Timer-only changes (victory, reunion, the immunity lap) arrive every frame and leave the audio view as is.
+    if (
+      audioView?.screen !== state.screen ||
+      audioView.returnTo !== state.returnTo ||
+      audioView.running !== isSimulationRunning(state)
+    ) {
+      const nextAudioView = { screen: state.screen, returnTo: state.returnTo, running: isSimulationRunning(state) };
+      audio.handle(mapFlowChange(audioView, nextAudioView));
+      audio.setMode(audioMode(nextAudioView, document.hidden));
+      audioView = nextAudioView;
+    }
+    if (state.screen !== previous?.screen) pausedSeconds = 0;
+    freshPause = state.screen === 'paused' && previous && isSimulationRunning(previous);
+    host.render(state);
+    app.setSimulationRunning(app.flow.stepping);
+  };
+  const unsubscribe = app.flow.subscribe(sync);
+  const offFrame = app.onFrame(({ raw, running, deltaSeconds, pausePressed, gamepadDisconnected }) => {
+    pausedSeconds = trackPausedSeconds(pausedSeconds, app.flow.state.screen, deltaSeconds);
+    if (running) {
+      menuMemory = createMenuMemory();
+      if (pausePressed || gamepadDisconnected) requestPause();
+    } else {
+      const menu = resolveMenuActions(raw.gamepad, menuMemory, deltaSeconds);
+      menuMemory = menu.memory;
+      const keyboardNav = resolveMenuNav(raw, app.bindings);
+      const nav = guardResumeNav(
+        {
+          vertical: keyboardNav.vertical || menu.intent.vertical,
+          horizontal: keyboardNav.horizontal || menu.intent.horizontal,
+          confirm: keyboardNav.confirm || menu.intent.confirm,
+          back: keyboardNav.back || menu.intent.back,
+        },
+        app.flow.state.screen,
+        pausedSeconds,
+        FLOW.pauseResumeGuardSeconds,
+      );
+      // The keyboard pause action resumes directly, including while the local hint card is open.
+      if (nav.back && keyboardNav.back && app.flow.state.screen === 'paused') app.flow.dispatch({ type: 'resume' });
+      else host.handleMenuIntent(nav);
+    }
+  });
+  app.hud.setPauseHandler(requestPause);
+  const disposeAutoPause = installAutoPause({ requestPause });
+  sync(app.flow.state);
+  app.start(import.meta.env.DEV && selection.source !== 'default' ? levelId : null);
+  return {
+    app,
+    dispose() {
+      removeUnlock();
+      offGesture();
+      offVolumes();
+      document.removeEventListener('visibilitychange', onAudioVisibility);
+      disposeAutoPause();
+      app.hud.setPauseHandler(null);
+      offFrame();
+      unsubscribe();
+      host.dispose();
+      app.dispose();
+      audio.dispose();
+    },
+  };
+}
+const mounted = mountGame();
 
 if (import.meta.hot) {
   const hot = import.meta.hot;
   /** @param {{ file: string, text: string }} update */
-  const onLevelJson = (update) => app.dev?.applyLevelJson(update);
+  const onLevelJson = (update) => mounted?.app.dev?.applyLevelJson(update);
   hot.on('hps:level-json', onLevelJson);
   hot.dispose(() => {
     hot.off('hps:level-json', onLevelJson);
     document.removeEventListener('visibilitychange', onVisibilityChange);
     window.removeEventListener('pagehide', flushSave);
-    app.dispose();
+    mounted?.dispose();
+    settingsService.dispose();
   });
 }

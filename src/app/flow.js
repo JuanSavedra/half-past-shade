@@ -4,6 +4,7 @@
 // returned effects in order. Death is not a screen: the session's died/reset events never reach this module.
 import { FLOW } from '../config.js';
 import { firstStageId, nextStageId } from '../game/campaign.js';
+import { isSlotIndex } from '../save/schema.js';
 
 /**
  * @import { AnnounceKey, FatalReason, FlowContext, FlowEffect, FlowEvent, FlowResult, FlowScreen,
@@ -31,6 +32,9 @@ export const SCREENS = Object.freeze([
 /** Screens whose timers keep running and that ignore `pause`. @type {readonly FlowScreen[]} */
 export const TIMED_SCREENS = Object.freeze(['victory', 'transition', 'reunion']);
 
+/** Screens whose state advances with `tick`; every other screen returns the same state for it. @type {readonly FlowScreen[]} */
+export const TICKING_SCREENS = Object.freeze([...TIMED_SCREENS, 'immunityLap']);
+
 /** @type {readonly FatalReason[]} */
 const FATAL_REASONS = Object.freeze(['webgl', 'contextLost', 'stageLoad']);
 
@@ -50,6 +54,7 @@ export function createFlowState() {
     stageReady: false,
     elapsed: 0,
     confirm: null,
+    profileSlot: null,
     boot: { ready: false, activated: false, directStageId: null },
     fatalReason: null,
   };
@@ -69,6 +74,14 @@ export function isSimulationRunning(state) {
  */
 export function isTimedScreen(screen) {
   return TIMED_SCREENS.includes(screen);
+}
+
+/**
+ * @param {FlowScreen} screen
+ * @returns {boolean} True when a `tick` can change the state, so the controller may skip it elsewhere.
+ */
+export function screenTicks(screen) {
+  return TICKING_SCREENS.includes(screen);
 }
 
 /**
@@ -100,6 +113,7 @@ function unhandled(state) {
 function finish(prev, patch, plan = {}) {
   /** @type {FlowState} */
   const next = { ...prev, boot: { ...prev.boot }, ...patch };
+  if (next.screen !== 'profileCreate') next.profileSlot = null;
   /** @type {FlowEffect[]} */
   const stageEffects = [];
   if (next.screen !== prev.screen) {
@@ -272,7 +286,12 @@ function onProfiles(state, event, ctx) {
       );
     case 'newProfile':
       if (ctx.profileCount >= ctx.maxProfiles) return announceOnly(state, 'profilesFull');
-      return finish(state, { screen: 'profileCreate' });
+      if (
+        event.slotIndex !== undefined &&
+        (!isSlotIndex(event.slotIndex) || ctx.isProfileSlotEmpty?.(event.slotIndex) === false)
+      )
+        return unhandled(state);
+      return finish(state, { screen: 'profileCreate', profileSlot: event.slotIndex ?? null });
     case 'deleteProfile':
       if (!isId(event.profileId)) return unhandled(state);
       return finish(state, { confirm: { kind: 'deleteProfile', profileId: event.profileId } });
@@ -289,10 +308,15 @@ function onProfileCreate(state, event, ctx) {
   if (event.type !== 'submitName' || typeof event.name !== 'string') return unhandled(state);
   if (ctx.profileCount >= ctx.maxProfiles) return announceOnly(state, 'profilesFull');
   if (!ctx.isValidName(event.name)) return announceOnly(state, 'invalidName');
+  if (state.profileSlot !== null && ctx.isProfileSlotEmpty?.(state.profileSlot) === false) return unhandled(state);
   const first = firstStageId(ctx.order);
   if (first === null) return unhandled(state);
   // A new profile starts the first stage directly; the name is passed on unchanged for the save layer to normalize.
-  return startTransition(state, first, { profile: [{ type: 'createProfile', name: event.name }], persist: true });
+  const effect =
+    state.profileSlot === null
+      ? { type: /** @type {const} */ ('createProfile'), name: event.name }
+      : { type: /** @type {const} */ ('createProfile'), name: event.name, slotIndex: state.profileSlot };
+  return startTransition(state, first, { profile: [effect], persist: true });
 }
 
 /** @type {ScreenHandler} */
@@ -407,14 +431,14 @@ function onTransition(state, event) {
 /**
  * @param {FlowState} state
  * @param {FlowEffect[]} profile
- * @returns {FlowResult} Starts the immune lap by reloading the final stage without light death.
+ * @returns {FlowResult} Resumes the completed scene in place without light death.
  */
 function startImmunityLap(state, profile) {
   const stageId = /** @type {string} */ (state.stageId);
   return finish(
     state,
     { screen: 'immunityLap', elapsed: 0 },
-    { profile, persist: profile.length > 0, stage: [{ type: 'startStage', stageId, immune: true }] },
+    { profile, persist: profile.length > 0, stage: [{ type: 'beginImmunityLap', stageId }] },
   );
 }
 
