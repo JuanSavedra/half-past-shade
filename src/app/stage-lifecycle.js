@@ -3,9 +3,9 @@
 // stage loader (stage-loader.js). Pure apart from the injected store, loader callback, and presentation ports; the
 // app calls it once per frame and keeps the renderer, the session, and the views.
 //
-// Implemented menu screens suspend the stage. Screens still missing their views retain the temporary fallback:
-// they keep the loaded stage on screen and playable instead. On those held screens the loaded stage keeps stepping (so
-// a completed stage stays frozen), the flow's timer is held, and unloadStage is deferred.
+// Menu screens with a registered view suspend the stage. Hosts that register no view for a held screen (such as
+// tests) keep a fallback: the loaded stage stays on screen and keeps stepping (so a completed stage stays frozen),
+// the flow's timer is held, and unloadStage is deferred.
 import { createFlowState, isSimulationRunning, reduce, screenTicks } from './flow.js';
 import { applySaveEffect, profileFlowContext } from './save-effects.js';
 import { createStageLoader } from './stage-loader.js';
@@ -20,7 +20,7 @@ import { createEffectRunner } from './effects.js';
  * @import { LoaderFlowEvent } from './stage-loader.js'
  */
 
-/** Screens that have no view yet; see the temporary path above. @type {readonly FlowScreen[]} */
+/** Menu screens that use the fallback above when the host registers no view for them. @type {readonly FlowScreen[]} */
 export const HELD_SCREENS = Object.freeze(['title', 'profiles', 'profileCreate', 'levelSelect', 'paused', 'options']);
 
 /** Flow effects that change the save document. */
@@ -116,7 +116,7 @@ export function createStageLifecycle(deps) {
         edges.restart = true;
         return;
       case 'unloadStage':
-        // Screens still missing their views retain the loaded stage until their UI is implemented.
+        // A held screen without a view keeps the loaded stage (see the fallback above).
         if (!isHeld(controller.getState().screen)) ports.unloadStage?.();
         return;
       case 'playReunion':

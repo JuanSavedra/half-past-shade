@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CLOCK, FLOW, QUALITY, VIEW, SIM, CRT, ENDING } from '../config.js';
 import { resetAccumulator } from './fixed-step.js';
-import { frameSteps } from './pause.js';
+import { frameSteps, pauseRequestFor } from './pause.js';
 import { createQualityState, holdQuality, parseQualityMode, sampleFrame } from './quality.js';
 import { createSceneManager, LevelLoadError } from './scene-manager.js';
 import { disposeObject3D } from './dispose.js';
@@ -105,7 +105,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
 
   const postprocess = createPostprocess(renderer);
   const crtOverride = import.meta.env.DEV ? parseCrtOverride(window.location.search) : null;
-  let qualityAllowsCrt = true;
+  let qualityAllowsCrt = quality.allowsCrt;
   let shadowStyle = resolveShadowStyle(false);
   /** @param {import('../types.js').Settings} settings */
   function applySettings(settings) {
@@ -182,7 +182,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
   /** @type {{ levelId: string, raw: string } | null} */
   let pendingDevHour = null;
   if (import.meta.env.DEV && devParams) {
-    if (devParams.unlockAll) console.info('[dev] ?unlockAll=1 has no effect yet: no castle map');
+    if (devParams.unlockAll) console.info('[dev] ?unlockAll=1 has no effect yet');
   }
   const managerRegistry = import.meta.env.DEV
     ? {
@@ -213,7 +213,11 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
         camera,
         hud,
         hintsPort: attempt.port,
-        requestPause: () => lifecycle.dispatch({ type: 'pause' }),
+        requestPause() {
+          // Same guarded path as the pause key and the HUD button.
+          const event = pauseRequestFor(lifecycle.state);
+          if (event) lifecycle.dispatch(event);
+        },
         announce: announcer.say,
         getControls: () => ({ bindings, shiftMode: prefs.shiftMode }),
         onControlsChange: (listener) =>
@@ -283,16 +287,18 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
   }
 
   /**
-   * Feeds the raw frame time to the quality controller. A pixel ratio downgrade resizes the drawing buffer; the
-   * CRT permission (allowsCrt) is not wired yet: the optional CRT filter follows the player's display option.
+   * Feeds the raw frame time to the quality controller. A pixel ratio downgrade resizes the drawing buffer; the last
+   * step turns the optional CRT filter off without changing the player's saved option.
    * @param {number} frameMs
    */
   function sampleQuality(frameMs) {
     const next = sampleFrame(quality, frameMs);
     if (next === quality) return;
     const resized = next.pixelRatioCap !== quality.pixelRatioCap;
+    const crtChanged = next.allowsCrt !== quality.allowsCrt;
     quality = next;
     if (resized) resize();
+    if (crtChanged) setQualityAllowsCrt(quality.allowsCrt);
   }
 
   function onVisibilityChange() {
@@ -420,6 +426,37 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     resetFrameTiming();
   }
 
+  /** The title shows the first island frozen at its window start, as at boot. */
+  function showTitleBackdrop() {
+    unloadLevel();
+    try {
+      loadLevel(levelRegistry.defaultLevelId);
+    } catch (error) {
+      logLoadError(error);
+      lifecycle.dispatch({ type: 'fatal', reason: 'stageLoad' });
+    }
+  }
+
+  /** Runtime quality cap; keeps the saved player preference intact. @param {boolean} allowed */
+  function setQualityAllowsCrt(allowed) {
+    if (qualityAllowsCrt === (allowed !== false)) return;
+    qualityAllowsCrt = allowed !== false;
+    applySettings(settingsService.get());
+    precompile();
+  }
+
+  /** @returns {import('../debug/readout.js').DebugSaveInfo} */
+  function debugSaveInfo() {
+    const save = saveStore.get();
+    return {
+      status: saveStore.status,
+      persistent: saveStore.persistent,
+      dirty: saveStore.dirty,
+      version: save?.version ?? null,
+      activeSlot: save?.activeSlot ?? null,
+    };
+  }
+
   /** @param {string} stageId */
   function cardOf(stageId) {
     return stageCard(stageId, levelRegistry.getEntry(stageId)?.number ?? null);
@@ -452,7 +489,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       clearInput,
       resetFrameTiming,
       flushSettings: settingsService.flush,
-      unloadStage: unloadLevel,
+      unloadStage: showTitleBackdrop,
       playReunion(stageId) {
         const stage = current();
         if (stage?.levelId !== stageId || !stage.view.ending) {
@@ -630,7 +667,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     splashEffects.update(state, presentationSeconds, alive);
     crumbleEffects.update(deathElapsed);
     hud.update({ session, hour, advancingTime, events: frameEvents, hints: stageHints.port.get().view, rewindPrompt });
-    debug?.update({ session, stage: current(), exit: activeWorld.exit, events: frameEvents });
+    debug?.update({ session, stage: current(), exit: activeWorld.exit, events: frameEvents, save: debugSaveInfo() });
     if (frameRunning && lifecycle.stepping)
       feedback.update({
         session,
@@ -767,12 +804,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     },
     loadLevel,
     applySettings,
-    /** Runtime quality cap; keeps the saved player preference intact. */
-    setQualityAllowsCrt(allowed) {
-      qualityAllowsCrt = allowed !== false;
-      applySettings(settingsService.get());
-      precompile();
-    },
+    setQualityAllowsCrt,
     get currentLevelId() {
       return current()?.levelId ?? null;
     },
