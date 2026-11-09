@@ -5,6 +5,7 @@ import './ui/castle-map.css';
 import './ui/credits.css';
 import './ui/pause.css';
 import './ui/hints.css';
+import './ui/victory.css';
 import { createApp } from './app/app.js';
 import { createMenuBackground } from './ui/menu-background.js';
 import { createUiInputModality } from './ui/input-modality.js';
@@ -136,7 +137,7 @@ function mountGame() {
       ['boot', 'title', 'profiles', 'profileCreate', 'credits'].includes(state.screen) ||
         (['options', 'levelSelect'].includes(state.screen) && state.returnTo === 'title'),
     );
-    // Timer-only changes (victory, reunion, the immunity lap) arrive every frame and leave the audio view as is.
+    // Timer-only changes (reunion, the immunity lap) arrive every frame and leave the audio view as is.
     if (
       audioView?.screen !== state.screen ||
       audioView.returnTo !== state.returnTo ||

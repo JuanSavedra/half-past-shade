@@ -393,21 +393,18 @@ describe('app flow: victory, transition, and progress', () => {
     }
   });
 
-  it('auto advances from victory after the configured time', () => {
-    const waiting = step(toVictory(), { type: 'tick', seconds: FLOW.victorySeconds / 2 });
-    expect(waiting.state).toMatchObject({ screen: 'victory', elapsed: FLOW.victorySeconds / 2 });
-    expect(waiting.effects).toEqual([]);
-    const { state, effects } = step(waiting.state, { type: 'tick', seconds: FLOW.victorySeconds / 2 });
-    expect(state).toMatchObject({ screen: 'transition', stageId: 'second', stageReady: false, elapsed: 0 });
-    expect(effects).toEqual([{ type: 'startStage', stageId: 'second', immune: false }]);
+  it('waits indefinitely for confirmation after victory', () => {
+    const victory = toVictory();
+    for (const event of [{ type: 'tick', seconds: 3600 }, { type: 'skip' }, { type: 'back' }]) {
+      expect(step(victory, event)).toEqual({ state: victory, effects: [] });
+      expect(step(victory, event).state).toBe(victory);
+    }
   });
 
-  it('skips the victory card with confirm', () => {
-    for (const type of ['confirm', 'skip']) {
-      const { state, effects } = step(toVictory(), { type });
-      expect(state).toMatchObject({ screen: 'transition', stageId: 'second' });
-      expect(effects).toEqual([{ type: 'startStage', stageId: 'second', immune: false }]);
-    }
+  it('continues from victory on confirmation', () => {
+    const { state, effects } = step(toVictory(), { type: 'confirm' });
+    expect(state).toMatchObject({ screen: 'transition', stageId: 'second' });
+    expect(effects).toEqual([{ type: 'startStage', stageId: 'second', immune: false }]);
   });
 
   it('goes to the castle map after the last available stage when later stages are pending', () => {
@@ -465,7 +462,7 @@ describe('app flow: timed screens and ending', () => {
   it('timed screens ignore pause', () => {
     const transition = step(toVictory(), { type: 'confirm' }).state;
     for (const state of [toVictory(), transition, toReunion()]) {
-      expect(isTimedScreen(state.screen)).toBe(true);
+      expect(isTimedScreen(state.screen)).toBe(state.screen !== 'victory');
       const result = step(state, { type: 'pause' });
       expect(result.state).toBe(state);
       expect(result.effects).toEqual([]);
@@ -497,7 +494,7 @@ describe('app flow: timed screens and ending', () => {
         expect(result.effects).toEqual([]);
       }
     }
-    for (const screen of ['victory', 'transition', 'reunion', 'immunityLap']) expect(screenTicks(screen)).toBe(true);
+    for (const screen of ['transition', 'reunion', 'immunityLap']) expect(screenTicks(screen)).toBe(true);
   });
 
   it('treats a negative or invalid tick as zero seconds', () => {
@@ -619,7 +616,7 @@ describe('app flow: general rules', () => {
 
   it('simulation runs only while playing or in the immunity lap', () => {
     expect(SCREENS).toHaveLength(14);
-    expect(TIMED_SCREENS).toEqual(['victory', 'transition', 'reunion']);
+    expect(TIMED_SCREENS).toEqual(['transition', 'reunion']);
     for (const screen of SCREENS) {
       expect(isSimulationRunning({ ...createFlowState(), screen })).toBe(
         screen === 'playing' || screen === 'immunityLap',

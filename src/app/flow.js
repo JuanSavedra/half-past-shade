@@ -30,7 +30,7 @@ export const SCREENS = Object.freeze([
 ]);
 
 /** Screens whose timers keep running and that ignore `pause`. @type {readonly FlowScreen[]} */
-export const TIMED_SCREENS = Object.freeze(['victory', 'transition', 'reunion']);
+export const TIMED_SCREENS = Object.freeze(['transition', 'reunion']);
 
 /** Screens whose state advances with `tick`; every other screen returns the same state for it. @type {readonly FlowScreen[]} */
 export const TICKING_SCREENS = Object.freeze([...TIMED_SCREENS, 'immunityLap']);
@@ -405,11 +405,7 @@ function advanceFromVictory(state, ctx, patch = {}) {
 
 /** @type {ScreenHandler} */
 function onVictory(state, event, ctx) {
-  if (event.type === 'confirm' || event.type === 'skip') return advanceFromVictory(state, ctx);
-  if (event.type !== 'tick') return unhandled(state);
-  const elapsed = state.elapsed + tickSeconds(event.seconds);
-  if (elapsed >= FLOW.victorySeconds) return advanceFromVictory(state, ctx, { elapsed });
-  return elapsed === state.elapsed ? unhandled(state) : finish(state, { elapsed });
+  return event.type === 'confirm' ? advanceFromVictory(state, ctx) : unhandled(state);
 }
 
 /** @type {ScreenHandler} */
