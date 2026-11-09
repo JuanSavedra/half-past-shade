@@ -42,6 +42,19 @@ export const VIEW = {
   contactShadowHeight: 0.012,
 };
 
+// Automatic render quality (presentation only; the simulation never reads it). The mean frame time over a full
+// sample window above downgradeAboveMs moves one step down the ladder: the pixel ratio caps below the starting
+// ratio, then the CRT filter off. It never steps back up on the same page. `?quality=high|low` pins a level.
+export const QUALITY = {
+  pixelRatioSteps: [2, 1.5, 1, 0.75], // descending caps; effective = min(devicePixelRatio, VIEW.maxPixelRatio, cap)
+  sampleWindowSeconds: 2, // frame times averaged per decision
+  downgradeAboveMs: 20, // mean frame time that triggers one downgrade
+  cooldownSeconds: 2, // samples ignored after a downgrade
+  warmupSeconds: 1, // samples ignored after a stage load, a resize, or the tab becoming visible
+  maxSampleMs: 250, // longer gaps (tab switch, breakpoint) are discarded
+  probeIntervalSeconds: 5, // ?perf console report period
+};
+
 export const MECHANISM_VIEW = {
   fallbackColor: 0xd94fd0, // development placeholder, deliberately outside the palette
 };

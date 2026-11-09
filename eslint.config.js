@@ -10,6 +10,7 @@ const PURE_MODULES = [
   'src/audio/cues.js',
   'src/audio/dispatch.js',
   'src/app/fixed-step.js',
+  'src/app/quality.js',
   'src/app/flow.js',
   'src/app/controller.js',
   'src/app/effects.js',
@@ -63,7 +64,7 @@ export default defineConfig([
     },
   },
   { files: ['src/**/*.js'], languageOptions: { globals: globals.browser } },
-  { files: ['tests/**/*.js', '*.config.js'], languageOptions: { globals: globals.node } },
+  { files: ['tests/**/*.js', 'bench/**/*.js', '*.config.js'], languageOptions: { globals: globals.node } },
   {
     files: PURE_MODULES,
     rules: {

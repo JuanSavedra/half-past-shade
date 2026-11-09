@@ -45,3 +45,14 @@ export function getLighting(hour, sky = DEFAULT_SKY, lamps = NO_LAMPS) {
   }
   return { hour, sun, moon, lights };
 }
+
+/**
+ * The same lighting without its lamps: what the earlier islands of the backdrop draw (directional shadows only).
+ * Returns the input when it has no lamp lights, so identity-based caches keep working.
+ * @param {Lighting} lighting
+ * @returns {Lighting}
+ */
+export function directionalLighting(lighting) {
+  if (!lighting.lights.some((light) => light.kind === 'lamp')) return lighting;
+  return { ...lighting, lights: lighting.lights.filter((light) => light.kind !== 'lamp') };
+}

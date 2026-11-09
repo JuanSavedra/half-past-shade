@@ -7,7 +7,7 @@ export function mount(root, { copy }, api) {
   let activated = false;
   const button = h(
     'button',
-    { type: 'button', class: 'menu-button gate-button', dataset: { focusKey: 'start' } },
+    { type: 'button', class: 'menu-button gate-button', 'aria-label': copy.gate.label, dataset: { focusKey: 'start' } },
     copy.gate.prompt,
   );
   const panel = h(

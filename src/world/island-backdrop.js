@@ -3,6 +3,7 @@ import { ISLANDS as I } from '../config.js';
 import { variation } from './castle-kit.js';
 import { createStageScenery } from './stage-scenery.js';
 import { BACKDROP_STENCIL_BASE, createShadowRenderer } from '../shadow/render.js';
+import { directionalLighting } from '../time/lighting.js';
 
 /** @param {object[]} history Earlier campaign worlds, oldest first; may be empty (clouds only). */
 export function createIslandBackdrop(history) {
@@ -47,12 +48,20 @@ export function createIslandBackdrop(history) {
   root.add(clouds);
   const night = new THREE.Color(0x625c78),
     day = new THREE.Color(0xf2e2cd);
+  let previousLighting = null;
+  let previousDirectional = null;
   return {
     root,
     update(lighting) {
       cloudMaterial.color.copy(lighting.sun.isDaytime ? day : night);
-      // Earlier islands show the shadows of the current stage's lights.
-      for (const { world, shadows } of islands) shadows.update(world.lightField.update(lighting).directionalShadows);
+      // Earlier islands show the directional shadows of the current stage's sun or moon. The stage's lamps stand
+      // elsewhere and the islands never draw lamp shadows, so they are left out instead of projected for nothing.
+      if (lighting !== previousLighting) {
+        previousLighting = lighting;
+        previousDirectional = directionalLighting(lighting);
+      }
+      for (const { world, shadows } of islands)
+        shadows.update(world.lightField.update(previousDirectional).directionalShadows);
     },
   };
 }
