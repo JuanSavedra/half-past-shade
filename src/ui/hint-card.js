@@ -1,20 +1,30 @@
-import { h } from './screens/dom.js';
+import { h, ornament } from './screens/dom.js';
 import { createMenuList } from './screens/menu-list.js';
 
 /** Local pause content: reading never resumes the stage or reveals a hint without a button press. */
-export function createHintCard(container, { port, copy, onBack }) {
+export function createHintCard(container, { port, copy, onBack, showHeading = true }) {
   const element = h('section', { class: 'hint-card', 'aria-labelledby': 'hint-heading' });
   container.append(element);
   let menu;
   function render(focusNew = false) {
     menu?.dispose();
-    element.replaceChildren(h('h2', { id: 'hint-heading' }, copy.title));
+    element.replaceChildren(...(showHeading ? [h('h2', { id: 'hint-heading' }, copy.title)] : []));
     const { view, texts } = port.get();
-    if (!view.hasHints) element.append(h('p', {}, copy.none));
+    element.dataset.hintState = !view.hasHints
+      ? 'empty'
+      : view.revealed === 0
+        ? 'unrevealed'
+        : view.canRevealMore
+          ? 'partial'
+          : 'complete';
+    if (!view.hasHints) element.append(h('p', { class: 'hint-intro' }, copy.none));
+    else if (view.revealed === 0) element.append(h('p', { class: 'hint-intro' }, copy.intro));
     let newest;
     for (let i = 0; i < view.revealed; i++) {
       newest = h('p', { class: 'hint-text', tabindex: '-1' }, texts[i]);
-      element.append(h('h3', {}, copy.levelLabel[i === 0 ? 'vague' : 'direct']), newest);
+      element.append(
+        h('section', { class: 'hint-level' }, h('h3', {}, copy.levelLabel[i === 0 ? 'vague' : 'direct']), newest),
+      );
     }
     if (view.hasHints && !view.canRevealMore) element.append(h('p', { class: 'hint-complete' }, copy.allShown));
     menu = createMenuList(element, [
@@ -22,7 +32,13 @@ export function createHintCard(container, { port, copy, onBack }) {
         ? [
             {
               key: 'reveal-hint',
-              label: view.nextLevel === 'vague' ? copy.revealFirst : copy.revealDirect,
+              label: [
+                ornament('creditsLaurel'),
+                h('span', {}, view.nextLevel === 'vague' ? copy.revealFirst : copy.revealDirect),
+                ornament('creditsLaurel'),
+              ],
+              ariaLabel: view.nextLevel === 'vague' ? copy.revealFirst : copy.revealDirect,
+              className: 'hint-reveal',
               onActivate() {
                 port.revealNext();
                 render(true);

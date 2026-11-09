@@ -4,6 +4,7 @@ export const HINTS_COPY = {
   availableAria: 'Hint available. Pause to read it.',
   openHint: 'Open hint',
   title: 'Hint',
+  intro: 'Need a little guidance for this stage?',
   levelLabel: { vague: 'A gentle nudge', direct: 'A clearer hint' },
   revealFirst: 'Show a hint',
   revealDirect: 'Show a clearer hint',

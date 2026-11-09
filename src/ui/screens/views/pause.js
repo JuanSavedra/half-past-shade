@@ -32,18 +32,25 @@ export function mount(root, props, api) {
     card?.dispose();
     card = null;
     panel.classList.remove('is-hint');
-    heading.hidden = false;
+    heading.id = 'pause-heading';
+    heading.textContent = copy.heading;
     menu.element.hidden = false;
     panel.setAttribute('aria-labelledby', 'pause-heading');
     menu.element.querySelector('[data-focus-key="hint"]')?.focus({ preventScroll: true });
   }
   function openCard() {
     if (!currentProps.hints || card) return;
-    heading.hidden = true;
+    heading.id = 'hint-heading';
+    heading.textContent = currentProps.copy.hints.title;
     panel.classList.add('is-hint');
     menu.element.hidden = true;
     panel.setAttribute('aria-labelledby', 'hint-heading');
-    card = createHintCard(panel, { port: currentProps.hints, copy: currentProps.copy.hints, onBack: closeCard });
+    card = createHintCard(panel, {
+      port: currentProps.hints,
+      copy: currentProps.copy.hints,
+      onBack: closeCard,
+      showHeading: false,
+    });
     panel.append(footer);
   }
   function keydown(event) {

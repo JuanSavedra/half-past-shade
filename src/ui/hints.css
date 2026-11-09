@@ -1,0 +1,143 @@
+#ui-root .screen[data-screen='paused']:has(.is-hint) {
+  background: radial-gradient(ellipse at center, #3a263d38, #3020348c);
+  backdrop-filter: blur(3px);
+}
+.panel.pause-panel.is-hint {
+  width: min(510px, 100%);
+  padding: 22px 44px 26px;
+}
+.pause-panel.is-hint .pause-heading > .screen-ornament:last-child {
+  width: 72%;
+  margin-bottom: 22px;
+}
+.pause-panel.is-hint .pause-heading h2 {
+  margin-bottom: 12px;
+  font-size: 48px;
+}
+.pause-panel.is-hint .hint-card {
+  text-align: center;
+}
+.pause-panel.is-hint .hint-intro {
+  margin: 0 0 26px;
+  font-size: 21px;
+  line-height: 1.5;
+  font-style: italic;
+  color: #74422e;
+}
+.hint-level {
+  padding: 0 0 22px;
+}
+.hint-level + .hint-level {
+  padding-top: 18px;
+  border-top: 1px solid #c79356;
+}
+.pause-panel.is-hint .hint-level h3 {
+  margin: 0 0 10px;
+  color: #833e37;
+  font-size: 23px;
+  font-weight: bold;
+  font-style: italic;
+  line-height: 1.3;
+}
+.pause-panel.is-hint .hint-card .hint-text {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #633c29;
+  font-size: 21px;
+  line-height: 1.45;
+}
+.pause-panel.is-hint .hint-card[data-hint-state='partial'] .hint-text {
+  font-style: italic;
+}
+.pause-panel.is-hint .hint-text:focus {
+  outline: none;
+}
+.pause-panel.is-hint .hint-text:focus-visible {
+  outline: 1px solid #c79356;
+  outline-offset: 6px;
+  border-radius: 3px;
+}
+.pause-panel.is-hint .hint-complete {
+  margin: 0 0 22px;
+  padding-top: 14px;
+  border-top: 1px solid #c79356;
+  font-size: 17px;
+  font-style: italic;
+  line-height: 1.45;
+  color: #80573e;
+}
+.pause-panel.is-hint .hint-card .menu {
+  gap: 18px;
+}
+.pause-panel.is-hint .hint-card .menu-button {
+  min-height: 56px;
+  padding: 11px 14px;
+  border-radius: 13px 5px;
+  font-size: 25px;
+}
+.pause-panel.is-hint .hint-card .menu-button[data-focus-key='hint-back'] {
+  background: linear-gradient(115deg, #fff0d3, #f8d6a8);
+  color: #673d2b;
+  border-color: #c99b6a;
+  box-shadow:
+    inset 0 0 0 2px #fff1d5,
+    0 3px 2px #ad78493b;
+}
+.pause-panel.is-hint .hint-card .hint-reveal {
+  gap: 12px;
+  border-color: #ca9c50;
+  background: linear-gradient(125deg, #914647, #713039);
+  box-shadow:
+    inset 0 0 0 2px #f7d08d,
+    0 4px 3px #70402e50;
+  color: #ffe6ac;
+}
+.hint-reveal > .screen-ornament {
+  flex: 0 0 26px;
+  width: 26px;
+  margin: 0;
+  color: #eac072;
+  transform: rotate(-25deg);
+}
+.hint-reveal > .screen-ornament:last-child {
+  transform: scaleX(-1) rotate(-25deg);
+}
+.hint-reveal > .screen-ornament svg {
+  width: 26px;
+  height: 32px;
+}
+.pause-panel.is-hint .hint-card .menu-button:is(:hover, :focus-visible) {
+  outline: 2px solid #d7a658;
+  outline-offset: 3px;
+}
+.pause-panel.is-hint .pause-footer > .screen-ornament {
+  width: 48%;
+  margin-top: 26px;
+}
+@media (max-width: 600px) {
+  .panel.pause-panel.is-hint {
+    padding: 20px 28px 24px;
+  }
+  .pause-panel.is-hint .pause-heading h2 {
+    font-size: 42px;
+  }
+  .pause-panel.is-hint .hint-intro,
+  .pause-panel.is-hint .hint-card .hint-text {
+    font-size: 19px;
+  }
+  .pause-panel.is-hint .hint-level h3 {
+    font-size: 22px;
+  }
+  .pause-panel.is-hint .hint-card .menu-button {
+    padding-inline: 10px;
+    gap: 8px;
+    font-size: 22px;
+  }
+  .hint-reveal > .screen-ornament,
+  .hint-reveal > .screen-ornament svg {
+    flex-basis: 21px;
+    width: 21px;
+  }
+}
