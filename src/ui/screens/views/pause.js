@@ -1,4 +1,4 @@
-import { h } from '../dom.js';
+import { h, ornament } from '../dom.js';
 import { createMenuList } from '../menu-list.js';
 import { createHintCard } from '../../hint-card.js';
 
@@ -7,10 +7,21 @@ export const presentation = { hud: 'inert' };
 
 export function mount(root, props, api) {
   const copy = props.copy.pause;
+  const footer = h('div', { class: 'pause-footer', 'aria-hidden': 'true' }, ornament('flourish'));
   const panel = h(
     'div',
     { class: 'panel pause-panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'pause-heading' },
-    h('h2', { id: 'pause-heading' }, copy.heading),
+    ...['top-left', 'top-right', 'bottom-left', 'bottom-right'].map((corner) =>
+      h('div', { class: `pause-corner ${corner}`, 'aria-hidden': 'true' }, ornament('creditsLaurel')),
+    ),
+    h(
+      'header',
+      { class: 'pause-heading' },
+      ornament('pauseBanner'),
+      h('h2', { id: 'pause-heading' }, copy.heading),
+      ornament('flourish'),
+    ),
+    footer,
   );
   root.append(panel);
   let menu;
@@ -20,6 +31,7 @@ export function mount(root, props, api) {
   function closeCard() {
     card?.dispose();
     card = null;
+    panel.classList.remove('is-hint');
     heading.hidden = false;
     menu.element.hidden = false;
     panel.setAttribute('aria-labelledby', 'pause-heading');
@@ -28,9 +40,11 @@ export function mount(root, props, api) {
   function openCard() {
     if (!currentProps.hints || card) return;
     heading.hidden = true;
+    panel.classList.add('is-hint');
     menu.element.hidden = true;
     panel.setAttribute('aria-labelledby', 'hint-heading');
     card = createHintCard(panel, { port: currentProps.hints, copy: currentProps.copy.hints, onBack: closeCard });
+    panel.append(footer);
   }
   function keydown(event) {
     if (card && event.code === 'Backspace') {
@@ -65,11 +79,13 @@ export function mount(root, props, api) {
       panel,
       keys.map((key) => ({
         key,
-        label: copy[key],
+        label: [ornament('creditsLaurel'), h('span', {}, copy[key]), ornament('creditsLaurel')],
+        ariaLabel: copy[key],
         onActivate: () => (key === 'hint' ? openCard() : api.dispatch({ type: events[key] })),
       })),
       { focusKey },
     );
+    panel.insertBefore(menu.element, footer);
     signature = keys.join(',');
     menu.focusInitial();
   }
