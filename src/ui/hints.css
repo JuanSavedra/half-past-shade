@@ -54,7 +54,7 @@
 .pause-panel.is-hint .hint-text:focus {
   outline: none;
 }
-.pause-panel.is-hint .hint-text:focus-visible {
+.pause-panel.is-hint .hint-text[data-ui-focus] {
   outline: 1px solid #c79356;
   outline-offset: 6px;
   border-radius: 3px;
@@ -108,7 +108,7 @@
   width: 26px;
   height: 32px;
 }
-.pause-panel.is-hint .hint-card .menu-button:is(:hover, :focus-visible) {
+.pause-panel.is-hint .hint-card .menu-button:is(:hover:where(html[data-ui-pointer='mouse'] *), [data-ui-focus]) {
   outline: 2px solid #d7a658;
   outline-offset: 3px;
 }

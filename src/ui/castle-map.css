@@ -89,7 +89,7 @@
   color: #ffebbd;
   border-color: #ffe3a3;
 }
-.castle-map .castle-map-node[data-focused='true'] {
+.castle-map .castle-map-node:is(:hover:where(html[data-ui-pointer='mouse'] *), [data-ui-focus]) {
   outline: 2px solid #ffdc81;
   outline-offset: 3px;
   box-shadow:

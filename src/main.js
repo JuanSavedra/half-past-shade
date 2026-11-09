@@ -7,6 +7,7 @@ import './ui/pause.css';
 import './ui/hints.css';
 import { createApp } from './app/app.js';
 import { createMenuBackground } from './ui/menu-background.js';
+import { createUiInputModality } from './ui/input-modality.js';
 import { levelRegistry } from './level/registry.js';
 import { selectLevelId } from './level/select.js';
 import { parseDevParams } from './dev/params.js';
@@ -27,6 +28,7 @@ import { createMenuMemory, resolveMenuActions } from './input/menu-actions.js';
 import { createAudioEngine } from './audio/engine.js';
 import { audioMode, mapFlowChange } from './audio/dispatch.js';
 
+const uiInput = createUiInputModality();
 const launchUrl = new URL(window.location.href);
 if (launchUrl.searchParams.has('scene')) {
   launchUrl.searchParams.delete('scene');
@@ -103,6 +105,7 @@ function mountGame() {
     if (event) app.flow.dispatch(event);
   };
   const host = createScreenHost({
+    inputModality: uiInput,
     root: document.querySelector('#ui-root'),
     registry: viewRegistry,
     announcer: app.announcer,
@@ -172,7 +175,13 @@ function mountGame() {
       );
       // The keyboard pause action resumes directly, including while the local hint card is open.
       if (nav.back && keyboardNav.back && app.flow.state.screen === 'paused') app.flow.dispatch({ type: 'resume' });
-      else host.handleMenuIntent(nav);
+      else
+        host.handleMenuIntent(nav, {
+          source:
+            keyboardNav.vertical || keyboardNav.horizontal || keyboardNav.confirm || keyboardNav.back
+              ? 'keyboard'
+              : 'gamepad',
+        });
     }
   });
   app.hud.setPauseHandler(requestPause);
@@ -211,6 +220,7 @@ if (import.meta.hot) {
     document.removeEventListener('visibilitychange', onVisibilityChange);
     window.removeEventListener('pagehide', flushSave);
     mounted?.dispose();
+    uiInput.dispose();
     settingsService.dispose();
   });
 }

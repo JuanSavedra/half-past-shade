@@ -179,18 +179,13 @@ export function mount(root, props, api) {
       event.stopPropagation();
       if (!event.repeat) choose(node.id);
     };
-    const onPointer = (event) => {
-      if (event.pointerType !== 'touch') focus(node.id);
-    };
     button.addEventListener('click', onClick);
     button.addEventListener('focus', onFocus);
     button.addEventListener('keydown', onKeyDown);
-    button.addEventListener('pointerenter', onPointer);
     disposers.push(() => {
       button.removeEventListener('click', onClick);
       button.removeEventListener('focus', onFocus);
       button.removeEventListener('keydown', onKeyDown);
-      button.removeEventListener('pointerenter', onPointer);
     });
     buttons.set(node.id, button);
     list.append(h('li', {}, button));

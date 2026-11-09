@@ -96,7 +96,7 @@
   width: 27px;
   height: 30px;
 }
-.pause-panel .menu-button:is(:hover, :focus) {
+.pause-panel .menu-button:is(:hover:where(html[data-ui-pointer='mouse'] *), [data-ui-focus]) {
   outline: 1px solid #a67639;
   outline-offset: 2px;
   border-color: #cda162;
@@ -106,7 +106,10 @@
     0 3px 3px #70402e50;
   color: #ffe6a8;
 }
-.pause-panel > .menu .menu-button:is(:hover, :focus) > .screen-ornament {
+.pause-panel
+  > .menu
+  .menu-button:is(:hover:where(html[data-ui-pointer='mouse'] *), [data-ui-focus])
+  > .screen-ornament {
   opacity: 1;
 }
 .pause-footer > .screen-ornament {

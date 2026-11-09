@@ -131,7 +131,7 @@
 .credits-back .screen-ornament svg {
   height: 25px;
 }
-.credits-panel .credits-back:is(:hover, :focus-visible) {
+.credits-panel .credits-back:is(:hover:where(html[data-ui-pointer='mouse'] *), [data-ui-focus]) {
   outline: 2px solid #e4b96d;
   outline-offset: 4px;
   filter: brightness(1.03);

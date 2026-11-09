@@ -79,7 +79,7 @@
     0 3px 3px #83563138;
   color: #ffebc4;
 }
-.confirm-dialog .confirm-actions .menu-button:is(:hover, :focus-visible) {
+.confirm-dialog .confirm-actions .menu-button:is(:hover:where(html[data-ui-pointer='mouse'] *), [data-ui-focus]) {
   outline: 2px solid #e4b96d;
   outline-offset: 3px;
   filter: brightness(1.04);
@@ -312,19 +312,18 @@
 .profiles-panel .profile-slot[data-occupied='true'] .profile-details {
   padding-right: 120px;
 }
-.profiles-panel .profile-slot:has(button:focus),
-.profiles-panel .profile-slot[data-current='true'] {
+.profiles-panel .profile-slot:has(button:is(:hover:where(html[data-ui-pointer='mouse'] *), [data-ui-focus])) {
   border-color: #ffd577;
   box-shadow:
     inset 0 0 0 3px #fff0bc,
     0 0 0 2px #d79b3c,
     0 0 13px #ffe38d90;
 }
-.profiles-panel .profile-primary:is(:hover, :focus-visible) {
+.profiles-panel .profile-primary:is(:hover:where(html[data-ui-pointer='mouse'] *), [data-ui-focus]) {
   outline: none;
   background: #fff2d32b;
 }
-.profiles-panel .profile-delete:focus-visible {
+.profiles-panel .profile-delete[data-ui-focus] {
   outline: 2px solid #ac5d3d;
   outline-offset: 3px;
 }
@@ -444,8 +443,8 @@
   margin: 25px auto 0;
   color: #c08a5b;
 }
-.profile-create-panel .menu-button:is(:hover, :focus-visible),
-.profiles-panel .profile-back:is(:hover, :focus-visible) {
+.profile-create-panel .menu-button:is(:hover:where(html[data-ui-pointer='mouse'] *), [data-ui-focus]),
+.profiles-panel .profile-back:is(:hover:where(html[data-ui-pointer='mouse'] *), [data-ui-focus]) {
   outline: 2px solid #e4b96d;
   outline-offset: 3px;
   filter: brightness(1.04);
