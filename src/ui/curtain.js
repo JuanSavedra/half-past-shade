@@ -28,10 +28,6 @@ export function createCurtain(parent = document.body) {
   layer.append(curtain, card);
   parent.append(layer);
 
-  // Seconds the banner has been shown over gameplay; null while the card is not a banner.
-  /** @type {number | null} */
-  let bannerSeconds = null;
-
   /** @param {boolean} instant */
   function setInstant(instant) {
     layer.classList.toggle('is-instant', instant);
@@ -41,21 +37,17 @@ export function createCurtain(parent = document.body) {
     /** @param {{ instant?: boolean }} [options] Covers the screen and shows the card large in the center. */
     close({ instant = false } = {}) {
       setInstant(instant);
-      bannerSeconds = null;
       curtain.classList.add('is-closed');
-      card.classList.remove('is-banner', 'is-faded', 'is-hidden');
+      card.classList.remove('is-hidden');
     },
-    /** @param {{ instant?: boolean }} [options] Reveals the scene and turns the card into a banner. */
+    /** @param {{ instant?: boolean }} [options] Reveals the scene without an in-game stage banner. */
     open({ instant = false } = {}) {
       setInstant(instant);
       curtain.classList.remove('is-closed');
-      card.classList.remove('is-faded', 'is-hidden');
-      card.classList.add('is-banner');
-      bannerSeconds = 0;
+      card.classList.add('is-hidden');
     },
     /** Hides the card at once (a fatal error opens the curtain without a stage). */
     hideCard() {
-      bannerSeconds = null;
       card.classList.add('is-hidden');
     },
     /** @param {StageCard} next */
@@ -65,17 +57,6 @@ export function createCurtain(parent = document.body) {
       name.textContent = next.name;
       chapter.textContent = next.chapter ?? '';
       chapter.hidden = next.chapter === null;
-    },
-    /** @param {number} seconds Presentation delta (0 while paused). */
-    update(seconds) {
-      if (bannerSeconds === null) return;
-      bannerSeconds += Math.max(0, seconds);
-      if (bannerSeconds >= FLOW.stageCardSeconds + FLOW.stageCardFadeSeconds) {
-        bannerSeconds = null;
-        card.classList.add('is-hidden');
-      } else if (bannerSeconds >= FLOW.stageCardSeconds) {
-        card.classList.add('is-faded');
-      }
     },
     dispose() {
       layer.remove();

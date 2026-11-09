@@ -8,7 +8,6 @@ export const FLOW = {
   immunityLapSeconds: 90, // safety net only; the lap normally ends with the stage's completed event
   curtainCloseSeconds: 0.25, // the stage is swapped only once the curtain fully covers the screen
   curtainOpenSeconds: 0.3,
-  stageCardSeconds: 2.2, // stage name banner over gameplay after the curtain opens
   stageCardFadeSeconds: 0.4,
 };
 // Skipping the reunion depends on FlowContext.canSkipReunion, and quitting to the title never asks for

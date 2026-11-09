@@ -184,7 +184,6 @@ function mountGame() {
         });
     }
   });
-  app.hud.setPauseHandler(requestPause);
   const disposeAutoPause = installAutoPause({ requestPause });
   sync(app.flow.state);
   app.start(import.meta.env.DEV && selection.source !== 'default' ? levelId : null);
@@ -198,7 +197,6 @@ function mountGame() {
       offVolumes();
       document.removeEventListener('visibilitychange', onAudioVisibility);
       disposeAutoPause();
-      app.hud.setPauseHandler(null);
       offFrame();
       unsubscribe();
       host.dispose();

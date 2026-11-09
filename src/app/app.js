@@ -146,7 +146,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       })
     : null;
   let bindings = applyBindingOverrides(settingsService.get().bindings);
-  hud.setPauseBindings(bindings);
+  hud.setBindings(bindings);
   let prefs = inputPrefsFromSettings(settingsService.get());
   let actionMemory = createActionMemory();
   const unsubscribeSettings = settingsService.subscribe((settings, changed) => {
@@ -156,7 +156,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       bindings = applyBindingOverrides(settings.bindings);
       keyboard.setBindings(bindings);
       gamepad.clear();
-      hud.setPauseBindings(bindings);
+      hud.setBindings(bindings);
       actionMemory = clearActionLatch(actionMemory);
     }
     if (changed.includes('shiftMode')) {
@@ -491,7 +491,6 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     if (stage === null || session === undefined) {
       audio?.update();
       // No stage yet (first load pending) or the last build failed: render the persistent objects only.
-      curtain.update(renderSeconds);
       notifyFrame({
         deltaSeconds: renderSeconds,
         raw,
@@ -607,7 +606,6 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       });
     else feedback.reset();
     audio?.update();
-    curtain.update(renderSeconds);
     notifyFrame({ deltaSeconds: renderSeconds, raw, running: stepping, pausePressed, gamepadDisconnected });
     postprocess.render(scene, camera);
     stageEntered = false;

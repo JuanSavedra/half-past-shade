@@ -1,6 +1,6 @@
 import { COPY } from './copy.js';
 import { createClockDisplay } from './clock.js';
-import { flourish, mouseIcon } from './ornaments.js';
+import { flourish } from './ornaments.js';
 import { HUD_WIDGETS } from './hud-widgets.js';
 import { h } from './screens/dom.js';
 import { formatBinding } from '../input/binding-labels.js';
@@ -15,34 +15,12 @@ export function createHud(canvas) {
       <div class="heading-flourish">${flourish}</div>
       <p class="description" data-stage-area></p>
       <p class="chapter" data-stage-chapter></p>
-    </header>
-    <footer class="controls" aria-label="${COPY.controls}">
-      <span class="control-ornament" aria-hidden="true">❧</span>
-      <span><span class="key-group"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span class="alternate"> / ↑←↓→</span> ${COPY.move}</span>
-      <span><kbd data-binding="timeAdvance">${COPY.leftShift}</kbd> ${COPY.advanceTime}</span>
-      <span><kbd data-binding="timeRewind">${COPY.rightShift}</kbd> ${COPY.rewindTime}</span>
-      <span data-lamp-hint hidden><kbd data-binding="interact">${COPY.interactKey}</kbd> ${COPY.toggleLamp}</span>
-      <span><kbd data-binding="restart">R</kbd> <span data-stage-reset></span></span>
-      <span data-zoom-hint hidden>${mouseIcon} ${COPY.zoom}</span>
-      <span class="control-ornament" aria-hidden="true">❧</span>
-    </footer>`;
+    </header>`;
   document.body.append(hud);
-  let pauseHandler = null;
-  const pauseButton = h(
-    'button',
-    { type: 'button', class: 'hud-pause', tabindex: '-1', hidden: true },
-    COPY.pause.hudButton,
-  );
-  const onPause = () => pauseHandler?.();
-  pauseButton.addEventListener('click', onPause);
-  hud.append(pauseButton);
   const field = (name) => hud.querySelector(`[data-${name}]`);
   const subtitle = field('stage-subtitle');
   const area = field('stage-area');
   const chapter = field('stage-chapter');
-  const reset = field('stage-reset');
-  const zoomHint = field('zoom-hint');
-  const lampHint = field('lamp-hint');
   const endingGoal = h('p', { class: 'description ending-goal', hidden: true }, COPY.ending.lapGoal);
   hud.querySelector('.heading').append(endingGoal);
   let endingMode = null;
@@ -62,27 +40,15 @@ export function createHud(canvas) {
       endingMode = mode;
       hud.dataset.endingMode = mode ?? '';
       endingGoal.hidden = mode !== 'lap';
-      reset.textContent = mode === 'lap' ? COPY.ending.lapReset : (activeStage?.reset ?? '');
       area.textContent = mode === 'lap' ? COPY.ending.lapStatus : (activeStage?.area ?? '');
     },
-    setPauseHandler(handler) {
-      pauseHandler = handler;
-      pauseButton.hidden = !handler;
-    },
-    setPauseBindings(bindings) {
+    setBindings(bindings) {
       activeBindings = bindings;
       const label = (action) =>
         bindings[action]
           .filter((b) => b.device === 'keyboard')
           .map((b) => formatBinding(b, COPY.bindings))
           .join(COPY.pause.keyJoin) || COPY.bindings.unbound;
-      for (const element of hud.querySelectorAll('[data-binding]'))
-        element.textContent = label(element.dataset.binding);
-      const movement = hud.querySelector('.key-group');
-      movement.replaceChildren(
-        ...['moveUp', 'moveDown', 'moveLeft', 'moveRight'].map((action) => h('kbd', {}, label(action))),
-      );
-      hud.querySelector('.alternate').hidden = true;
       if (activeStage)
         canvas.setAttribute(
           'aria-label',
@@ -93,14 +59,6 @@ export function createHud(canvas) {
             ),
           ].join('. '),
         );
-      const keys = bindings.pause
-        .filter((binding) => binding.device === 'keyboard')
-        .map((binding) => formatBinding(binding, COPY.bindings))
-        .join(COPY.pause.keyJoin);
-      pauseButton.setAttribute(
-        'aria-label',
-        COPY.pause.hudButtonLabel.replace('{keys}', keys || COPY.bindings.unbound),
-      );
     },
     setPresentation({ visible, inert }) {
       hud.hidden = !visible;
@@ -113,12 +71,9 @@ export function createHud(canvas) {
       subtitle.textContent = stageCopy.name;
       area.textContent = stageCopy.area;
       chapter.textContent = stageCopy.chapter;
-      reset.textContent = stageCopy.reset;
       activeStage = stageCopy;
       this.setEndingMode(endingMode);
-      if (activeBindings) this.setPauseBindings(activeBindings);
-      zoomHint.hidden = ctx.cameraMode !== 'follow';
-      lampHint.hidden = !(ctx.level.lamps?.length > 0);
+      if (activeBindings) this.setBindings(activeBindings);
       for (const widget of HUD_WIDGETS) {
         const instance = widget.mount(hud, ctx);
         if (instance) widgets.push(instance);
@@ -130,8 +85,6 @@ export function createHud(canvas) {
       for (const widget of widgets) widget.update(frame);
     },
     dispose() {
-      pauseHandler = null;
-      pauseButton.removeEventListener('click', onPause);
       unmountLevel();
       clockDisplay.dispose();
       hud.remove();
