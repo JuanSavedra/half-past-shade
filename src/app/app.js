@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { CLOCK, FLOW, VIEW, SIM, CRT, ENDING } from '../config.js';
+import { CLOCK, FLOW, QUALITY, VIEW, SIM, CRT, ENDING } from '../config.js';
 import { resetAccumulator } from './fixed-step.js';
 import { frameSteps } from './pause.js';
+import { createQualityState, holdQuality, parseQualityMode, sampleFrame } from './quality.js';
 import { createSceneManager, LevelLoadError } from './scene-manager.js';
 import { disposeObject3D } from './dispose.js';
 import { createKeyboard } from '../input/keyboard.js';
@@ -40,6 +41,7 @@ import { stageCard, stageCardText } from '../ui/stage-card.js';
 import { COPY } from '../ui/copy.js';
 import { createStageLifecycle } from './stage-lifecycle.js';
 import { createDebugOverlay } from '../debug/overlay.js';
+import { createPerfProbe } from '../debug/perf-probe.js';
 import { formatDevHour, parseDevParams, resolveDevHour } from '../dev/params.js';
 import { fastForwardSession, isPositionClear } from '../dev/carry-over.js';
 import { parseLevelUpdate } from '../dev/level-update.js';
@@ -83,6 +85,12 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
   }
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1;
+  // Automatic quality (or ?quality=high|low) and the ?perf console probe; neither ever touches the simulation.
+  let quality = createQualityState(
+    parseQualityMode(window.location.search),
+    Math.min(window.devicePixelRatio, VIEW.maxPixelRatio),
+  );
+  const perfProbe = createPerfProbe(renderer, { search: window.location.search });
 
   if (import.meta.env.DEV) {
     try {
@@ -266,11 +274,30 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
 
   function resize() {
     const [width, height] = viewportSize();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, VIEW.maxPixelRatio));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, VIEW.maxPixelRatio, quality.pixelRatioCap));
     renderer.setSize(width, height);
     feedback.measure();
     postprocess.setSize(width, height, renderer.getPixelRatio());
     current()?.view.cameraRig.resize(width, height);
+    quality = holdQuality(quality, QUALITY.warmupSeconds);
+  }
+
+  /**
+   * Feeds the raw frame time to the quality controller. A pixel ratio downgrade resizes the drawing buffer; the
+   * CRT permission (allowsCrt) is not wired yet: the optional CRT filter follows the player's display option.
+   * @param {number} frameMs
+   */
+  function sampleQuality(frameMs) {
+    const next = sampleFrame(quality, frameMs);
+    if (next === quality) return;
+    const resized = next.pixelRatioCap !== quality.pixelRatioCap;
+    quality = next;
+    if (resized) resize();
+  }
+
+  function onVisibilityChange() {
+    resetFrameTiming();
+    if (document.visibilityState === 'visible') quality = holdQuality(quality, QUALITY.warmupSeconds);
   }
 
   function onWheel(event) {
@@ -366,6 +393,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       rewindPrompt,
     });
     debug?.setStage(levelId);
+    quality = holdQuality(quality, QUALITY.warmupSeconds);
     return { positionKept };
   }
 
@@ -470,6 +498,12 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
   function frame(time) {
     const rawSeconds = previousTime === undefined ? 0 : (time - previousTime) / 1000;
     previousTime = time;
+    frameBody(rawSeconds);
+    perfProbe?.frame(rawSeconds * 1000, quality, current()?.levelId ?? '-');
+  }
+
+  /** @param {number} rawSeconds Time since the previous frame, before the render cap. */
+  function frameBody(rawSeconds) {
     const renderSeconds = Math.min(rawSeconds, VIEW.maxFrameDelta);
     // Flow timers, then the stage loader, which swaps stages only behind the closed curtain.
     lifecycle.beginFrame(renderSeconds);
@@ -486,6 +520,8 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     const pausePressed = Boolean(actions?.pause);
     const gamepadDisconnected = stepping && pad.disconnected;
     const frameRunning = stepping && !pausePressed && !gamepadDisconnected;
+    // Only frames of a running stage say anything about the game's cost (not the curtain, menus, or pause).
+    if (frameRunning && !stageEntered) sampleQuality(rawSeconds * 1000);
     if (bindings.debug.some((binding) => binding.device === 'keyboard' && raw.keys.pressed.has(binding.code)))
       debug?.toggle();
     if (stage === null || session === undefined) {
@@ -712,7 +748,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       canvas.addEventListener('wheel', onWheel, { passive: false });
       window.addEventListener('blur', resetFrameTiming);
       window.addEventListener('focus', resetFrameTiming);
-      document.addEventListener('visibilitychange', resetFrameTiming);
+      document.addEventListener('visibilitychange', onVisibilityChange);
       if (devTools) globalThis.__halfPastShade = devTools;
       resize();
       // The first island is a frozen backdrop until the click-to-play gesture and the title's Play action.
@@ -776,7 +812,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       canvas.removeEventListener('wheel', onWheel);
       window.removeEventListener('blur', resetFrameTiming);
       window.removeEventListener('focus', resetFrameTiming);
-      document.removeEventListener('visibilitychange', resetFrameTiming);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       if (devTools && globalThis.__halfPastShade === devTools) delete globalThis.__halfPastShade;
       lifecycle.dispose();
       frameListeners.clear();
@@ -787,6 +823,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       gamepad.dispose();
       hud.dispose();
       debug?.dispose();
+      perfProbe?.dispose();
       daylight.dispose();
       nightSky.dispose();
       feedback.dispose();

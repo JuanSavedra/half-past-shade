@@ -90,7 +90,8 @@ export function createCastleKit(root) {
         });
         mesh.instanceMatrix.needsUpdate = true;
         mesh.instanceColor.needsUpdate = true;
-        mesh.frustumCulled = false;
+        // Instances never move after this point, so the instance bounding sphere three.js computes on the first
+        // render stays valid and frustum culling skips batches outside the view (most earlier-island copies).
         root.add(mesh);
       }
       const used = new Set([...batches.values()].map((batch) => batch.kind));

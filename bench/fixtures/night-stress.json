@@ -1,0 +1,396 @@
+{
+  "schemaVersion": 1,
+  "id": "night-stress",
+  "theme": "castle",
+  "camera": {
+    "focus": {
+      "x": 0,
+      "y": 2,
+      "z": 0.75
+    },
+    "verticalSpan": 36,
+    "horizontalSpan": 50
+  },
+  "time": {
+    "min": 20,
+    "max": 28
+  },
+  "rules": {
+    "lethalLight": true
+  },
+  "bounds": {
+    "minX": -16.5,
+    "maxX": 16.5,
+    "minY": -11.5,
+    "maxY": 13
+  },
+  "start": {
+    "x": -8,
+    "y": -8
+  },
+  "exit": {
+    "x": 5.5,
+    "y": -3,
+    "w": 2,
+    "d": 2
+  },
+  "structures": [
+    {
+      "id": "starting-cloister",
+      "type": "tunnel",
+      "x": -8,
+      "y": -8,
+      "w": 6.4,
+      "d": 6,
+      "clearance": 5.5
+    },
+    {
+      "id": "west-curtain",
+      "type": "wall",
+      "x": -17,
+      "y": -1,
+      "w": 1,
+      "d": 24,
+      "h": 6.5
+    },
+    {
+      "id": "north-curtain",
+      "type": "wall",
+      "x": -6.5,
+      "y": -12,
+      "w": 22,
+      "d": 1,
+      "h": 8.3
+    },
+    {
+      "id": "east-parapet",
+      "type": "wall",
+      "x": 17,
+      "y": 0.5,
+      "w": 0.8,
+      "d": 25,
+      "h": 2.2
+    },
+    {
+      "id": "south-parapet",
+      "type": "wall",
+      "x": 0,
+      "y": 13.5,
+      "w": 34,
+      "d": 0.8,
+      "h": 1.2
+    },
+    {
+      "id": "west-stair",
+      "type": "stairs",
+      "x": -13.4,
+      "y": -2,
+      "w": 4,
+      "d": 8,
+      "h": 3.6,
+      "steps": 12
+    },
+    {
+      "id": "shelter-arch",
+      "type": "arch",
+      "x": -8,
+      "y": -5.1,
+      "w": 6.4,
+      "d": 0.85,
+      "spring": 2.6,
+      "radius": 2.5,
+      "ring": 0.55
+    },
+    {
+      "id": "middle-arch",
+      "type": "arch",
+      "x": -1.6,
+      "y": -5.1,
+      "w": 6.4,
+      "d": 0.85,
+      "spring": 2.6,
+      "radius": 2.5,
+      "ring": 0.55
+    },
+    {
+      "id": "right-arch",
+      "type": "arch",
+      "x": 4.8,
+      "y": -5.1,
+      "w": 6.4,
+      "d": 0.85,
+      "spring": 2.6,
+      "radius": 2.5,
+      "ring": 0.55
+    },
+    {
+      "id": "gallery-roof",
+      "type": "roof",
+      "x": 1.4,
+      "y": -8,
+      "w": 12.5,
+      "d": 6,
+      "z0": 5.65,
+      "z1": 6
+    },
+    {
+      "id": "east-window",
+      "type": "arch",
+      "x": 11.2,
+      "y": -8.5,
+      "w": 6.4,
+      "d": 1,
+      "spring": 3,
+      "radius": 2.5,
+      "ring": 0.55
+    },
+    {
+      "id": "east-loggia",
+      "type": "canopy",
+      "x": 11.2,
+      "y": -4.7,
+      "w": 6,
+      "d": 6.8,
+      "clearance": 5.9
+    },
+    {
+      "id": "foreground-tower",
+      "type": "tower",
+      "x": -15.4,
+      "y": 10.5,
+      "radius": 2.5,
+      "h": 6.2,
+      "roofHeight": 4.2
+    },
+    {
+      "id": "banquet-table",
+      "type": "table",
+      "x": 10.7,
+      "y": -5,
+      "w": 4.5,
+      "d": 1.9,
+      "h": 1.55
+    },
+    {
+      "id": "garden-table",
+      "type": "round-table",
+      "x": -8.1,
+      "y": 7,
+      "radius": 1.65,
+      "h": 1.4
+    },
+    {
+      "id": "north-barrel",
+      "type": "barrel",
+      "x": 5.8,
+      "y": -9.7,
+      "radius": 0.65,
+      "h": 1.7
+    },
+    {
+      "id": "east-barrel",
+      "type": "barrel",
+      "x": 15.7,
+      "y": -5.8,
+      "radius": 0.7,
+      "h": 1.8
+    },
+    {
+      "id": "stair-planter",
+      "type": "planter",
+      "x": -10,
+      "y": 1.5,
+      "w": 2.4,
+      "d": 1.2,
+      "h": 0.85,
+      "flowerColor": 0
+    },
+    {
+      "id": "east-planter",
+      "type": "planter",
+      "x": 14.7,
+      "y": 9.7,
+      "w": 3.2,
+      "d": 1.5,
+      "h": 0.95,
+      "flowerColor": 2
+    },
+    {
+      "id": "tower-planter",
+      "type": "planter",
+      "x": -11.9,
+      "y": 11.9,
+      "w": 2.4,
+      "d": 1.4,
+      "h": 0.75,
+      "flowerColor": 1
+    },
+    {
+      "id": "gallery-planter",
+      "type": "planter",
+      "x": 2.1,
+      "y": -10.3,
+      "w": 1.8,
+      "d": 1.1,
+      "h": 0.8,
+      "flowerColor": 0
+    },
+    {
+      "id": "obelisk-plinth",
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "w": 2.2,
+      "d": 2.2,
+      "h": 0.6
+    },
+    {
+      "id": "garden-obelisk",
+      "type": "tower",
+      "x": 0,
+      "y": 1,
+      "radius": 0.8,
+      "h": 10,
+      "roofHeight": 1.6
+    },
+    {
+      "id": "stress-window",
+      "type": "window-wall",
+      "x": -3,
+      "y": 10.5,
+      "w": 6,
+      "d": 0.6,
+      "h": 4,
+      "openings": [
+        {
+          "offset": 0,
+          "width": 2.4,
+          "sill": 0.1,
+          "lintel": 3
+        }
+      ]
+    },
+    {
+      "id": "stress-clock-tower",
+      "type": "tower",
+      "x": 8,
+      "y": 6,
+      "radius": 1.2,
+      "h": 3,
+      "roofHeight": 0.5
+    },
+    {
+      "id": "stress-mill-tower",
+      "type": "tower",
+      "x": 13.5,
+      "y": 2.5,
+      "radius": 0.8,
+      "h": 6.2,
+      "roofHeight": 1.2
+    }
+  ],
+  "lamps": [
+    {
+      "id": "lamp-a",
+      "x": -12,
+      "y": 4,
+      "h": 3.2,
+      "radius": 5,
+      "initiallyOn": true
+    },
+    {
+      "id": "lamp-b",
+      "x": 4,
+      "y": 8.5,
+      "h": 3.2,
+      "radius": 5,
+      "initiallyOn": true
+    },
+    {
+      "id": "lamp-c",
+      "x": 12,
+      "y": -1.5,
+      "h": 3.2,
+      "radius": 5,
+      "initiallyOn": true
+    },
+    {
+      "id": "lamp-d",
+      "x": -4,
+      "y": -2,
+      "h": 3.2,
+      "radius": 5,
+      "initiallyOn": true
+    }
+  ],
+  "mechanisms": [
+    {
+      "id": "stress-gate",
+      "type": "gate",
+      "x": -2,
+      "y": 7,
+      "w": 0.3,
+      "d": 3,
+      "h": 4.6,
+      "openFrom": 22,
+      "openTo": 23.5,
+      "pushTo": "-x"
+    },
+    {
+      "id": "stress-awning",
+      "type": "awning",
+      "x": 3,
+      "y": 3,
+      "w": 4,
+      "d": 3,
+      "z0": 4.4,
+      "z1": 4.6,
+      "anchor": "south",
+      "openFrom": 21,
+      "openTo": 25,
+      "posts": "none"
+    },
+    {
+      "id": "stress-hand",
+      "type": "clock-hand",
+      "pivot": {
+        "x": 8,
+        "y": 6
+      },
+      "z0": 3.6,
+      "z1": 3.9,
+      "length": 6,
+      "width": 1.5,
+      "angleAtMidnightDegrees": 270,
+      "degreesPerHour": 30,
+      "towerId": "stress-clock-tower"
+    },
+    {
+      "id": "stress-mill",
+      "type": "windmill",
+      "hub": {
+        "x": 13.5,
+        "y": 1.6,
+        "z": 6.4
+      },
+      "axisDegrees": 90,
+      "blades": {
+        "count": 4,
+        "innerRadius": 0,
+        "length": 3.6,
+        "width": 1.6,
+        "thickness": 0.16
+      },
+      "phase0": 0,
+      "rate": 45
+    },
+    {
+      "id": "stress-shutter",
+      "type": "shutter",
+      "wallId": "stress-window",
+      "opening": 0,
+      "closeFrom": 22,
+      "closeTo": 26
+    }
+  ]
+}
