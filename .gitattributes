@@ -1,0 +1,3 @@
+# Keep text checkouts consistent with Prettier on every platform.
+# Auto-detection keeps images and other binary assets unchanged.
+* text=auto eol=lf
