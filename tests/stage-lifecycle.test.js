@@ -201,6 +201,7 @@ describe('stage lifecycle: completion', () => {
     expect(lifecycle.state.screen).toBe('victory');
     expect(savedProfile().stages['first-shade']).toEqual({ completed: true, firstCompletedAt: T0 });
     expect(log.filter(([kind]) => kind === 'write').length).toBeGreaterThan(0);
+    lifecycle.dispatch({ type: 'confirm' });
     until('playing');
     const firstLoad = log.findIndex(([kind]) => kind === 'load');
     const lastWrite = log.findLastIndex(([kind]) => kind === 'write');
@@ -220,15 +221,16 @@ describe('stage lifecycle: completion', () => {
     expect(savedProfile().stages['first-shade'].completed).toBe(true);
   });
 
-  it('advances on its own after the victory time, or at once on confirm', () => {
+  it('keeps the completed stage frozen until confirmation', () => {
     const auto = setup();
     auto.lifecycle.boot('first-shade');
     auto.until('playing');
     auto.frame({ completed: true });
-    const frames = Math.ceil(FLOW.victorySeconds / DT);
-    for (let i = 0; i < frames - 2; i += 1) auto.frame();
+    const writes = auto.kinds('write').length;
+    for (let i = 0; i < 600; i += 1) expect(auto.frame()).toBeNull();
     expect(auto.lifecycle.state.screen).toBe('victory');
-    auto.until('transition');
+    expect(auto.kinds('load')).toHaveLength(1);
+    expect(auto.kinds('write')).toHaveLength(writes);
 
     const skip = setup();
     skip.lifecycle.boot('first-shade');
@@ -247,6 +249,7 @@ describe('stage lifecycle: completion', () => {
     lifecycle.boot('forest-entrance');
     until('playing');
     frame({ completed: true });
+    lifecycle.dispatch({ type: 'confirm' });
     until('playing');
     expect(loaded()).toBe('summit');
     expect(isStageUnlocked(getActiveProfile(store.get()), ORDER, 'summit')).toBe(true);
@@ -258,6 +261,7 @@ describe('stage lifecycle: completion', () => {
     until('playing');
     frame({ completed: true });
     expect(lifecycle.state.screen).toBe('victory');
+    lifecycle.dispatch({ type: 'confirm' });
     until('playing');
     expect(loaded()).toBe('forest-entrance');
     expect(kinds('write')).toEqual([]);
@@ -269,7 +273,9 @@ describe('stage lifecycle: completion', () => {
     lifecycle.boot('first-shade');
     until('playing');
     frame({ completed: true });
-    until('transition', { actions: { restart: true, interact: true } });
+    expect(frame({ actions: { restart: true, interact: true } })).toBeNull();
+    expect(lifecycle.state.screen).toBe('victory');
+    lifecycle.dispatch({ type: 'confirm' });
     until('playing', { actions: { restart: true, interact: true } });
     expect(loaded()).toBe('forest-entrance');
     expect(frame()).toEqual(NO_EDGES);

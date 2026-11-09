@@ -72,9 +72,7 @@ export function mapSessionEvents(events) {
 }
 /** @param {AudioFlowView} view @param {boolean} documentHidden @returns {AudioMode} */
 export function audioMode(view, documentHidden) {
-  return documentHidden ||
-    view.screen === 'paused' ||
-    (view.returnTo === 'paused' && ['options', 'levelSelect'].includes(view.screen))
+  return documentHidden || view.screen === 'paused' || (view.returnTo === 'paused' && view.screen === 'options')
     ? 'suspended'
     : 'running';
 }

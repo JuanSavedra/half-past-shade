@@ -9,10 +9,9 @@ export function mount(root, props, api) {
   const panel = h(
     'div',
     { class: 'panel title-panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'title-heading' },
-    h('p', { class: 'screen-eyebrow' }, copy.menu.label),
+    ornament('titleSun'),
     h('h1', { id: 'title-heading' }, copy.title),
     ornament('flourish'),
-    h('p', { class: 'screen-tagline' }, copy.menu.tagline),
   );
   root.append(panel);
   const targets = { levels: 'levelSelect', options: 'options', profiles: 'profiles', credits: 'credits' };
@@ -25,7 +24,16 @@ export function mount(root, props, api) {
     menu?.dispose();
     menu = createMenuList(
       panel,
-      keys.map((key) => ({ key, label: copy.menu[key], onActivate: () => api.dispatch({ type: key }) })),
+      keys.map((key) => ({
+        key,
+        label: [ornament(`title${key[0].toUpperCase()}${key.slice(1)}`), h('span', {}, copy.menu[key])],
+        ariaLabel: copy.menu[key],
+        className: key === 'play' ? 'title-play' : '',
+        onActivate: () => {
+          api.gesture.fire();
+          api.dispatch({ type: key });
+        },
+      })),
       { focusKey },
     );
     signature = keys.join(',');

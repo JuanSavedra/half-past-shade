@@ -10,6 +10,7 @@ export function createScreenHost({
   setBackdrop,
   getProps = () => ({}),
   announcer: sharedAnnouncer,
+  inputModality,
 }) {
   const announcer = sharedAnnouncer ?? createAnnouncer(root);
   const focusMemory = new Map();
@@ -85,8 +86,9 @@ export function createScreenHost({
       )
         active.click();
     },
-    handleMenuIntent(intent) {
+    handleMenuIntent(intent, { source = 'gamepad' } = {}) {
       if (!intent.vertical && !intent.horizontal && !intent.confirm && !intent.back) return;
+      inputModality?.setMode(source);
       const active = document.activeElement;
       if (
         !intent.back &&
@@ -101,7 +103,6 @@ export function createScreenHost({
         active.dispatchEvent(new Event('input', { bubbles: true }));
         active.dispatchEvent(new Event('change', { bubbles: true }));
       } else this.handleNav(intent);
-      if (document.activeElement instanceof HTMLElement) document.activeElement.classList.add('gamepad-focus');
     },
     announce: announcer.say,
     dispose() {

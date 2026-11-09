@@ -1,4 +1,5 @@
-import { h } from './screens/dom.js';
+import { h, ornament } from './screens/dom.js';
+import { profileHeading } from './screens/profile-presentation.js';
 
 let dialogId = 0;
 
@@ -8,10 +9,16 @@ export function openConfirmDialog(root, copy, { onConfirm, onCancel }) {
   const previousFocus = document.activeElement;
   const siblings = [...root.children].map((element) => ({ element, inert: element.inert }));
   for (const { element } of siblings) element.inert = true;
-  const cancel = h('button', { type: 'button', class: 'menu-button' }, copy.cancelLabel);
+  const cancel = h(
+    'button',
+    { type: 'button', class: 'menu-button confirm-cancel' },
+    ornament('profileBack'),
+    copy.cancelLabel,
+  );
   const confirm = h(
     'button',
     { type: 'button', class: `menu-button${copy.destructive ? ' destructive' : ''}` },
+    ...(copy.destructive ? [ornament('profileTrash')] : []),
     copy.confirmLabel,
   );
   const overlay = h(
@@ -26,7 +33,7 @@ export function openConfirmDialog(root, copy, { onConfirm, onCancel }) {
         'aria-labelledby': `${id}-title`,
         'aria-describedby': `${id}-body`,
       },
-      h('h2', { id: `${id}-title` }, copy.title),
+      profileHeading(`${id}-title`, copy.title),
       h('p', { id: `${id}-body` }, copy.body),
       h('div', { class: 'confirm-actions' }, cancel, confirm),
     ),

@@ -30,7 +30,7 @@ export const SCREENS = Object.freeze([
 ]);
 
 /** Screens whose timers keep running and that ignore `pause`. @type {readonly FlowScreen[]} */
-export const TIMED_SCREENS = Object.freeze(['victory', 'transition', 'reunion']);
+export const TIMED_SCREENS = Object.freeze(['transition', 'reunion']);
 
 /** Screens whose state advances with `tick`; every other screen returns the same state for it. @type {readonly FlowScreen[]} */
 export const TICKING_SCREENS = Object.freeze([...TIMED_SCREENS, 'immunityLap']);
@@ -42,7 +42,7 @@ const FATAL_REASONS = Object.freeze(['webgl', 'contextLost', 'stageLoad']);
 const CLEARING_SCREENS = Object.freeze(['transition', 'title', 'credits']);
 
 /** Screens reachable from the pause menu that keep the paused lap's elapsed time. @type {readonly FlowScreen[]} */
-const PAUSE_NEIGHBORS = Object.freeze(['immunityLap', 'options', 'levelSelect']);
+const PAUSE_NEIGHBORS = Object.freeze(['immunityLap', 'options']);
 
 /** @returns {FlowState} */
 export function createFlowState() {
@@ -321,7 +321,7 @@ function onProfileCreate(state, event, ctx) {
 
 /** @type {ScreenHandler} */
 function onLevelSelect(state, event, ctx) {
-  if (event.type === 'back') return finish(state, { screen: state.returnTo ?? 'title' });
+  if (event.type === 'back') return finish(state, { screen: 'title' });
   if (event.type !== 'chooseStage' || !isId(event.stageId)) return unhandled(state);
   if (!ctx.isUnlocked(event.stageId)) return announceOnly(state, 'locked');
   return startTransition(state, event.stageId);
@@ -370,8 +370,6 @@ function onPaused(state, event) {
       return finish(state, { screen: resumeTo }, { stage: [{ type: 'restartStage' }] });
     case 'options':
       return finish(state, { screen: 'options', returnTo: 'paused' });
-    case 'levels':
-      return finish(state, { screen: 'levelSelect', returnTo: 'paused' });
     case 'hint':
       if (state.stageId === null) return unhandled(state);
       return { state, effects: [{ type: 'showHint', stageId: state.stageId }] };
@@ -407,11 +405,7 @@ function advanceFromVictory(state, ctx, patch = {}) {
 
 /** @type {ScreenHandler} */
 function onVictory(state, event, ctx) {
-  if (event.type === 'confirm' || event.type === 'skip') return advanceFromVictory(state, ctx);
-  if (event.type !== 'tick') return unhandled(state);
-  const elapsed = state.elapsed + tickSeconds(event.seconds);
-  if (elapsed >= FLOW.victorySeconds) return advanceFromVictory(state, ctx, { elapsed });
-  return elapsed === state.elapsed ? unhandled(state) : finish(state, { elapsed });
+  return event.type === 'confirm' ? advanceFromVictory(state, ctx) : unhandled(state);
 }
 
 /** @type {ScreenHandler} */

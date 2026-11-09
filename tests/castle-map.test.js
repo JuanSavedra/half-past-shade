@@ -46,14 +46,9 @@ describe('castle map campaign model', () => {
     expect(model({ isUnlocked: () => true, rememberedFocusId: 'arcade' }).initialFocusId).toBe('arcade');
   });
 
-  it('focuses the current stage when opened from pause', () => {
-    expect(model({ isUnlocked: () => true, currentStageId: 'arcade' }).initialFocusId).toBe('arcade');
-    expect(model({ currentStageId: 'castle-courtyard' }).initialFocusId).toBe('first-shade');
-  });
-
   it('never picks a locked stage as the initial focus', () => {
     for (const candidate of ['summit', 'gatehouse', 'castle-courtyard']) {
-      const result = model({ rememberedFocusId: candidate, currentStageId: candidate });
+      const result = model({ rememberedFocusId: candidate });
       expect(result.initialFocusId).toBe('first-shade');
       expect(result.nodes.find((node) => node.id === result.initialFocusId).state).not.toBe('locked');
     }

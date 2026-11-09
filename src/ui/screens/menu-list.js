@@ -29,18 +29,13 @@ export function createMenuList(container, items, { focusKey = null, role = 'menu
       current = index;
       if (roving) for (const candidate of buttons) candidate.tabIndex = candidate === button ? 0 : -1;
     };
-    const onPointer = (event) => {
-      if (event.pointerType !== 'touch') button.focus({ preventScroll: true });
-    };
     const onClick = () => {
       if (!item.disabled) item.onActivate();
     };
     button.addEventListener('focus', onFocus);
-    button.addEventListener('pointerenter', onPointer);
     button.addEventListener('click', onClick);
     disposers.push(() => {
       button.removeEventListener('focus', onFocus);
-      button.removeEventListener('pointerenter', onPointer);
       button.removeEventListener('click', onClick);
     });
     element.append(button);

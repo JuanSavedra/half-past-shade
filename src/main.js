@@ -1,5 +1,14 @@
 import './style.css';
+import './ui/options.css';
+import './ui/profiles.css';
+import './ui/castle-map.css';
+import './ui/credits.css';
+import './ui/pause.css';
+import './ui/hints.css';
+import './ui/victory.css';
 import { createApp } from './app/app.js';
+import { createMenuBackground } from './ui/menu-background.js';
+import { createUiInputModality } from './ui/input-modality.js';
 import { levelRegistry } from './level/registry.js';
 import { selectLevelId } from './level/select.js';
 import { parseDevParams } from './dev/params.js';
@@ -20,6 +29,7 @@ import { createMenuMemory, resolveMenuActions } from './input/menu-actions.js';
 import { createAudioEngine } from './audio/engine.js';
 import { audioMode, mapFlowChange } from './audio/dispatch.js';
 
+const uiInput = createUiInputModality();
 const launchUrl = new URL(window.location.href);
 if (launchUrl.searchParams.has('scene')) {
   launchUrl.searchParams.delete('scene');
@@ -65,12 +75,14 @@ window.addEventListener('pagehide', flushSave);
 
 function mountGame() {
   const canvas = document.querySelector('#game');
+  const background = selection.source === 'default' ? createMenuBackground(canvas) : null;
   const audio = createAudioEngine();
   audio.setVolumes(settingsService.get().volumes);
   let app;
   try {
     app = createApp(canvas, { saveStore, settingsService, hasScreenView: viewRegistry.has, audio });
   } catch (error) {
+    background?.dispose();
     audio.dispose();
     console.error(error);
     return null;
@@ -94,6 +106,7 @@ function mountGame() {
     if (event) app.flow.dispatch(event);
   };
   const host = createScreenHost({
+    inputModality: uiInput,
     root: document.querySelector('#ui-root'),
     registry: viewRegistry,
     announcer: app.announcer,
@@ -120,7 +133,11 @@ function mountGame() {
     },
   });
   const sync = (state, previous) => {
-    // Timer-only changes (victory, reunion, the immunity lap) arrive every frame and leave the audio view as is.
+    background?.setVisible(
+      ['boot', 'title', 'profiles', 'profileCreate', 'credits'].includes(state.screen) ||
+        (['options', 'levelSelect'].includes(state.screen) && state.returnTo === 'title'),
+    );
+    // Timer-only changes (reunion, the immunity lap) arrive every frame and leave the audio view as is.
     if (
       audioView?.screen !== state.screen ||
       audioView.returnTo !== state.returnTo ||
@@ -159,13 +176,20 @@ function mountGame() {
       );
       // The keyboard pause action resumes directly, including while the local hint card is open.
       if (nav.back && keyboardNav.back && app.flow.state.screen === 'paused') app.flow.dispatch({ type: 'resume' });
-      else host.handleMenuIntent(nav);
+      else
+        host.handleMenuIntent(nav, {
+          source:
+            keyboardNav.vertical || keyboardNav.horizontal || keyboardNav.confirm || keyboardNav.back
+              ? 'keyboard'
+              : 'gamepad',
+        });
     }
   });
-  app.hud.setPauseHandler(requestPause);
   const disposeAutoPause = installAutoPause({ requestPause });
   sync(app.flow.state);
   app.start(import.meta.env.DEV && selection.source !== 'default' ? levelId : null);
+  // The title is now the entry screen. Real menu gestures still unlock audio.
+  if (selection.source === 'default') app.flow.dispatch({ type: 'activate' });
   return {
     app,
     dispose() {
@@ -174,10 +198,10 @@ function mountGame() {
       offVolumes();
       document.removeEventListener('visibilitychange', onAudioVisibility);
       disposeAutoPause();
-      app.hud.setPauseHandler(null);
       offFrame();
       unsubscribe();
       host.dispose();
+      background?.dispose();
       app.dispose();
       audio.dispose();
     },
@@ -188,13 +212,14 @@ const mounted = mountGame();
 if (import.meta.hot) {
   const hot = import.meta.hot;
   /** @param {{ file: string, text: string }} update */
-  const onLevelJson = (update) => mounted?.app.dev?.applyLevelJson(update);
+  const onLevelJson = (update) => mounted?.app?.dev?.applyLevelJson(update);
   hot.on('hps:level-json', onLevelJson);
   hot.dispose(() => {
     hot.off('hps:level-json', onLevelJson);
     document.removeEventListener('visibilitychange', onVisibilityChange);
     window.removeEventListener('pagehide', flushSave);
     mounted?.dispose();
+    uiInput.dispose();
     settingsService.dispose();
   });
 }

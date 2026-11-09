@@ -465,7 +465,7 @@
 /**
  * @typedef {object} FlowState
  * @property {FlowScreen} screen
- * @property {null | 'title' | 'paused'} returnTo Back target of options and levelSelect.
+ * @property {null | 'title' | 'paused'} returnTo Options back target; levelSelect always returns to title.
  * @property {null | 'playing' | 'immunityLap'} resumeTo Screen that paused resumes into.
  * @property {string | null} stageId Stage loaded, loading, or just completed.
  * @property {boolean} stageReady True once the runtime confirmed stageId is built.

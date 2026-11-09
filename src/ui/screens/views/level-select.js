@@ -1,7 +1,15 @@
 import { h, ornament, setText } from '../dom.js';
+import { profileHeading } from '../profile-presentation.js';
+import castleUrl from '../../../assets/castle-map.png';
 import { buildCastleMapModel, mapNavDelta, stepMapFocus } from '../../castle-map.js';
 import { resolveStageCopy } from '../../stage-copy.js';
-import { continueStageId, getActiveProfile, isStageCompleted, isStageUnlocked } from '../../../game/progress.js';
+import {
+  continueStageId,
+  countCompletedStages,
+  getActiveProfile,
+  isStageCompleted,
+  isStageUnlocked,
+} from '../../../game/progress.js';
 import { levelRegistry } from '../../../level/registry.js';
 
 export const screens = ['levelSelect'];
@@ -18,17 +26,23 @@ export function mount(root, props, api) {
   const disposers = [];
   const copy = props.copy.levelSelect;
   const chart = h('div', { class: 'castle-map-chart' });
-  const art = ornament('castleMap');
-  art.classList.add('castle-map-art');
+  const art = h('img', { class: 'castle-map-art', src: castleUrl, alt: '', draggable: 'false' });
+  const route = document.createElementNS(SVG_NS, 'svg');
+  route.setAttribute('class', 'castle-map-route');
+  route.setAttribute('viewBox', '0 0 100 140');
+  route.setAttribute('preserveAspectRatio', 'none');
+  route.setAttribute('aria-hidden', 'true');
   const pathGroup = document.createElementNS(SVG_NS, 'g');
   pathGroup.setAttribute('class', 'castle-map-path');
-  art.querySelector('svg').append(pathGroup);
+  route.append(pathGroup);
   const list = h('ol', { class: 'castle-map-nodes', 'aria-label': copy.mapLabel });
-  chart.append(art, list);
+  chart.append(art, route, list);
   const detailNumber = h('p', { class: 'screen-eyebrow' });
   const detailName = h('h2');
   const detailChapter = h('p', { class: 'castle-map-chapter' });
+  const detailDescription = h('p', { class: 'castle-map-description' });
   const detailState = h('p', { class: 'castle-map-state' });
+  const detailProgress = h('span', { class: 'castle-map-progress' });
   const detailHint = h('p', { class: 'castle-map-hint' });
   const detail = h(
     'aside',
@@ -36,37 +50,45 @@ export function mount(root, props, api) {
     detailNumber,
     detailName,
     detailChapter,
-    detailState,
+    ornament('flourish'),
+    detailDescription,
+    h('div', { class: 'castle-map-info' }, detailState, h('p', {}, h('span', {}, copy.progress), detailProgress)),
     detailHint,
   );
   const continueButton = h(
     'button',
-    { type: 'button', class: 'menu-button', dataset: { focusKey: 'continue' } },
+    { type: 'button', class: 'menu-button castle-map-continue', dataset: { focusKey: 'continue' } },
     copy.continue,
+  );
+  const play = h(
+    'button',
+    { type: 'button', class: 'menu-button castle-map-play', dataset: { focusKey: 'play-stage' } },
+    ornament('titlePlay'),
+    h('span', {}, copy.play),
   );
   const back = h(
     'button',
     {
       type: 'button',
-      class: 'menu-button',
+      class: 'menu-button profile-back',
       dataset: { focusKey: 'back' },
       on: { click: () => api.dispatch({ type: 'back' }) },
     },
+    ornament('profileBack'),
     copy.back,
   );
   const panel = h(
     'div',
     { class: 'panel castle-map', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'castle-map-title' },
     h(
-      'header',
+      'div',
       { class: 'castle-map-heading' },
-      h('h1', { id: 'castle-map-title' }, copy.title),
-      ornament('flourish'),
+      profileHeading('castle-map-title', copy.title),
       h('p', {}, copy.subtitle),
     ),
     h('div', { class: 'castle-map-body' }, chart, detail),
-    h('footer', { class: 'castle-map-actions' }, continueButton, back),
   );
+  detail.append(h('footer', { class: 'castle-map-actions' }, play, continueButton, back));
   root.append(panel);
 
   function stageCopy(id) {
@@ -80,6 +102,11 @@ export function mount(root, props, api) {
   const numberLabel = (node) =>
     node.number === 0 ? copy.prologue : copy.stageNumber.replace('{number}', String(node.number));
   const choose = (id) => api.dispatch({ type: 'chooseStage', stageId: id });
+  const playSelected = () => {
+    if (focusedId) choose(focusedId);
+  };
+  play.addEventListener('click', playSelected);
+  disposers.push(() => play.removeEventListener('click', playSelected));
   const resume = () => {
     const id = continueStageId(getActiveProfile(currentProps.save), currentProps.order);
     if (id !== null) choose(id);
@@ -100,10 +127,13 @@ export function mount(root, props, api) {
     setText(detailName, text.name);
     setText(detailChapter, text.chapter);
     detailChapter.hidden = !text.chapter;
+    setText(detailDescription, text.area);
     setText(detailState, copy.states[node.state]);
     detailState.dataset.state = node.state;
     setText(detailHint, node.state === 'locked' ? copy.lockedHint : '');
     detailHint.hidden = node.state !== 'locked';
+    play.disabled = node.state === 'locked';
+    play.setAttribute('aria-label', copy.playAria.replace('{name}', text.name));
   }
   function focus(id) {
     buttons.get(id)?.focus({ preventScroll: true });
@@ -116,7 +146,6 @@ export function mount(root, props, api) {
       numberOf: (id) => levelRegistry.getEntry(id).number,
       isUnlocked: (id) => isStageUnlocked(profile, next.order, id),
       isCompleted: (id) => isStageCompleted(profile, id),
-      currentStageId: next.state.returnTo === 'paused' ? next.state.stageId : null,
       rememberedFocusId: next.focusKey,
     });
   }
@@ -141,18 +170,21 @@ export function mount(root, props, api) {
     );
     button.style.left = `${node.x}%`;
     button.style.top = `${(node.y / 140) * 100}%`;
-    const onClick = () => choose(node.id);
+    const onClick = () => focus(node.id);
     const onFocus = () => describe(node.id);
-    const onPointer = (event) => {
-      if (event.pointerType !== 'touch') focus(node.id);
+    const onKeyDown = (event) => {
+      if (!['Enter', 'Space'].includes(event.code)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) choose(node.id);
     };
     button.addEventListener('click', onClick);
     button.addEventListener('focus', onFocus);
-    button.addEventListener('pointerenter', onPointer);
+    button.addEventListener('keydown', onKeyDown);
     disposers.push(() => {
       button.removeEventListener('click', onClick);
       button.removeEventListener('focus', onFocus);
-      button.removeEventListener('pointerenter', onPointer);
+      button.removeEventListener('keydown', onKeyDown);
     });
     buttons.set(node.id, button);
     list.append(h('li', {}, button));
@@ -180,6 +212,12 @@ export function mount(root, props, api) {
       path.dataset.state = to.state;
     });
     const id = continueStageId(getActiveProfile(next.save), next.order);
+    setText(
+      detailProgress,
+      copy.progressCount
+        .replace('{done}', String(countCompletedStages(getActiveProfile(next.save), next.order)))
+        .replace('{total}', String(next.order.length)),
+    );
     continueButton.disabled = id === null;
     continueButton.setAttribute(
       'aria-label',

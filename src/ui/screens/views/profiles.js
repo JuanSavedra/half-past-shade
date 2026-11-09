@@ -1,4 +1,5 @@
-import { h, setText } from '../dom.js';
+import { h, ornament, setText } from '../dom.js';
+import { profileHeading, profileFooter } from '../profile-presentation.js';
 import { createMenuList } from '../menu-list.js';
 import { openConfirmDialog } from '../../confirm-dialog.js';
 import { countCompletedStages, listProfiles } from '../../../game/progress.js';
@@ -16,20 +17,21 @@ export function mount(root, props, api) {
   const panel = h(
     'div',
     { class: 'panel profiles-panel', role: 'region', 'aria-labelledby': 'profiles-title' },
-    h('h2', { id: 'profiles-title' }, copy.slotsTitle),
+    profileHeading('profiles-title', copy.slotsTitle),
     list,
   );
   const back = h(
     'button',
     {
       type: 'button',
-      class: 'menu-button',
+      class: 'menu-button profile-back',
       dataset: { focusKey: 'back', profileRow: '3' },
       on: { click: () => api.dispatch({ type: 'back' }) },
     },
+    ornament('profileBack'),
     copy.back,
   );
-  panel.append(back, notice);
+  panel.append(profileFooter(back), notice);
   root.append(panel);
   let menus = [];
   let save = null;
@@ -64,16 +66,30 @@ export function mount(root, props, api) {
         const label = format(copy.slotLabel, { n: slot + 1 });
         const row = h(
           'li',
-          { class: 'profile-slot', dataset: { profileRow: String(slot) } },
+          {
+            class: 'profile-slot',
+            dataset: {
+              profileRow: String(slot),
+              occupied: String(Boolean(profile)),
+              current: String(Boolean(profile && save.activeSlot === slot)),
+            },
+          },
           h('p', { class: 'slot-label' }, label),
+          ornament('profileScenery'),
         );
         const summary = h('span', { class: 'profile-summary' });
+        const details = h('span', { class: 'profile-details' });
+        summary.append(
+          h('span', { class: 'profile-avatar' }, ornament(profile ? 'profileCreature' : 'profilePlus')),
+          details,
+        );
         if (profile) {
-          summary.append(
-            h('span', { class: 'profile-name' }, profile.name),
+          const name = h('span', { class: 'profile-name' }, profile.name);
+          details.append(
+            h('span', { class: 'profile-name-line' }, name),
             h(
               'span',
-              {},
+              { class: 'profile-progress' },
               format(copy.stagesCompleted, {
                 done: countCompletedStages(profile, next.order),
                 total: next.order.length,
@@ -81,17 +97,23 @@ export function mount(root, props, api) {
             ),
             h(
               'span',
-              {},
+              { class: 'profile-date' },
               Number.isFinite(Date.parse(profile.lastPlayedAt))
                 ? format(copy.lastPlayed, { date: dateFormat.format(new Date(profile.lastPlayedAt)) })
                 : copy.neverPlayed,
             ),
           );
-          if (save.activeSlot === slot) summary.append(h('span', { class: 'profile-current' }, copy.current));
-        } else summary.append(h('span', { class: 'profile-name' }, copy.newProfile), h('span', {}, copy.emptySlot));
+          if (save.activeSlot === slot)
+            name.after(h('span', { class: 'profile-current' }, ornament('profileCrown'), copy.current));
+        } else
+          details.append(
+            h('span', { class: 'profile-name' }, copy.newProfile),
+            h('span', { class: 'profile-date' }, copy.emptySlot),
+          );
         const items = [
           {
             key: `slot-${slot}-primary`,
+            className: 'profile-primary',
             label: summary,
             ariaLabel: profile ? format(copy.select, { name: profile.name }) : `${label}: ${copy.newProfile}`,
             onActivate: () =>
@@ -105,7 +127,7 @@ export function mount(root, props, api) {
         if (profile)
           items.push({
             key: `slot-${slot}-delete`,
-            label: copy.delete,
+            label: [ornament('profileTrash'), h('span', {}, copy.delete)],
             className: 'profile-delete',
             ariaLabel: format(copy.deleteAria, { n: slot + 1 }),
             onActivate: () => api.dispatch({ type: 'deleteProfile', profileId: profileIdOf(slot) }),
