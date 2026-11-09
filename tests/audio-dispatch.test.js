@@ -74,8 +74,7 @@ describe('session audio commands', () => {
 });
 describe('audio suspension and flow cleanup', () => {
   it('suspends pause, pause submenus, and any hidden screen', () => {
-    for (const state of [view('paused'), view('options', 'paused'), view('levelSelect', 'paused')])
-      expect(audioMode(state, false)).toBe('suspended');
+    for (const state of [view('paused'), view('options', 'paused')]) expect(audioMode(state, false)).toBe('suspended');
     for (const screen of ['playing', 'title', 'victory', 'options'])
       expect(audioMode(view(screen), true)).toBe('suspended');
   });

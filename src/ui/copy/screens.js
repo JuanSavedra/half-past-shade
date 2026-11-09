@@ -52,7 +52,6 @@ export const SCREENS_COPY = {
     restart: 'Restart',
     hint: 'Hint',
     options: 'Options',
-    castleMap: 'Castle map',
     quitToTitle: 'Title',
     hudButton: 'Pause',
     hudButtonLabel: 'Pause ({keys})',

@@ -69,7 +69,6 @@ export function mount(root, props, api) {
       'restart',
       ...(next.hints ? ['hint'] : []),
       ...(next.hasView('options') ? ['options'] : []),
-      ...(next.hasView('levelSelect') ? ['castleMap'] : []),
       'quitToTitle',
     ];
     if (signature === keys.join(',')) return;
@@ -79,7 +78,6 @@ export function mount(root, props, api) {
       resume: 'resume',
       restart: 'restart',
       options: 'options',
-      castleMap: 'levels',
       quitToTitle: 'quit',
     };
     menu = createMenuList(

@@ -26,7 +26,7 @@ export const CASTLE_MAP_NODES = Object.freeze({
 /**
  * @param {{ order: readonly string[], numberOf: (id: string) => number,
  *   isUnlocked: (id: string) => boolean, isCompleted: (id: string) => boolean,
- *   currentStageId?: string | null, rememberedFocusId?: string | null,
+ *   rememberedFocusId?: string | null,
  *   positions?: Readonly<Record<string, Readonly<{ x: number, y: number }>>> }} input
  * @returns {CastleMapModel}
  */
@@ -35,7 +35,6 @@ export function buildCastleMapModel({
   numberOf,
   isUnlocked,
   isCompleted,
-  currentStageId,
   rememberedFocusId,
   positions = CASTLE_MAP_NODES,
 }) {
@@ -48,7 +47,6 @@ export function buildCastleMapModel({
   const available = nodes.filter((node) => node.state !== 'locked');
   const initial =
     available.find((node) => node.id === rememberedFocusId) ??
-    available.find((node) => node.id === currentStageId) ??
     nodes.find((node) => node.state === 'open') ??
     available.at(-1) ??
     nodes[0];

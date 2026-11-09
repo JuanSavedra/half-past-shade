@@ -146,7 +146,6 @@ export function mount(root, props, api) {
       numberOf: (id) => levelRegistry.getEntry(id).number,
       isUnlocked: (id) => isStageUnlocked(profile, next.order, id),
       isCompleted: (id) => isStageCompleted(profile, id),
-      currentStageId: next.state.returnTo === 'paused' ? next.state.stageId : null,
       rememberedFocusId: next.focusKey,
     });
   }

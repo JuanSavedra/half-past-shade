@@ -267,13 +267,15 @@ describe('app flow: castle map, play, and pause', () => {
     }
   });
 
-  it('returns from the castle map to its return target', () => {
+  it('returns from the castle map to the title', () => {
     expect(step(map(), { type: 'back' }).state.screen).toBe('title');
-    const fromPause = step(paused(), { type: 'levels' }).state;
-    expect(fromPause).toMatchObject({ screen: 'levelSelect', returnTo: 'paused' });
-    const back = step(fromPause, { type: 'back' });
-    expect(back.state).toMatchObject({ screen: 'paused', resumeTo: 'playing', stageId: 'first' });
-    expect(back.effects).toEqual([]);
+  });
+
+  it('ignores castle map requests while paused during play or the immunity lap', () => {
+    for (const state of [paused(), step(toLap(), { type: 'pause' }).state]) {
+      expect(step(state, { type: 'levels' })).toEqual({ state, effects: [] });
+      expect(step(state, { type: 'levels' }).state).toBe(state);
+    }
   });
 
   it('pauses only from playing and the immunity lap', () => {
@@ -314,16 +316,11 @@ describe('app flow: castle map, play, and pause', () => {
     expect(lap.effects).toEqual([{ type: 'restartStage' }, ...SIM_EDGES]);
   });
 
-  it('opens options and the castle map from pause and returns to pause', () => {
-    for (const [type, screen] of [
-      ['options', 'options'],
-      ['levels', 'levelSelect'],
-    ]) {
-      const opened = step(paused(), { type });
-      expect(opened.state).toMatchObject({ screen, returnTo: 'paused', resumeTo: 'playing' });
-      expect(opened.effects).toEqual([]);
-      expect(step(opened.state, { type: 'back' }).state).toMatchObject({ screen: 'paused', resumeTo: 'playing' });
-    }
+  it('opens options from pause and returns to pause', () => {
+    const opened = step(paused(), { type: 'options' });
+    expect(opened.state).toMatchObject({ screen: 'options', returnTo: 'paused', resumeTo: 'playing' });
+    expect(opened.effects).toEqual([]);
+    expect(step(opened.state, { type: 'back' }).state).toMatchObject({ screen: 'paused', resumeTo: 'playing' });
   });
 
   it('shows a hint from pause without leaving the pause menu', () => {
@@ -562,7 +559,7 @@ describe('app flow: timed screens and ending', () => {
     const paused = step(lap, { type: 'pause' }).state;
     expect(paused.elapsed).toBe(30);
     expect(step(paused, { type: 'tick', seconds: 100 }).state).toBe(paused);
-    const visited = run(paused, [{ type: 'options' }, { type: 'back' }, { type: 'levels' }, { type: 'back' }]).state;
+    const visited = run(paused, [{ type: 'options' }, { type: 'back' }]).state;
     expect(visited).toMatchObject({ screen: 'paused', resumeTo: 'immunityLap', elapsed: 30 });
     const resumed = step(visited, { type: 'resume' }).state;
     expect(resumed).toMatchObject({ screen: 'immunityLap', elapsed: 30 });
