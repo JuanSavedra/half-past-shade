@@ -59,7 +59,7 @@ describe('settings', () => {
   it('defaults match the input layer and the device defaults', () => {
     expect(createDefaultSave(NOW).settings).toEqual({
       shiftMode: DEFAULT_INPUT_PREFS.shiftMode,
-      volumes: { master: 0.8, music: 0.7, sfx: 0.9, ambience: 0.8 },
+      volumes: { master: 0.05, music: 0.7, sfx: 0.9, ambience: 0.8 },
       highContrast: false,
       crt: null,
       hintNotice: true,
@@ -85,7 +85,7 @@ describe('settings', () => {
       volumes: { master: 1.5, music: -2, sfx: Number.NaN, ambience: '0.1', extra: 0.5 },
     });
     expect(volumes).toEqual({ master: 1, music: 0, sfx: 0.9, ambience: 0.8 });
-    expect(sanitizeSettings({ volumes: { master: Infinity } }).volumes.master).toBe(0.8);
+    expect(sanitizeSettings({ volumes: { master: Infinity } }).volumes.master).toBe(0.05);
   });
 
   it('keeps only well-formed binding overrides for known actions', () => {

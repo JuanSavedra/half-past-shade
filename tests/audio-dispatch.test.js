@@ -73,8 +73,8 @@ describe('session audio commands', () => {
   });
 });
 describe('audio suspension and flow cleanup', () => {
-  it('suspends pause, pause submenus, and any hidden screen', () => {
-    for (const state of [view('paused'), view('options', 'paused')]) expect(audioMode(state, false)).toBe('suspended');
+  it('keeps pause menus audible and suspends any hidden screen', () => {
+    for (const state of [view('paused'), view('options', 'paused')]) expect(audioMode(state, false)).toBe('running');
     for (const screen of ['playing', 'title', 'victory', 'options'])
       expect(audioMode(view(screen), true)).toBe('suspended');
   });
@@ -98,9 +98,9 @@ describe('audio suspension and flow cleanup', () => {
       expect(mapFlowChange(view('playing'), view(screen))).toEqual([{ type: 'stopLoops' }]);
     expect(mapFlowChange(view('paused'), view('title'))).toEqual([{ type: 'stopLoops' }]);
   });
-  it('preserves paused loops, ignores unchanged screens, and resumes without replay commands', () => {
-    expect(mapFlowChange(view('playing'), view('paused'))).toEqual([]);
-    expect(mapFlowChange(view('paused'), view('options', 'paused'))).toEqual([]);
+  it('clears gameplay loops for pause menus, ignores unchanged screens, and resumes without replay commands', () => {
+    expect(mapFlowChange(view('playing'), view('paused'))).toEqual([{ type: 'stopLoops' }]);
+    expect(mapFlowChange(view('paused'), view('options', 'paused'))).toEqual([{ type: 'stopLoops' }]);
     expect(mapFlowChange(view('title'), view('title'))).toEqual([]);
     expect(mapFlowChange(view('paused'), view('playing'))).toEqual([]);
   });

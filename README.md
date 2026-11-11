@@ -28,7 +28,7 @@ The image backdrop now has a restrained mouse parallax (at most 4 pixels per axi
 
 Normal entry now opens the title directly over the user-supplied image at `src/assets/menu-background.png`. The left-side menu uses the actual Half Past Shade title, a gold sun ornament, action icons, and a parchment selection treatment inspired by the supplied menu reference. Its existing Play, Castle map, Options, Profiles, and Credits actions remain connected to the shared flow, keyboard, and controller navigation. Project text stays en-US. No new How to Play or Quit action is added.
 
-`src/ui/menu-background.js` mounts the original image full-screen, preserving its proportions with central cropping. The static image remains behind title-origin menu screens and hides when gameplay or a stage transition begins; while it covers the canvas, frames still run but the scene is not drawn; the existing game shell handles profiles, stage loads, and progress. Development stage links such as `?preview=first-shade` retain their gesture gate and stage entry. Real menu gestures unlock the existing silent audio infrastructure. The user explicitly authorized this supplied image for the menu background; the restriction on generating new main visual assets remains in effect. The menu no longer uses the rejected procedural 3D diorama.
+`src/ui/menu-background.js` mounts the original image full-screen, preserving its proportions with central cropping. The static image remains behind title-origin menu screens and hides when gameplay or a stage transition begins; while it covers the canvas, frames still run but the scene is not drawn; the existing game shell handles profiles, stage loads, and progress. Development stage links such as `?preview=first-shade` retain their gesture gate and stage entry. Real menu gestures unlock the existing audio infrastructure. The user explicitly authorized this supplied image for the menu background; the restriction on generating new main visual assets remains in effect. The menu no longer uses the rejected procedural 3D diorama.
 
 ## Current stages
 
@@ -145,7 +145,7 @@ src/
   app/fixed-step.js        # Pure 60 Hz fixed-step accumulator
   app/controller.js        # Synchronous queued dispatch; reentrant events wait for the current effects
   app/effects.js           # Registered ordered effect handlers and isolated failures
-  app/gesture.js           # One-time synchronous user gesture port; unlocks the (silent) audio engine
+  app/gesture.js           # One-time synchronous user gesture port; unlocks the audio engine
   app/quality.js           # Pure automatic render quality ladder (pixel ratio caps, then CRT off) and ?quality=
   app/flow.js              # Pure app screen flow reducer; screenTicks names the screens that take a tick
   app/stage-lifecycle.js   # Pure flow controller: save effects, stage completion, curtain-covered loads, held screens
@@ -181,7 +181,7 @@ src/
   input/gamepad.js         # Shared polling source, read only while a controller may be connected
   input/gamepad-state.js   # Pure controller reading: active pad, dead zones, fresh edges
   input/menu-actions.js    # Pure fixed controller menu navigation with repeat
-  audio/engine.js          # Lazy Web Audio engine: gesture unlock, buses, ducking, suspension (no content)
+  audio/engine.js          # Lazy Web Audio engine: gesture unlock, buses, ducking, suspension and approved content loading
   audio/cues.js            # Cue routing metadata only
   audio/dispatch.js        # Pure session and flow changes to audio commands
   audio/mix.js             # Pure gains, trims, crossfades, ducks, and retrigger limits
@@ -330,13 +330,13 @@ Hint is always available between Restart and Options in pause, including a fallb
 
 `game/hints.js` counts only `died` events; `app/stage-hints.js` owns the port for one loaded stage attempt and formats hint text again only when bindings change. The HUD offers the first hint after three deaths and the next after six, hides the notice during crumbling or after completion, and stops offering once all hints are revealed. Clicking the notice pauses and opens the card. Device-wide Hint notice in Options hides only that notice. R, pause Restart, death resets, and Options preserve the current attempt; a successful stage load (including the same stage or HMR) starts fresh. Hint state stays out of the session and saves. Stage hint text supports action tokens such as `{interact}`, formatted from the current keyboard bindings.
 
-### Audio infrastructure (silent)
+### Audio infrastructure and UI effects
 
-The game currently has no audio files, synthesized stand-ins, or automatically registered buffers, by the user's decision. All four device-wide volume controls (master, music, sound effects, ambience) are visible, work with keyboard/controller navigation, and persist through the existing settings service. A slider of zero maps to silence; positive values map linearly in decibels with fixed bus trims. Changing the master never applies its gain twice.
+The first approved audio content is the user-supplied Select Click and Select Hover effects. Playback WAVs live in `src/assets/audio/ui/`, with unchanged sources preserved in `src/assets/audio/source/`. Both use matching -20 dBFS active RMS levels with preserved dynamics and no clipping. Source hashes and mastering details are recorded in [the audio notes](src/assets/audio/README.md). Music, ambience, and gameplay cues remain silent until the user supplies their files.
 
-`audio/engine.js` creates its Web Audio context and fixed gain graph only after a user gesture. Music and ambience pass through a shared duck gain before the master; sound effects connect directly to the master. The pure dispatcher maps session events and flow changes to commands, deduplicates frame cues, and resolves the latest danger-loop intention. Pause, pause-origin submenus, and hidden tabs suspend the context; returning to an active screen resumes it. Stops can clear paused loops before resuming a menu. Context/gesture listeners, sources, and gains are disposed with the app and HMR.
+The four saved volume controls remain live and persistent. New settings default to 5% master volume; existing valid preferences are retained. Zero means silence, positive slider values follow the existing decibel curve, and the master applies once. `audio/content.js` fetches approved assets and decodes/registers them after gesture unlock. The lazy engine routes UI effects through SFX and master, with music/ambience routed through ducking.
 
-No source is created for a cue without registered content, and missing/locked/suspended playback commands are dropped rather than queued. Future content can use `registerBuffers(cue, buffers)` (deterministic round-robin), `getBusInput(bus)`, and `context` for decoding. Cues have routing, gain, retrigger, voice-limit, and duck metadata; pure mix helpers also provide equal-power crossfades. The engine handles unavailable audio devices without affecting gameplay. Audio content, ambience by time, and final mixing remain deferred until the user selects the files. Do not add synthesized placeholders or assets automatically.
+`ui/audio.js` plays hover once on mouse entry into an enabled control, without loops or retriggers between its children, and select on actual button activation, including keyboard/controller clicks. Touch does not produce hover. Browser autoplay restrictions require a gesture before hover can sound; locked/loading hovers are dropped. The first click waits for audio readiness without delaying navigation. Pause menus keep UI audio active while gameplay is frozen and gameplay loops stop. Hidden tabs suspend the context. Content failures never block the game, and app/HMR disposal clears listeners, pending content registration, voices, and gains. Other missing cues remain dropped rather than synthesized or queued.
 
 ### Night presentation
 
@@ -364,11 +364,11 @@ Creation preselects the chosen slot's `Shade N` default. Empty names use that de
 
 ### Entry screens
 
-Normal launches skip the gate and open the title directly; title actions fire the one-time synchronous gesture port, which unlocks the (silent) audio engine. In development previews, the gate fires the same port and then enters the preview. Enter and Space activate focused native buttons. Keyboard menu navigation follows the current gameplay bindings: movement navigates, interact confirms, and pause goes back where available (by default WASD/arrows, E, and Esc/P); controller menu navigation is fixed. Each screen owns its DOM and focus memory; only static ornament constants enter `innerHTML`. One live region is shared with stage announcements. Editable fields keep their native keyboard input.
+Normal launches skip the gate and open the title directly; title actions fire the one-time synchronous gesture port, which unlocks the audio engine. In development previews, the gate fires the same port and then enters the preview. Enter and Space activate focused native buttons. Keyboard menu navigation follows the current gameplay bindings: movement navigates, interact confirms, and pause goes back where available (by default WASD/arrows, E, and Esc/P); controller menu navigation is fixed. Each screen owns its DOM and focus memory; only static ornament constants enter `innerHTML`. One live region is shared with stage announcements. Editable fields keep their native keyboard input.
 
 A fresh press is required after entering gameplay: operating-system repeats from a key held in a menu never restore that key after input was cleared. `input/keyboard-state.js` tests this raw state rule without the browser. Controller, effect-runner, gesture, navigation, registry, and lifecycle tests are pure; the screens themselves are validated in the browser.
 
-In development, `?preview=<id>` still shows the gate over the first island at 06:00, then enters that preview after activation, with `?hour=` applied to the preview load. Production ignores the preview parameter and follows the title and profiles. Audio content remains pending; the credits screen is implemented. Progressive hints and the silent audio infrastructure are implemented.
+In development, `?preview=<id>` still shows the gate over the first island at 06:00, then enters that preview after activation, with `?hour=` applied to the preview load. Production ignores the preview parameter and follows the title and profiles. Additional audio content remains pending; the credits screen is implemented. Progressive hints and the silent audio infrastructure are implemented.
 
 ### Saved progress
 

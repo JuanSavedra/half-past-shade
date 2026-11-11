@@ -27,6 +27,8 @@ import { sanitizeSettings } from './save/schema.js';
 import { updateSettings } from './game/progress.js';
 import { createMenuMemory, resolveMenuActions } from './input/menu-actions.js';
 import { createAudioEngine } from './audio/engine.js';
+import { loadAudioContent } from './audio/content.js';
+import { createUiAudio } from './ui/audio.js';
 import { audioMode, mapFlowChange } from './audio/dispatch.js';
 
 const uiInput = createUiInputModality();
@@ -77,6 +79,7 @@ function mountGame() {
   const canvas = document.querySelector('#game');
   const background = selection.source === 'default' ? createMenuBackground(canvas) : null;
   const audio = createAudioEngine();
+  const audioReady = loadAudioContent(audio);
   audio.setVolumes(settingsService.get().volumes);
   let app;
   try {
@@ -89,6 +92,7 @@ function mountGame() {
   }
   const gesture = createGestureGate();
   const removeUnlock = audio.attachGestureUnlock(window);
+  const uiAudio = createUiAudio(audio, audioReady);
   const offGesture = gesture.subscribe(() => audio.unlock());
   const offVolumes = settingsService.subscribe((settings, changed) => {
     if (changed.includes('volumes')) audio.setVolumes(settings.volumes);
@@ -195,6 +199,7 @@ function mountGame() {
     app,
     dispose() {
       removeUnlock();
+      uiAudio.dispose();
       offGesture();
       offVolumes();
       document.removeEventListener('visibilitychange', onAudioVisibility);

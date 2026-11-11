@@ -7,7 +7,7 @@ function browserContext() {
   return Context ? new Context() : null;
 }
 
-/** Browser shell. No files, synthesis, placeholders, or sources are created at boot or unlock. */
+/** Browser shell. The audio context remains locked until a real user gesture. */
 export function createAudioEngine({ createContext = browserContext, cues = CUES, config = AUDIO } = {}) {
   let context = null;
   let unavailable = false;
@@ -24,13 +24,17 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
   const voices = new Map();
   const loops = new Map();
   const gestureRemovers = new Set();
+  let resolveContext;
+  const contextReady = new Promise((resolve) => {
+    resolveContext = resolve;
+  });
 
   function applyMode() {
     if (!context || disposed || context.state === 'closed' || context.state === mode) return;
     const requested = mode;
     try {
       const operation = requested === 'running' ? context.resume() : context.suspend();
-      Promise.resolve(operation)
+      return Promise.resolve(operation)
         .then(() => {
           // A rapid pause/resume can change the desired state while an operation is pending.
           if (!disposed && requested !== mode) applyMode();
@@ -126,6 +130,7 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
           context = createContext();
           if (!context) {
             unavailable = true;
+            resolveContext(null);
             return;
           }
           for (const bus of ['master', 'music', 'sfx', 'ambience']) buses[bus] = context.createGain();
@@ -137,8 +142,10 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
           buses.sfx.connect(buses.master);
           buses.master.connect(context.destination);
           applyVolumes(true);
+          resolveContext(context);
         } catch {
           unavailable = true;
+          resolveContext(null);
           try {
             context?.close()?.catch(() => {});
           } catch {
@@ -150,7 +157,7 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
           return;
         }
       }
-      applyMode();
+      return applyMode();
     },
     attachGestureUnlock(target) {
       if (disposed) return () => {};
@@ -211,12 +218,31 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
       rotations.set(cue, 0);
       return true;
     },
+    async loadBuffers(cue, urls) {
+      try {
+        const files = await Promise.all(
+          urls.map(async (url) => {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`Audio request failed: ${response.status}`);
+            return response.arrayBuffer();
+          }),
+        );
+        const decoder = await contextReady;
+        if (!decoder || disposed) return false;
+        const decoded = await Promise.all(files.map((file) => decoder.decodeAudioData(file)));
+        return engine.registerBuffers(cue, decoded);
+      } catch {
+        // Missing content or an unavailable decoder must never block menu actions.
+        return false;
+      }
+    },
     getBusInput(bus) {
       return disposed ? null : (buses[bus] ?? null);
     },
     dispose() {
       if (disposed) return;
       disposed = true;
+      resolveContext(null);
       for (const remove of [...gestureRemovers]) remove();
       for (const list of [...voices.values()])
         for (const voice of list) {

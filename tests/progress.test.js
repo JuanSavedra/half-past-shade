@@ -199,7 +199,7 @@ describe('settings', () => {
   it('updateSettings merges partial volumes and sanitizes the result', () => {
     const save = withProgress();
     const next = updateSettings(save, { volumes: { music: 0.2, sfx: 4 }, hintNotice: false, crt: 'yes' });
-    expect(next.settings.volumes).toEqual({ master: 0.8, music: 0.2, sfx: 1, ambience: 0.8 });
+    expect(next.settings.volumes).toEqual({ master: 0.05, music: 0.2, sfx: 1, ambience: 0.8 });
     expect(next.settings.hintNotice).toBe(false);
     expect(next.settings.crt).toBe(null);
     expect(next.slots).toBe(save.slots);

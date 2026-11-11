@@ -70,11 +70,9 @@ export function mapSessionEvents(events) {
   }
   return commands;
 }
-/** @param {AudioFlowView} view @param {boolean} documentHidden @returns {AudioMode} */
-export function audioMode(view, documentHidden) {
-  return documentHidden || view.screen === 'paused' || (view.returnTo === 'paused' && view.screen === 'options')
-    ? 'suspended'
-    : 'running';
+/** @param {AudioFlowView} _view @param {boolean} documentHidden @returns {AudioMode} */
+export function audioMode(_view, documentHidden) {
+  return documentHidden ? 'suspended' : 'running';
 }
 /** @param {AudioFlowView|null} previous @param {AudioFlowView} next @returns {AudioCommand[]} */
 export function mapFlowChange(previous, next) {
