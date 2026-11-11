@@ -3,7 +3,7 @@ import { levelRegistry } from '../src/level/registry.js';
 import { COPY } from '../src/ui/copy.js';
 import { resolveStageCopy } from '../src/ui/stage-copy.js';
 
-const REQUIRED_FIELDS = /** @type {const} */ (['name', 'chapter', 'area', 'reset', 'canvas']);
+const REQUIRED_FIELDS = /** @type {const} */ (['name', 'chapter', 'area', 'canvas']);
 
 describe('stage copy', () => {
   it.each(levelRegistry.allIds)('resolves the HUD text of %s from its stage file', (id) => {

@@ -3,7 +3,6 @@ export default {
   name: 'Forest Entrance',
   chapter: 'ISLAND II · THE PATH TO THE CASTLE',
   area: 'Stay in shadow. Your first island is below.',
-  reset: 'Return to cave',
   canvas:
     'A low-poly clearing with one central tree. Leave the cave and follow the shade toward the castle gateway. Use WASD or arrow keys to move. Hold right Shift to rewind time or left Shift to advance it, including while moving. The camera is fixed.',
   hints: [

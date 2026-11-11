@@ -442,7 +442,6 @@
  * @property {string} name Stage title on the HUD, the curtain card, the victory card, and F1.
  * @property {string} chapter HUD chapter line and curtain card chapter.
  * @property {string} area HUD description line.
- * @property {string} reset HUD label for R.
  * @property {string} canvas Canvas aria-label.
  * @property {string[]} [hints] Progressive: [vague, direct].
  */

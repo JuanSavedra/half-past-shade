@@ -1,7 +1,5 @@
 export const flourish = `<svg viewBox="0 0 300 18" fill="none" aria-hidden="true"><path d="M1 9h117m64 0h117M10 6l4 3-4 3m280-6-4 3 4 3" stroke="currentColor" stroke-width=".8"/><path d="m150 2 7 7-7 7-7-7 7-7Zm-22 7 4-3 4 3-4 3-4-3Zm36 0 4-3 4 3-4 3-4-3Z" fill="currentColor"/><path d="M118 9h25m14 0h25" stroke="currentColor"/></svg>`;
 
-export const mouseIcon = `<svg class="mouse-icon" viewBox="0 0 20 27" fill="none" aria-hidden="true"><rect x="3" y="1" width="14" height="24" rx="7" stroke="currentColor" stroke-width="1.5"/><path d="M3 11h14M10 1v10" stroke="currentColor" stroke-width="1.2"/><rect x="8.8" y="4" width="2.4" height="5" rx="1.2" fill="currentColor"/></svg>`;
-
 export const castleMark = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 21V9h4v4h3V7h2v6h3V9h4v12H4Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="3" r="2" fill="currentColor"/><path d="M10 21v-4a2 2 0 0 1 4 0v4" stroke="currentColor" stroke-width="1.5"/></svg>`;
 
 // Static presentation only; independent of the playable world geometry.

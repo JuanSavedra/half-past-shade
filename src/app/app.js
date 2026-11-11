@@ -532,6 +532,9 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     }
   }
 
+  // True while an opaque menu image covers the canvas: the frame still runs, but nothing is drawn.
+  let sceneHidden = false;
+
   function frame(time) {
     const rawSeconds = previousTime === undefined ? 0 : (time - previousTime) / 1000;
     previousTime = time;
@@ -571,7 +574,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
         pausePressed: false,
         gamepadDisconnected: false,
       });
-      postprocess.render(scene, camera);
+      if (!sceneHidden) postprocess.render(scene, camera);
       lifecycle.afterRender();
       return;
     }
@@ -680,7 +683,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     else feedback.reset();
     audio?.update();
     notifyFrame({ deltaSeconds: renderSeconds, raw, running: stepping, pausePressed, gamepadDisconnected });
-    postprocess.render(scene, camera);
+    if (!sceneHidden) postprocess.render(scene, camera);
     stageEntered = false;
     simulationChanged = false;
     lifecycle.afterRender();
@@ -803,6 +806,10 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     loadLevel,
     applySettings,
     setQualityAllowsCrt,
+    /** Skips drawing while something opaque covers the whole canvas. @param {boolean} hidden */
+    setSceneHidden(hidden) {
+      sceneHidden = hidden;
+    },
     get currentLevelId() {
       return current()?.levelId ?? null;
     },

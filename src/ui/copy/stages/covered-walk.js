@@ -3,7 +3,6 @@ export default {
   name: 'Covered Walk',
   chapter: 'ISLAND III · THE LOWER CASTLE',
   area: 'Stay in shadow. Follow the roofs and awnings to the hatch.',
-  reset: 'Return to chapel',
   canvas:
     'A low-poly castle walk with market roofs and striped awnings that unroll at set hours. Leave the chapel and follow the shade to the hatch. Use WASD or arrow keys to move, hold right Shift to rewind time, and hold left Shift to advance it, including while moving. The camera is fixed.',
   hints: [
