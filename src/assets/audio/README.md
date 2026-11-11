@@ -1,6 +1,6 @@
 # Audio content
 
-The two UI effects and Footsteps.wav supplied by the user are currently approved.
+The two UI effects, Footsteps.wav, and Next Level.wav supplied by the user are approved.
 Music, ambience, and other gameplay effects remain unregistered.
 
 `ui/select-click.wav` and `ui/select-hover.wav` are stereo, 44.1 kHz, 16-bit PCM
@@ -60,3 +60,19 @@ new footsteps, with no later catch-up. Time advance/rewind does not change
 the gait or trigger footsteps while stationary. The playable immunity lap
 uses the same walking feedback. Existing animation, movement, collision,
 and deterministic clock rules are unchanged.
+
+## Stage completion
+
+`progression/next-level.wav` is the full 1.350 s Next Level.wav recording,
+preserved as mono, 44.1 kHz, 16-bit PCM. A constant -3.475 dB gain matches
+the existing -20 dBFS active RMS target (10 ms blocks above -50 dBFS), with
+a -6.573 dBFS sample peak. No trimming, looping, or compression is applied.
+The unchanged original is preserved in `source/Next Level.wav` with SHA-256
+`790aab666a38c2b0fe05bf90263d7e6c125ccfe2d04a10d90dc65969a5f8ead2`.
+
+The existing `victory` SFX cue plays on the session's `completed` event,
+when the Stage cleared celebration appears, including The Summit's final
+completion. It does not replay while waiting for Continue, on confirmation,
+or when the next stage loads. Saving, the frozen celebration, the curtain,
+and the final reunion retain their existing sequence and timing. The cue
+uses the existing SFX/master volume settings and victory duck metadata.

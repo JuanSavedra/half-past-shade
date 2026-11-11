@@ -2,6 +2,7 @@ import hoverUrl from '../assets/audio/ui/select-hover.wav?url';
 import selectUrl from '../assets/audio/ui/select-click.wav?url';
 import footstepOneUrl from '../assets/audio/player/footstep-1.wav?url';
 import footstepTwoUrl from '../assets/audio/player/footstep-2.wav?url';
+import nextLevelUrl from '../assets/audio/progression/next-level.wav?url';
 
 /** Only user-approved content is registered; all other cues remain silent. */
 export function loadAudioContent(audio) {
@@ -9,5 +10,6 @@ export function loadAudioContent(audio) {
     audio.loadBuffers('uiHover', [hoverUrl]),
     audio.loadBuffers('uiSelect', [selectUrl]),
     audio.loadBuffers('footstep', [footstepOneUrl, footstepTwoUrl]),
+    audio.loadBuffers('victory', [nextLevelUrl]),
   ]);
 }
