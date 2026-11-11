@@ -1,7 +1,7 @@
 # Audio content
 
-The two UI effects, Footsteps.wav, and Next Level.wav supplied by the user are approved.
-Music, ambience, and other gameplay effects remain unregistered.
+The two UI effects, Footsteps.wav, Next Level.wav, and Game Loop.wav supplied by
+the user are approved. Ambience and other gameplay effects remain unregistered.
 
 `ui/select-click.wav` and `ui/select-hover.wav` are stereo, 44.1 kHz, 16-bit PCM
 WAVs derived from `source/Select Click.wav` and `source/Select Hover.wav`.
@@ -30,7 +30,8 @@ does. Touch does not trigger hover, disabled/inert controls remain silent, and
 keyboard/controller button activation shares the click effect. Web Audio
 requires a user gesture: hover before unlock is dropped, never queued. The
 first click waits for loading/unlock without delaying its menu action. Menu
-effects remain available while gameplay is paused; hidden tabs suspend audio.
+effects remain available while gameplay is paused; hidden tabs mute SFX while
+the global music keeps playing.
 
 ## Footsteps
 
@@ -76,3 +77,27 @@ completion. It does not replay while waiting for Continue, on confirmation,
 or when the next stage loads. Saving, the frozen celebration, the curtain,
 and the final reunion retain their existing sequence and timing. The cue
 uses the existing SFX/master volume settings and victory duck metadata.
+
+## Global music
+
+`music/game-loop.wav` is a 64.000 s stereo, 44.1 kHz, 16-bit PCM loop prepared
+from Game Loop.wav. The source's final 4.151 s reverb tail is folded over the
+opening, with a cosine taper on the tail, instead of leaving that quiet tail
+between repetitions. The preparation preserves playback speed and stereo
+balance. The loop is normalized to the same -20 dBFS active RMS reference
+(10 ms blocks above -50 dBFS), with +13.280 dB gain and a -4.837 dBFS peak.
+Music retains the existing -6 dB bus trim and its saved Music slider setting,
+so the background mix leaves room for effects. Master still defaults to 5%.
+
+The unchanged 68.151 s original is preserved in `source/Game Loop.wav` with
+SHA-256 `9f0c0fa1949c079ae9efc95aab7495bee0ca368c3dad45230f6a265a346ab70d`.
+
+The persistent `gameMusic` cue starts after both gesture unlock and decoding,
+in either order. Music loads independently of UI audio readiness. One native
+Web Audio looping source remains alive across title, menus, gameplay, pause,
+restarts, victory, stage loading, reunion, immunity lap, credits, and hidden
+tabs. SFX loop cleanup cannot stop this music voice. Hidden tabs mute/drop
+effects and release ducking while music keeps its playback position. Muting
+Music or Master also leaves the source running, so restoring volume resumes
+audibility at the current position. Only app disposal/HMR closes the source.
+The browser or operating system may still suspend audio outside app control.

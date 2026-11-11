@@ -3,9 +3,13 @@ import selectUrl from '../assets/audio/ui/select-click.wav?url';
 import footstepOneUrl from '../assets/audio/player/footstep-1.wav?url';
 import footstepTwoUrl from '../assets/audio/player/footstep-2.wav?url';
 import nextLevelUrl from '../assets/audio/progression/next-level.wav?url';
+import gameMusicUrl from '../assets/audio/music/game-loop.wav?url';
 
 /** Only user-approved content is registered; all other cues remain silent. */
 export function loadAudioContent(audio) {
+  audio.setMusic('gameMusic');
+  // Music loads independently so its larger file never delays the first UI click.
+  void audio.loadBuffers('gameMusic', [gameMusicUrl]);
   return Promise.all([
     audio.loadBuffers('uiHover', [hoverUrl]),
     audio.loadBuffers('uiSelect', [selectUrl]),

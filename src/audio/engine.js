@@ -13,6 +13,7 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
   let unavailable = false;
   let disposed = false;
   let mode = 'running';
+  let musicCue = null;
   let volumes = null;
   let buses = {};
   let duckNode = null;
@@ -30,14 +31,19 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
   });
 
   function applyMode() {
-    if (!context || disposed || context.state === 'closed' || context.state === mode) return;
-    const requested = mode;
+    const requested = musicCue ? 'running' : mode;
+    if (!context || disposed || context.state === 'closed') return;
+    if (context.state === requested) {
+      syncMusic();
+      return;
+    }
     try {
       const operation = requested === 'running' ? context.resume() : context.suspend();
       return Promise.resolve(operation)
         .then(() => {
           // A rapid pause/resume can change the desired state while an operation is pending.
-          if (!disposed && requested !== mode) applyMode();
+          if (!disposed && requested !== (musicCue ? 'running' : mode)) applyMode();
+          else syncMusic();
         })
         .catch(() => {});
     } catch {
@@ -47,6 +53,7 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
   function applyVolumes(initial = false) {
     if (!context || !duckNode) return;
     const gains = busGains(volumes, config);
+    if (mode === 'suspended') gains.sfx = 0;
     for (const [bus, node] of Object.entries(buses)) {
       node.gain.cancelScheduledValues(context.currentTime);
       if (initial) {
@@ -55,6 +62,9 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
         node.gain.setValueAtTime(gains[bus], context.currentTime);
       } else node.gain.setTargetAtTime(gains[bus], context.currentTime, config.smoothingSeconds);
     }
+  }
+  function syncMusic() {
+    if (!disposed && musicCue && context?.state === 'running') start(musicCue, true);
   }
   function release(voice) {
     if (voice.ended) return;
@@ -178,9 +188,23 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
       volumes = { ...next };
       applyVolumes();
     },
+    /** Persistent music intent survives loading, screen changes, and hidden-tab SFX suspension. */
+    setMusic(cue) {
+      if (disposed || cues[cue]?.bus !== 'music' || !cues[cue].loop || cue === musicCue) return;
+      const previous = loops.get(musicCue);
+      if (previous) stop(previous);
+      musicCue = cue;
+      applyMode();
+    },
     setMode(next) {
       if (disposed || next === mode || !['running', 'suspended'].includes(next)) return;
       mode = next;
+      if (mode === 'suspended') {
+        ducks = [];
+        previousDuckDb = 0;
+        if (context && duckNode) duckNode.gain.setTargetAtTime(1, context.currentTime, config.smoothingSeconds);
+      }
+      applyVolumes();
       applyMode();
     },
     handle(commands) {
@@ -216,6 +240,7 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
         return false;
       buffers.set(cue, [...choices]);
       rotations.set(cue, 0);
+      syncMusic();
       return true;
     },
     async loadBuffers(cue, urls) {
@@ -242,6 +267,7 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
     dispose() {
       if (disposed) return;
       disposed = true;
+      musicCue = null;
       resolveContext(null);
       for (const remove of [...gestureRemovers]) remove();
       for (const list of [...voices.values()])
