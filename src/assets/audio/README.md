@@ -2,7 +2,8 @@
 
 The two UI effects, Footsteps.wav, Next Level.wav, and Game Loop.wav supplied by
 the user are approved, along with the three clock recordings described below.
-Ambience and other gameplay effects remain unregistered.
+Error.wav and Light Switch.wav are also approved. Ambience and other gameplay
+effects remain unregistered.
 
 `ui/select-click.wav` and `ui/select-hover.wav` are stereo, 44.1 kHz, 16-bit PCM
 WAVs derived from `source/Select Click.wav` and `source/Select Hover.wav`.
@@ -151,3 +152,33 @@ ignored until its own release and fresh press; releasing the winning key
 cannot activate a still-held losing key. A simultaneous neutral press with
 no owner is blocked until release. Toggle still retains its latched direction
 after release and allows a fresh opposite tap once the held owner is released.
+
+## Time limits and lamp switches
+
+`clock/error.wav` uses the complete mono, 48 kHz, 16-bit Error.wav recording
+(0.991125 s). Constant -1.312 dB gain matches the -20 dBFS active RMS reference
+(10 ms blocks above -50 dBFS), with a -1.313 dBFS sample peak. The unchanged
+original is preserved in `source/Error.wav` with SHA-256
+`7ac7470240aee7d4a5cf676987352a2dc2c0c0d34e7b68eb8420cd32da4119b3`.
+
+The existing `timeLock` SFX cue plays this sound on `timeLimitReached` at
+either stage time bound. The session emits it once when pushing into a bound,
+not on every held frame; releasing/retrying or turning away and returning
+rearms the event. Existing cue gain (-3 dB) and retrigger protection (0.4 s)
+remain active. The layered clock mix stays silent while blocked.
+
+`lamps/light-switch.wav` preserves the full mono, 44.1 kHz recording (0.360998 s),
+converted from unsigned 8-bit PCM to 16-bit PCM. Constant +0.238 dB gain places
+the sharp peak at -1 dBFS without compression or clipping; the resulting
+active RMS is -22.869 dBFS. The usual -20 dBFS target is peak-limited for this
+transient rather than flattening its attack. The unchanged original lives
+in `source/Light Switch.wav` with SHA-256
+`bc8ad8a53f9feaefc9ed3237628fba368c7868d7b32d59f7786f8c61c769ee09`.
+
+Both `lampOn` and `lampOff` use this same one-shot asset on the existing
+`lampToggled` event, retaining their -4 dB cue gain and 0.1 s retrigger limit.
+An unsuccessful interaction (out of reach, while moving time, or outside
+active gameplay) produces no switch sound. Holding Interact does not repeat
+the action. Rewinding over a prior toggle or resetting a stage does not
+synthesize a new manual-interaction event. All sounds use the existing
+SFX/Master controls, with the 5% default master volume retained.

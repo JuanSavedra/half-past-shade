@@ -7,6 +7,8 @@ import gameMusicUrl from '../assets/audio/music/game-loop.wav?url';
 import clockBaseUrl from '../assets/audio/clock/clock-base.wav?url';
 import clockFutureUrl from '../assets/audio/clock/clock-future.wav?url';
 import clockPastUrl from '../assets/audio/clock/clock-past.wav?url';
+import errorUrl from '../assets/audio/clock/error.wav?url';
+import lightSwitchUrl from '../assets/audio/lamps/light-switch.wav?url';
 
 /** Only user-approved content is registered; all other cues remain silent. */
 export function loadAudioContent(audio) {
@@ -22,5 +24,8 @@ export function loadAudioContent(audio) {
     audio.loadBuffers('uiSelect', [selectUrl]),
     audio.loadBuffers('footstep', [footstepOneUrl, footstepTwoUrl]),
     audio.loadBuffers('victory', [nextLevelUrl]),
+    audio.loadBuffers('timeLock', [errorUrl]),
+    audio.loadBuffers('lampOn', [lightSwitchUrl]),
+    audio.loadBuffers('lampOff', [lightSwitchUrl]),
   ]);
 }
