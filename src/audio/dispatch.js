@@ -56,10 +56,24 @@ export function mapSessionEvents(events) {
       case 'pushed':
         play('push');
         break;
-      case 'mechanismChanged':
-        if (typeof event.mechanismType === 'string')
-          play(event.mechanismType === 'gate' ? 'gateMove' : 'mechanismMove');
+      case 'mechanismChanged': {
+        if (event.mechanismType === 'gate') {
+          const before = event.previous;
+          const after = event.state;
+          if (
+            before &&
+            typeof before === 'object' &&
+            'open' in before &&
+            before.open === false &&
+            after &&
+            typeof after === 'object' &&
+            'open' in after &&
+            after.open === true
+          )
+            play('gateMove');
+        } else if (typeof event.mechanismType === 'string') play('mechanismMove');
         break;
+      }
       case 'dangerStarted':
         loop('startLoop', 'sizzle');
         break;

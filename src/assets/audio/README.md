@@ -2,7 +2,7 @@
 
 The two UI effects, Footsteps.wav, Next Level.wav, and Game Loop.wav supplied by
 the user are approved, along with the three clock recordings described below.
-Error.wav, Light Switch.wav, Disappear.wav, and Appear.wav are also approved.
+Error.wav, Light Switch.wav, Disappear.wav, Appear.wav, and Gate.wav are also approved.
 Ambience and other gameplay effects remain unregistered.
 
 `ui/select-click.wav` and `ui/select-hover.wav` are stereo, 44.1 kHz, 16-bit PCM
@@ -214,3 +214,21 @@ timer or flying farther away. Pause freezes the timer and fragment pose;
 resuming does not replay Disappear. The automatic reset restores the start
 and the stage's starting time, then triggers Appear once. Manual restart
 remains immediate. The existing global music stays continuous.
+
+## Gate opening
+
+`mechanisms/gate-open.wav` retains the complete Gate.wav recording as stereo,
+48 kHz, 16-bit PCM (2.877125 s), converted from 32-bit float. Constant +6.857 dB
+gain matches the -20 dBFS active RMS reference (10 ms blocks above -50 dBFS),
+with a -1.486 dBFS sample peak and no compression, looping, or clipping. The
+unchanged original is preserved in `source/Gate.wav` with SHA-256
+`9dce0b5f5284ba7b1c990981de4db6a488cc3b9ebad18784f7d5c75c72bf2880`.
+
+The existing `gateMove` SFX cue plays once for a `mechanismChanged` event
+whose gate changes from `previous.open === false` to `state.open === true`.
+This works whether advancing or rewinding opens the portcullis. Closing,
+cosmetic bar-lift changes, a stationary open gate, and stage initialization
+do not trigger this sound. Existing -3 dB cue gain, 0.3 s retrigger protection,
+per-frame deduplication, SFX/Master settings, and the 5% default master remain
+active. Other mechanisms keep their separate unregistered cue. No gate
+schedule, collision, push, shadow, or visual timing changes are introduced.

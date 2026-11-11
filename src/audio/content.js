@@ -11,6 +11,7 @@ import errorUrl from '../assets/audio/clock/error.wav?url';
 import lightSwitchUrl from '../assets/audio/lamps/light-switch.wav?url';
 import disappearUrl from '../assets/audio/player/disappear.wav?url';
 import appearUrl from '../assets/audio/player/appear.wav?url';
+import gateOpenUrl from '../assets/audio/mechanisms/gate-open.wav?url';
 
 /** Only user-approved content is registered; all other cues remain silent. */
 export function loadAudioContent(audio) {
@@ -31,5 +32,6 @@ export function loadAudioContent(audio) {
     audio.loadBuffers('lampOff', [lightSwitchUrl]),
     audio.loadBuffers('crumble', [disappearUrl]),
     audio.loadBuffers('respawn', [appearUrl]),
+    audio.loadBuffers('gateMove', [gateOpenUrl]),
   ]);
 }

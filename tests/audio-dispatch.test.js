@@ -30,7 +30,7 @@ describe('session audio commands', () => {
         { type: 'timeLimitReached', edge: 'max' },
         { type: 'lampToggled', on: true },
         { type: 'lampToggled', on: false },
-        { type: 'mechanismChanged', mechanismType: 'gate' },
+        { type: 'mechanismChanged', mechanismType: 'gate', previous: { open: false }, state: { open: true } },
         { type: 'mechanismChanged', mechanismType: 'awning' },
         { type: 'pushed' },
       ]),
@@ -45,6 +45,22 @@ describe('session audio commands', () => {
       Object.freeze({ type: 'hourCrossed', direction: 1 }),
     ]);
     expect(mapSessionEvents(events)).toEqual([play('hourTick'), play('push')]);
+  });
+  it('sounds a gate only when it changes from closed to open, ignoring closure and cosmetic lift changes', () => {
+    const change = (previous, state) => ({ type: 'mechanismChanged', mechanismType: 'gate', previous, state });
+    expect(mapSessionEvents([change({ open: false, lift: 0.8 }, { open: true, lift: 1 })])).toEqual([play('gateMove')]);
+    expect(
+      mapSessionEvents([
+        change({ open: true, lift: 1 }, { open: false, lift: 1 }),
+        change({ open: false, lift: 0 }, { open: false, lift: 0.3 }),
+        change({ open: true, lift: 1 }, { open: true, lift: 1 }),
+        change(null, { open: true }),
+        change({ open: false }, null),
+        change({ open: false }, { open: 1 }),
+      ]),
+    ).toEqual([]);
+    const opening = change({ open: false }, { open: true });
+    expect(mapSessionEvents([opening, opening])).toEqual([play('gateMove')]);
   });
   it('uses the final danger-loop intention at its first position in the frame', () => {
     expect(mapSessionEvents([{ type: 'dangerStarted' }, { type: 'died' }, { type: 'reset', cause: 'death' }])).toEqual([
