@@ -3,7 +3,8 @@
 The two UI effects, Footsteps.wav, Next Level.wav, and Game Loop.wav supplied by
 the user are approved, along with the three clock recordings described below.
 Error.wav, Light Switch.wav, Disappear.wav, Appear.wav, and Gate.wav are also approved.
-Ambience and other gameplay effects remain unregistered.
+Ambience Morning.wav and Ambience Night.wav are also approved. Other unapproved
+gameplay effects remain unregistered.
 
 `ui/select-click.wav` and `ui/select-hover.wav` are stereo, 44.1 kHz, 16-bit PCM
 WAVs derived from `source/Select Click.wav` and `source/Select Hover.wav`.
@@ -13,8 +14,8 @@ Both playback files have an active RMS level of -20 dBFS, measured across 10 ms
 blocks above -50 dBFS. A constant gain preserves their dynamics, timing, and
 stereo balance. There is no compression, trimming, looping, or clipping. Use
 this same measurement for future short UI effects, keep peaks below -1 dBFS,
-and review perceived loudness alongside these references. Music will need its
-own loudness assessment when supplied.
+and review perceived loudness alongside these references. Runtime category
+trims establish the mix hierarchy described below.
 
 | Effect | Applied gain | Output sample peak | Source SHA-256 |
 | --- | --- | --- | --- |
@@ -88,7 +89,7 @@ opening, with a cosine taper on the tail, instead of leaving that quiet tail
 between repetitions. The preparation preserves playback speed and stereo
 balance. The loop is normalized to the same -20 dBFS active RMS reference
 (10 ms blocks above -50 dBFS), with +13.280 dB gain and a -4.837 dBFS peak.
-Music retains the existing -6 dB bus trim and its saved Music slider setting,
+Music uses a -9 dB bus trim and its saved Music slider setting,
 so the background mix leaves room for effects. Master still defaults to 5%.
 
 The unchanged 68.151 s original is preserved in `source/Game Loop.wav` with
@@ -164,7 +165,7 @@ original is preserved in `source/Error.wav` with SHA-256
 The existing `timeLock` SFX cue plays this sound on `timeLimitReached` at
 either stage time bound. The session emits it once when pushing into a bound,
 not on every held frame; releasing/retrying or turning away and returning
-rearms the event. Existing cue gain (-3 dB) and retrigger protection (0.4 s)
+rearms the event. Cue gain (-9 dB) and retrigger protection (0.4 s)
 remain active. The layered clock mix stays silent while blocked.
 
 `lamps/light-switch.wav` preserves the full mono, 44.1 kHz recording (0.360998 s),
@@ -176,7 +177,7 @@ in `source/Light Switch.wav` with SHA-256
 `bc8ad8a53f9feaefc9ed3237628fba368c7868d7b32d59f7786f8c61c769ee09`.
 
 Both `lampOn` and `lampOff` use this same one-shot asset on the existing
-`lampToggled` event, retaining their -4 dB cue gain and 0.1 s retrigger limit.
+`lampToggled` event, using -18 dB cue gain and a 0.1 s retrigger limit.
 An unsuccessful interaction (out of reach, while moving time, or outside
 active gameplay) produces no switch sound. Holding Interact does not repeat
 the action. Rewinding over a prior toggle or resetting a stage does not
@@ -228,7 +229,65 @@ The existing `gateMove` SFX cue plays once for a `mechanismChanged` event
 whose gate changes from `previous.open === false` to `state.open === true`.
 This works whether advancing or rewinding opens the portcullis. Closing,
 cosmetic bar-lift changes, a stationary open gate, and stage initialization
-do not trigger this sound. Existing -3 dB cue gain, 0.3 s retrigger protection,
+do not trigger this sound. The -21 dB cue gain, 0.3 s retrigger protection,
 per-frame deduplication, SFX/Master settings, and the 5% default master remain
 active. Other mechanisms keep their separate unregistered cue. No gate
 schedule, collision, push, shadow, or visual timing changes are introduced.
+
+## Day and night ambience
+
+`ambience/morning.wav` and `ambience/night.wav` are each exactly 30 seconds of
+stereo, 48 kHz, 16-bit PCM, extracted from 5–35 s of the supplied recordings.
+Each has a 1-second sine fade at the start and end, reaching zero at both
+loop endpoints. The fade is baked into the asset, so native looping has no
+abrupt sample discontinuity and requires no JavaScript restart timer.
+
+Both use a shared -25.059 dBFS active RMS reference (10 ms blocks above
+-50 dBFS). The reference preserves the morning recording's sharp bird calls
+below a -1 dBFS peak without compression; night is leveled to match.
+
+| Asset | Original format | Source duration | Applied gain | Output sample peak |
+| --- | --- | --- | --- | --- |
+| Morning | 48 kHz, stereo, 24-bit PCM | 211.040 s | +2.056 dB | -1.000 dBFS |
+| Night | 48 kHz, stereo, 16-bit PCM | 175.976 s | +14.041 dB | -11.397 dBFS |
+
+Unchanged originals remain in `source/Ambience Morning.wav` and
+`source/Ambience Night.wav`, with SHA-256 hashes:
+
+- Morning: `0db4bbaf76ef71d13e5a702e2385131c0df77414b52e2ec60ceed4637276f468`
+- Night: `3fd6a5b76ae519434dad2b7870112eb5a1438dfc2a38eb5cd616b45650250934`
+
+`audio/ambience.js` selects Morning from the actual sun's `isDaytime` value
+and Night otherwise: daytime is 06:00–18:00, including unwrapped next-day
+hours. The same rule applies while rewinding and in moonless stages. Menus
+with the static daytime image use Morning. Pause, death, and completion keep
+the current stage's ambience; hidden tabs mute/stop ambience while the global
+music continues. Loading ambience never delays UI audio readiness.
+
+The engine fades the outgoing track to zero over 0.4 s before starting the
+incoming track's 0.4 s fade in. Day and night never overlap. Rapid clock
+reversals cancel an incoming track that has not started yet. Unchanged
+selections and ordinary gameplay SFX cleanup retain the existing ambience
+source. The Ambience slider applies live without resetting saved preferences;
+disposal/HMR releases both active and scheduled voices.
+
+## Current mix hierarchy
+
+The authored mix follows the user's order: clock layers, music, items, character
+effects, then very quiet ambience. The master default remains 5%; saved player
+sliders remain independent overrides. Approximate reference levels below are
+before the shared master, using the default Music/SFX/Ambience sliders:
+
+| Category | Mix setting | Reference level |
+| --- | --- | --- |
+| Clock | Base -4 dB, overlays -8 dB; overlays retain 0.9x speed | Base -34.4 dBFS; overlays -38.4 dBFS |
+| Music | Music bus -9 dB | -41 dBFS |
+| Items | Gate -21 dB; lamp switches -18 dB | About -45 dBFS |
+| Character | Footsteps, death, respawn -25 dB | -49 dBFS |
+| Ambience | Ambience bus -22 dB | About -55.1 dBFS |
+
+UI feedback and victory share the item mix level; the time-limit error uses
+the clock-feedback tier. Ducking is limited to -3 dB so music stays above the
+item/character tiers at the default settings. This updates runtime gain only:
+previous mastering assets, the clock's acceleration, gameplay timing, and the
+continuous music source are preserved.

@@ -14,6 +14,7 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
   let disposed = false;
   let mode = 'running';
   let musicCue = null;
+  let ambienceCue = null;
   let clockDirection = 0;
   let volumes = null;
   let buses = {};
@@ -36,6 +37,7 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
     if (!context || disposed || context.state === 'closed') return;
     if (context.state === requested) {
       syncMusic();
+      syncAmbience();
       return;
     }
     try {
@@ -44,7 +46,10 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
         .then(() => {
           // A rapid pause/resume can change the desired state while an operation is pending.
           if (!disposed && requested !== (musicCue ? 'running' : mode)) applyMode();
-          else syncMusic();
+          else {
+            syncMusic();
+            syncAmbience();
+          }
         })
         .catch(() => {});
     } catch {
@@ -54,7 +59,10 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
   function applyVolumes(initial = false) {
     if (!context || !duckNode) return;
     const gains = busGains(volumes, config);
-    if (mode === 'suspended') gains.sfx = 0;
+    if (mode === 'suspended') {
+      gains.sfx = 0;
+      gains.ambience = 0;
+    }
     for (const [bus, node] of Object.entries(buses)) {
       node.gain.cancelScheduledValues(context.currentTime);
       if (initial) {
@@ -66,6 +74,29 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
   }
   function syncMusic() {
     if (!disposed && musicCue && context?.state === 'running') start(musicCue, true);
+  }
+  function syncAmbience() {
+    if (disposed || context?.state !== 'running') return;
+    const desired = mode === 'running' ? ambienceCue : null;
+    const active = desired ? loops.get(desired) : null;
+    const now = context.currentTime;
+    let startAt = now;
+    for (const list of voices.values()) {
+      for (const voice of list) {
+        if (voice === active || voice.ended || cues[voice.cue]?.bus !== 'ambience') continue;
+        if (!voice.stopping) {
+          // Cancel a scheduled incoming track if the clock reverses again before it starts.
+          if (voice.startAt > now) stop(voice, false);
+          else stop(voice, true, config.ambience.fadeSeconds);
+        }
+        startAt = Math.max(startAt, voice.stopAt ?? now);
+      }
+    }
+    if (!desired || active || !buffers.get(desired)?.length) return;
+    const incoming = start(desired, true, startAt);
+    if (!incoming) return;
+    incoming.gain.gain.setValueAtTime(0, startAt);
+    incoming.gain.gain.linearRampToValueAtTime(dbToGain(cues[desired].gainDb), startAt + config.ambience.fadeSeconds);
   }
   function release(voice) {
     if (voice.ended) return;
@@ -79,7 +110,7 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
     if (loops.get(voice.cue) === voice) loops.delete(voice.cue);
   }
   function stop(voice, fade = true, fadeSeconds = null) {
-    if (voice.ended || voice.stopping) return;
+    if (voice.ended || (voice.stopping && (fade || voice.stopAt <= (context?.currentTime ?? 0)))) return;
     voice.stopping = true;
     if (loops.get(voice.cue) === voice) loops.delete(voice.cue);
     const seconds =
@@ -93,7 +124,8 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
       }
     }
     try {
-      voice.source.stop((context?.currentTime ?? 0) + seconds);
+      voice.stopAt = (context?.currentTime ?? 0) + seconds;
+      voice.source.stop(voice.stopAt);
     } catch {
       release(voice);
     }
@@ -108,7 +140,7 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
     const rotation = rotations.get(cue) ?? 0;
     const source = context.createBufferSource();
     const gain = context.createGain();
-    const voice = { cue, source, gain, ended: false, stopping: false };
+    const voice = { cue, source, gain, startAt, stopAt: null, ended: false, stopping: false };
     source.buffer = choices[rotation % choices.length];
     source.loop = loop;
     gain.gain.setValueAtTime(dbToGain(spec.gainDb), now);
@@ -203,6 +235,12 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
       musicCue = cue;
       applyMode();
     },
+    setAmbience(cue) {
+      if (disposed || (cue !== null && (cues[cue]?.bus !== 'ambience' || !cues[cue].loop))) return;
+      if (cue === ambienceCue && (!cue || loops.has(cue))) return;
+      ambienceCue = cue;
+      syncAmbience();
+    },
     setMode(next) {
       if (disposed || next === mode || !['running', 'suspended'].includes(next)) return;
       mode = next;
@@ -288,6 +326,7 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
       buffers.set(cue, [...choices]);
       rotations.set(cue, 0);
       syncMusic();
+      syncAmbience();
       return true;
     },
     async loadBuffers(cue, urls) {
@@ -315,6 +354,7 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
       if (disposed) return;
       disposed = true;
       musicCue = null;
+      ambienceCue = null;
       clockDirection = 0;
       resolveContext(null);
       for (const remove of [...gestureRemovers]) remove();

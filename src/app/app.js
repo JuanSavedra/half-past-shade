@@ -29,6 +29,7 @@ import { createNightSky } from '../world/night-sky.js';
 import { mapSessionEvents } from '../audio/dispatch.js';
 import { mapFootsteps } from '../audio/footsteps.js';
 import { clockAudioDirection } from '../audio/clock.js';
+import { ambienceForLighting } from '../audio/ambience.js';
 import { createCreatureModel } from '../player/model.js';
 import { createSplashEffects } from '../fx/splashes.js';
 import { createCrumbleEffects } from '../fx/crumble.js';
@@ -568,6 +569,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     if (bindings.debug.some((binding) => binding.device === 'keyboard' && raw.keys.pressed.has(binding.code)))
       debug?.toggle();
     if (stage === null || session === undefined) {
+      audio?.setAmbience('ambienceMorning');
       audio?.update();
       // No stage yet (first load pending) or the last build failed: render the persistent objects only.
       notifyFrame({
@@ -627,6 +629,8 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     if (resetThisFrame || hasEvent(frameEvents, EVENT.died)) actionMemory = clearActionLatch(actionMemory);
 
     const { player: state, lighting, phase, deathElapsed } = session;
+    // The title image depicts daytime; paused/active stages retain their actual sun state.
+    audio?.setAmbience(sceneHidden ? 'ambienceMorning' : ambienceForLighting(lighting));
     for (const event of frameEvents) {
       if (event.type === EVENT.died) {
         splashEffects.reset();

@@ -12,12 +12,17 @@ import lightSwitchUrl from '../assets/audio/lamps/light-switch.wav?url';
 import disappearUrl from '../assets/audio/player/disappear.wav?url';
 import appearUrl from '../assets/audio/player/appear.wav?url';
 import gateOpenUrl from '../assets/audio/mechanisms/gate-open.wav?url';
+import morningUrl from '../assets/audio/ambience/morning.wav?url';
+import nightUrl from '../assets/audio/ambience/night.wav?url';
 
 /** Only user-approved content is registered; all other cues remain silent. */
 export function loadAudioContent(audio) {
   audio.setMusic('gameMusic');
   // Music loads independently so its larger file never delays the first UI click.
   void audio.loadBuffers('gameMusic', [gameMusicUrl]);
+  audio.setAmbience('ambienceMorning');
+  void audio.loadBuffers('ambienceMorning', [morningUrl]);
+  void audio.loadBuffers('ambienceNight', [nightUrl]);
   // Continuous clock feedback follows current input once ready; never hold up UI clicks.
   void audio.loadBuffers('clockBase', [clockBaseUrl]);
   void audio.loadBuffers('clockFuture', [clockFutureUrl]);

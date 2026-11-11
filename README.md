@@ -185,6 +185,7 @@ src/
   audio/cues.js            # Cue routing metadata only
   audio/dispatch.js        # Pure session and flow changes to audio commands
   audio/mix.js             # Pure gains, trims, crossfades, ducks, and retrigger limits
+  audio/ambience.js        # Pure day/night ambience selection from the session sun
   player/movement.js       # Pure state and movement
   player/collision.js      # Circle sweeps against solid rectangle footprints
   player/model.js          # Procedural creature and animation
@@ -332,7 +333,7 @@ Hint is always available between Restart and Options in pause, including a fallb
 
 ### Audio infrastructure and approved effects
 
-The first approved audio content is the user-supplied Select Click and Select Hover effects. Playback WAVs live in `src/assets/audio/ui/`, with unchanged sources preserved in `src/assets/audio/source/`. Both use matching -20 dBFS active RMS levels with preserved dynamics and no clipping. Source hashes and mastering details are recorded in [the audio notes](src/assets/audio/README.md). Ambience and other gameplay cues remain silent until the user supplies their files.
+The first approved audio content is the user-supplied Select Click and Select Hover effects. Playback WAVs live in `src/assets/audio/ui/`, with unchanged sources preserved in `src/assets/audio/source/`. Both use matching -20 dBFS active RMS levels with preserved dynamics and no clipping. Source hashes and mastering details are recorded in [the audio notes](src/assets/audio/README.md). Other unapproved gameplay cues remain silent until the user supplies their files.
 
 The supplied Footsteps.wav now provides two alternating, individually trimmed impacts in `src/assets/audio/player/`, leveled to the same -20 dBFS active RMS target. `player/gait.js` shares the existing distance-driven phase between the creature model and `audio/footsteps.js`: each sound aligns with a raised foot reaching the floor, about every 286 ms at full walking speed. Actual traveled distance drives the cue, so pushing against a wall or changing time while stationary stays silent. Pause, death, reset, completion, stage loading, and hidden tabs suppress new footsteps without replaying missed steps; the playable immunity lap retains walking audio. The original recording is preserved in `src/assets/audio/source/Footsteps.wav`; exact cuts and mastering measurements are in the audio notes.
 
@@ -348,9 +349,13 @@ The supplied Disappear.wav now plays once on `died` through `crumble`; Appear.wa
 
 The supplied Gate.wav is registered on `gateMove` as `src/assets/audio/mechanisms/gate-open.wav`, with its unchanged original preserved under `src/assets/audio/source/`. The full sound is normalized to -20 dBFS active RMS and plays once when a portcullis changes from closed to open, including when rewinding opens it. Closing, cosmetic bar-lift changes, a stationary open gate, and stage initialization do not trigger it. Gate schedules, collision, pushes, shadows, and visual timing remain unchanged.
 
+The supplied Ambience Morning.wav and Ambience Night.wav now provide matching 30-second loops under `src/assets/audio/ambience/`, each with 1-second fades baked into both endpoints. `audio/ambience.js` follows the real sun: Morning at 06:00–18:00, Night otherwise, including unwrapped hours, moonless stages, and rewinding. The daytime menu image uses Morning. The previous ambience fades out over 0.4 seconds before the next fades in, with no simultaneous day/night playback; rapid reversals cancel scheduled stale starts. Pause/death/completion retain stage ambience, while hidden tabs mute/stop it and leave global music continuous. Original files are preserved under `src/assets/audio/source/`, and loading ambience never delays UI clicks.
+
+The mix now prioritizes clock layers, then music, items, footsteps/death/respawn, and very quiet ambience. Music uses a -9 dB bus trim, item/UI/victory cues -21 dB (lamp switches -18 dB), character cues -25 dB, and ambience bus -22 dB. Clock gains, ramp, and 0.9x overlays retain their previous settings; the time-limit alert stays in the clock tier. Ducking is reduced to -3 dB. These gains establish the hierarchy at default player sliders while keeping the existing saved volume controls. Exact source measurements and reference mix levels are in the audio notes.
+
 The four saved volume controls remain live and persistent. New settings default to 5% master volume; existing valid preferences are retained. Zero means silence, positive slider values follow the existing decibel curve, and the master applies once. `audio/content.js` fetches approved assets and decodes/registers them after gesture unlock. The lazy engine routes UI effects through SFX and master, with music/ambience routed through ducking.
 
-`ui/audio.js` plays hover once on mouse entry into an enabled control, without loops or retriggers between its children, and select on actual button activation, including keyboard/controller clicks. Touch does not produce hover. Browser autoplay restrictions require a gesture before hover can sound; locked/loading hovers are dropped. The first click waits for audio readiness without delaying navigation. Pause menus keep UI audio active while gameplay is frozen and gameplay loops stop. Hidden tabs mute/drop SFX and release ducking while the global music continues. Content failures never block the game, and app/HMR disposal clears listeners, pending content registration, voices, and gains. Other missing cues remain dropped rather than synthesized or queued.
+`ui/audio.js` plays hover once on mouse entry into an enabled control, without loops or retriggers between its children, and select on actual button activation, including keyboard/controller clicks. Touch does not produce hover. Browser autoplay restrictions require a gesture before hover can sound; locked/loading hovers are dropped. The first click waits for audio readiness without delaying navigation. Pause menus keep UI audio active while gameplay is frozen and gameplay loops stop. Hidden tabs mute/drop SFX and ambience and release ducking while the global music continues. Content failures never block the game, and app/HMR disposal clears listeners, pending content registration, voices, and gains. Other missing cues remain dropped rather than synthesized or queued.
 
 ### Night presentation
 
