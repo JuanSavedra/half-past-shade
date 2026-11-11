@@ -3,7 +3,6 @@ export default {
   name: 'The Gatehouse',
   chapter: 'ISLAND III · THE LOWER CASTLE',
   area: 'Stay in shadow. Pass the portcullis while it is raised.',
-  reset: 'Return to niche',
   canvas:
     'A low-poly castle courtyard before a gatehouse with a timed portcullis. Leave the niche, wait in the shade, and pass the gate while it is raised. Use WASD or arrow keys to move, hold right Shift to rewind time, and hold left Shift to advance it, including while moving. The camera is fixed.',
   hints: [

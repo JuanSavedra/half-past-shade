@@ -13,8 +13,6 @@ export const SCREENS_COPY = {
     hint: 'Keyboard and mouse',
   },
   menu: {
-    label: 'Main menu',
-    tagline: 'A shadow climbs toward the sun.',
     play: 'Play',
     levels: 'Castle map',
     options: 'Options',
@@ -53,8 +51,6 @@ export const SCREENS_COPY = {
     hint: 'Hint',
     options: 'Options',
     quitToTitle: 'Title',
-    hudButton: 'Pause',
-    hudButtonLabel: 'Pause ({keys})',
     keyJoin: ' or ',
   },
   bindings: {

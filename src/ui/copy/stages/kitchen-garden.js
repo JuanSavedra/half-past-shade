@@ -3,7 +3,6 @@ export default {
   name: 'Kitchen Garden',
   chapter: 'ISLAND IV · THE INNER GARDENS',
   area: 'Stay in shadow. After sunset, the moon is just as deadly as the sun.',
-  reset: 'Return to shed',
   canvas:
     "A low-poly castle kitchen garden with two dovecotes and a windmill whose sails turn with the hours. Leave the tool shed on the dovecote shadows, outlast the sunset, and follow a sail's moonlit shadow to the cellar hatch. Use WASD or arrow keys to move, hold right Shift to rewind time, and hold left Shift to advance it, including while moving. The camera is fixed.",
   hints: [

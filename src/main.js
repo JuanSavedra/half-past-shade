@@ -133,10 +133,11 @@ function mountGame() {
     },
   });
   const sync = (state, previous) => {
-    background?.setVisible(
+    const backgroundVisible =
       ['boot', 'title', 'profiles', 'profileCreate', 'credits'].includes(state.screen) ||
-        (['options', 'levelSelect'].includes(state.screen) && state.returnTo === 'title'),
-    );
+      (['options', 'levelSelect'].includes(state.screen) && state.returnTo === 'title');
+    background?.setVisible(backgroundVisible);
+    app.setSceneHidden(Boolean(background) && backgroundVisible);
     // Timer-only changes (reunion, the immunity lap) arrive every frame and leave the audio view as is.
     if (
       audioView?.screen !== state.screen ||
