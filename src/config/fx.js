@@ -14,6 +14,7 @@ export const MENU_ATMOSPHERE = {
 };
 
 export const CRUMBLE_FX = {
+  trajectorySeconds: 0.28, // Stretch the original fragment path over the full death duration.
   fragmentCount: 72,
   minSize: 0.08,
   maxSize: 0.2,

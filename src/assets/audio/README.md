@@ -2,8 +2,8 @@
 
 The two UI effects, Footsteps.wav, Next Level.wav, and Game Loop.wav supplied by
 the user are approved, along with the three clock recordings described below.
-Error.wav and Light Switch.wav are also approved. Ambience and other gameplay
-effects remain unregistered.
+Error.wav, Light Switch.wav, Disappear.wav, and Appear.wav are also approved.
+Ambience and other gameplay effects remain unregistered.
 
 `ui/select-click.wav` and `ui/select-hover.wav` are stereo, 44.1 kHz, 16-bit PCM
 WAVs derived from `source/Select Click.wav` and `source/Select Hover.wav`.
@@ -182,3 +182,35 @@ active gameplay) produces no switch sound. Holding Interact does not repeat
 the action. Rewinding over a prior toggle or resetting a stage does not
 synthesize a new manual-interaction event. All sounds use the existing
 SFX/Master controls, with the 5% default master volume retained.
+
+## Death and respawn
+
+`player/disappear.wav` and `player/appear.wav` are stereo 16-bit PCM playback
+copies of the supplied recordings, normalized with constant gain to -20 dBFS
+active RMS (10 ms blocks above -50 dBFS). Their complete timing and stereo
+balance are retained, without compression, looping, or clipping. The original
+24-bit sources are preserved unchanged under `source/`.
+
+| Asset | Sample rate | Duration | Applied gain | Output sample peak |
+| --- | --- | --- | --- | --- |
+| `player/disappear.wav` | 48 kHz | 0.497292 s | +0.587 dB | -6.863 dBFS |
+| `player/appear.wav` | 44.1 kHz | 1.744376 s | +1.327 dB | -5.619 dBFS |
+
+Source SHA-256 hashes:
+
+- Disappear: `2eadfd5ac980e5f8a9794d670fefdce754851ce9f140ec414b9ba809b420caaf`
+- Appear: `82fce5582385551a8278979cad8ec60f115a7f4e3b6e0e783ebb361aa3895189`
+
+The `crumble` cue plays Disappear once on `died`; the `respawn` cue plays
+Appear only on `reset` with `cause: 'death'`. Manual R/pause Restart, stage
+entry, and ordinary menu changes do not play Appear. Existing cue trims,
+ducking, SFX/Master settings, and the 5% default master volume are retained.
+
+`DEATH.durationSeconds` is now 2 seconds of active simulation, with movement
+and the clock frozen until the automatic reset. The original fragment path
+is stretched across that full duration using `CRUMBLE_FX.trajectorySeconds`,
+so fragments continue animating instead of simply waiting for a longer
+timer or flying farther away. Pause freezes the timer and fragment pose;
+resuming does not replay Disappear. The automatic reset restores the start
+and the stage's starting time, then triggers Appear once. Manual restart
+remains immediate. The existing global music stays continuous.

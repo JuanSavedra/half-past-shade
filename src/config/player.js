@@ -9,7 +9,7 @@ export const PLAYER = {
 };
 
 export const DEATH = {
-  durationSeconds: 0.28,
+  durationSeconds: 2,
 };
 
 // Edge danger warning: evenly spaced edge samples at PLAYER.sampleRadiusFactor * PLAYER.radius. Warning only;

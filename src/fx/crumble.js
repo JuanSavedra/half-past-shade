@@ -33,18 +33,19 @@ export function createCrumbleEffects() {
   function update(elapsedSeconds) {
     if (!root.visible) return;
     const progress = THREE.MathUtils.clamp(elapsedSeconds / DEATH.durationSeconds, 0, 1);
+    const motionSeconds = progress * FX.trajectorySeconds;
     for (let index = 0; index < pieces.length; index++) {
       const piece = pieces[index];
       const size = piece.size * (1 - progress) ** 0.7;
       transform.position.set(
-        piece.x + piece.velocityX * elapsedSeconds,
+        piece.x + piece.velocityX * motionSeconds,
         Math.max(
           size / 2 + FX.groundHeight,
-          piece.y + piece.velocityY * elapsedSeconds - (FX.gravity * elapsedSeconds ** 2) / 2,
+          piece.y + piece.velocityY * motionSeconds - (FX.gravity * motionSeconds ** 2) / 2,
         ),
-        piece.z + piece.velocityZ * elapsedSeconds,
+        piece.z + piece.velocityZ * motionSeconds,
       );
-      transform.rotation.set(piece.angle + elapsedSeconds * FX.spinSpeed, piece.angle, elapsedSeconds * FX.spinSpeed);
+      transform.rotation.set(piece.angle + motionSeconds * FX.spinSpeed, piece.angle, motionSeconds * FX.spinSpeed);
       transform.scale.setScalar(size);
       transform.updateMatrix();
       fragments.setMatrixAt(index, transform.matrix);

@@ -199,7 +199,7 @@ describe('sun exposure and death', () => {
 });
 
 describe('death and manual reset', () => {
-  it('restores the complete initial logical state at the end of the short death timer', () => {
+  it('restores the complete initial logical state at the end of the death timer', () => {
     const world = testWorld();
     const initial = createSession(world);
     const away = {
@@ -225,18 +225,29 @@ describe('death and manual reset', () => {
     expect(reset.session).toEqual(createSession(world));
   });
 
-  it.each([30, 144])('completes death in under half a second at %s frames per second', (frameRate) => {
+  it.each([30, 60, 144])('keeps death frozen for at least two seconds at %s frames per second', (frameRate) => {
     const world = testWorld();
     let session = stepSession(exposedSession(world), idleInput, 0, world).session;
     let elapsed = 0;
-    while (session.phase === 'dying' && elapsed < 1) {
-      session = stepSession(session, idleInput, 1 / frameRate, world).session;
+    let resetEvents = 0;
+    while (session.phase === 'dying' && elapsed < DEATH.durationSeconds + 1) {
+      const before = session;
+      const result = stepSession(session, shiftInput, 1 / frameRate, world);
+      resetEvents += result.events.filter((event) => event.type === 'reset' && event.cause === 'death').length;
+      session = result.session;
       elapsed += 1 / frameRate;
+      if (session.phase === 'dying') {
+        expect(session.player).toEqual(before.player);
+        expect(session.clock).toEqual(before.clock);
+        expect(result.events).toEqual([]);
+      }
     }
     expect(session.phase).toBe('alive');
-    expect(elapsed).toBeGreaterThanOrEqual(DEATH.durationSeconds);
+    expect(DEATH.durationSeconds).toBeGreaterThanOrEqual(2);
+    expect(elapsed + 1e-9).toBeGreaterThanOrEqual(2);
+    expect(elapsed + 1e-9).toBeGreaterThanOrEqual(DEATH.durationSeconds);
     expect(elapsed).toBeLessThan(DEATH.durationSeconds + 1 / frameRate + 1e-9);
-    expect(elapsed).toBeLessThan(0.5);
+    expect(resetEvents).toBe(1);
   });
 
   it('ignores negative timer durations and resets after a long frame', () => {

@@ -98,7 +98,8 @@ export function stepSession(session, input, deltaSeconds, world) {
 
   if (session.phase === 'dying') {
     const deathElapsed = session.deathElapsed + delta;
-    if (deathElapsed >= DEATH.durationSeconds) {
+    // Fixed-step sums can land a few floating-point bits below the intended duration.
+    if (deathElapsed + 1e-9 >= DEATH.durationSeconds) {
       return { session: resetSession(session, world), events: [{ type: 'reset', cause: 'death' }] };
     }
     return { session: { ...session, deathElapsed }, events: [] };

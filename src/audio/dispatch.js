@@ -36,7 +36,7 @@ export function mapSessionEvents(events) {
         break;
       case 'reset':
         loop('stopLoop', 'sizzle');
-        play('respawn');
+        if (event.cause === 'death') play('respawn');
         break;
       case 'completed':
         loop('stopLoop', 'sizzle');

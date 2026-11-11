@@ -12,13 +12,14 @@ const view = (screen, returnTo = null) => ({
 describe('session audio commands', () => {
   it.each([
     ['died', 'crumble'],
-    ['reset', 'respawn'],
     ['completed', 'victory'],
   ])('ends danger before %s feedback', (type, cue) => {
     expect(mapSessionEvents([{ type }])).toEqual([stop, play(cue)]);
   });
-  it.each(['restart', 'death'])('maps a %s reset to respawn', (cause) => {
-    expect(mapSessionEvents([{ type: 'reset', cause }])).toEqual([stop, play('respawn')]);
+  it('plays appear only for an automatic death reset, never for manual restart or an unknown cause', () => {
+    expect(mapSessionEvents([{ type: 'reset', cause: 'death' }])).toEqual([stop, play('respawn')]);
+    expect(mapSessionEvents([{ type: 'reset', cause: 'restart' }])).toEqual([stop]);
+    expect(mapSessionEvents([{ type: 'reset' }])).toEqual([stop]);
   });
   it('distinguishes time direction, limit, lamp state, gate, other mechanisms, and pushes', () => {
     expect(
@@ -46,7 +47,7 @@ describe('session audio commands', () => {
     expect(mapSessionEvents(events)).toEqual([play('hourTick'), play('push')]);
   });
   it('uses the final danger-loop intention at its first position in the frame', () => {
-    expect(mapSessionEvents([{ type: 'dangerStarted' }, { type: 'died' }, { type: 'reset' }])).toEqual([
+    expect(mapSessionEvents([{ type: 'dangerStarted' }, { type: 'died' }, { type: 'reset', cause: 'death' }])).toEqual([
       stop,
       play('crumble'),
       play('respawn'),
