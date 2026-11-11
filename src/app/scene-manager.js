@@ -81,6 +81,25 @@ export function createSceneManager(deps) {
       onLoaded?.(current);
       return current;
     },
+    /**
+     * Disposes the current view and builds a new one from the same level, compiled, world, and history objects,
+     * without validating or compiling again (after a lost graphics context). The session is not touched.
+     * @returns {LoadedStage} The same current object with a new view.
+     * @throws {Error} when no stage is loaded; a failing buildView leaves no current stage and rethrows.
+     */
+    rebuildView() {
+      if (!current) throw new Error('No stage loaded');
+      const stage = current;
+      stage.view.dispose();
+      const { levelId, inCampaign, level, compiled, world, history } = stage;
+      try {
+        stage.view = buildView({ levelId, inCampaign, level, compiled, world, history });
+      } catch (error) {
+        current = null;
+        throw error;
+      }
+      return stage;
+    },
     unload,
     get current() {
       return current;
