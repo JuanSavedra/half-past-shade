@@ -7,4 +7,5 @@ export const AUDIO = {
   loopFadeSeconds: 0.08,
   duck: { depthDb: -9, attackSeconds: 0.04, releaseSeconds: 0.5 },
   maxVoicesPerCue: 4,
+  clock: { startRate: 1.5, maxRate: 4, rampSeconds: 2.5, edgeFadeSeconds: 0.01 },
 };

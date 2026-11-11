@@ -94,8 +94,10 @@ export const SCREENS_COPY = {
     shiftMode: 'Time control ({advance} / {rewind})',
     shiftHold: 'Hold',
     shiftToggle: 'Toggle',
-    shiftHoldHint: 'Hold {advance} to advance time or {rewind} to rewind.',
-    shiftToggleHint: 'Tap {advance} or {rewind} to turn time in that direction. Tap the same key again to stop.',
+    shiftHoldHint:
+      'Hold {advance} to advance time or {rewind} to rewind. The first held direction takes priority; release and press the other to switch.',
+    shiftToggleHint:
+      'Tap {advance} or {rewind} to turn time in that direction. Tap the same key again to stop. Release the held direction before switching.',
     audioGroup: 'Sound',
     masterVolume: 'Master volume',
     musicVolume: 'Music',

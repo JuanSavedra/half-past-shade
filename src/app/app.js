@@ -28,6 +28,7 @@ import { createDaylight } from '../world/daylight.js';
 import { createNightSky } from '../world/night-sky.js';
 import { mapSessionEvents } from '../audio/dispatch.js';
 import { mapFootsteps } from '../audio/footsteps.js';
+import { clockAudioDirection } from '../audio/clock.js';
 import { createCreatureModel } from '../player/model.js';
 import { createSplashEffects } from '../fx/splashes.js';
 import { createCrumbleEffects } from '../fx/crumble.js';
@@ -253,6 +254,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
   }
 
   function clearInput() {
+    audio?.setClock(0);
     feedback.reset();
     keyboard.clear();
     gamepad.clear();
@@ -636,6 +638,18 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     const alive = phase !== 'dying';
     const advancingTime = frameRunning && phase === 'alive' && timeMode && !resetThisFrame;
     const hour = hourOf();
+    audio?.setClock(
+      clockAudioDirection(
+        timeDirection,
+        hour,
+        activeWorld.time ?? CLOCK.defaultWindow,
+        frameRunning &&
+          lifecycle.stepping &&
+          phase === 'alive' &&
+          !resetThisFrame &&
+          !hasEvent(frameEvents, EVENT.died),
+      ),
+    );
     const presentationSeconds = frameRunning && lifecycle.stepping ? renderSeconds : 0;
     const reunionProgress =
       lifecycle.state.screen === 'reunion'

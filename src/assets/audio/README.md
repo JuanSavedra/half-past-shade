@@ -1,7 +1,8 @@
 # Audio content
 
 The two UI effects, Footsteps.wav, Next Level.wav, and Game Loop.wav supplied by
-the user are approved. Ambience and other gameplay effects remain unregistered.
+the user are approved, along with the three clock recordings described below.
+Ambience and other gameplay effects remain unregistered.
 
 `ui/select-click.wav` and `ui/select-hover.wav` are stereo, 44.1 kHz, 16-bit PCM
 WAVs derived from `source/Select Click.wav` and `source/Select Hover.wav`.
@@ -101,3 +102,49 @@ effects and release ducking while music keeps its playback position. Muting
 Music or Master also leaves the source running, so restoring volume resumes
 audibility at the current position. Only app disposal/HMR closes the source.
 The browser or operating system may still suspend audio outside app control.
+
+## Layered clock
+
+All three unchanged originals are preserved under `source/`. The playback
+assets use stereo, 44.1 kHz, 16-bit PCM, with 5 ms edge fades and repeated
+sections extracted to avoid loading the originals' two-minute recordings.
+The source spelling `Clock (Paste).wav` is preserved; its cue is `clockPast`.
+
+| Playback asset | Source | Source interval | Applied gain | Output sample peak |
+| --- | --- | --- | --- | --- |
+| `clock/clock-base.wav` | Clock Loop Speed Up.wav | 2–10 s | +1.735 dB | -1.000 dBFS |
+| `clock/clock-future.wav` | Clock (Future).wav | 12–24 s | +6.290 dB | -10.694 dBFS |
+| `clock/clock-past.wav` | Clock (Paste).wav | 12–24 s | +9.514 dB | -3.716 dBFS |
+
+All three share a -26.394 dBFS active RMS target, measured in 10 ms blocks
+above -50 dBFS. This lower reference preserves the base recording's sharp
+transients without clipping or compression. Each layer has a -6 dB cue trim;
+the two-voice mix retains headroom and stays below short UI accents. The
+usual SFX/Master controls and 5% default master volume still apply.
+
+Source SHA-256 hashes:
+
+- Base: `bd9e9caf0be152043c03d7e9d0762b87379f3319c58e349a7d68d61401543072`
+- Future: `94d11f827cf6a9a67fdbb1aab480abf87e8b8b100f55f26f09d9ca7b11933206`
+- Past: `ddca6d6e45c9ffd79f7260682c377a61539853491bb361ce8d321d07a9909442`
+
+The base and exactly one directional layer loop together while the resolved
+clock direction is active. Both voices share a scheduled start. Only the
+base accelerates: playback rate rises linearly from 1.5x to 4x over 2.5 s,
+then stays at 4x. Each new activation or direction switch restarts this audio
+ramp. The overlay retains its original speed. These settings live in
+`AUDIO.clock`; they never change the simulation's fixed 1 hour/second rate.
+
+On stop or direction switch, outgoing clock voices fade to zero over 10 ms
+before an incoming pair starts, so Future and Past never sound together.
+Pause, hidden tabs, input clearing, death, reset, completion, stage loading,
+and a blocked time bound stop the clock mix. Turning back from a bound is
+available immediately. Missing buffers never play a partial pair, and clock
+loading does not delay UI clicks. Global music remains uninterrupted.
+
+Time inputs now use first-held ownership across keyboard, controller, and
+remapped controls in both Hold and Toggle modes. The opposite action is
+ignored until its own release and fresh press; releasing the winning key
+cannot activate a still-held losing key. A simultaneous neutral press with
+no owner is blocked until release. Toggle still retains its latched direction
+after release and allows a fresh opposite tap once the held owner is released.

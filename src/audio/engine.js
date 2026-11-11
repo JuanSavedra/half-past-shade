@@ -14,6 +14,7 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
   let disposed = false;
   let mode = 'running';
   let musicCue = null;
+  let clockDirection = 0;
   let volumes = null;
   let buses = {};
   let duckNode = null;
@@ -77,14 +78,19 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
     else voices.delete(voice.cue);
     if (loops.get(voice.cue) === voice) loops.delete(voice.cue);
   }
-  function stop(voice, fade = true) {
+  function stop(voice, fade = true, fadeSeconds = null) {
     if (voice.ended || voice.stopping) return;
     voice.stopping = true;
     if (loops.get(voice.cue) === voice) loops.delete(voice.cue);
-    const seconds = fade && mode === 'running' && context?.state === 'running' ? config.loopFadeSeconds : 0;
+    const seconds =
+      fade && mode === 'running' && context?.state === 'running' ? (fadeSeconds ?? config.loopFadeSeconds) : 0;
     if (seconds) {
       voice.gain.gain.cancelScheduledValues(context.currentTime);
-      voice.gain.gain.setTargetAtTime(0, context.currentTime, seconds / 3);
+      if (fadeSeconds === null) voice.gain.gain.setTargetAtTime(0, context.currentTime, seconds / 3);
+      else {
+        voice.gain.gain.setValueAtTime(voice.gain.gain.value, context.currentTime);
+        voice.gain.gain.linearRampToValueAtTime(0, context.currentTime + seconds);
+      }
     }
     try {
       voice.source.stop((context?.currentTime ?? 0) + seconds);
@@ -92,7 +98,7 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
       release(voice);
     }
   }
-  function start(cue, loop) {
+  function start(cue, loop, startAt = context.currentTime) {
     const spec = cues[cue];
     const choices = buffers.get(cue);
     // Missing content is dropped, not queued, throttled, ducked, or synthesized.
@@ -110,7 +116,7 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
     gain.connect(buses[spec.bus]);
     source.onended = () => release(voice);
     try {
-      source.start();
+      source.start(startAt);
     } catch {
       release(voice);
       return;
@@ -123,6 +129,7 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
     if (spec.duckSeconds > 0) ducks.push({ start: now, holdSeconds: spec.duckSeconds });
     const playing = active.filter((item) => !item.stopping);
     for (const oldest of playing.slice(0, Math.max(0, playing.length - config.maxVoicesPerCue))) stop(oldest);
+    return voice;
   }
   const engine = {
     get status() {
@@ -200,12 +207,50 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
       if (disposed || next === mode || !['running', 'suspended'].includes(next)) return;
       mode = next;
       if (mode === 'suspended') {
+        engine.setClock(0);
         ducks = [];
         previousDuckDb = 0;
         if (context && duckNode) duckNode.gain.setTargetAtTime(1, context.currentTime, config.smoothingSeconds);
       }
       applyVolumes();
       applyMode();
+    },
+    /** The two clock voices share a start time; directional layers never overlap. */
+    setClock(direction) {
+      if (disposed) return;
+      const selected = direction === 1 ? 'clockFuture' : 'clockPast';
+      const ready =
+        context?.state === 'running' &&
+        mode === 'running' &&
+        buffers.get('clockBase')?.length &&
+        buffers.get(selected)?.length;
+      const next = ready && (direction === 1 || direction === -1) ? direction : 0;
+      if (next === clockDirection) return;
+      for (const cue of ['clockBase', 'clockFuture', 'clockPast']) {
+        const voice = loops.get(cue);
+        if (voice) stop(voice, true, config.clock.edgeFadeSeconds);
+      }
+      clockDirection = 0;
+      if (!next) return;
+      // Outgoing voices reach zero before either incoming voice begins.
+      const startAt = context.currentTime + config.clock.edgeFadeSeconds;
+      const base = start('clockBase', true, startAt);
+      const overlay = start(selected, true, startAt);
+      if (!base || !overlay) {
+        if (base) stop(base, false);
+        if (overlay) stop(overlay, false);
+        return;
+      }
+      base.source.playbackRate.setValueAtTime(config.clock.startRate, startAt);
+      base.source.playbackRate.linearRampToValueAtTime(config.clock.maxRate, startAt + config.clock.rampSeconds);
+      for (const voice of [base, overlay]) {
+        voice.gain.gain.setValueAtTime(0, startAt);
+        voice.gain.gain.linearRampToValueAtTime(
+          dbToGain(cues[voice.cue].gainDb),
+          startAt + config.clock.edgeFadeSeconds,
+        );
+      }
+      clockDirection = next;
     },
     handle(commands) {
       if (disposed) return;
@@ -215,6 +260,7 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
           const voice = loops.get(command.cue);
           if (voice) stop(voice);
         } else if (command.type === 'stopLoops') {
+          engine.setClock(0);
           for (const [cue, voice] of loops) if (cues[cue]?.bus === 'sfx') stop(voice);
         } else if (context?.state === 'running' && mode === 'running') {
           if (command.type === 'play' || command.type === 'startLoop') start(command.cue, command.type === 'startLoop');
@@ -268,6 +314,7 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
       if (disposed) return;
       disposed = true;
       musicCue = null;
+      clockDirection = 0;
       resolveContext(null);
       for (const remove of [...gestureRemovers]) remove();
       for (const list of [...voices.values()])

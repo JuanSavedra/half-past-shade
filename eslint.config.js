@@ -10,6 +10,7 @@ const PURE_MODULES = [
   'src/audio/cues.js',
   'src/audio/dispatch.js',
   'src/audio/footsteps.js',
+  'src/audio/clock.js',
   'src/player/gait.js',
   'src/app/fixed-step.js',
   'src/app/quality.js',

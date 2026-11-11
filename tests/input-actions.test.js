@@ -63,17 +63,88 @@ describe('independent movement and time controls', () => {
     }
   });
 
-  it('freezes time while both Shifts are held and resumes the remaining direction on release', () => {
+  it('keeps a simultaneous press neutral until release instead of activating the remaining Shift', () => {
     const both = resolveActions(raw({ down: ['ShiftRight', 'ShiftLeft', 'KeyD'] }));
     expect(both.timeDirection).toBe(0);
     expect(both.move).toEqual({ x: 1, y: 0 });
     expect(
       resolveActions(raw({ down: ['ShiftRight'] }), DEFAULT_BINDINGS, DEFAULT_INPUT_PREFS, both.memory).timeDirection,
-    ).toBe(-1);
+    ).toBe(0);
     expect(
       resolveActions(raw({ down: ['ShiftLeft'] }), DEFAULT_BINDINGS, DEFAULT_INPUT_PREFS, both.memory).timeDirection,
-    ).toBe(1);
+    ).toBe(0);
     expect(resolveActions(raw(), DEFAULT_BINDINGS, DEFAULT_INPUT_PREFS, both.memory).timeDirection).toBe(0);
+  });
+
+  it.each(['hold', 'toggle'])('keeps the first held direction exclusive in %s mode in either order', (shiftMode) => {
+    for (const [first, second, direction] of [
+      ['ShiftLeft', 'ShiftRight', 1],
+      ['ShiftRight', 'ShiftLeft', -1],
+    ]) {
+      const prefs = { shiftMode };
+      const firstPress = resolveActions(raw({ down: [first], pressed: [first] }), DEFAULT_BINDINGS, prefs);
+      const overlap = resolveActions(
+        raw({ down: [first, second, 'KeyD'], pressed: [second] }),
+        DEFAULT_BINDINGS,
+        prefs,
+        firstPress.memory,
+      );
+      expect(overlap.timeDirection).toBe(direction);
+      expect(overlap.move).toEqual({ x: 1, y: 0 });
+      const repeated = resolveActions(
+        raw({ down: [first, second], pressed: [second] }),
+        DEFAULT_BINDINGS,
+        prefs,
+        overlap.memory,
+      );
+      expect(repeated.timeDirection).toBe(direction);
+      const remaining = resolveActions(raw({ down: [second] }), DEFAULT_BINDINGS, prefs, repeated.memory);
+      expect(remaining.timeDirection).toBe(shiftMode === 'toggle' ? direction : 0);
+      const neutral = resolveActions(raw(), DEFAULT_BINDINGS, prefs, remaining.memory);
+      const fresh = resolveActions(raw({ down: [second], pressed: [second] }), DEFAULT_BINDINGS, prefs, neutral.memory);
+      expect(fresh.timeDirection).toBe(-direction);
+    }
+  });
+
+  it('applies the exclusion to remapped directions and resets it with the input latch', () => {
+    const bindings = createBindings({
+      timeAdvance: [{ device: 'keyboard', code: 'Space' }],
+      timeRewind: [{ device: 'keyboard', code: 'KeyQ' }],
+    });
+    const advance = resolveActions(raw({ down: ['Space'] }), bindings);
+    const both = resolveActions(raw({ down: ['Space', 'KeyQ'] }), bindings, DEFAULT_INPUT_PREFS, advance.memory);
+    expect(both.timeDirection).toBe(1);
+    const remaining = resolveActions(raw({ down: ['KeyQ'] }), bindings, DEFAULT_INPUT_PREFS, both.memory);
+    expect(remaining.timeDirection).toBe(0);
+    const reset = clearActionLatch(remaining.memory);
+    expect(reset).toEqual(createActionMemory());
+    expect(resolveActions(raw({ down: ['KeyQ'] }), bindings, DEFAULT_INPUT_PREFS, reset).timeDirection).toBe(-1);
+  });
+
+  it.each(['hold', 'toggle'])('accepts a genuine release/repress between frames in %s mode', (shiftMode) => {
+    const prefs = { shiftMode };
+    for (const [first, second, direction] of [
+      ['ShiftLeft', 'ShiftRight', 1],
+      ['ShiftRight', 'ShiftLeft', -1],
+    ]) {
+      const owner = resolveActions(raw({ down: [first], pressed: [first] }), DEFAULT_BINDINGS, prefs);
+      const overlap = resolveActions(
+        raw({ down: [first, second], pressed: [second] }),
+        DEFAULT_BINDINGS,
+        prefs,
+        owner.memory,
+      );
+      expect(overlap.timeDirection).toBe(direction);
+      const held = resolveActions(raw({ down: [second] }), DEFAULT_BINDINGS, prefs, overlap.memory);
+      expect(held.timeDirection).toBe(shiftMode === 'hold' ? 0 : direction);
+      const repressed = resolveActions(
+        raw({ down: [second], pressed: [second] }),
+        DEFAULT_BINDINGS,
+        prefs,
+        held.memory,
+      );
+      expect(repressed.timeDirection).toBe(-direction);
+    }
   });
 });
 

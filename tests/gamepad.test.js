@@ -90,6 +90,25 @@ describe('controller input', () => {
       ).timeDirection,
     ).toBe(0);
   });
+  it('keeps the first direction exclusive across controller and keyboard input', () => {
+    let padMemory = readGamepad(pad(), null).memory;
+    const sample = (buttons = {}, keys = []) => {
+      const next = readGamepad(pad(buttons), padMemory);
+      padMemory = next.memory;
+      return { keys: { down: new Set(keys), pressed: new Set() }, gamepad: next.state };
+    };
+    const first = resolveActions(sample({}, ['ShiftLeft']));
+    const overlap = resolveActions(sample({ 6: 1 }, ['ShiftLeft']), DEFAULT_BINDINGS, undefined, first.memory);
+    expect(overlap.timeDirection).toBe(1);
+    const remaining = resolveActions(sample({ 6: 1 }), DEFAULT_BINDINGS, undefined, overlap.memory);
+    expect(remaining.timeDirection).toBe(0);
+    const neutral = resolveActions(sample(), DEFAULT_BINDINGS, undefined, remaining.memory);
+    expect(resolveActions(sample({ 6: 1 }), DEFAULT_BINDINGS, undefined, neutral.memory).timeDirection).toBe(-1);
+    const trigger = resolveActions(sample({ 6: 1 }));
+    const opposite = resolveActions(sample({ 6: 1, 7: 1 }), DEFAULT_BINDINGS, undefined, trigger.memory);
+    expect(opposite.timeDirection).toBe(-1);
+    expect(resolveActions(sample({ 7: 1 }), DEFAULT_BINDINGS, undefined, opposite.memory).timeDirection).toBe(0);
+  });
 });
 describe('controller polling source', () => {
   function fakeBrowser(initialPads = []) {
