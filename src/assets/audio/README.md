@@ -118,8 +118,10 @@ The source spelling `Clock (Paste).wav` is preserved; its cue is `clockPast`.
 
 All three share a -26.394 dBFS active RMS target, measured in 10 ms blocks
 above -50 dBFS. This lower reference preserves the base recording's sharp
-transients without clipping or compression. Each layer has a -6 dB cue trim;
-the two-voice mix retains headroom and stays below short UI accents. The
+transients without clipping or compression. The base has a -4 dB cue trim,
+while Future/Past use -8 dB, bringing the base forward by 2 dB and lowering
+each overlay by 2 dB relative to the initial mix. The two-voice mix retains
+headroom and stays below short UI accents. The
 usual SFX/Master controls and 5% default master volume still apply.
 
 Source SHA-256 hashes:
@@ -132,7 +134,8 @@ The base and exactly one directional layer loop together while the resolved
 clock direction is active. Both voices share a scheduled start. Only the
 base accelerates: playback rate rises linearly from 1.5x to 4x over 2.5 s,
 then stays at 4x. Each new activation or direction switch restarts this audio
-ramp. The overlay retains its original speed. These settings live in
+ramp. Each overlay plays at 0.9x its original speed (10% slower), with no
+acceleration ramp. These settings live in
 `AUDIO.clock`; they never change the simulation's fixed 1 hour/second rate.
 
 On stop or direction switch, outgoing clock voices fade to zero over 10 ms

@@ -243,6 +243,7 @@ export function createAudioEngine({ createContext = browserContext, cues = CUES,
       }
       base.source.playbackRate.setValueAtTime(config.clock.startRate, startAt);
       base.source.playbackRate.linearRampToValueAtTime(config.clock.maxRate, startAt + config.clock.rampSeconds);
+      overlay.source.playbackRate.setValueAtTime(config.clock.overlayRate, startAt);
       for (const voice of [base, overlay]) {
         voice.gain.gain.setValueAtTime(0, startAt);
         voice.gain.gain.linearRampToValueAtTime(

@@ -2,9 +2,9 @@
 /** @import {CueId,CueSpec} from '../types.js' */
 /** Routing metadata only. Audio buffers are supplied separately when content is selected. @type {Readonly<Record<CueId,Readonly<CueSpec>>>} */
 export const CUES = Object.freeze({
-  clockBase: { bus: 'sfx', gainDb: -6, loop: true, duckSeconds: 0, minIntervalSeconds: 0 },
-  clockFuture: { bus: 'sfx', gainDb: -6, loop: true, duckSeconds: 0, minIntervalSeconds: 0 },
-  clockPast: { bus: 'sfx', gainDb: -6, loop: true, duckSeconds: 0, minIntervalSeconds: 0 },
+  clockBase: { bus: 'sfx', gainDb: -4, loop: true, duckSeconds: 0, minIntervalSeconds: 0 },
+  clockFuture: { bus: 'sfx', gainDb: -8, loop: true, duckSeconds: 0, minIntervalSeconds: 0 },
+  clockPast: { bus: 'sfx', gainDb: -8, loop: true, duckSeconds: 0, minIntervalSeconds: 0 },
   gameMusic: { bus: 'music', gainDb: 0, loop: true, duckSeconds: 0, minIntervalSeconds: 0 },
   footstep: { bus: 'sfx', gainDb: 0, loop: false, duckSeconds: 0, minIntervalSeconds: 0 },
   uiHover: { bus: 'sfx', gainDb: 0, loop: false, duckSeconds: 0, minIntervalSeconds: 0 },
