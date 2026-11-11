@@ -4,7 +4,7 @@
  * Presentation-only audio contracts. No sources exist until audio files are registered.
  * @typedef {'master'|'music'|'sfx'|'ambience'} AudioBus
  * @typedef {VolumeSettings} AudioVolumes
- * @typedef {'uiHover'|'uiSelect'|'crumble'|'respawn'|'victory'|'hourTick'|'rewindTick'|'timeLock'|'lampOn'|'lampOff'|'gateMove'|'mechanismMove'|'push'|'sizzle'} CueId
+ * @typedef {'footstep'|'uiHover'|'uiSelect'|'crumble'|'respawn'|'victory'|'hourTick'|'rewindTick'|'timeLock'|'lampOn'|'lampOff'|'gateMove'|'mechanismMove'|'push'|'sizzle'} CueId
  * @typedef {{bus:Exclude<AudioBus,'master'>,gainDb:number,loop:boolean,duckSeconds:number,minIntervalSeconds:number}} CueSpec
  * @typedef {{type:'play'|'startLoop'|'stopLoop',cue:CueId}|{type:'stopLoops'}} AudioCommand
  * @typedef {{screen:string,returnTo:string|null,running:boolean}} AudioFlowView

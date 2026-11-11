@@ -27,6 +27,7 @@ import { buildLevelView } from '../world/scene-builder.js';
 import { createDaylight } from '../world/daylight.js';
 import { createNightSky } from '../world/night-sky.js';
 import { mapSessionEvents } from '../audio/dispatch.js';
+import { mapFootsteps } from '../audio/footsteps.js';
 import { createCreatureModel } from '../player/model.js';
 import { createSplashEffects } from '../fx/splashes.js';
 import { createCrumbleEffects } from '../fx/crumble.js';
@@ -600,6 +601,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     /** @type {import('../types.js').SessionEvent[]} */
     const frameEvents = [];
     let rewindCardShown = false;
+    const previousDistance = session.player.distance;
     for (let i = 0; i < steps; i += 1) {
       const edges = i === 0 ? lifecycle.takeEdges() : { restart: false, interact: false };
       const input = { movement, timeDirection, ...edges };
@@ -666,6 +668,17 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       squash: reducedMotion ? 0 : Math.sin(meetingProgress * Math.PI) * ENDING.reunion.squash,
     });
     creature.update(state, elapsedSeconds, presentationSeconds);
+    audio?.handle(
+      mapFootsteps(
+        previousDistance,
+        state,
+        frameRunning &&
+          lifecycle.stepping &&
+          phase === 'alive' &&
+          !resetThisFrame &&
+          !hasEvent(frameEvents, EVENT.died),
+      ),
+    );
     splashEffects.update(state, presentationSeconds, alive);
     crumbleEffects.update(deathElapsed);
     hud.update({ session, hour, advancingTime, events: frameEvents, hints: stageHints.port.get().view, rewindPrompt });

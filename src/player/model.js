@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { PLAYER, VIEW, ENDING } from '../config.js';
+import { walkPhase } from './gait.js';
 
 export function createCreatureModel() {
   const root = new THREE.Group();
@@ -118,7 +119,7 @@ export function createCreatureModel() {
         state.moving ? VIEW.armRaiseRate : VIEW.armLowerRate,
         deltaSeconds,
       );
-      const stride = (state.distance / PLAYER.speed) * VIEW.walkFrequency;
+      const stride = walkPhase(state.distance);
       const hop = Math.abs(Math.sin(stride));
       const breathe = Math.sin(elapsedSeconds * 2.7);
       const bounce = hop * walkAmount;
