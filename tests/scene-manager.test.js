@@ -135,3 +135,77 @@ describe('scene manager', () => {
     expect(manager.load('first-shade').levelId).toBe('first-shade');
   });
 });
+
+describe('scene manager view rebuild', () => {
+  function counting({ failRebuild = false } = {}) {
+    const calls = { validate: 0, compile: 0, build: 0 };
+    const views = [];
+    const manager = createSceneManager({
+      registry,
+      previousStageIds: (id) => previousStageIds(levelRegistry.order, id),
+      validateLevel(level) {
+        calls.validate += 1;
+        return validateLevel(level);
+      },
+      compileLevel(level) {
+        calls.compile += 1;
+        return compileLevel(level);
+      },
+      buildView(stage) {
+        calls.build += 1;
+        if (failRebuild && calls.build > 1) throw new Error('rebuild failed');
+        const view = {
+          stage,
+          disposals: 0,
+          dispose() {
+            view.disposals += 1;
+          },
+        };
+        views.push(view);
+        return view;
+      },
+    });
+    return { manager, calls, views };
+  }
+
+  it('rebuildView disposes the old view once and keeps level, compiled, world, and history', () => {
+    const { manager, views } = counting();
+    const stage = manager.load('gatehouse');
+    const { level, compiled, world, history } = stage;
+    const rebuilt = manager.rebuildView();
+    expect(rebuilt).toBe(stage);
+    expect(manager.current).toBe(stage);
+    expect(views.map((view) => view.disposals)).toEqual([1, 0]);
+    expect(rebuilt.view).toBe(views[1]);
+    expect(rebuilt).toMatchObject({ level, compiled, world, history, levelId: 'gatehouse', inCampaign: true });
+    expect(rebuilt.history).toBe(history);
+    expect(views[1].stage.world).toBe(world);
+    expect(views[1].stage.history).toBe(history);
+  });
+
+  it('rebuildView does not validate or compile again', () => {
+    const { manager, calls } = counting();
+    manager.load('gatehouse');
+    const loaded = { ...calls };
+    manager.rebuildView();
+    manager.rebuildView();
+    expect(calls).toEqual({ ...loaded, build: loaded.build + 2 });
+  });
+
+  it('rebuildView throws when no stage is loaded', () => {
+    const { manager, calls } = counting();
+    expect(() => manager.rebuildView()).toThrow('No stage loaded');
+    manager.load('first-shade');
+    manager.unload();
+    expect(() => manager.rebuildView()).toThrow('No stage loaded');
+    expect(calls.build).toBe(1);
+  });
+
+  it('rebuildView clears the current stage when buildView throws', () => {
+    const { manager, views } = counting({ failRebuild: true });
+    manager.load('first-shade');
+    expect(() => manager.rebuildView()).toThrow('rebuild failed');
+    expect(manager.current).toBeNull();
+    expect(views[0].disposals).toBe(1);
+  });
+});

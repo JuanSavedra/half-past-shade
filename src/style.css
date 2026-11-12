@@ -503,11 +503,34 @@ kbd {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.render-error {
+.dev-error {
   position: absolute;
   inset: 40% 10% auto;
   color: #4b3339;
+  text-align: left;
+  white-space: pre-wrap;
+}
+/* Shown while a lost WebGL context is being restored: above the screens and curtain, below the fatal screen. */
+.graphics-notice {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  z-index: 45;
+  max-width: calc(100% - 32px);
+  padding: 8px 16px;
+  border: 1px solid #b99a71;
+  border-radius: 6px;
+  color: var(--ink);
+  background: #f8e2bf;
+  box-shadow: 0 2px 8px #4b333933;
+  font:
+    600 13px/1.3 'Trebuchet MS',
+    sans-serif;
   text-align: center;
+  transform: translateX(-50%);
+}
+.graphics-notice[hidden] {
+  display: none;
 }
 .visually-hidden {
   position: absolute;
@@ -699,11 +722,6 @@ kbd {
     top: 18px;
   }
 }
-pre.render-error {
-  text-align: left;
-  white-space: pre-wrap;
-}
-
 .screen[data-screen='reunion'] {
   background: none;
   pointer-events: none;

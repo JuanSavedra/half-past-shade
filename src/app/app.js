@@ -43,6 +43,15 @@ import { createAnnouncer } from '../ui/announcer.js';
 import { stageCard, stageCardText } from '../ui/stage-card.js';
 import { COPY } from '../ui/copy.js';
 import { createStageLifecycle } from './stage-lifecycle.js';
+import {
+  createGraphicsRecovery,
+  isGraphicsReady,
+  pauseEventForContextLoss,
+  reduceGraphicsRecovery,
+} from './graphics-recovery.js';
+import { fatalCopyKey } from './fatal.js';
+import { createGraphicsNotice } from '../ui/graphics-notice.js';
+import { mountFatal } from '../ui/screens/fatal.js';
 import { createDebugOverlay } from '../debug/overlay.js';
 import { createPerfProbe } from '../debug/perf-probe.js';
 import { formatDevHour, parseDevParams, resolveDevHour } from '../dev/params.js';
@@ -70,20 +79,16 @@ import { parseLevelUpdate } from '../dev/level-update.js';
  *   bootstrap; stage completions are recorded in its active profile.
  */
 export function createApp(canvas, { saveStore, settingsService, hasScreenView, audio }) {
+  /** @type {HTMLElement[]} */
   const messages = [];
-  function showMessage(text, tag = 'p') {
-    const message = document.createElement(tag);
-    message.className = 'render-error';
-    message.textContent = text;
-    document.body.append(message);
-    messages.push(message);
-  }
 
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true });
   } catch (error) {
-    showMessage(COPY.noWebGL);
+    // The flow and the screen host never start without a renderer, so the fatal screen is mounted directly.
+    canvas.inert = true;
+    mountFatal(document.querySelector('#ui-root') ?? document.body, { message: COPY[fatalCopyKey('webgl')] });
     throw error;
   }
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -99,7 +104,11 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     try {
       for (const id of levelRegistry.allIds) assertValidLevel(levelRegistry.getLevel(id));
     } catch (error) {
-      showMessage(error instanceof Error ? error.message : String(error), 'pre');
+      const message = document.createElement('pre');
+      message.className = 'dev-error';
+      message.textContent = error instanceof Error ? error.message : String(error);
+      document.body.append(message);
+      messages.push(message);
       console.error(error);
       renderer.dispose();
       throw error;
@@ -201,15 +210,18 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
   };
   let stageHints = null;
   let rewindPrompt = null;
+  // True while a lost graphics context rebuilds the current view: the stage attempt (and its hints) carries over.
+  let rebuildingView = false;
   const sceneManager = createSceneManager({
     registry: managerRegistry,
     previousStageIds: (levelId) => previousStageIds(levelRegistry.order, levelId),
     validateLevel,
     compileLevel,
     buildView(stage) {
+      const kept = rebuildingView ? stageHints : null;
       stageHints = null;
       // An attempt belongs to a loaded stage, independently of world resets and saved progress.
-      const attempt = createStageHints(stage.levelId, hintDeps);
+      const attempt = kept ?? createStageHints(stage.levelId, hintDeps);
       const view = buildLevelView(stage, {
         reducedMotion,
         scene,
@@ -523,6 +535,80 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     },
   });
 
+  // Lost WebGL context: the simulation, flow timers, stage loader, and drawing stay frozen until the browser restores
+  // the context; then the stage view is rebuilt over the same session. Too long or too many losses go fatal.
+  let recovery = createGraphicsRecovery();
+  const graphicsNotice = createGraphicsNotice(document.body, COPY.graphicsRestoring);
+
+  /** @param {import('./graphics-recovery.js').GraphicsRecoveryEvent} event */
+  function applyRecovery(event) {
+    const result = reduceGraphicsRecovery(recovery, event);
+    recovery = result.state;
+    for (const effect of result.effects) {
+      if (effect.type === 'suspend') {
+        clearInput();
+        resetFrameTiming();
+        graphicsNotice.show();
+        const pause = pauseEventForContextLoss(lifecycle.state);
+        if (pause) lifecycle.dispatch(pause);
+      } else if (effect.type === 'rebuild') {
+        try {
+          rebuildStageView();
+        } catch (error) {
+          console.error(error);
+          applyRecovery({ type: 'rebuildFailed' });
+        }
+      } else if (effect.type === 'fail') {
+        // Stop the loop before the flow reacts, so no frame draws or steps under the fatal screen.
+        renderer.setAnimationLoop(null);
+        clearInput();
+        graphicsNotice.hide();
+        lifecycle.dispatch({ type: 'fatal', reason: effect.reason });
+      }
+    }
+  }
+
+  /** Rebuilds the stage view for a restored context; persistent objects are uploaded again by three.js. */
+  function rebuildStageView() {
+    const stage = current();
+    if (stage && session) {
+      rebuildingView = true;
+      try {
+        sceneManager.rebuildView();
+      } finally {
+        rebuildingView = false;
+      }
+      const { view } = stage;
+      view.cameraRig.resize(...viewportSize());
+      view.cameraRig.snap(session.player);
+      // The ending presentation lives in the view: restart it where the flow is.
+      const lapActive = activeWorld !== stage.world;
+      if (view.ending && (lapActive || lifecycle.state.screen === 'reunion')) {
+        view.ending.startReunion(session.player);
+        if (lapActive) view.ending.startLap();
+      }
+      daylight.update(session.lighting);
+      view.update({ session, deltaSeconds: 0, instant: true, shadowStyle, exit: activeWorld.exit });
+      nightSky.update(session.lighting, camera, daylight.skyColor);
+    }
+    resize();
+    precompile();
+    resetFrameTiming();
+    clearInput();
+    graphicsNotice.hide();
+  }
+
+  /** @param {Event} event */
+  function onContextLost(event) {
+    // Required for the browser to try restoring the context.
+    event.preventDefault();
+    applyRecovery({ type: 'lost' });
+  }
+
+  function onContextRestored() {
+    applyRecovery({ type: 'restored' });
+  }
+
   const FEEDBACK_SCREENS = ['victory', 'reunion'];
 
   /** @param {AppFrame} frame */
@@ -542,6 +628,11 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
   function frame(time) {
     const rawSeconds = previousTime === undefined ? 0 : (time - previousTime) / 1000;
     previousTime = time;
+    if (!isGraphicsReady(recovery)) {
+      // Only visible frames count toward the restore timeout; nothing reads input, steps, ticks, or draws.
+      applyRecovery({ type: 'tick', seconds: rawSeconds });
+      return;
+    }
     frameBody(rawSeconds);
     perfProbe?.frame(rawSeconds * 1000, quality, current()?.levelId ?? '-');
   }
@@ -807,6 +898,9 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
         }),
         // Manual save checks, e.g. save.store.update((s, now) => save.progress.createProfile(s, 0, '', now)).
         save: { store: saveStore, progress },
+        // Simulated context loss and restore for the recovery path.
+        loseContext: () => renderer.forceContextLoss(),
+        restoreContext: () => renderer.forceContextRestore(),
       }
     : null;
 
@@ -818,6 +912,8 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       window.addEventListener('blur', resetFrameTiming);
       window.addEventListener('focus', resetFrameTiming);
       document.addEventListener('visibilitychange', onVisibilityChange);
+      canvas.addEventListener('webglcontextlost', onContextLost);
+      canvas.addEventListener('webglcontextrestored', onContextRestored);
       if (devTools) globalThis.__halfPastShade = devTools;
       resize();
       // The first island is a frozen backdrop until the click-to-play gesture and the title's Play action.
@@ -881,6 +977,9 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       window.removeEventListener('blur', resetFrameTiming);
       window.removeEventListener('focus', resetFrameTiming);
       document.removeEventListener('visibilitychange', onVisibilityChange);
+      canvas.removeEventListener('webglcontextlost', onContextLost);
+      canvas.removeEventListener('webglcontextrestored', onContextRestored);
+      graphicsNotice.dispose();
       if (devTools && globalThis.__halfPastShade === devTools) delete globalThis.__halfPastShade;
       lifecycle.dispose();
       frameListeners.clear();

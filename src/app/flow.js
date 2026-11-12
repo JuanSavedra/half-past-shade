@@ -5,9 +5,10 @@
 import { FLOW } from '../config.js';
 import { firstStageId, nextStageId } from '../game/campaign.js';
 import { isSlotIndex } from '../save/schema.js';
+import { FATAL_REASONS } from './fatal.js';
 
 /**
- * @import { AnnounceKey, FatalReason, FlowContext, FlowEffect, FlowEvent, FlowResult, FlowScreen,
+ * @import { AnnounceKey, FlowContext, FlowEffect, FlowEvent, FlowResult, FlowScreen,
  *   FlowState } from '../types.js'
  */
 
@@ -34,9 +35,6 @@ export const TIMED_SCREENS = Object.freeze(['transition', 'reunion']);
 
 /** Screens whose state advances with `tick`; every other screen returns the same state for it. @type {readonly FlowScreen[]} */
 export const TICKING_SCREENS = Object.freeze([...TIMED_SCREENS, 'immunityLap']);
-
-/** @type {readonly FatalReason[]} */
-const FATAL_REASONS = Object.freeze(['webgl', 'contextLost', 'stageLoad']);
 
 /** Entering these screens clears returnTo, resumeTo, and confirm. @type {readonly FlowScreen[]} */
 const CLEARING_SCREENS = Object.freeze(['transition', 'title', 'credits']);
