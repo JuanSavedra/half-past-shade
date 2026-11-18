@@ -75,11 +75,16 @@
   flex-direction: column;
   min-height: 0;
   min-width: 0;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-color: #b28568 #f7dfbd;
+  scrollbar-width: thin;
 }
 .options-tabs {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
+  flex-shrink: 0;
   gap: 8px;
 }
 .options-tabs .options-tab {
@@ -97,6 +102,10 @@
   font-size: 21px;
   text-align: left;
 }
+.options-tab > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .options-tab .screen-ornament {
   flex: 0 0 26px;
   width: 26px;
@@ -112,8 +121,11 @@
   background: linear-gradient(120deg, #86404e, #71343f);
   border-color: #8a4e41;
   box-shadow:
-    inset 0 0 0 2px #f9d49b,
-    0 0 0 2px #bd8a5f;
+    inset 0 0 0 1px #bd8a5f,
+    inset 0 0 0 3px #f9d49b;
+}
+.options-panel .menu-button:is(:hover:where(html[data-ui-pointer='mouse'] *), [data-ui-focus]) {
+  outline-offset: -4px;
 }
 .options-tab[aria-selected='true'] .screen-ornament {
   color: #f9d18d;
@@ -371,7 +383,6 @@
   .options-tabs {
     display: flex;
     overflow-x: auto;
-    padding: 3px;
   }
   .options-tabs .options-tab {
     flex: 0 0 auto;
