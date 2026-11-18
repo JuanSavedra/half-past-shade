@@ -5,6 +5,7 @@ import { SETTINGS, CRT } from '../../../config.js';
 import { resolveCrtEnabled } from '../../../fx/crt-settings.js';
 import { mountRemapping } from '../remapping.js';
 import { applyBindingOverrides } from '../../../input/bindings.js';
+import { LANGUAGE_NAMES, LOCALES } from '../../../i18n.js';
 
 export const screens = ['options'];
 export const presentation = { hud: 'hidden' };
@@ -18,6 +19,7 @@ export function mount(root, props, api) {
   const radios = new Map();
   const sliders = new Map();
   const switches = new Map();
+  const languages = new Map();
   const categories = Object.keys(copy.tabs);
   const tabs = new Map();
   const pages = new Map();
@@ -104,6 +106,24 @@ export function mount(root, props, api) {
   function button(attrs, label) {
     return h('button', { type: 'button', class: 'menu-button', ...attrs }, label);
   }
+
+  const languageField = fieldset(copy.language, 'general');
+  const languageGroup = h('div', {
+    role: 'radiogroup',
+    class: 'option-languages',
+    'aria-label': copy.language,
+  });
+  for (const locale of LOCALES) {
+    const control = button(
+      { role: 'radio', lang: locale, dataset: { focusKey: `locale-${locale}` } },
+      LANGUAGE_NAMES[locale],
+    );
+    listen(control, 'click', () => service.update({ locale }));
+    languages.set(locale, control);
+    languageGroup.append(control);
+  }
+  languageField.append(languageGroup);
+  row('locale', languageGroup, () => languages.get(service.get().locale));
 
   if (SETTINGS.rows.shiftMode) {
     const field = fieldset(copy.controlsGroup, 'controls');
@@ -206,6 +226,11 @@ export function mount(root, props, api) {
   function render() {
     currentProps = { ...currentProps, bindings: applyBindingOverrides(service.get().bindings) };
     const settings = service.get();
+    for (const [locale, control] of languages) {
+      const selected = locale === settings.locale;
+      control.setAttribute('aria-checked', String(selected));
+      control.tabIndex = selected ? 0 : -1;
+    }
     if (radioGroup) {
       const label = (action) => {
         const binding = currentProps.bindings[action].find((entry) => entry.device === 'keyboard');
@@ -275,6 +300,7 @@ export function mount(root, props, api) {
     if (
       nav.horizontal < 0 &&
       !radioGroup?.contains(document.activeElement) &&
+      !languageGroup.contains(document.activeElement) &&
       !document.activeElement.closest('.remapping') &&
       !(document.activeElement instanceof HTMLInputElement)
     ) {
@@ -296,6 +322,11 @@ export function mount(root, props, api) {
     if (nav.horizontal && radioGroup?.contains(document.activeElement)) {
       service.update({ shiftMode: service.get().shiftMode === 'hold' ? 'toggle' : 'hold' });
       radios.get(service.get().shiftMode).focus({ preventScroll: true });
+      return true;
+    }
+    if (nav.horizontal && languageGroup.contains(document.activeElement)) {
+      const index = LOCALES.indexOf(service.get().locale);
+      service.update({ locale: LOCALES[(index + nav.horizontal + LOCALES.length) % LOCALES.length] });
       return true;
     }
     return false;
@@ -334,11 +365,13 @@ export function mount(root, props, api) {
 
   const unsubscribe = service.subscribe(render);
   render();
-  const remembered = props.focusKey?.startsWith('shift-')
-    ? 'shift'
-    : props.focusKey?.startsWith('binding-')
-      ? 'bindings'
-      : props.focusKey;
+  const remembered = props.focusKey?.startsWith('locale-')
+    ? 'locale'
+    : props.focusKey?.startsWith('shift-')
+      ? 'shift'
+      : props.focusKey?.startsWith('binding-')
+        ? 'bindings'
+        : props.focusKey;
   const rememberedRow = rows.find((item) => item.key === remembered);
   const rememberedTab = remembered?.startsWith('tab-') ? remembered.slice(4) : rememberedRow?.category;
   selectTab(categories.includes(rememberedTab) ? rememberedTab : 'general', false);

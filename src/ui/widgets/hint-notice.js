@@ -5,6 +5,7 @@ export const hintNoticeWidget = {
   id: 'hint-notice',
   mount(container, ctx) {
     if (!ctx.stageCopy.hints?.length || !ctx.hintsPort) return null;
+    const label = h('span', {}, COPY.hints.available);
     const button = h(
       'button',
       {
@@ -15,7 +16,7 @@ export const hintNoticeWidget = {
         'aria-label': COPY.hints.openHint,
       },
       ornament('castleMark'),
-      h('span', {}, COPY.hints.available),
+      label,
     );
     const live = ctx.announce ? null : h('span', { class: 'visually-hidden', 'aria-live': 'polite' });
     container.append(button);
@@ -27,6 +28,10 @@ export const hintNoticeWidget = {
     button.addEventListener('click', onClick);
     let visible = false;
     return {
+      refreshCopy() {
+        button.setAttribute('aria-label', COPY.hints.openHint);
+        label.textContent = COPY.hints.available;
+      },
       update(frame) {
         const next = Boolean(
           frame.hints?.offered && frame.session.phase === 'alive' && ctx.hintsPort.isNoticeEnabled(),

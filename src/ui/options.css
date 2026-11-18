@@ -179,6 +179,21 @@
   color: #946b58;
   font-size: 15px;
 }
+.option-languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.option-languages .menu-button {
+  flex: 1 1 140px;
+  min-width: 0;
+  font-size: 18px;
+}
+.option-languages [aria-checked='true'] {
+  background: linear-gradient(120deg, #86404e, #71343f);
+  color: #ffe4b0;
+  border-color: #8a4e41;
+}
 .options-page .remapping > .option-hint:empty {
   display: none;
 }

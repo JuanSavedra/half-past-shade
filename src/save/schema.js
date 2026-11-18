@@ -3,6 +3,7 @@
 // Sanitization never throws and always returns a valid SaveData. Output objects are built field by field and
 // dynamic keys must match a pattern, so `__proto__` and other unexpected keys are never copied.
 import { SETTINGS_DEFAULTS } from '../config.js';
+import { resolveLocale } from '../i18n.js';
 import { BINDING_ACTIONS, DEFAULT_INPUT_PREFS } from '../input/bindings.js';
 
 /** @import { Profile, SaveData, Settings, SlotIndex, StageRecord } from '../types.js' */
@@ -49,6 +50,7 @@ function deepFreeze(value) {
 
 /** @type {Readonly<Settings>} */
 export const DEFAULT_SETTINGS = deepFreeze({
+  locale: resolveLocale(SETTINGS_DEFAULTS.locale),
   shiftMode: DEFAULT_INPUT_PREFS.shiftMode,
   volumes: { ...SETTINGS_DEFAULTS.volumes },
   highContrast: SETTINGS_DEFAULTS.highContrast,
@@ -256,6 +258,7 @@ export function sanitizeSettings(raw) {
     if (typeof value === 'number' && Number.isFinite(value)) volumes[key] = Math.min(1, Math.max(0, value));
   }
   return {
+    locale: resolveLocale(source.locale),
     shiftMode:
       source.shiftMode === 'hold' || source.shiftMode === 'toggle' ? source.shiftMode : DEFAULT_SETTINGS.shiftMode,
     volumes,

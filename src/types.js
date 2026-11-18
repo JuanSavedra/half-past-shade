@@ -555,6 +555,7 @@
  * @property {number} sfx 0..1
  * @property {number} ambience 0..1
  * @typedef {object} Settings Per device, not per profile.
+ * @property {'en-US' | 'pt-BR' | 'es'} locale
  * @property {'hold' | 'toggle'} shiftMode
  * @property {VolumeSettings} volumes
  * @property {boolean} highContrast

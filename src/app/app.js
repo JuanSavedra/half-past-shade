@@ -941,6 +941,11 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       return current()?.levelId ?? null;
     },
     getHintsPort: () => stageHints?.port ?? null,
+    refreshCopy() {
+      hud.refreshCopy();
+      feedback.invalidateLabel();
+      graphicsNotice.setText(COPY.graphicsRestoring);
+    },
     flow: lifecycle,
     getBindings: () => bindings,
     onBindingsChange(listener) {

@@ -8,10 +8,10 @@ import { profileIdOf, slotOfProfileId } from '../../../app/save-effects.js';
 export const screens = ['profiles'];
 export const presentation = { hud: 'hidden' };
 const format = (template, values) => template.replace(/\{(\w+)\}/g, (_, key) => String(values[key]));
-const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' });
 
 export function mount(root, props, api) {
   const copy = props.copy.profile;
+  const dateFormat = new Intl.DateTimeFormat(props.copy.locale, { dateStyle: 'medium' });
   const list = h('ol', { class: 'profile-slots' });
   const notice = h('p', { class: 'save-notice', role: 'status' });
   const panel = h(

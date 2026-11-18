@@ -217,6 +217,7 @@ export function getFlag(profile, flag) {
  * @returns {boolean}
  */
 function sameSettings(a, b) {
+  if (a.locale !== b.locale) return false;
   if (a.shiftMode !== b.shiftMode || a.highContrast !== b.highContrast) return false;
   if (a.crt !== b.crt || a.hintNotice !== b.hintNotice) return false;
   for (const key of /** @type {(keyof VolumeSettings)[]} */ (Object.keys(a.volumes))) {
