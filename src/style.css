@@ -367,35 +367,49 @@ h1 {
   filter: drop-shadow(0 0 9px #ffcb7d88) drop-shadow(0 4px 5px #34202f66);
 }
 
-.hint-notice {
+.hint-button {
   position: absolute;
-  top: 136px;
-  left: 50%;
-  transform: translateX(-50%);
+  right: 24px;
+  bottom: 24px;
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 12px;
+  gap: 10px;
+  max-width: calc(100% - 48px);
+  min-height: 48px;
+  padding: 10px 16px;
   border: 1px solid #a47a59;
-  border-radius: 16px;
+  border-radius: 18px 6px;
   color: #634333;
   background: #f4dfbd;
+  box-shadow:
+    inset 0 0 0 2px #fff0cf,
+    0 3px 12px #30203440;
   font: inherit;
-  font-size: 12px;
+  font-size: 16px;
   cursor: pointer;
   pointer-events: auto;
 }
-.hint-notice[hidden] {
+.hint-button[hidden],
+.hint-button kbd[hidden] {
   display: none;
 }
-.hint-notice .screen-ornament {
+.hint-button .screen-ornament {
   display: flex;
   width: 16px;
   margin: 0;
 }
-.hint-notice svg {
+.hint-button svg {
   width: 16px;
   height: 16px;
+}
+.hint-button[data-offered='true'] {
+  color: var(--wine);
+  border-color: var(--wine);
+}
+.hint-button:is(:hover:where(html[data-ui-pointer='mouse'] *), [data-ui-focus]) {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  background: #fff0cf;
 }
 .hint-card {
   max-height: 75vh;
@@ -420,16 +434,10 @@ h1 {
 }
 
 @media (max-width: 720px) {
-  .hint-notice {
-    top: 178px;
+  .hint-button {
+    bottom: 12px;
     right: 12px;
-    left: auto;
-    transform: none;
-  }
-}
-@media (min-width: 721px) and (max-height: 600px) {
-  .hint-notice {
-    top: 110px;
+    max-width: calc(100% - 24px);
   }
 }
 
@@ -739,9 +747,6 @@ kbd {
   bottom: 18px;
   right: 18px;
   pointer-events: auto;
-}
-.hud[data-ending-mode='lap'] .hint-notice {
-  display: none;
 }
 
 #ui-root {

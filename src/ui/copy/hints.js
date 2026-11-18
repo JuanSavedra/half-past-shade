@@ -1,7 +1,7 @@
 // Progressive hint interface text.
 export const HINTS_COPY = {
   available: 'Hint available',
-  availableAria: 'Hint available. Pause to read it.',
+  availableAria: 'Hint available. Open Hint to read it.',
   openHint: 'Open hint',
   title: 'Hint',
   intro: 'Need a little guidance for this stage?',

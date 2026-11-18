@@ -169,11 +169,12 @@ function mountGame() {
     host.render(app.flow.state);
   });
   const unsubscribe = app.flow.subscribe(sync);
-  const offFrame = app.onFrame(({ raw, running, deltaSeconds, pausePressed, gamepadDisconnected }) => {
+  const offFrame = app.onFrame(({ raw, running, deltaSeconds, pausePressed, hintPressed, gamepadDisconnected }) => {
     pausedSeconds = trackPausedSeconds(pausedSeconds, app.flow.state.screen, deltaSeconds);
     if (running) {
       menuMemory = createMenuMemory();
-      if (pausePressed || gamepadDisconnected) requestPause();
+      if (hintPressed) app.flow.dispatch({ type: 'hint' });
+      else if (pausePressed || gamepadDisconnected) requestPause();
     } else {
       const menu = resolveMenuActions(raw.gamepad, menuMemory, deltaSeconds);
       menuMemory = menu.memory;

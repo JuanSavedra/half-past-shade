@@ -1,7 +1,7 @@
 // @ts-check
 
 /**
- * @typedef {'moveUp'|'moveDown'|'moveLeft'|'moveRight'|'timeAdvance'|'timeRewind'|'interact'|'restart'|'pause'|'debug'} BindingAction
+ * @typedef {'moveUp'|'moveDown'|'moveLeft'|'moveRight'|'timeAdvance'|'timeRewind'|'interact'|'restart'|'pause'|'hint'|'debug'} BindingAction
  * @typedef {{ device: 'keyboard', code: string }
  *         | { device: 'gamepad', button: number }
  *         | { device: 'gamepad', axis: number, direction: -1 | 1 }} Binding
@@ -20,6 +20,7 @@ export const BINDING_ACTIONS = Object.freeze([
   'interact',
   'restart',
   'pause',
+  'hint',
   'debug',
 ]);
 
@@ -34,6 +35,7 @@ const DEFAULT_KEY_CODES = {
   interact: ['KeyE'],
   restart: ['KeyR'],
   pause: ['Escape', 'KeyP'],
+  hint: ['KeyH'],
   debug: ['F1'],
 };
 
@@ -66,6 +68,7 @@ const DEFAULT_PAD_BINDINGS = {
   interact: [{ device: 'gamepad', button: 0 }],
   restart: [{ device: 'gamepad', button: 8 }],
   pause: [{ device: 'gamepad', button: 9 }],
+  hint: [{ device: 'gamepad', button: 3 }],
 };
 
 /**

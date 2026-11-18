@@ -433,6 +433,7 @@
  * @property {boolean} interact
  * @property {boolean} restart
  * @property {boolean} pause
+ * @property {boolean} hint
  * @property {boolean} debug
  */
 

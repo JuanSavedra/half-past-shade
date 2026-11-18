@@ -36,7 +36,7 @@ export function mount(root, props, api) {
     heading.textContent = copy.heading;
     menu.element.hidden = false;
     panel.setAttribute('aria-labelledby', 'pause-heading');
-    menu.element.querySelector('[data-focus-key="hint"]')?.focus({ preventScroll: true });
+    menu.element.querySelector('[data-focus-key="resume"]')?.focus({ preventScroll: true });
   }
   function openCard() {
     if (!currentProps.hints || card) return;
@@ -64,13 +64,7 @@ export function mount(root, props, api) {
   let signature = '';
   function update(next) {
     currentProps = next;
-    const keys = [
-      'resume',
-      'restart',
-      ...(next.hints ? ['hint'] : []),
-      ...(next.hasView('options') ? ['options'] : []),
-      'quitToTitle',
-    ];
+    const keys = ['resume', 'restart', ...(next.hasView('options') ? ['options'] : []), 'quitToTitle'];
     if (signature === keys.join(',')) return;
     const focusKey = menu?.element.querySelector(':focus')?.dataset.focusKey ?? next.focusKey;
     menu?.dispose();
@@ -86,7 +80,7 @@ export function mount(root, props, api) {
         key,
         label: [ornament('creditsLaurel'), h('span', {}, copy[key]), ornament('creditsLaurel')],
         ariaLabel: copy[key],
-        onActivate: () => (key === 'hint' ? openCard() : api.dispatch({ type: events[key] })),
+        onActivate: () => api.dispatch({ type: events[key] }),
       })),
       { focusKey },
     );

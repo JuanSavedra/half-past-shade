@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CLOCK, FLOW, QUALITY, VIEW, SIM, CRT, ENDING } from '../config.js';
 import { resetAccumulator } from './fixed-step.js';
-import { frameSteps, pauseRequestFor } from './pause.js';
+import { frameSteps } from './pause.js';
 import { createQualityState, holdQuality, parseQualityMode, sampleFrame } from './quality.js';
 import { createSceneManager, LevelLoadError } from './scene-manager.js';
 import { disposeObject3D } from './dispose.js';
@@ -65,7 +65,7 @@ import { parseLevelUpdate } from '../dev/level-update.js';
 
 /**
  * @typedef {{ deltaSeconds: number, raw: import('../input/actions.js').RawInputState,
- *   running: boolean, pausePressed: boolean, gamepadDisconnected: boolean }} AppFrame
+ *   running: boolean, pausePressed: boolean, hintPressed: boolean, gamepadDisconnected: boolean }} AppFrame
  */
 
 /**
@@ -228,13 +228,11 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
         camera,
         hud,
         hintsPort: attempt.port,
-        requestPause() {
-          // Same guarded path as the pause key.
-          const event = pauseRequestFor(lifecycle.state);
-          if (event) lifecycle.dispatch(event);
+        requestHint() {
+          lifecycle.dispatch({ type: 'hint' });
         },
         announce: announcer.say,
-        getControls: () => ({ bindings, shiftMode: prefs.shiftMode }),
+        getControls: () => ({ bindings, shiftMode: prefs.shiftMode, inputDevice }),
         onControlsChange: (listener) =>
           settingsService.subscribe((_settings, changed) => {
             if (changed.includes('bindings') || changed.includes('shiftMode')) listener();
@@ -503,6 +501,9 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
         else if (COPY.announce[key]) announcer.say(COPY.announce[key]);
       },
       clearInput,
+      showHint() {
+        stageHints?.port.requestOpen();
+      },
       resetFrameTiming,
       flushSettings: settingsService.flush,
       unloadStage: showTitleBackdrop,
@@ -653,8 +654,9 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     const actions = stepping ? resolveActions(raw, bindings, prefs, actionMemory) : null;
     if (actions) actionMemory = actions.memory;
     const pausePressed = Boolean(actions?.pause);
+    const hintPressed = Boolean(actions?.hint);
     const gamepadDisconnected = stepping && pad.disconnected;
-    const frameRunning = stepping && !pausePressed && !gamepadDisconnected;
+    const frameRunning = stepping && !pausePressed && !hintPressed && !gamepadDisconnected;
     // Only frames of a running stage say anything about the game's cost (not the curtain, menus, or pause).
     if (frameRunning && !stageEntered) sampleQuality(rawSeconds * 1000);
     if (bindings.debug.some((binding) => binding.device === 'keyboard' && raw.keys.pressed.has(binding.code)))
@@ -668,6 +670,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
         raw,
         running: false,
         pausePressed: false,
+        hintPressed: false,
         gamepadDisconnected: false,
       });
       if (!sceneHidden) postprocess.render(scene, camera);
@@ -804,7 +807,14 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       });
     else feedback.reset();
     audio?.update();
-    notifyFrame({ deltaSeconds: renderSeconds, raw, running: stepping, pausePressed, gamepadDisconnected });
+    notifyFrame({
+      deltaSeconds: renderSeconds,
+      raw,
+      running: stepping,
+      pausePressed,
+      hintPressed,
+      gamepadDisconnected,
+    });
     if (!sceneHidden) postprocess.render(scene, camera);
     stageEntered = false;
     simulationChanged = false;
