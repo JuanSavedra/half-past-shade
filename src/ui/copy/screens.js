@@ -121,8 +121,6 @@ export const SCREENS_COPY = {
     title: 'The Climb',
     subtitle: 'Choose where to wake on the climb',
     back: 'Back',
-    continue: 'Continue',
-    continueAria: 'Continue to {name}',
     prologue: 'Prologue',
     stageNumber: 'Stage {number}',
     states: { locked: 'Locked', open: 'Not yet cleared', cleared: 'Cleared' },

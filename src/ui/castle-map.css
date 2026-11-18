@@ -201,18 +201,6 @@
 .castle-map-play .screen-ornament svg {
   height: 22px;
 }
-.castle-map-actions .castle-map-continue {
-  order: 3;
-  min-height: 36px;
-  padding: 5px;
-  border: 0;
-  box-shadow: none;
-  background: none;
-  color: #845641;
-  font-size: 16px;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 @media (max-width: 700px) {
   #ui-root .screen[data-screen='levelSelect'] {
     padding: 72px 14px 24px;
