@@ -58,6 +58,7 @@ describe('profile names', () => {
 describe('settings', () => {
   it('defaults match the input layer and the device defaults', () => {
     expect(createDefaultSave(NOW).settings).toEqual({
+      locale: 'en-US',
       shiftMode: DEFAULT_INPUT_PREFS.shiftMode,
       volumes: { master: 0.05, music: 0.7, sfx: 0.9, ambience: 0.8 },
       highContrast: false,

@@ -30,6 +30,7 @@ import { createAudioEngine } from './audio/engine.js';
 import { loadAudioContent } from './audio/content.js';
 import { createUiAudio } from './ui/audio.js';
 import { audioMode, mapFlowChange } from './audio/dispatch.js';
+import { COPY, setLocale } from './ui/copy.js';
 
 const uiInput = createUiInputModality();
 const launchUrl = new URL(window.location.href);
@@ -69,6 +70,8 @@ const flushSave = () => {
   settingsService.flush();
   saveStore.commitIfDirty();
 };
+setLocale(settingsService.get().locale);
+document.documentElement.lang = COPY.locale;
 const onVisibilityChange = () => {
   if (document.visibilityState === 'hidden') flushSave();
 };
@@ -158,12 +161,20 @@ function mountGame() {
     host.render(state);
     app.setSimulationRunning(app.flow.stepping);
   };
+  const offLocale = settingsService.subscribe((settings, changed) => {
+    if (!changed.includes('locale')) return;
+    setLocale(settings.locale);
+    document.documentElement.lang = COPY.locale;
+    app.refreshCopy();
+    host.render(app.flow.state);
+  });
   const unsubscribe = app.flow.subscribe(sync);
-  const offFrame = app.onFrame(({ raw, running, deltaSeconds, pausePressed, gamepadDisconnected }) => {
+  const offFrame = app.onFrame(({ raw, running, deltaSeconds, pausePressed, hintPressed, gamepadDisconnected }) => {
     pausedSeconds = trackPausedSeconds(pausedSeconds, app.flow.state.screen, deltaSeconds);
     if (running) {
       menuMemory = createMenuMemory();
-      if (pausePressed || gamepadDisconnected) requestPause();
+      if (hintPressed) app.flow.dispatch({ type: 'hint' });
+      else if (pausePressed || gamepadDisconnected) requestPause();
     } else {
       const menu = resolveMenuActions(raw.gamepad, menuMemory, deltaSeconds);
       menuMemory = menu.memory;
@@ -202,6 +213,7 @@ function mountGame() {
       uiAudio.dispose();
       offGesture();
       offVolumes();
+      offLocale();
       document.removeEventListener('visibilitychange', onAudioVisibility);
       disposeAutoPause();
       offFrame();

@@ -3,13 +3,7 @@ import { profileHeading } from '../profile-presentation.js';
 import castleUrl from '../../../assets/castle-map.png';
 import { buildCastleMapModel, mapNavDelta, stepMapFocus } from '../../castle-map.js';
 import { resolveStageCopy } from '../../stage-copy.js';
-import {
-  continueStageId,
-  countCompletedStages,
-  getActiveProfile,
-  isStageCompleted,
-  isStageUnlocked,
-} from '../../../game/progress.js';
+import { countCompletedStages, getActiveProfile, isStageCompleted, isStageUnlocked } from '../../../game/progress.js';
 import { levelRegistry } from '../../../level/registry.js';
 
 export const screens = ['levelSelect'];
@@ -55,11 +49,6 @@ export function mount(root, props, api) {
     h('div', { class: 'castle-map-info' }, detailState, h('p', {}, h('span', {}, copy.progress), detailProgress)),
     detailHint,
   );
-  const continueButton = h(
-    'button',
-    { type: 'button', class: 'menu-button castle-map-continue', dataset: { focusKey: 'continue' } },
-    copy.continue,
-  );
   const play = h(
     'button',
     { type: 'button', class: 'menu-button castle-map-play', dataset: { focusKey: 'play-stage' } },
@@ -88,7 +77,7 @@ export function mount(root, props, api) {
     ),
     h('div', { class: 'castle-map-body' }, chart, detail),
   );
-  detail.append(h('footer', { class: 'castle-map-actions' }, play, continueButton, back));
+  detail.append(h('footer', { class: 'castle-map-actions' }, play, back));
   root.append(panel);
 
   function stageCopy(id) {
@@ -107,12 +96,6 @@ export function mount(root, props, api) {
   };
   play.addEventListener('click', playSelected);
   disposers.push(() => play.removeEventListener('click', playSelected));
-  const resume = () => {
-    const id = continueStageId(getActiveProfile(currentProps.save), currentProps.order);
-    if (id !== null) choose(id);
-  };
-  continueButton.addEventListener('click', resume);
-  disposers.push(() => continueButton.removeEventListener('click', resume));
 
   function describe(id) {
     const node = model.nodes.find((candidate) => candidate.id === id);
@@ -211,17 +194,11 @@ export function mount(root, props, api) {
       path.setAttribute('points', `${from.x},${from.y} ${to.x},${to.y}`);
       path.dataset.state = to.state;
     });
-    const id = continueStageId(getActiveProfile(next.save), next.order);
     setText(
       detailProgress,
       copy.progressCount
         .replace('{done}', String(countCompletedStages(getActiveProfile(next.save), next.order)))
         .replace('{total}', String(next.order.length)),
-    );
-    continueButton.disabled = id === null;
-    continueButton.setAttribute(
-      'aria-label',
-      id === null ? copy.continue : copy.continueAria.replace('{name}', stageCopy(id).name),
     );
     describe(focusedId ?? model.initialFocusId);
   }

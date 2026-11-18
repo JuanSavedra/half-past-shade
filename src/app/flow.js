@@ -327,6 +327,15 @@ function onLevelSelect(state, event, ctx) {
 
 /** @type {ScreenHandler} */
 function onPlaying(state, event, ctx) {
+  if (event.type === 'hint' && state.stageId !== null)
+    return finish(
+      state,
+      { screen: 'paused', resumeTo: 'playing' },
+      {
+        stage: [{ type: 'showHint', stageId: state.stageId }],
+        announce: 'paused',
+      },
+    );
   if (event.type === 'pause') return finish(state, { screen: 'paused', resumeTo: 'playing' }, { announce: 'paused' });
   if (event.type !== 'stageCompleted' || !isId(event.stageId) || event.stageId !== state.stageId) {
     return unhandled(state);
@@ -368,9 +377,6 @@ function onPaused(state, event) {
       return finish(state, { screen: resumeTo }, { stage: [{ type: 'restartStage' }] });
     case 'options':
       return finish(state, { screen: 'options', returnTo: 'paused' });
-    case 'hint':
-      if (state.stageId === null) return unhandled(state);
-      return { state, effects: [{ type: 'showHint', stageId: state.stageId }] };
     case 'quit':
       // Progress is saved per stage, so quitting to the title never asks for confirmation.
       return finish(state, { screen: 'title' });
@@ -449,6 +455,16 @@ function onReunion(state, event, ctx) {
 /** @type {ScreenHandler} */
 function onImmunityLap(state, event) {
   switch (event.type) {
+    case 'hint':
+      if (state.stageId === null) return unhandled(state);
+      return finish(
+        state,
+        { screen: 'paused', resumeTo: 'immunityLap' },
+        {
+          stage: [{ type: 'showHint', stageId: state.stageId }],
+          announce: 'paused',
+        },
+      );
     case 'pause':
       return finish(state, { screen: 'paused', resumeTo: 'immunityLap' }, { announce: 'paused' });
     case 'tick': {

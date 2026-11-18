@@ -6,7 +6,10 @@
 }
 .panel.castle-map {
   position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   width: min(1160px, 100%);
+  height: clamp(300px, calc(100dvh - 112px), 820px);
   min-width: 0;
   padding: 26px 42px 28px;
   border: 2px solid #bb8b60;
@@ -39,9 +42,13 @@
   color: #845b46;
 }
 .castle-map .castle-map-body {
+  min-height: 0;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  align-items: center;
+  align-items: safe center;
   gap: clamp(28px, 4vw, 64px);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: 8px;
   margin: 16px 0 0;
 }
 .castle-map .castle-map-chart {
@@ -201,23 +208,12 @@
 .castle-map-play .screen-ornament svg {
   height: 22px;
 }
-.castle-map-actions .castle-map-continue {
-  order: 3;
-  min-height: 36px;
-  padding: 5px;
-  border: 0;
-  box-shadow: none;
-  background: none;
-  color: #845641;
-  font-size: 16px;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 @media (max-width: 700px) {
   #ui-root .screen[data-screen='levelSelect'] {
     padding: 72px 14px 24px;
   }
   .panel.castle-map {
+    height: clamp(300px, calc(100dvh - 96px), 820px);
     padding: 24px 20px;
     border-radius: 28px;
   }
@@ -226,6 +222,7 @@
   }
   .castle-map .castle-map-body {
     grid-template-columns: minmax(0, 1fr);
+    align-content: start;
     gap: 20px;
   }
   .castle-map .castle-map-chart {

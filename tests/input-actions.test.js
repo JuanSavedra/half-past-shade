@@ -9,6 +9,30 @@ function raw({ down = [], pressed = [], focusLost = false } = {}) {
 const TOGGLE = { shiftMode: 'toggle' };
 
 describe('input action bindings', () => {
+  it('opens hints only on a fresh H press and supports a remapped keyboard shortcut', () => {
+    expect(resolveActions(raw({ down: ['KeyH'], pressed: ['KeyH'] })).hint).toBe(true);
+    expect(resolveActions(raw({ down: ['KeyH'] })).hint).toBe(false);
+    const bindings = createBindings({ hint: [{ device: 'keyboard', code: 'KeyQ' }] });
+    expect(resolveActions(raw({ pressed: ['KeyH'] }), bindings).hint).toBe(false);
+    expect(resolveActions(raw({ pressed: ['KeyQ'] }), bindings).hint).toBe(true);
+  });
+
+  it('opens hints from the controller north button only on a fresh press', () => {
+    const gamepad = {
+      buttonsDown: new Set([3]),
+      pressedButtons: new Set([3]),
+      axesDown: new Set(),
+      pressedAxes: new Set(),
+      axes: [],
+    };
+    expect(resolveActions({ ...raw(), gamepad }).hint).toBe(true);
+    expect(resolveActions({ ...raw(), gamepad: { ...gamepad, pressedButtons: new Set() } }).hint).toBe(false);
+    const bindings = createBindings({ hint: [{ device: 'gamepad', button: 2 }] });
+    expect(resolveActions({ ...raw(), gamepad }, bindings).hint).toBe(false);
+    expect(resolveActions({ ...raw(), gamepad: { ...gamepad, pressedButtons: new Set([2]) } }, bindings).hint).toBe(
+      true,
+    );
+  });
   it.each([
     [['KeyW'], { x: 0, y: -1 }],
     [['ArrowUp'], { x: 0, y: -1 }],

@@ -4,6 +4,7 @@ import globals from 'globals';
 
 // Renderer-independent modules: no Three.js, DOM, or browser storage.
 const PURE_MODULES = [
+  'src/i18n.js',
   'src/types.js',
   'src/fx/crt-settings.js',
   'src/audio/mix.js',

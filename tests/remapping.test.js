@@ -10,6 +10,11 @@ import {
 import { keyEventToBinding, detectGamepadCapture } from '../src/input/capture.js';
 const key = (code) => ({ device: 'keyboard', code });
 describe('control remapping safety', () => {
+  it('does not let new hint defaults steal controls from existing saved actions', () => {
+    const bindings = applyBindingOverrides({ restart: [key('KeyH'), { device: 'gamepad', button: 3 }] });
+    expect(bindings.restart).toEqual([key('KeyH'), { device: 'gamepad', button: 3 }]);
+    expect(bindings.hint).toEqual([]);
+  });
   it('swaps conflicting keys without mutating defaults or losing unrelated bindings', () => {
     const result = assignBinding(DEFAULT_BINDINGS, 'interact', 'keyboard', 0, key('KeyA'));
     expect(result.ok).toBe(true);

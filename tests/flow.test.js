@@ -323,11 +323,24 @@ describe('app flow: castle map, play, and pause', () => {
     expect(step(opened.state, { type: 'back' }).state).toMatchObject({ screen: 'paused', resumeTo: 'playing' });
   });
 
-  it('shows a hint from pause without leaving the pause menu', () => {
-    const state = paused();
+  it('pauses gameplay and requests the hint card before the paused screen mounts', () => {
+    const state = toPlaying();
     const result = step(state, { type: 'hint' });
-    expect(result.state).toBe(state);
-    expect(result.effects).toEqual([{ type: 'showHint', stageId: 'first' }]);
+    expect(result.state).toMatchObject({ screen: 'paused', stageId: 'first', resumeTo: 'playing' });
+    expect(result.effects).toEqual([
+      { type: 'showHint', stageId: 'first' },
+      ...SIM_EDGES,
+      { type: 'announce', key: 'paused' },
+    ]);
+    expect(step(result.state, { type: 'hint' })).toEqual({ state: result.state, effects: [] });
+  });
+
+  it('keeps the immunity lap timer when opening hints and resuming', () => {
+    const lap = { ...toLap(), elapsed: 12 };
+    const opened = step(lap, { type: 'hint' });
+    expect(opened.state).toMatchObject({ screen: 'paused', resumeTo: 'immunityLap', elapsed: 12 });
+    expect(opened.effects[0]).toEqual({ type: 'showHint', stageId: 'summit' });
+    expect(step(opened.state, { type: 'resume' }).state).toMatchObject({ screen: 'immunityLap', elapsed: 12 });
   });
 
   it('quits from pause to the title and unloads the stage', () => {

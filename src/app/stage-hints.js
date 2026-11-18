@@ -24,16 +24,18 @@ export function createStageHints(levelId, { getBindings, isNoticeEnabled }) {
   let openRequested = false;
   const texts = resolveStageCopy(levelId).hints ?? [];
   const rules = { offerAfterDeaths: HINTS.offerAfterDeaths, available: texts.length };
-  // The HUD reads the view every frame; hint texts are formatted again only when the bindings change.
+  // The HUD reads the view every frame; hint texts are formatted again only when the bindings or language change.
   let formattedFor = null,
+    formattedCopy = null,
     formatted = [];
   function formattedTexts() {
     const bindings = getBindings();
-    if (formattedFor !== bindings) {
-      formatted = texts.map((text) =>
+    if (formattedFor !== bindings || formattedCopy !== COPY) {
+      formatted = resolveStageCopy(levelId).hints.map((text) =>
         formatBindingText(text, bindings, COPY.bindings, { allSlots: true, separator: COPY.pause.keyJoin }),
       );
       formattedFor = bindings;
+      formattedCopy = COPY;
     }
     return formatted;
   }

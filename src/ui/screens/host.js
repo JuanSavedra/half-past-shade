@@ -45,7 +45,7 @@ export function createScreenHost({
         focusKey: focusMemory.get(state.screen) ?? null,
         ...getProps(),
       };
-      if (mounted?.module === module && module) {
+      if (mounted?.module === module && module && mounted.copy === COPY) {
         mounted.screen = state.screen;
         mounted.instance.update(props);
         return;
@@ -58,7 +58,13 @@ export function createScreenHost({
         element.dataset.screen = state.screen;
         root.append(element);
         try {
-          mounted = { screen: state.screen, module, element, instance: module.mount(element, props, screenApi) };
+          mounted = {
+            screen: state.screen,
+            module,
+            copy: COPY,
+            element,
+            instance: module.mount(element, props, screenApi),
+          };
         } catch (error) {
           console.error(error);
           element.remove();

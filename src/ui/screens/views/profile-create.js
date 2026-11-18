@@ -1,7 +1,7 @@
 import { h, ornament, setText } from '../dom.js';
 import { profileHeading } from '../profile-presentation.js';
 import { firstEmptySlot } from '../../../game/progress.js';
-import { defaultProfileName, isValidProfileName } from '../../../save/schema.js';
+import { defaultProfileName, isValidProfileName, PROFILE_NAME_MAX_LENGTH } from '../../../save/schema.js';
 
 export const screens = ['profileCreate'];
 export const presentation = { hud: 'hidden' };
@@ -67,6 +67,20 @@ export function mount(root, props, api) {
     setText(error, '');
     input.removeAttribute('aria-invalid');
   }
+  function limitName(event) {
+    // Let IME composition finish before applying the save's Unicode character limit.
+    if (event.isComposing) return;
+    const value = input.value;
+    const limited = Array.from(value.normalize('NFC')).slice(0, PROFILE_NAME_MAX_LENGTH).join('');
+    if (value !== limited) {
+      const start = value.slice(0, input.selectionStart).normalize('NFC').length;
+      const end = value.slice(0, input.selectionEnd).normalize('NFC').length;
+      const direction = input.selectionDirection;
+      input.value = limited;
+      input.setSelectionRange(Math.min(start, limited.length), Math.min(end, limited.length), direction);
+    }
+    clearError();
+  }
   function submit(event) {
     event.preventDefault();
     if (submitted) return;
@@ -90,7 +104,8 @@ export function mount(root, props, api) {
     }
   }
   form.addEventListener('submit', submit);
-  input.addEventListener('input', clearError);
+  input.addEventListener('input', limitName);
+  input.addEventListener('compositionend', limitName);
   root.addEventListener('keydown', keydown);
   input.focus();
   input.select();
@@ -116,7 +131,8 @@ export function mount(root, props, api) {
     },
     unmount() {
       form.removeEventListener('submit', submit);
-      input.removeEventListener('input', clearError);
+      input.removeEventListener('input', limitName);
+      input.removeEventListener('compositionend', limitName);
       root.removeEventListener('keydown', keydown);
       panel.remove();
     },

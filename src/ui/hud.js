@@ -4,6 +4,7 @@ import { flourish } from './ornaments.js';
 import { HUD_WIDGETS } from './hud-widgets.js';
 import { h } from './screens/dom.js';
 import { formatBinding } from '../input/binding-labels.js';
+import { resolveStageCopy } from './stage-copy.js';
 
 export function createHud(canvas) {
   const hud = document.createElement('div');
@@ -28,14 +29,27 @@ export function createHud(canvas) {
   let widgets = [];
   let activeBindings;
   let activeStage;
+  let activeContext;
 
   function unmountLevel() {
+    activeContext = null;
     clockDisplay.unmountStage();
     for (const widget of widgets) widget.dispose();
     widgets = [];
   }
 
   return {
+    refreshCopy() {
+      endingGoal.textContent = COPY.ending.lapGoal;
+      if (!activeContext) return;
+      activeStage = resolveStageCopy(activeContext.levelId);
+      subtitle.textContent = activeStage.name;
+      chapter.textContent = activeStage.chapter;
+      this.setEndingMode(endingMode);
+      if (activeBindings) this.setBindings(activeBindings);
+      clockDisplay.refreshCopy(activeContext.dial.time);
+      for (const widget of widgets) widget.refreshCopy?.();
+    },
     setEndingMode(mode) {
       endingMode = mode;
       hud.dataset.endingMode = mode ?? '';
@@ -66,6 +80,7 @@ export function createHud(canvas) {
     },
     mountLevel(ctx) {
       unmountLevel();
+      activeContext = ctx;
       const { stageCopy } = ctx;
       clockDisplay.mountStage(ctx.dial);
       subtitle.textContent = stageCopy.name;

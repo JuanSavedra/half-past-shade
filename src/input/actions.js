@@ -135,6 +135,7 @@ export function resolveActions(
     interact: wasPressed('interact'),
     restart: wasPressed('restart'),
     pause: wasPressed('pause'),
+    hint: wasPressed('hint'),
     debug: wasPressed('debug'),
     memory: { timeLatched, timeOwner, blockedAdvance, blockedRewind },
   };

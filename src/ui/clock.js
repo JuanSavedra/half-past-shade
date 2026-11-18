@@ -141,9 +141,13 @@ export function createClockDisplay(parent) {
         }),
       );
       setMoon(stage.moon);
+      this.refreshCopy(stage.time);
+    },
+    refreshCopy(time) {
+      panel.setAttribute('aria-label', COPY.clock.label);
       description.textContent = COPY.clock.window
-        .replace('{from}', formatDialHour(stage.time.min))
-        .replace('{to}', formatDialHour(stage.time.max));
+        .replace('{from}', formatDialHour(time.min))
+        .replace('{to}', formatDialHour(time.max));
     },
     unmountStage,
     update(hour, advancing, events = []) {

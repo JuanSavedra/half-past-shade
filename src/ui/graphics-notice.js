@@ -12,6 +12,9 @@ export function createGraphicsNotice(root, text) {
   element.textContent = text;
   root.append(element);
   return {
+    setText(text) {
+      element.textContent = text;
+    },
     show() {
       element.hidden = false;
     },

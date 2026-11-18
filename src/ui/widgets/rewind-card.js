@@ -7,7 +7,7 @@ export const rewindCardWidget = {
   id: 'rewind-card',
   mount(container, ctx) {
     if (!findRewindPromptGate(ctx.level)) return null;
-    const copy = COPY.rewindCard;
+    let copy = COPY.rewindCard;
     const text = h('p');
     const element = h(
       'aside',
@@ -26,6 +26,12 @@ export const rewindCardWidget = {
     let visible = false;
     let disposed = false;
     return {
+      refreshCopy() {
+        copy = COPY.rewindCard;
+        element.setAttribute('aria-label', copy.label);
+        element.querySelector('h2').textContent = copy.title;
+        renderText();
+      },
       update(frame) {
         const next = frame.rewindPrompt?.status === 'visible';
         if (next === visible) return;

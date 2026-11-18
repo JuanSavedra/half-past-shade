@@ -13,6 +13,8 @@ import {
 } from '../src/game/progress.js';
 import { createSettingsService } from '../src/app/settings.js';
 import { sanitizeSettings } from '../src/save/schema.js';
+import { createStageHints } from '../src/app/stage-hints.js';
+import { DEFAULT_BINDINGS } from '../src/input/bindings.js';
 
 const T0 = '2026-11-06T12:00:00.000Z';
 // 'gatehouse' is planned between the forest and the summit but has no level file: it is pending.
@@ -85,6 +87,38 @@ function setup({ profile = true, failOn = null, hasView, ports = {} } = {}) {
 }
 
 describe('stage lifecycle: entering a stage', () => {
+  it('opens gameplay hints before mounting pause, without revealing, loading, saving, or retaining simulation edges', () => {
+    const hints = createStageHints('first-shade', {
+      getBindings: () => DEFAULT_BINDINGS,
+      isNoticeEnabled: () => false,
+    });
+    let requestedAtMount = false;
+    const { lifecycle, until, log } = setup({
+      hasView: () => true,
+      ports: {
+        showHint: () => hints.port.requestOpen(),
+        screenChanged(state) {
+          if (state.screen === 'paused') requestedAtMount = hints.port.consumeOpenRequest();
+        },
+      },
+    });
+    lifecycle.boot('first-shade');
+    until('playing');
+    log.length = 0;
+    lifecycle.latch({ restart: true, interact: true });
+    lifecycle.dispatch({ type: 'hint' });
+    expect(requestedAtMount).toBe(true);
+    expect(lifecycle.state.screen).toBe('paused');
+    expect(lifecycle.stepping).toBe(false);
+    expect(lifecycle.takeEdges()).toEqual(NO_EDGES);
+    expect(hints.port.get().view.revealed).toBe(0);
+    expect(log).toEqual([]);
+    hints.port.revealNext();
+    lifecycle.dispatch({ type: 'resume' });
+    lifecycle.dispatch({ type: 'hint' });
+    expect(hints.port.get().view.revealed).toBe(1);
+    lifecycle.dispose();
+  });
   it('flushes pending options into the latest progress before returning to the title', () => {
     let service;
     const { lifecycle, store, savedProfile, kinds } = setup({
