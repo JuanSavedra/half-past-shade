@@ -50,7 +50,7 @@ export const SCREENS_COPY = {
     restart: 'Restart',
     hint: 'Hint',
     options: 'Options',
-    quitToTitle: 'Title',
+    quitToTitle: 'Menu',
     keyJoin: ' or ',
   },
   bindings: {

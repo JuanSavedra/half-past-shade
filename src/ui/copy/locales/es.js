@@ -46,7 +46,7 @@ export default {
     restart: 'Reiniciar',
     hint: 'Pista',
     options: 'Opciones',
-    quitToTitle: 'Título',
+    quitToTitle: 'Menú',
     keyJoin: ' o ',
   },
   bindings: {
