@@ -348,5 +348,16 @@ export default {
         'No pórtico, segure {timeAdvance} até as sombras da lua das primeiras torres alcançarem o nicho. Atrás do pilar, solte o tempo e pressione {interact} para apagar o lampião. Depois segure {timeAdvance} até as últimas torres sombrearem as pistas até a saída.',
       ],
     },
+    'moonlit-awning-walk': {
+      name: 'A caminhada do toldo ao luar',
+      chapter: 'CAPÍTULO II · A CORTE',
+      area: 'Dois toldos se abrem em suas próprias horas: um de dia, outro ao luar.',
+      canvas:
+        'Uma caminhada de serviço do castelo com quatro setores sobre o vazio, ligados por um pórtico coberto, um abrigo coberto do terraço, um alojamento de serviço coberto, um abrigo de vigia coberto e uma saída coberta. Dois toldos listrados pendem de fachadas ao longo dos pátios abertos, e duas torres altas vigiam o terraço e o pátio de vigia. A câmera segue a criatura. A lua é tão mortal quanto o sol. Atravesse o pátio de suprimentos sob a sombra do primeiro toldo de dia, o terraço da lua na sombra da torre do terraço mais tarde à noite, a passagem de serviço sob a sombra da lua do segundo toldo em uma hora anterior da noite e, por último, o pátio de vigia na sombra da torre de vigia. Use WASD ou as setas para mover, segure Shift esquerdo para avançar o tempo e Shift direito para voltar.',
+      hints: [
+        'O segundo toldo só se abre no começo da noite, e essa hora já passou quando você atravessa o terraço da lua. Você pode voltar o tempo dentro do alojamento de serviço.',
+        'No pórtico, segure {timeAdvance} até o primeiro toldo sombrear o pátio de suprimentos. No abrigo do terraço, segure {timeAdvance} depois do pôr do sol até a sombra da torre alcançar o alojamento. No alojamento, segure {timeRewind} até uma hora anterior da noite, quando o segundo toldo sombreia a passagem de serviço. No abrigo de vigia, segure {timeAdvance} até a torre de vigia sombrear o caminho até a saída.',
+      ],
+    },
   },
 };

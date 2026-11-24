@@ -348,5 +348,16 @@ export default {
         'Desde el pórtico, mantén {timeAdvance} hasta que las sombras de la luna de las primeras torres alcancen el nicho. Detrás del pilar, suelta el tiempo y pulsa {interact} para apagar el farol. Luego mantén {timeAdvance} hasta que las últimas torres den sombra a los pasillos hasta la salida.',
       ],
     },
+    'moonlit-awning-walk': {
+      name: 'El paseo del toldo a la luz de la luna',
+      chapter: 'CAPÍTULO II · LA CORTE',
+      area: 'Dos toldos se abren a sus propias horas: uno de día, otro a la luz de la luna.',
+      canvas:
+        'Un paseo de servicio del castillo con cuatro sectores sobre el vacío, unidos por un pórtico techado, un refugio techado de la terraza, un alojamiento de servicio techado, un refugio de vigía techado y una salida cubierta. Dos toldos a rayas cuelgan de fachadas a lo largo de los patios abiertos, y dos torres altas vigilan la terraza y el patio de vigía. La cámara sigue a la criatura. La luna es tan mortal como el sol. Cruza el patio de suministros bajo la sombra del primer toldo de día, la terraza de la luna en la sombra de la torre de la terraza más tarde por la noche, el pasaje de servicio bajo la sombra de la luna del segundo toldo a una hora anterior de la noche y, por último, el patio de vigía en la sombra de la torre de vigía. Usa WASD o las flechas para moverte, mantén Shift izquierdo para adelantar el tiempo y Shift derecho para retrocederlo.',
+      hints: [
+        'El segundo toldo solo se abre al comienzo de la noche, y esa hora ya pasó cuando cruzas la terraza de la luna. Puedes retroceder el tiempo dentro del alojamiento de servicio.',
+        'En el pórtico, mantén {timeAdvance} hasta que el primer toldo dé sombra al patio de suministros. En el refugio de la terraza, mantén {timeAdvance} pasada la puesta de sol hasta que la sombra de la torre alcance el alojamiento. En el alojamiento, mantén {timeRewind} hasta una hora anterior de la noche, cuando el segundo toldo da sombra al pasaje de servicio. En el refugio de vigía, mantén {timeAdvance} hasta que la torre de vigía dé sombra al camino hasta la salida.',
+      ],
+    },
   },
 };
