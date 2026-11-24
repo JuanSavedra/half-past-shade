@@ -9,6 +9,7 @@ import { hasReachedExit } from '../../src/game/objectives.js';
 import { createSession, stepSession } from '../../src/game/session.js';
 import { findInteractableLamp } from '../../src/game/lamps.js';
 import { getLighting } from '../../src/time/lighting.js';
+import { NO_PARTS as NO_DYNAMIC_PARTS } from '../../src/shadow/query.js';
 import { compileLevel } from '../../src/level/compile.js';
 import { levelRegistry } from '../../src/level/registry.js';
 import { formatLevelErrors, validateLevel } from '../../src/level/validate.js';
@@ -301,6 +302,9 @@ export function initialLampMask(fixture) {
   );
 }
 
+/** Side of the ground buckets a world sample prefilters shadows by (world units). */
+const SAMPLE_BUCKET = 4;
+
 /** @type {WeakMap<object, Map<string, readonly Collider[]>>} */
 const colliderSets = new WeakMap();
 
@@ -326,10 +330,12 @@ function sharedColliders(fixture, colliders) {
 
 /**
  * @param {LevelFixture} fixture @param {number} hour @param {number} lampMask @param {SampleOptions} [options]
+ * @param {boolean} [memo] Reuse the replay memo's frames and fields (cached samples); single-visit sweeps skip it.
  * @returns {WorldSample}
  */
-function buildSample(fixture, hour, lampMask, { excludeRoles = [] } = {}) {
-  const full = exposureAt(fixture.world, hour, lampStatesOf(fixture, lampMask));
+function buildSample(fixture, hour, lampMask, { excludeRoles = [] } = {}, memo = false) {
+  const world = memo ? replayWorld(fixture.world) : fixture.world;
+  const full = exposureAt(world, hour, lampStatesOf(fixture, lampMask));
   // Removing occluders only shrinks shade, so a point safe without them is safe in every state they can take.
   /** @param {any} shadow */
   const kept = (shadow) => !(shadow.dynamic && shadow.role && excludeRoles.includes(shadow.role));
@@ -341,20 +347,36 @@ function buildSample(fixture, hour, lampMask, { excludeRoles = [] } = {}) {
     ? sharedColliders(fixture, full.mechanisms.solidColliders)
     : fixture.world.colliders;
   const { rules } = fixture.world;
+  // Bounding-box prefilter: each square bucket of the ground keeps, per light, only the shadows whose box touches it
+  // (edges included), built once per bucket. The verdict still comes from the session's isExposed.
+  /** @type {Map<number, any>} */
+  const buckets = new Map();
   /** @param {Point} point */
-  const isSafe = (point) => {
-    // Bounding-box prefilter per light; the verdict still comes from the session's isExposed.
-    const field = {
-      lights: lights.map(({ light, shadows, boxes }) => ({
-        ...light,
-        shadows: shadows.filter((_, index) => {
-          const box = boxes[index];
-          return point.x >= box.minX && point.x <= box.maxX && point.y >= box.minY && point.y <= box.maxY;
-        }),
-      })),
-    };
-    return !isExposed(point, { field }, rules);
+  const fieldAt = (point) => {
+    const column = Math.floor(point.x / SAMPLE_BUCKET);
+    const row = Math.floor(point.y / SAMPLE_BUCKET);
+    const key = (column + 32768) * 65536 + (row + 32768);
+    let field = buckets.get(key);
+    if (!field) {
+      const minX = column * SAMPLE_BUCKET;
+      const maxX = minX + SAMPLE_BUCKET;
+      const minY = row * SAMPLE_BUCKET;
+      const maxY = minY + SAMPLE_BUCKET;
+      field = {
+        lights: lights.map(({ light, shadows, boxes }) => ({
+          ...light,
+          shadows: shadows.filter((_, index) => {
+            const box = boxes[index];
+            return box.maxX >= minX && box.minX <= maxX && box.maxY >= minY && box.minY <= maxY;
+          }),
+        })),
+      };
+      buckets.set(key, field);
+    }
+    return field;
   };
+  /** @param {Point} point */
+  const isSafe = (point) => !isExposed(point, { field: fieldAt(point) }, rules);
   const excludedShadows = lights.reduce(
     (/** @type {number} */ sum, /** @type {any} */ { light, shadows }) => sum + light.shadows.length - shadows.length,
     0,
@@ -375,10 +397,11 @@ export function sampleWorld(fixture, hour, lampMask = 0, options = {}) {
   const clamped = clampHour(fixture, hour);
   let cache = sampleCaches.get(fixture);
   if (!cache) sampleCaches.set(fixture, (cache = new Map()));
-  const excluded = [...(options.excludeRoles ?? [])].sort().join(',');
+  const roles = options.excludeRoles;
+  const excluded = roles && roles.length ? [...roles].sort().join(',') : '';
   const key = `${clamped.toFixed(6)}:${lampMask}:${excluded}`;
   let sample = cache.get(key);
-  if (!sample) cache.set(key, (sample = buildSample(fixture, clamped, lampMask, options)));
+  if (!sample) cache.set(key, (sample = buildSample(fixture, clamped, lampMask, options, true)));
   return sample;
 }
 
@@ -464,6 +487,18 @@ const distanceToCollider = (point, collider) =>
     Math.max(0, Math.abs(point.y - collider.y) - collider.d / 2),
   );
 
+/**
+ * Same verdict as distanceToCollider(point, collider) < distance, rejecting far colliders before the square root (the
+ * distance is never shorter than either axis gap).
+ * @param {Point} point @param {Collider} collider @param {number} distance
+ */
+const isNearCollider = (point, collider, distance) => {
+  const dx = Math.max(0, Math.abs(point.x - collider.x) - collider.w / 2);
+  if (dx >= distance) return false;
+  const dy = Math.max(0, Math.abs(point.y - collider.y) - collider.d / 2);
+  return dy < distance && Math.hypot(dx, dy) < distance;
+};
+
 /** @param {Point} point @param {Bounds} bounds @param {number} margin @param {number} [tolerance] */
 const insideBounds = (point, bounds, margin, tolerance = 0) =>
   point.x >= bounds.minX + margin - tolerance &&
@@ -537,7 +572,9 @@ export function assertStartSafeThroughWindow(/** @type {LevelFixture} */ fixture
  * and back to min, or one idle tick for min-only.
  */
 export function assertStartSurvivesClockSweep(/** @type {LevelFixture} */ fixture) {
-  const { world, window } = fixture;
+  const { window } = fixture;
+  // The way back revisits every hour of the way forward, so it reuses the replay memo's frames and fields.
+  const world = replayWorld(fixture.world);
   let session = createSession(world);
   const { start } = world;
   if (session.clock.step !== 0 || session.player.x !== start.x || session.player.y !== start.y) {
@@ -623,10 +660,9 @@ function otherColliders(fixture, spec, hour) {
   ];
 }
 
-/** @param {Point} point @param {Bounds} bounds @param {readonly Collider[]} colliders */
-const fitsClear = (point, bounds, colliders) =>
-  insideBounds(point, bounds, PLAYER.radius) &&
-  colliders.every((collider) => distanceToCollider(point, collider) >= PLAYER.radius);
+/** @param {Point} point @param {Bounds} bounds @param {readonly Collider[]} colliders @param {number} radius */
+const fitsClear = (point, bounds, colliders, radius) =>
+  insideBounds(point, bounds, radius) && colliders.every((collider) => !isNearCollider(point, collider, radius));
 
 /**
  * Every push target a mechanism can produce from a reachable origin (inside bounds and clear of the other colliders)
@@ -639,17 +675,24 @@ export function assertPushFreeSides(fixture, hours) {
   const specs = pushingSpecs(fixture);
   if (specs.length === 0) return;
   const { bounds } = fixture.world;
+  const radius = PLAYER.radius;
   for (const hour of hours ?? pushHours(fixture, specs)) {
     const colliders = collidersAt(fixture, hour);
     for (const spec of specs) {
       const blockers = otherColliders(fixture, spec, hour);
+      // A target's verdict does not depend on the origin, so each distinct target is checked once, from the first
+      // reachable origin that pushes to it.
+      /** @type {Set<string>} */
+      const checked = new Set();
       for (const { from, to } of registry.get(spec.type).pushProbes(spec, hour)) {
-        if (!fitsClear(from, bounds, blockers)) continue;
+        const target = `${to.x}:${to.y}`;
+        if (checked.has(target) || !fitsClear(from, bounds, blockers, radius)) continue;
+        checked.add(target);
         const where = `mechanism "${spec.id}" pushes ${formatPoint(from)} to ${formatPoint(to)}`;
-        if (!insideBounds(to, bounds, PLAYER.radius, PUSH_TOLERANCE)) {
+        if (!insideBounds(to, bounds, radius, PUSH_TOLERANCE)) {
           throw levelError(fixture, 'push-free-side', `${where}, outside the stage bounds`, { hour, point: to });
         }
-        const blocker = colliders.find((collider) => distanceToCollider(to, collider) < PLAYER.radius - PUSH_TOLERANCE);
+        const blocker = colliders.find((collider) => isNearCollider(to, collider, radius - PUSH_TOLERANCE));
         if (blocker) {
           const label = /** @type {any} */ (blocker).structureId ?? `${blocker.x}, ${blocker.y}`;
           throw levelError(fixture, 'push-free-side', `${where}, inside collider ${JSON.stringify(label)}`, {
@@ -720,7 +763,9 @@ export function assertPushReplays(fixture) {
         const probe = registry
           .get(spec.type)
           .pushProbes(spec, hour)
-          .find((/** @type {{ from: Point }} */ candidate) => fitsClear(candidate.from, world.bounds, sourceColliders));
+          .find((/** @type {{ from: Point }} */ candidate) =>
+            fitsClear(candidate.from, world.bounds, sourceColliders, PLAYER.radius),
+          );
         if (!probe) continue;
         const session = sessionAtStep(fixture, sourceStep, probe.from);
         const result = stepSession(
@@ -822,6 +867,53 @@ export function assertMechanismFramesDeterministic(fixture) {
 // ---------------------------------------------------------------------------
 // Solution replay
 
+/** @type {WeakMap<object, any>} */
+const replayWorlds = new WeakMap();
+
+/**
+ * The same world with its two pure per-hour functions memoized for replays and cached world samples: mechanism frames
+ * by hour, and light fields by (dynamic part array, hour, active light ids). Both are deterministic functions of those
+ * inputs (protected without this memo by assertMechanismFramesDeterministic and the light-field tests, and against it
+ * by assertReplayDeterministic, which compares an exact replay with a memoized one), so a cached result is the value
+ * stepSession would build again. Replays that move the clock over the same hours (margin combinations, branched
+ * prefixes) and samples at those hours then project each hour once. Lamp positions and the sky never change within one
+ * world, so the active light ids identify the lighting.
+ * @param {any} world
+ * @returns {any}
+ */
+function replayWorld(world) {
+  let memo = replayWorlds.get(world);
+  if (memo) return memo;
+  /** @type {Map<number, any>} */
+  const frames = new Map();
+  const mechanisms = world.mechanisms && {
+    ...world.mechanisms,
+    /** @param {number} hour @param {any} [previous] */
+    frameAt(hour, previous) {
+      if (previous && previous.hour === hour) return previous;
+      let frame = frames.get(hour);
+      if (!frame) frames.set(hour, (frame = world.mechanisms.frameAt(hour)));
+      return frame;
+    },
+  };
+  /** @type {WeakMap<object, Map<string, any>>} */
+  const fields = new WeakMap();
+  const lightField = {
+    /** @param {any} lighting @param {readonly any[]} [extraParts] */
+    update(lighting, extraParts = NO_DYNAMIC_PARTS) {
+      let byLighting = fields.get(extraParts);
+      if (!byLighting) fields.set(extraParts, (byLighting = new Map()));
+      const key = `${lighting.hour}|${lighting.lights.map((/** @type {any} */ light) => light.id).join(',')}`;
+      let field = byLighting.get(key);
+      if (!field) byLighting.set(key, (field = world.lightField.update(lighting, extraParts)));
+      return field;
+    },
+  };
+  memo = { ...world, lightField, ...(mechanisms ? { mechanisms } : {}) };
+  replayWorlds.set(world, memo);
+  return memo;
+}
+
 /** @param {SolutionStep} step */
 const describeStep = (step) => JSON.stringify(step);
 
@@ -830,8 +922,9 @@ const describeStep = (step) => JSON.stringify(step);
  * With frameSeconds other than one step, each frame goes through the fixed-step accumulator and one
  * intent is decided per frame, as the real loop does. With options.session, the replay continues from a session that
  * an earlier replay of the same fixture returned (sessions are immutable, so one prefix can branch into many).
+ * Replays use a memoized copy of the world (see replayWorld) unless options.exact is set.
  * @param {LevelFixture} fixture
- * @param {{ solution?: SolutionStep[], frameSeconds?: number, maxTicks?: number, session?: any }} [options]
+ * @param {{ solution?: SolutionStep[], frameSeconds?: number, maxTicks?: number, session?: any, exact?: boolean }} [options]
  * @returns {ReplayResult}
  */
 export function replaySolution(fixture, options = {}) {
@@ -840,7 +933,8 @@ export function replaySolution(fixture, options = {}) {
     frameSeconds = FIXED_STEP_SECONDS,
     maxTicks = DEFAULT_MAX_TICKS,
   } = options;
-  const { world, window } = fixture;
+  const { window } = fixture;
+  const world = options.exact ? fixture.world : replayWorld(fixture.world);
   const fixedMode = frameSeconds === FIXED_STEP_SECONDS;
   const stepDistance = PLAYER.speed * FIXED_STEP_SECONDS;
   let session = options.session ?? createSession(world);
@@ -1006,10 +1100,14 @@ export function assertSolutionCompletes(fixture) {
   return result;
 }
 
-/** Two identical 60 Hz replays, then 30 and 144 frames per second through the accumulator without clock drift. */
+/**
+ * Two identical 60 Hz replays, then 30 and 144 frames per second through the accumulator without clock drift. The first
+ * replay is exact (every mechanism frame and light field built again from its inputs) and the second runs on the
+ * replay memo, so their equality also protects the memoized frames and fields every other replay uses.
+ */
 export function assertReplayDeterministic(/** @type {LevelFixture} */ fixture) {
   const solution = fixture.level.solution ?? [];
-  const first = replaySolution(fixture);
+  const first = replaySolution(fixture, { exact: true });
   const second = replaySolution(fixture);
   for (const key of /** @type {const} */ (['final', 'events', 'hourTrace'])) {
     if (!isDeepStrictEqual(first[key], second[key])) {
@@ -1124,7 +1222,7 @@ function collisionMask(colliders, grid) {
           const index = row * grid.columns + column;
           if (!mask[index]) continue;
           const point = { x: grid.originX + column * grid.cell, y: grid.originY + row * grid.cell };
-          if (distanceToCollider(point, collider) < reach) mask[index] = 0;
+          if (isNearCollider(point, collider, reach)) mask[index] = 0;
         }
       }
     }

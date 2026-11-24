@@ -140,8 +140,15 @@ export function searchTimeExpanded(fixture, options = {}) {
     freeMasks.set(colliders, mask);
     return mask;
   };
-  const sampleAtTick = (/** @type {number} */ tick, /** @type {number} */ mask) =>
-    sampleWorld(fixture, hourOf(tick), mask);
+  // Waiting checks visit the same ticks many times; keep this search's samples by (tick, mask).
+  /** @type {Map<number, any>} */
+  const tickSamples = new Map();
+  const sampleAtTick = (/** @type {number} */ tick, /** @type {number} */ mask) => {
+    const key = tick * masks + mask;
+    let sample = tickSamples.get(key);
+    if (!sample) tickSamples.set(key, (sample = sampleWorld(fixture, hourOf(tick), mask)));
+    return sample;
+  };
 
   // A state packs (lamp mask, clock node, cell); the mask slot stays 0 for lamp-free levels.
   const layer = cells * nodes.length;
