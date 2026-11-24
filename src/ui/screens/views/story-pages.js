@@ -1,13 +1,15 @@
-import { FLOW } from '../../../config.js';
+import { storyPageCount } from '../../../app/flow.js';
 import { h, ornament } from '../dom.js';
 
 export const screens = ['storyPages'];
 export const presentation = { hud: 'hidden' };
 
-/** Illustrated chapter pages. The art frame is a placeholder until the approved illustrations are supplied. */
+/**
+ * Illustrated story pages: the Chapter 1 interlude or the ending, chosen by the flow's storySet. The art frame is a
+ * placeholder until the approved illustrations are supplied.
+ */
 export function mount(root, props, api) {
-  const copy = props.copy.story;
-  const total = FLOW.chapterInterlude.pages;
+  let copy = props.copy.story;
   const art = h('div', { class: 'story-art', role: 'img' }, ornament('creditsSun'));
   const text = h('p', { class: 'story-text', id: 'story-text' });
   const label = h('p', { class: 'story-page-label' });
@@ -33,29 +35,41 @@ export function mount(root, props, api) {
   );
   root.append(panel);
 
-  function render(page) {
-    const content = copy.chapterOne[`page${page + 1}`];
+  function render(state) {
+    const page = state.storyPage;
+    const ending = state.storySet === 'ending';
+    const set = ending ? copy.ending : copy.chapterOne;
+    const total = storyPageCount(state.storySet);
+    const content = set[`page${page + 1}`];
     art.setAttribute('aria-label', content.image);
     text.textContent = content.text;
     label.textContent = copy.pageLabel.replace('{page}', String(page + 1)).replace('{total}', String(total));
-    nextLabel.textContent = page === total - 1 ? copy.finish : copy.next;
+    nextLabel.textContent = page === total - 1 ? (ending ? set.finish : copy.finish) : copy.next;
   }
   const confirm = () => api.dispatch({ type: 'confirm' });
   const leave = () => api.dispatch({ type: 'back' });
+  // Like the victory card: only a fresh Enter (or an explicit button activation) acts, wherever focus is; Space never
+  // activates the focused button, and the handled Enter never reaches the menu navigation as a second confirm.
   const onKeydown = (event) => {
-    if (event.key !== 'Enter' || event.target === back) return;
+    if (event.code === 'Space') {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    if (event.key !== 'Enter') return;
     event.preventDefault();
     event.stopPropagation();
-    if (!event.repeat) confirm();
+    if (!event.repeat) (event.target === back ? leave : confirm)();
   };
   next.addEventListener('click', confirm);
   back.addEventListener('click', leave);
-  root.addEventListener('keydown', onKeydown);
-  render(props.state.storyPage);
+  document.addEventListener('keydown', onKeydown);
+  render(props.state);
   next.focus({ preventScroll: true });
   return {
     update(nextProps) {
-      render(nextProps.state.storyPage);
+      copy = nextProps.copy.story;
+      render(nextProps.state);
     },
     nav(nav) {
       if (nav.back) leave();
@@ -66,7 +80,7 @@ export function mount(root, props, api) {
     unmount() {
       next.removeEventListener('click', confirm);
       back.removeEventListener('click', leave);
-      root.removeEventListener('keydown', onKeydown);
+      document.removeEventListener('keydown', onKeydown);
       panel.remove();
     },
   };

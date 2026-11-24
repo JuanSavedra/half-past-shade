@@ -13,6 +13,7 @@ import {
   getFlag,
   markCampaignComplete,
   markChapterInterludeSeen,
+  markFinalPagesSeen,
   markReunionSeen,
   isStageCompleted,
   isStageUnlocked,
@@ -21,7 +22,10 @@ import {
   setLastStage,
 } from '../game/progress.js';
 
-/** @import { FlowContext, FlowEffect, SaveCommitResult, SaveData, SaveStore, SlotIndex } from '../types.js' */
+/**
+ * @import { EndingResume, FlowContext, FlowEffect, Profile, SaveCommitResult, SaveData, SaveStore,
+ *   SlotIndex } from '../types.js'
+ */
 
 const PROFILE_ID_PREFIX = 'slot-';
 
@@ -47,6 +51,17 @@ export function slotOfProfileId(profileId) {
 }
 
 /**
+ * A first ending is pending once the final stage recorded the campaign flags and until its last illustrated page was
+ * confirmed. It resumes with the reunion when that was never fully watched, otherwise with the pages from page one.
+ * @param {Profile | null} profile
+ * @returns {EndingResume}
+ */
+export function endingResumeOf(profile) {
+  if (!getFlag(profile, PROFILE_FLAGS.campaignComplete) || getFlag(profile, PROFILE_FLAGS.finalPagesSeen)) return null;
+  return getFlag(profile, PROFILE_FLAGS.reunionSeen) ? 'pages' : 'reunion';
+}
+
+/**
  * The save-derived fields of FlowContext; the controller adds `order` and `finalStageId`.
  * @param {SaveData} save
  * @param {readonly string[]} order Available campaign order (levelRegistry.order).
@@ -64,6 +79,11 @@ export function profileFlowContext(save, order) {
     isInterludePendingFor(profileId) {
       const slot = slotOfProfileId(profileId);
       return slot !== null && interludePending(save.slots[slot]);
+    },
+    endingResume: endingResumeOf(profile),
+    endingResumeFor(profileId) {
+      const slot = slotOfProfileId(profileId);
+      return slot === null ? null : endingResumeOf(save.slots[slot]);
     },
     activeProfileId: save.activeSlot === null ? null : profileIdOf(save.activeSlot),
     profileCount: countProfiles(save),
@@ -83,6 +103,7 @@ export function profileFlowContext(save, order) {
  * - markCampaignComplete: the campaignComplete and endingSeen flags (idempotent).
  * - markReunionSeen: the reunionSeen flag, which allows skipping the reunion afterwards.
  * - markChapterInterludeSeen: the flag set only by confirming the interlude's last page.
+ * - markFinalPagesSeen: the flag set only by confirming the last illustrated ending page.
  * @param {SaveData} save
  * @param {FlowEffect} effect
  * @param {string} now
@@ -110,6 +131,8 @@ export function applySaveEffect(save, effect, now) {
       return markReunionSeen(save, now);
     case 'markChapterInterludeSeen':
       return markChapterInterludeSeen(save, now);
+    case 'markFinalPagesSeen':
+      return markFinalPagesSeen(save, now);
     default:
       return save;
   }

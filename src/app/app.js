@@ -18,7 +18,7 @@ import { compileLevel } from '../level/compile.js';
 import { previousStageIds } from '../game/campaign.js';
 import * as progress from '../game/progress.js';
 import { createSession, stepSession } from '../game/session.js';
-import { beginImmunityLap, createLapWorld } from '../game/ending.js';
+import { beginImmunityLap, createEndingSession, createLapWorld } from '../game/ending.js';
 import { stageRuleOverrides } from '../game/rules.js';
 import { EVENT, hasEvent } from '../game/events.js';
 import { createRewindPrompt, stepRewindPrompt, REWIND_CARD_FLAG } from '../game/rewind-prompt.js';
@@ -379,7 +379,11 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     const stage = sceneManager.load(levelId);
     activeWorld = stage.world;
     hud.setEndingMode(null);
-    session = createSession(stage.world, { ruleOverrides: stageRuleOverrides(options) });
+    // A resumed first ending starts from the final stage's completed session at its reunion point.
+    session =
+      options?.ending === true && stage.world.ending
+        ? createEndingSession(stage.world)
+        : createSession(stage.world, { ruleOverrides: stageRuleOverrides(options) });
     rewindPrompt = createRewindPrompt(stage.level, {
       seen: progress.getFlag(progress.getActiveProfile(saveStore.get()), REWIND_CARD_FLAG),
     });

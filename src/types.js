@@ -231,7 +231,8 @@
  * Runtime-only rule overrides (src/game/rules.js); never written to level JSON or saved progress.
  * @typedef {{ lethalLight?: boolean }} RuleOverrides
  * Stage load options; immune: true loads the stage with { lethalLight: false } as its runtime override.
- * @typedef {{ immune?: boolean }} StageLoadOptions
+ * @typedef {{ immune?: boolean, ending?: boolean }} StageLoadOptions ending: build the final stage's completed session at
+ *   its reunion point (ending.lapStart) at the window start, for a resumed first ending.
  * @typedef {{ id: string, x: number, y: number, h: number, radius: number, initiallyOn: boolean }} Lamp
  * @typedef {{ id: string, type: string, [key: string]: unknown }} MechanismData
  * @typedef {{ id: string, type: string, x: number, y: number, rotationDegrees?: number, collision?: 'none', appearance?: 'cave' | 'vault' | 'masonry' | 'trim', cutaway?: boolean, [key: string]: any }} Structure
@@ -477,6 +478,11 @@
  * @property {FlowBoot} boot
  * @property {FatalReason | null} fatalReason
  * @property {number} storyPage Current page while on storyPages.
+ * @property {StorySet | null} storySet Page set shown on storyPages; null on every other screen.
+ * @property {null | 'reunion' | 'endingPages'} afterLoad Where a transition goes once its stage is ready instead of
+ *   playing: a pending first ending resumed without replaying the final stage. Null outside transition.
+ * @typedef {'chapterInterlude' | 'ending'} StorySet
+ * @typedef {null | 'reunion' | 'pages'} EndingResume Where a pending first ending resumes; null when none is pending.
  */
 
 /**
@@ -491,6 +497,9 @@
  * @property {(name: string) => boolean} isValidName True for the empty name (a default name is applied later).
  * @property {boolean} [interludePending] The active profile cleared the Chapter 1 finale but has not finished its pages.
  * @property {(profileId: string) => boolean} [isInterludePendingFor] The same question for a profile being selected.
+ * @property {EndingResume} [endingResume] The active profile's pending first ending (cleared the final stage without
+ *   confirming the last ending page): 'reunion' when the reunion was never fully watched, otherwise 'pages'.
+ * @property {(profileId: string) => EndingResume} [endingResumeFor] The same question for a profile being selected.
  * @property {boolean} canSkipReunion True only when the active profile has already seen the reunion.
  * @property {(slot: SlotIndex) => boolean} [isProfileSlotEmpty] Checks a chosen creation slot against the current save.
  */
@@ -518,13 +527,15 @@
 
 /**
  * Plain, serializable effects, run by the controller in array order.
- * @typedef {{ type: 'startStage', stageId: string, immune: boolean }} StartStageEffect Unload any stage, then load stageId.
+ * @typedef {{ type: 'startStage', stageId: string, immune: boolean, ending?: true }} StartStageEffect Unload any stage,
+ *   then load stageId; `ending` loads the final stage's completed session at its reunion point (a resumed ending).
  * @typedef {{ type: 'restartStage' }} RestartStageEffect Same path as R: the next session input restarts.
  * @typedef {{ type: 'unloadStage' }} UnloadStageEffect Idempotent.
  * @typedef {{ type: 'recordCompletion', stageId: string }} RecordCompletionEffect
  * @typedef {{ type: 'markCampaignComplete' }} MarkCampaignCompleteEffect Must be idempotent.
  * @typedef {{ type: 'markReunionSeen' }} MarkReunionSeenEffect
  * @typedef {{ type: 'markChapterInterludeSeen' }} MarkChapterInterludeSeenEffect
+ * @typedef {{ type: 'markFinalPagesSeen' }} MarkFinalPagesSeenEffect
  * @typedef {{ type: 'createProfile', name: string, slotIndex?: SlotIndex }} CreateProfileEffect Also makes the new profile active.
  * @typedef {{ type: 'selectProfile', profileId: string }} SelectProfileEffect
  * @typedef {{ type: 'deleteProfile', profileId: string }} DeleteProfileEffect
@@ -536,7 +547,7 @@
  * @typedef {{ type: 'resetFrameTiming' }} ResetFrameTimingEffect Fixed-step accumulator and previous frame time.
  * @typedef {{ type: 'announce', key: AnnounceKey }} AnnounceEffect Screen-reader message; its text lives in ui/copy.
  * @typedef {StartStageEffect | RestartStageEffect | UnloadStageEffect | RecordCompletionEffect
- *   | MarkCampaignCompleteEffect | MarkReunionSeenEffect | MarkChapterInterludeSeenEffect | CreateProfileEffect | SelectProfileEffect
+ *   | MarkCampaignCompleteEffect | MarkReunionSeenEffect | MarkChapterInterludeSeenEffect | MarkFinalPagesSeenEffect | CreateProfileEffect | SelectProfileEffect
  *   | DeleteProfileEffect | PersistSaveEffect | ShowHintEffect | PlayReunionEffect | ClearInputEffect
  *   | ResetFrameTimingEffect | AnnounceEffect | BeginImmunityLapEffect} FlowEffect
  * @typedef {{ state: FlowState, effects: FlowEffect[] }} FlowResult

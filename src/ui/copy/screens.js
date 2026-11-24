@@ -177,6 +177,30 @@ export const SCREENS_COPY = {
         image: 'The shadow gives a small, determined wave toward the next part of the castle.',
       },
     },
+    ending: {
+      finish: 'Walk in the sun',
+      page1: {
+        text: 'You made it to the top, and your friend is right there, waving. The castle behind you still looks unnecessarily tall.',
+        image:
+          'The little shadow reaches the delighted friendly sun on the summit, with the tall castle rising behind them.',
+      },
+      page2: {
+        text: 'A hug in full sunshine, and the shadow is still all there. Every last little piece, accounted for.',
+        image: 'Hugging the sun, the shadow glances down in relief at all of its pieces, still whole.',
+      },
+      page3: {
+        text: 'One step into the sunlight becomes another, and then a perfectly ordinary walk.',
+        image: 'The shadow tests the sunlight with one foot, then strolls along with exaggerated calm.',
+      },
+      page4: {
+        text: 'The old legend was right. And the sun found a friend too.',
+        image: 'A simple echo of the cave drawing, now showing the two new friends side by side.',
+      },
+      page5: {
+        text: "Their next walk doesn't need a roof anymore.",
+        image: 'The pair faces a small sunny path while a portable shelter sits unused nearby, just in case.',
+      },
+    },
   },
   transition: {
     stageNumber: 'Stage {n}',

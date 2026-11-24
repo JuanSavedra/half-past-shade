@@ -1,0 +1,237 @@
+import { describe, expect, it } from 'vitest';
+import { FLOW, SIM } from '../src/config.js';
+import { createFlowState, isSimulationRunning, reduce } from '../src/app/flow.js';
+import { applySaveEffect, endingResumeOf, profileFlowContext, profileIdOf } from '../src/app/save-effects.js';
+import { beginImmunityLap, createEndingSession } from '../src/game/ending.js';
+import { stepSession } from '../src/game/session.js';
+import { levelRegistry } from '../src/level/registry.js';
+import {
+  PROFILE_FLAGS,
+  createProfile,
+  getActiveProfile,
+  getFlag,
+  recordStageComplete,
+  selectProfile,
+} from '../src/game/progress.js';
+import { createDefaultSave } from '../src/save/schema.js';
+import { loadRegisteredLevel } from './helpers/level-harness.js';
+
+const NOW = '2026-11-24T12:00:00.000Z';
+const ORDER = levelRegistry.order;
+const FINAL = levelRegistry.plannedOrder.at(-1);
+const PAGES = FLOW.endingPages.pages;
+const ENDING_EFFECTS = [
+  'markCampaignComplete',
+  'markReunionSeen',
+  'markFinalPagesSeen',
+  'playReunion',
+  'beginImmunityLap',
+];
+const STILL = { movement: { x: 0, y: 0, timeMode: false }, timeDirection: 0, restart: false, interact: false };
+
+const context = (save) => ({ order: ORDER, finalStageId: FINAL, ...profileFlowContext(save, ORDER) });
+const types = (effects) => effects.map((effect) => effect.type);
+const fresh = () => createProfile(createDefaultSave(NOW), 0, 'Ana', NOW);
+const apply = (save, ...effects) => effects.reduce((next, type) => applySaveEffect(next, { type }, NOW), save);
+/** A profile that cleared the final stage: completion plus the campaign flags, as the completion effects write them. */
+const cleared = (save = fresh()) => apply(recordStageComplete(save, FINAL, NOW), 'markCampaignComplete');
+
+/** Runs events through the reducer, feeding every save effect into the save so the context follows it. */
+function play(state, save, events) {
+  let current = { state, save, effects: [] };
+  for (const event of events) {
+    const result = reduce(current.state, event, context(current.save));
+    let next = current.save;
+    for (const effect of result.effects) next = applySaveEffect(next, effect, NOW);
+    current = { state: result.state, save: next, effects: [...current.effects, ...result.effects] };
+  }
+  return current;
+}
+const playing = (stageId) => ({ ...createFlowState(), screen: 'playing', stageId, stageReady: true });
+const confirms = (count) => Array.from({ length: count }, () => ({ type: 'confirm' }));
+const loaded = (stageId) => [
+  { type: 'stageReady', stageId },
+  { type: 'tick', seconds: FLOW.transitionSeconds },
+];
+
+describe('official ending: campaign mapping', () => {
+  it('maps crown-keep as the only final stage, last in the campaign order, and the only one with ending data', () => {
+    expect(FINAL).toBe('crown-keep');
+    expect(ORDER.at(-1)).toBe(FINAL);
+    for (const id of ORDER) expect(Boolean(levelRegistry.getLevel(id).ending)).toBe(id === FINAL);
+  });
+
+  it('never opens or flags the ending from any other stage or the Chapter 1 interlude', () => {
+    for (const stageId of ORDER.filter((id) => id !== FINAL)) {
+      const events = [{ type: 'stageCompleted', stageId }, ...confirms(1)];
+      if (stageId === FLOW.chapterInterlude.stageId) events.push(...confirms(FLOW.chapterInterlude.pages));
+      const run = play(playing(stageId), fresh(), events);
+      for (const type of ENDING_EFFECTS) expect(types(run.effects), stageId).not.toContain(type);
+      expect(endingResumeOf(getActiveProfile(run.save)), stageId).toBeNull();
+      expect(run.state.screen, stageId).not.toMatch(/reunion|immunityLap|credits/);
+    }
+  });
+});
+
+describe('official ending: first viewing', () => {
+  it('saves before the victory card and reaches the lap only through the reunion and five confirmed pages', () => {
+    const done = play(playing(FINAL), fresh(), [{ type: 'stageCompleted', stageId: FINAL }]);
+    expect(done.state.screen).toBe('victory');
+    expect(types(done.effects).slice(0, 3)).toEqual(['recordCompletion', 'markCampaignComplete', 'persistSave']);
+    const profile = getActiveProfile(done.save);
+    expect(profile.stages[FINAL].completed).toBe(true);
+    expect(getFlag(profile, PROFILE_FLAGS.campaignComplete)).toBe(true);
+    expect(getFlag(profile, PROFILE_FLAGS.endingSeen)).toBe(true);
+    expect(getFlag(profile, PROFILE_FLAGS.reunionSeen)).toBe(false);
+    expect(getFlag(profile, PROFILE_FLAGS.finalPagesSeen)).toBe(false);
+    expect(endingResumeOf(profile)).toBe('reunion');
+
+    const reunion = play(done.state, done.save, confirms(1));
+    expect(reunion.state.screen).toBe('reunion');
+    expect(types(reunion.effects)).toEqual(['playReunion']);
+    const pages = play(reunion.state, reunion.save, [{ type: 'tick', seconds: FLOW.reunionSeconds }]);
+    expect(pages.state).toMatchObject({ screen: 'storyPages', storySet: 'ending', storyPage: 0 });
+    expect(getFlag(getActiveProfile(pages.save), PROFILE_FLAGS.reunionSeen)).toBe(true);
+    expect(endingResumeOf(getActiveProfile(pages.save))).toBe('pages');
+
+    // Timers, skips, pause, restart, interact-style events, and held repeats never turn a page.
+    for (const event of [
+      { type: 'tick', seconds: 1e6 },
+      { type: 'skip' },
+      { type: 'pause' },
+      { type: 'restart' },
+      { type: 'stageCompleted', stageId: FINAL },
+    ]) {
+      expect(reduce(pages.state, event, context(pages.save)).state).toBe(pages.state);
+    }
+    const almost = play(pages.state, pages.save, confirms(PAGES - 1));
+    expect(almost.state).toMatchObject({ screen: 'storyPages', storyPage: PAGES - 1 });
+    expect(types(almost.effects)).toEqual([]);
+    expect(getFlag(getActiveProfile(almost.save), PROFILE_FLAGS.finalPagesSeen)).toBe(false);
+    const lap = play(almost.state, almost.save, confirms(1));
+    expect(lap.state).toMatchObject({ screen: 'immunityLap', stageId: FINAL });
+    expect(types(lap.effects).slice(0, 3)).toEqual(['markFinalPagesSeen', 'persistSave', 'beginImmunityLap']);
+    expect(isSimulationRunning(lap.state)).toBe(true);
+    expect(endingResumeOf(getActiveProfile(lap.save))).toBeNull();
+  });
+
+  it('keeps the flags distinct: no other flag sets finalPagesSeen and it sets nothing else', () => {
+    const base = fresh();
+    for (const type of ['markCampaignComplete', 'markReunionSeen', 'markChapterInterludeSeen']) {
+      expect(getFlag(getActiveProfile(apply(base, type)), PROFILE_FLAGS.finalPagesSeen), type).toBe(false);
+    }
+    const flags = getActiveProfile(apply(base, 'markFinalPagesSeen')).flags;
+    expect(flags).toEqual({ [PROFILE_FLAGS.finalPagesSeen]: true });
+  });
+
+  it('works without a profile: the same screens, no save effects', () => {
+    const save = createDefaultSave(NOW);
+    const run = play(playing(FINAL), save, [
+      { type: 'stageCompleted', stageId: FINAL },
+      ...confirms(1),
+      { type: 'tick', seconds: FLOW.reunionSeconds },
+      ...confirms(PAGES),
+    ]);
+    expect(run.state.screen).toBe('immunityLap');
+    expect(types(run.effects)).toEqual([
+      'clearInput',
+      'resetFrameTiming',
+      'announce',
+      'playReunion',
+      'beginImmunityLap',
+      'clearInput',
+      'resetFrameTiming',
+    ]);
+    expect(run.save).toBe(save);
+  });
+
+  it('runs the ending again on a replay, with the already watched reunion skippable into the pages', () => {
+    const seen = apply(cleared(), 'markReunionSeen', 'markFinalPagesSeen');
+    expect(endingResumeOf(getActiveProfile(seen))).toBeNull();
+    const reunion = play(playing(FINAL), seen, [{ type: 'stageCompleted', stageId: FINAL }, ...confirms(1)]);
+    expect(reunion.state.screen).toBe('reunion');
+    const skipped = play(reunion.state, reunion.save, [{ type: 'skip' }]);
+    expect(skipped.state).toMatchObject({ screen: 'storyPages', storySet: 'ending', storyPage: 0 });
+    expect(types(skipped.effects)).toEqual([]);
+    expect(play(skipped.state, skipped.save, confirms(PAGES)).state.screen).toBe('immunityLap');
+  });
+});
+
+describe('official ending: interrupted first viewing', () => {
+  const title = { ...createFlowState(), screen: 'title' };
+
+  it('resumes the reunion from the castle map when it was never fully watched, without replaying the stage', () => {
+    const run = play(title, cleared(), [{ type: 'levels' }]);
+    expect(run.state).toMatchObject({ screen: 'transition', stageId: FINAL, afterLoad: 'reunion' });
+    expect(run.effects).toEqual([{ type: 'startStage', stageId: FINAL, immune: false, ending: true }]);
+    const reunion = play(run.state, run.save, loaded(FINAL));
+    expect(reunion.state).toMatchObject({ screen: 'reunion', stageId: FINAL, afterLoad: null, elapsed: 0 });
+    expect(types(reunion.effects)).toEqual(['playReunion']);
+    // Skipping is still refused: the reunion was never watched.
+    expect(reduce(reunion.state, { type: 'skip' }, context(reunion.save)).state).toBe(reunion.state);
+  });
+
+  it('resumes the pages from page one after a watched reunion, through profile selection too', () => {
+    const save = apply(cleared(), 'markReunionSeen');
+    const fromMap = play(title, save, [{ type: 'levels' }, ...loaded(FINAL)]);
+    expect(fromMap.state).toMatchObject({ screen: 'storyPages', storySet: 'ending', storyPage: 0, stageId: FINAL });
+    expect(types(fromMap.effects)).toEqual(['startStage']);
+    const left = play(fromMap.state, fromMap.save, [...confirms(3), { type: 'back' }]);
+    expect(left.state).toMatchObject({ screen: 'title', stageId: null });
+    expect(endingResumeOf(getActiveProfile(left.save))).toBe('pages');
+    const profiles = { ...left.state, screen: 'profiles' };
+    const selected = play(profiles, left.save, [{ type: 'selectProfile', profileId: profileIdOf(0) }]);
+    expect(types(selected.effects)).toEqual(['selectProfile', 'persistSave', 'startStage']);
+    expect(selected.state).toMatchObject({ screen: 'transition', afterLoad: 'endingPages' });
+    const again = play(selected.state, selected.save, loaded(FINAL));
+    expect(again.state).toMatchObject({ screen: 'storyPages', storySet: 'ending', storyPage: 0 });
+  });
+
+  it('keeps every profile independent', () => {
+    // Slot 0 has a pending ending; slot 1 is active and has none.
+    const save = selectProfile(createProfile(cleared(), 1, 'Bia', NOW), 1, NOW);
+    expect(context(save).endingResume).toBeNull();
+    expect(context(save).endingResumeFor(profileIdOf(0))).toBe('reunion');
+    expect(context(save).endingResumeFor(profileIdOf(1))).toBeNull();
+    expect(play(title, save, [{ type: 'levels' }]).state.screen).toBe('levelSelect');
+    const chosen = play({ ...title, screen: 'profiles' }, save, [{ type: 'selectProfile', profileId: profileIdOf(0) }]);
+    expect(chosen.state).toMatchObject({ screen: 'transition', afterLoad: 'reunion' });
+    // Finishing slot 0's pages leaves slot 1 untouched.
+    const finished = apply(chosen.save, 'markReunionSeen', 'markFinalPagesSeen');
+    expect(getFlag(finished.slots[1], PROFILE_FLAGS.finalPagesSeen)).toBe(false);
+    expect(endingResumeOf(finished.slots[0])).toBeNull();
+  });
+
+  it('never resumes the ending on R, death, or pause restart', () => {
+    const save = cleared();
+    const state = playing(FINAL);
+    for (const event of [{ type: 'restart' }, { type: 'skip' }, { type: 'confirm' }]) {
+      expect(reduce(state, event, context(save)).state).toBe(state);
+    }
+    const paused = play(state, save, [{ type: 'pause' }, { type: 'restart' }]);
+    expect(paused.state.screen).toBe('playing');
+    for (const type of ENDING_EFFECTS) expect(types(paused.effects)).not.toContain(type);
+  });
+});
+
+describe('official ending: resumed session', () => {
+  it('builds the completed final stage at its reunion point, which the immune lap restart also uses', () => {
+    const { world, level } = loadRegisteredLevel(FINAL);
+    const session = createEndingSession(world);
+    expect(session.phase).toBe('complete');
+    expect(session.rules.lethalLight).toBe(true);
+    expect({ x: session.player.x, y: session.player.y }).toEqual(level.ending.lapStart);
+    expect(session.clock.step).toBe(0);
+    // Frozen: a completed session never steps or emits events.
+    expect(stepSession(session, { ...STILL, timeDirection: 1 }, SIM.stepSeconds, world)).toEqual({
+      session,
+      events: [],
+    });
+    const lap = beginImmunityLap(session, world);
+    expect(lap.session.rules.lethalLight).toBe(false);
+    const restarted = stepSession(lap.session, { ...STILL, restart: true }, SIM.stepSeconds, lap.world).session;
+    expect(restarted.player).toEqual(lap.session.player);
+    expect(restarted.clock).toEqual(lap.session.clock);
+    expect(restarted.rules.lethalLight).toBe(false);
+  });
+});

@@ -20,14 +20,15 @@ import {
 /**
  * Profile flag names written by the game. New names need no save migration.
  * @type {Readonly<{ reunionSeen: 'reunionSeen', campaignComplete: 'campaignComplete', endingSeen: 'endingSeen',
- *   rewindCardSeen: 'rewindCardSeen', chapterInterludeSeen: 'chapterInterludeSeen' }>}
+ *   rewindCardSeen: 'rewindCardSeen', chapterInterludeSeen: 'chapterInterludeSeen', finalPagesSeen: 'finalPagesSeen' }>}
  */
 export const PROFILE_FLAGS = Object.freeze({
-  reunionSeen: 'reunionSeen', // left the reunion without skipping; allows skipping it afterwards
+  reunionSeen: 'reunionSeen', // watched the reunion animation fully; allows skipping it afterwards
   campaignComplete: 'campaignComplete', // completed the final campaign stage at least once
-  endingSeen: 'endingSeen', // reached the reunion
+  endingSeen: 'endingSeen', // completed the final stage; set with campaignComplete, before the victory card
   rewindCardSeen: 'rewindCardSeen', // reserved for the one-time rewind card
   chapterInterludeSeen: 'chapterInterludeSeen', // confirmed the last page of the Chapter 1 interlude
+  finalPagesSeen: 'finalPagesSeen', // confirmed the last page of the illustrated ending
 });
 
 /**
@@ -336,4 +337,11 @@ export function markReunionSeen(save, now) {
 /** @param {SaveData} save @param {string} now @returns {SaveData} */
 export function markChapterInterludeSeen(save, now) {
   return setFlag(save, PROFILE_FLAGS.chapterInterludeSeen, true, now);
+}
+
+/** Set only by confirming the last illustrated ending page; never by opening it.
+ * @param {SaveData} save @param {string} now @returns {SaveData}
+ */
+export function markFinalPagesSeen(save, now) {
+  return setFlag(save, PROFILE_FLAGS.finalPagesSeen, true, now);
 }

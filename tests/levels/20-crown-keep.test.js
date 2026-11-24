@@ -1194,7 +1194,7 @@ describe('Stage 20: The Crown Keep', () => {
       expect(ending.lapExit.y > porch.minY && ending.lapExit.y < porch.maxY).toBe(true);
     });
 
-    it('completes into the reunion: progress is saved with the campaign flag, and no Stage 21 loads', () => {
+    it('completes into the victory card and then the reunion: progress is saved with the campaign flag, and no Stage 21 loads', () => {
       const ctx = {
         order: levelRegistry.order,
         finalStageId: levelRegistry.plannedOrder.at(-1),
@@ -1218,15 +1218,16 @@ describe('Stage 20: The Crown Keep', () => {
       }
       expect(result.state).toMatchObject({ screen: 'playing', stageId: ID });
       const done = reduce(result.state, { type: 'stageCompleted', stageId: ID }, ctx);
-      expect(done.state.screen).toBe('reunion');
+      expect(done.state.screen).toBe('victory');
       expect(done.effects).toEqual(
-        expect.arrayContaining([
-          { type: 'recordCompletion', stageId: ID },
-          { type: 'markCampaignComplete' },
-          { type: 'playReunion', stageId: ID },
-        ]),
+        expect.arrayContaining([{ type: 'recordCompletion', stageId: ID }, { type: 'markCampaignComplete' }]),
       );
-      expect(done.effects.some((effect) => effect.type === 'startStage')).toBe(false);
+      const reunion = reduce(done.state, { type: 'confirm' }, ctx);
+      expect(reunion.state.screen).toBe('reunion');
+      expect(reunion.effects).toEqual([{ type: 'playReunion', stageId: ID }]);
+      for (const effects of [done.effects, reunion.effects]) {
+        expect(effects.some((effect) => effect.type === 'startStage')).toBe(false);
+      }
     });
 
     it('runs the immune lap from the completed session, in its final mechanism state, to the local lap exit', () => {

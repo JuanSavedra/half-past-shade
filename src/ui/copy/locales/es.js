@@ -168,6 +168,31 @@ export default {
         image: 'La sombra saluda con un pequeño gesto decidido hacia la siguiente parte del castillo.',
       },
     },
+    ending: {
+      finish: 'Caminar al sol',
+      page1: {
+        text: 'Llegaste a la cima, y tu amigo está ahí mismo, saludando. El castillo detrás de ustedes todavía parece innecesariamente alto.',
+        image:
+          'La pequeña sombra alcanza al sol amigo, encantado, en la cima, con el alto castillo alzándose detrás de ellos.',
+      },
+      page2: {
+        text: 'Un abrazo a pleno sol, y la sombra sigue entera. Cada pedacito, todos contados.',
+        image: 'Abrazada al sol, la sombra mira aliviada todos sus pedazos, todavía enteros.',
+      },
+      page3: {
+        text: 'Un paso bajo el sol se convierte en otro, y luego en un paseo perfectamente normal.',
+        image: 'La sombra prueba la luz del sol con un pie y luego pasea con una calma exagerada.',
+      },
+      page4: {
+        text: 'La antigua leyenda tenía razón. Y el sol también encontró un amigo.',
+        image: 'Un eco sencillo del dibujo de la cueva, ahora con los dos nuevos amigos juntos.',
+      },
+      page5: {
+        text: 'Su próximo paseo ya no necesita un techo.',
+        image:
+          'La pareja mira un pequeño camino soleado mientras un refugio portátil queda olvidado cerca, por si acaso.',
+      },
+    },
   },
   transition: { stageNumber: 'Nivel {n}' },
   clock: { label: 'Reloj del sol y la luna', window: 'Horario permitido: de {from} a {to}' },

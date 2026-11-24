@@ -8,8 +8,8 @@ import { isSlotIndex } from '../save/schema.js';
 import { FATAL_REASONS } from './fatal.js';
 
 /**
- * @import { AnnounceKey, FlowContext, FlowEffect, FlowEvent, FlowResult, FlowScreen,
- *   FlowState } from '../types.js'
+ * @import { AnnounceKey, EndingResume, FlowContext, FlowEffect, FlowEvent, FlowResult, FlowScreen,
+ *   FlowState, StorySet } from '../types.js'
  */
 
 /** @type {readonly FlowScreen[]} */
@@ -53,11 +53,21 @@ export function createFlowState() {
     stageReady: false,
     elapsed: 0,
     storyPage: 0,
+    storySet: null,
+    afterLoad: null,
     confirm: null,
     profileSlot: null,
     boot: { ready: false, activated: false, directStageId: null },
     fatalReason: null,
   };
+}
+
+/**
+ * @param {StorySet | null | undefined} storySet
+ * @returns {number} Pages in that illustrated set; anything but the ending is the Chapter 1 interlude.
+ */
+export function storyPageCount(storySet) {
+  return storySet === 'ending' ? FLOW.endingPages.pages : FLOW.chapterInterlude.pages;
 }
 
 /**
@@ -89,7 +99,7 @@ export function screenTicks(screen) {
  * so progress is always saved before any stage change.
  * @typedef {object} EffectPlan
  * @property {FlowEffect[]} [profile] createProfile, selectProfile, deleteProfile, recordCompletion,
- *   markCampaignComplete, markReunionSeen, markChapterInterludeSeen.
+ *   markCampaignComplete, markReunionSeen, markChapterInterludeSeen, markFinalPagesSeen.
  * @property {boolean} [persist] Adds persistSave.
  * @property {FlowEffect[]} [stage] startStage, restartStage, playReunion, showHint (unloadStage is automatic).
  * @property {AnnounceKey} [announce]
@@ -114,6 +124,8 @@ function finish(prev, patch, plan = {}) {
   /** @type {FlowState} */
   const next = { ...prev, boot: { ...prev.boot }, ...patch };
   if (next.screen !== 'profileCreate') next.profileSlot = null;
+  if (next.screen !== 'storyPages') next.storySet = null;
+  if (next.screen !== 'transition') next.afterLoad = null;
   /** @type {FlowEffect[]} */
   const stageEffects = [];
   if (next.screen !== prev.screen) {
@@ -163,11 +175,42 @@ function announceOnly(state, key) {
  * @param {FlowState} state
  * @param {string} stageId
  * @param {EffectPlan} [plan]
+ * @param {FlowState['afterLoad']} [afterLoad] A resumed ending: the completed final stage is loaded at its reunion
+ *   point and the curtain opens on the reunion or the ending pages instead of gameplay.
  * @returns {FlowResult} Enters the transition curtain and requests the stage load.
  */
-function startTransition(state, stageId, plan = {}) {
-  const stage = [{ type: /** @type {const} */ ('startStage'), stageId, immune: false }];
-  return finish(state, { screen: 'transition', stageId, stageReady: false, elapsed: 0 }, { ...plan, stage });
+function startTransition(state, stageId, plan = {}, afterLoad = null) {
+  /** @type {FlowEffect} */
+  const load =
+    afterLoad === null
+      ? { type: 'startStage', stageId, immune: false }
+      : { type: 'startStage', stageId, immune: false, ending: true };
+  return finish(
+    state,
+    { screen: 'transition', stageId, stageReady: false, elapsed: 0, afterLoad },
+    { ...plan, stage: [load] },
+  );
+}
+
+/**
+ * Resumes a pending first ending without replaying the final stage: the reunion again when it was never fully watched,
+ * otherwise the ending pages from page one.
+ * @param {FlowState} state
+ * @param {FlowContext} ctx
+ * @param {Exclude<EndingResume, null>} resume
+ * @param {EffectPlan} [plan]
+ * @returns {FlowResult}
+ */
+function resumeEnding(state, ctx, resume, plan = {}) {
+  return startTransition(state, ctx.finalStageId, plan, resume === 'reunion' ? 'reunion' : 'endingPages');
+}
+
+/**
+ * @param {FlowContext} ctx
+ * @returns {boolean} The final stage has a level file, so a pending ending can be resumed.
+ */
+function canResumeEnding(ctx) {
+  return ctx.order.includes(ctx.finalStageId);
 }
 
 /**
@@ -250,7 +293,9 @@ function onTitle(state, event, ctx) {
       return finish(state, { screen: 'profiles' });
     case 'levels':
       if (ctx.activeProfileId === null) return finish(state, { screen: profileEntry(ctx) });
-      if (ctx.interludePending === true) return finish(state, { screen: 'storyPages', storyPage: 0 });
+      if (ctx.endingResume && canResumeEnding(ctx)) return resumeEnding(state, ctx, ctx.endingResume);
+      if (ctx.interludePending === true)
+        return finish(state, { screen: 'storyPages', storySet: 'chapterInterlude', storyPage: 0 });
       return finish(state, { screen: 'levelSelect', returnTo: 'title' });
     case 'options':
       return finish(state, { screen: 'options', returnTo: 'title' });
@@ -278,16 +323,22 @@ function onProfiles(state, event, ctx) {
     }
   }
   switch (event.type) {
-    case 'selectProfile':
+    case 'selectProfile': {
       if (!isId(event.profileId)) return unhandled(state);
+      /** @type {EffectPlan} */
+      const plan = { profile: [{ type: 'selectProfile', profileId: event.profileId }], persist: true };
+      // An interrupted first ending resumes before the map, without replaying the final stage.
+      const ending = ctx.endingResumeFor?.(event.profileId) ?? null;
+      if (ending !== null && canResumeEnding(ctx)) return resumeEnding(state, ctx, ending, plan);
       // A first viewing of the chapter pages that was interrupted resumes before the map, from page one.
       return finish(
         state,
         ctx.isInterludePendingFor?.(event.profileId) === true
-          ? { screen: 'storyPages', storyPage: 0 }
+          ? { screen: 'storyPages', storySet: 'chapterInterlude', storyPage: 0 }
           : { screen: 'levelSelect', returnTo: 'title' },
-        { profile: [{ type: 'selectProfile', profileId: event.profileId }], persist: true },
+        plan,
       );
+    }
     case 'newProfile':
       if (ctx.profileCount >= ctx.maxProfiles) return announceOnly(state, 'profilesFull');
       if (
@@ -347,26 +398,15 @@ function onPlaying(state, event, ctx) {
     return unhandled(state);
   }
   const { stageId } = event;
+  /** @type {FlowEffect[]} */
+  const profile = [{ type: 'recordCompletion', stageId }];
+  // The final stage also records the campaign flags here, before the victory card and any part of the ending.
+  if (stageId === ctx.finalStageId) profile.push({ type: 'markCampaignComplete' });
   const hasProfile = ctx.activeProfileId !== null;
-  if (stageId === ctx.finalStageId) {
-    return finish(
-      state,
-      { screen: 'reunion' },
-      {
-        profile: hasProfile ? [{ type: 'recordCompletion', stageId }, { type: 'markCampaignComplete' }] : [],
-        persist: hasProfile,
-        stage: [{ type: 'playReunion', stageId }],
-      },
-    );
-  }
   return finish(
     state,
     { screen: 'victory' },
-    {
-      profile: hasProfile ? [{ type: 'recordCompletion', stageId }] : [],
-      persist: hasProfile,
-      announce: 'stageCleared',
-    },
+    { profile: hasProfile ? profile : [], persist: hasProfile, announce: 'stageCleared' },
   );
 }
 
@@ -416,19 +456,36 @@ function advanceFromVictory(state, ctx, patch = {}) {
 /** @type {ScreenHandler} */
 function onVictory(state, event, ctx) {
   if (event.type !== 'confirm') return unhandled(state);
-  if (state.stageId === FLOW.chapterInterlude.stageId) return finish(state, { screen: 'storyPages', storyPage: 0 });
+  if (state.stageId === FLOW.chapterInterlude.stageId)
+    return finish(state, { screen: 'storyPages', storySet: 'chapterInterlude', storyPage: 0 });
+  // The final stage's confirmed victory starts the single animated reunion over the same frozen, completed scene.
+  if (state.stageId !== null && state.stageId === ctx.finalStageId) return startReunion(state, state.stageId);
   return advanceFromVictory(state, ctx);
 }
 
 /**
- * The Chapter 1 pages turn one per confirmation. Only the last confirmation marks them seen; leaving earlier keeps the
- * first viewing pending. They never touch the ending flags.
+ * @param {FlowState} state
+ * @param {string} stageId
+ * @returns {FlowResult}
+ */
+function startReunion(state, stageId) {
+  return finish(state, { screen: 'reunion', elapsed: 0 }, { stage: [{ type: 'playReunion', stageId }] });
+}
+
+/**
+ * Illustrated pages turn one per confirmation; no timer or skip turns them. Only the last confirmation marks a set
+ * seen; leaving earlier keeps its first viewing pending. The Chapter 1 interlude never touches the ending flags, and
+ * the ending pages lead to the immunity lap of the same completed session.
  * @type {ScreenHandler}
  */
 function onStoryPages(state, event, ctx) {
   if (event.type === 'back') return finish(state, { screen: 'title', storyPage: 0 });
   if (event.type !== 'confirm') return unhandled(state);
-  if (state.storyPage < FLOW.chapterInterlude.pages - 1) return finish(state, { storyPage: state.storyPage + 1 });
+  if (state.storyPage < storyPageCount(state.storySet) - 1) return finish(state, { storyPage: state.storyPage + 1 });
+  if (state.storySet === 'ending') {
+    if (state.stageId === null) return unhandled(state);
+    return startImmunityLap(state, ctx.activeProfileId !== null ? [{ type: 'markFinalPagesSeen' }] : []);
+  }
   /** @type {EffectPlan} */
   const plan = ctx.activeProfileId !== null ? { profile: [{ type: 'markChapterInterludeSeen' }], persist: true } : {};
   const next = nextStageId(ctx.order, FLOW.chapterInterlude.stageId);
@@ -440,14 +497,40 @@ function onStoryPages(state, event, ctx) {
 function onTransition(state, event) {
   if (event.type === 'tick') {
     const elapsed = state.elapsed + tickSeconds(event.seconds);
-    if (elapsed >= FLOW.transitionSeconds && state.stageReady) return finish(state, { screen: 'playing' });
+    if (elapsed >= FLOW.transitionSeconds && state.stageReady) return enterLoadedStage(state);
     return elapsed === state.elapsed ? unhandled(state) : finish(state, { elapsed });
   }
   if (!('stageId' in event) || event.stageId !== state.stageId) return unhandled(state);
   if (event.type === 'stageFailed') return finish(state, { screen: 'fatal', fatalReason: 'stageLoad' });
   if (event.type !== 'stageReady' || state.stageReady) return unhandled(state);
-  if (state.elapsed >= FLOW.transitionSeconds) return finish(state, { screen: 'playing', stageReady: true });
+  if (state.elapsed >= FLOW.transitionSeconds) return enterLoadedStage(state, { stageReady: true });
   return finish(state, { stageReady: true });
+}
+
+/**
+ * Leaves the curtain for gameplay, or, for a resumed ending, for the reunion or the first ending page.
+ * @param {FlowState} state
+ * @param {Partial<FlowState>} [patch]
+ * @returns {FlowResult}
+ */
+function enterLoadedStage(state, patch = {}) {
+  const stageId = /** @type {string} */ (state.stageId);
+  if (state.afterLoad === 'reunion') return startReunion({ ...state, ...patch }, stageId);
+  if (state.afterLoad === 'endingPages') return toEndingPages({ ...state, ...patch }, []);
+  return finish(state, { ...patch, screen: 'playing' });
+}
+
+/**
+ * @param {FlowState} state
+ * @param {FlowEffect[]} profile
+ * @returns {FlowResult} The first illustrated ending page, over the frozen completed scene.
+ */
+function toEndingPages(state, profile) {
+  return finish(
+    state,
+    { screen: 'storyPages', storySet: 'ending', storyPage: 0 },
+    { profile, persist: profile.length > 0 },
+  );
 }
 
 /**
@@ -459,7 +542,7 @@ function startImmunityLap(state, profile) {
   const stageId = /** @type {string} */ (state.stageId);
   return finish(
     state,
-    { screen: 'immunityLap', elapsed: 0 },
+    { screen: 'immunityLap', elapsed: 0, storyPage: 0 },
     { profile, persist: profile.length > 0, stage: [{ type: 'beginImmunityLap', stageId }] },
   );
 }
@@ -467,11 +550,12 @@ function startImmunityLap(state, profile) {
 /** @type {ScreenHandler} */
 function onReunion(state, event, ctx) {
   if (state.stageId === null) return unhandled(state);
-  if (event.type === 'skip') return ctx.canSkipReunion === true ? startImmunityLap(state, []) : unhandled(state);
+  // Skipping an already watched reunion still leads to the ending pages, never straight to the lap.
+  if (event.type === 'skip') return ctx.canSkipReunion === true ? toEndingPages(state, []) : unhandled(state);
   if (event.type !== 'tick') return unhandled(state);
   const elapsed = state.elapsed + tickSeconds(event.seconds);
   if (elapsed >= FLOW.reunionSeconds) {
-    return startImmunityLap(state, ctx.activeProfileId !== null ? [{ type: 'markReunionSeen' }] : []);
+    return toEndingPages(state, ctx.activeProfileId !== null ? [{ type: 'markReunionSeen' }] : []);
   }
   return elapsed === state.elapsed ? unhandled(state) : finish(state, { elapsed });
 }

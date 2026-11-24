@@ -29,6 +29,7 @@ const SAVE_EFFECTS = new Set([
   'selectProfile',
   'deleteProfile',
   'markChapterInterludeSeen',
+  'markFinalPagesSeen',
   'recordCompletion',
   'markCampaignComplete',
   'markReunionSeen',
@@ -111,7 +112,10 @@ export function createStageLifecycle(deps) {
       }
       case 'startStage':
         ports.stageEntering?.(effect.stageId);
-        loader.request(effect.stageId, { immune: effect.immune });
+        loader.request(
+          effect.stageId,
+          effect.ending ? { immune: effect.immune, ending: true } : { immune: effect.immune },
+        );
         return;
       case 'restartStage':
         edges.restart = true;
@@ -169,9 +173,10 @@ export function createStageLifecycle(deps) {
       curtain.open({ instant: reducedMotion });
     }
     if (next.screen !== prev.screen) {
-      if (next.screen === 'playing' && prev.screen === 'transition') {
+      if (prev.screen === 'transition' && next.screen !== 'fatal') {
+        // Gameplay, or a resumed ending's reunion or first page, over the stage that was just drawn.
         curtain.open({ instant: reducedMotion });
-        if (next.stageId !== null) ports.stageShown?.(next.stageId);
+        if (next.screen === 'playing' && next.stageId !== null) ports.stageShown?.(next.stageId);
       } else if (next.screen === 'fatal') {
         curtain.open({ instant: true });
       }

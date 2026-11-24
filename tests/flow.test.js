@@ -65,9 +65,17 @@ function toPlaying(stageId = 'first', ctx = makeCtx({ isUnlocked: () => true }))
 
 const toVictory = (stageId = 'first', ctx = makeCtx()) =>
   step(toPlaying(stageId), { type: 'stageCompleted', stageId }, ctx).state;
-const toReunion = (ctx = makeCtx()) =>
+const toFinalVictory = (ctx = makeCtx()) =>
   step(toPlaying('summit'), { type: 'stageCompleted', stageId: 'summit' }, ctx).state;
-const toLap = (ctx = makeCtx()) => step(toReunion(ctx), { type: 'tick', seconds: FLOW.reunionSeconds }, ctx).state;
+const toReunion = (ctx = makeCtx()) => step(toFinalVictory(ctx), { type: 'confirm' }, ctx).state;
+const toEndingPages = (ctx = makeCtx()) =>
+  step(toReunion(ctx), { type: 'tick', seconds: FLOW.reunionSeconds }, ctx).state;
+const toLap = (ctx = makeCtx()) =>
+  run(
+    toEndingPages(ctx),
+    Array.from({ length: FLOW.endingPages.pages }, () => ({ type: 'confirm' })),
+    ctx,
+  ).state;
 
 describe('app flow: boot and title', () => {
   it('keeps the chosen empty slot through creation and rejects an occupied or invalid slot', () => {
@@ -392,9 +400,22 @@ describe('app flow: victory, transition, and progress', () => {
     const ctx = makeCtx({ activeProfileId: null, profileCount: 0 });
     const victory = step(toPlaying(), { type: 'stageCompleted', stageId: 'first' }, ctx);
     expect(victory.effects).toEqual([...SIM_EDGES, { type: 'announce', key: 'stageCleared' }]);
-    const reunion = step(toPlaying('summit'), { type: 'stageCompleted', stageId: 'summit' }, ctx);
+    const final = step(toPlaying('summit'), { type: 'stageCompleted', stageId: 'summit' }, ctx);
+    expect(final.state.screen).toBe('victory');
+    expect(final.effects).toEqual([...SIM_EDGES, { type: 'announce', key: 'stageCleared' }]);
+    const reunion = step(final.state, { type: 'confirm' }, ctx);
     expect(reunion.state.screen).toBe('reunion');
-    expect(reunion.effects).toEqual([{ type: 'playReunion', stageId: 'summit' }, ...SIM_EDGES]);
+    expect(reunion.effects).toEqual([{ type: 'playReunion', stageId: 'summit' }]);
+    const pages = step(reunion.state, { type: 'tick', seconds: FLOW.reunionSeconds }, ctx);
+    expect(pages.state).toMatchObject({ screen: 'storyPages', storySet: 'ending' });
+    expect(pages.effects).toEqual([]);
+    const lap = run(
+      pages.state,
+      Array.from({ length: FLOW.endingPages.pages }, () => ({ type: 'confirm' })),
+      ctx,
+    );
+    expect(lap.state.screen).toBe('immunityLap');
+    expect(lap.effects).toEqual([{ type: 'beginImmunityLap', stageId: 'summit' }, ...SIM_EDGES]);
   });
 
   it('ignores a stage completed event for another stage', () => {
@@ -519,47 +540,60 @@ describe('app flow: timed screens and ending', () => {
     }
   });
 
-  it('goes from the final stage straight to the reunion and marks the campaign complete', () => {
+  it('saves the final stage and the campaign flags, then waits on the frozen victory card before the reunion', () => {
     const { state, effects } = step(toPlaying('summit'), { type: 'stageCompleted', stageId: 'summit' });
-    expect(state).toMatchObject({ screen: 'reunion', stageId: 'summit', elapsed: 0 });
+    expect(state).toMatchObject({ screen: 'victory', stageId: 'summit', elapsed: 0 });
     expect(effects).toEqual([
       { type: 'recordCompletion', stageId: 'summit' },
       { type: 'markCampaignComplete' },
       { type: 'persistSave' },
-      { type: 'playReunion', stageId: 'summit' },
       ...SIM_EDGES,
+      { type: 'announce', key: 'stageCleared' },
     ]);
+    expect(isSimulationRunning(state)).toBe(false);
+    for (const event of [{ type: 'tick', seconds: 1e6 }, { type: 'skip' }, { type: 'back' }, { type: 'pause' }]) {
+      expect(step(state, event).state).toBe(state);
+    }
+    const reunion = step(state, { type: 'confirm' });
+    expect(reunion.state).toMatchObject({ screen: 'reunion', stageId: 'summit', elapsed: 0 });
+    expect(reunion.effects).toEqual([{ type: 'playReunion', stageId: 'summit' }]);
   });
 
-  it('starts the immune lap after the reunion time', () => {
+  it('shows the ending pages after the reunion time and starts the immune lap only from the last page', () => {
     const ctx = makeCtx({ activeProfileId: null, profileCount: 0 });
     const almost = step(toReunion(ctx), { type: 'tick', seconds: FLOW.reunionSeconds - 0.01 }, ctx);
     expect(almost.state.screen).toBe('reunion');
-    const { state, effects } = step(almost.state, { type: 'tick', seconds: 0.01 }, ctx);
-    expect(state).toMatchObject({ screen: 'immunityLap', stageId: 'summit', elapsed: 0 });
-    expect(effects).toEqual([{ type: 'beginImmunityLap', stageId: 'summit' }, ...SIM_EDGES]);
-    expect(isSimulationRunning(state)).toBe(true);
+    const pages = step(almost.state, { type: 'tick', seconds: 0.01 }, ctx);
+    expect(pages.state).toMatchObject({ screen: 'storyPages', storySet: 'ending', storyPage: 0, stageId: 'summit' });
+    expect(pages.effects).toEqual([]);
+    expect(isSimulationRunning(pages.state)).toBe(false);
+    let state = pages.state;
+    for (let page = 1; page < FLOW.endingPages.pages; page++) {
+      const turned = step(state, { type: 'confirm' }, ctx);
+      expect(turned.state).toMatchObject({ screen: 'storyPages', storySet: 'ending', storyPage: page });
+      expect(turned.effects).toEqual([]);
+      state = turned.state;
+    }
+    const lap = step(state, { type: 'confirm' }, ctx);
+    expect(lap.state).toMatchObject({ screen: 'immunityLap', stageId: 'summit', elapsed: 0, storySet: null });
+    expect(lap.effects).toEqual([{ type: 'beginImmunityLap', stageId: 'summit' }, ...SIM_EDGES]);
+    expect(isSimulationRunning(lap.state)).toBe(true);
   });
 
-  it('ignores reunion skip until the reunion was seen once', () => {
+  it('ignores reunion skip until the reunion was seen once, and a skip still shows the pages', () => {
     const reunion = toReunion();
     const refused = step(reunion, { type: 'skip' });
     expect(refused.state).toBe(reunion);
     expect(refused.effects).toEqual([]);
     const allowed = step(reunion, { type: 'skip' }, makeCtx({ canSkipReunion: true }));
-    expect(allowed.state.screen).toBe('immunityLap');
-    expect(allowed.effects).toEqual([{ type: 'beginImmunityLap', stageId: 'summit' }, ...SIM_EDGES]);
+    expect(allowed.state).toMatchObject({ screen: 'storyPages', storySet: 'ending', storyPage: 0 });
+    expect(allowed.effects).toEqual([]);
     expect(FLOW).not.toHaveProperty('reunionSkippable');
   });
 
   it('marks the reunion as seen only when it ends without skipping', () => {
     const ended = step(toReunion(), { type: 'tick', seconds: FLOW.reunionSeconds });
-    expect(ended.effects).toEqual([
-      { type: 'markReunionSeen' },
-      { type: 'persistSave' },
-      { type: 'beginImmunityLap', stageId: 'summit' },
-      ...SIM_EDGES,
-    ]);
+    expect(ended.effects).toEqual([{ type: 'markReunionSeen' }, { type: 'persistSave' }]);
     const skipped = step(toReunion(), { type: 'skip' }, makeCtx({ canSkipReunion: true }));
     expect(skipped.effects).not.toContainEqual({ type: 'markReunionSeen' });
   });

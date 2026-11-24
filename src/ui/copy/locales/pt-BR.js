@@ -168,6 +168,31 @@ export default {
         image: 'A sombra dá um pequeno aceno determinado para a próxima parte do castelo.',
       },
     },
+    ending: {
+      finish: 'Caminhar ao sol',
+      page1: {
+        text: 'Você chegou ao topo, e seu amigo está bem ali, acenando. O castelo atrás de vocês ainda parece desnecessariamente alto.',
+        image:
+          'A pequena sombra alcança o sol amigo, todo contente, no cume, com o castelo alto se erguendo atrás deles.',
+      },
+      page2: {
+        text: 'Um abraço em pleno sol, e a sombra continua inteira. Cada pedacinho, todos contados.',
+        image: 'Abraçada ao sol, a sombra olha aliviada para todos os seus pedaços, ainda inteiros.',
+      },
+      page3: {
+        text: 'Um passo na luz do sol vira outro, e depois uma caminhada perfeitamente comum.',
+        image: 'A sombra testa a luz do sol com um pé e depois passeia com uma calma exagerada.',
+      },
+      page4: {
+        text: 'A antiga lenda estava certa. E o sol também encontrou um amigo.',
+        image: 'Um eco simples do desenho da caverna, agora com os dois novos amigos lado a lado.',
+      },
+      page5: {
+        text: 'A próxima caminhada deles não precisa mais de telhado.',
+        image:
+          'A dupla encara um pequeno caminho ensolarado enquanto um abrigo portátil fica esquecido ali perto, só por garantia.',
+      },
+    },
   },
   transition: { stageNumber: 'Fase {n}' },
   clock: { label: 'Relógio do sol e da lua', window: 'Horário permitido: de {from} a {to}' },

@@ -319,15 +319,27 @@ describe('stage lifecycle: completion', () => {
   });
 });
 
-describe('stage lifecycle: the final stage until the ending exists', () => {
-  it('saves the ending before reunion and starts the lap in place exactly once', () => {
+describe('stage lifecycle: the final stage and the ending', () => {
+  const confirmPages = (lifecycle, frame) => {
+    for (let page = 0; page < FLOW.endingPages.pages; page++) {
+      expect(lifecycle.state).toMatchObject({ screen: 'storyPages', storySet: 'ending', storyPage: page });
+      // Held or repeated presses and long waits never turn a page.
+      for (let i = 0; i < 30; i++) expect(frame({ seconds: 1, actions: { restart: true, interact: true } })).toBeNull();
+      expect(lifecycle.state.storyPage).toBe(page);
+      lifecycle.dispatch({ type: 'confirm' });
+    }
+  };
+
+  it('saves the ending before the victory card, then plays the reunion, the pages, and the lap in place once', () => {
     let starts = 0;
+    const reunions = [];
     const { lifecycle, frame, until, kinds, savedProfile } = setup({
       hasView: () => true,
       ports: {
+        playReunion: (stageId) => reunions.push(stageId),
         beginImmunityLap: () => {
           starts++;
-          expect(savedProfile().flags.reunionSeen).toBe(true);
+          expect(savedProfile().flags).toMatchObject({ reunionSeen: true, finalPagesSeen: true });
           return true;
         },
       },
@@ -335,12 +347,26 @@ describe('stage lifecycle: the final stage until the ending exists', () => {
     lifecycle.boot(FINAL);
     until('playing');
     frame({ completed: true });
-    expect(lifecycle.state.screen).toBe('reunion');
+    expect(lifecycle.state.screen).toBe('victory');
     expect(savedProfile().flags).toMatchObject({ campaignComplete: true, endingSeen: true });
+    expect(savedProfile().stages[FINAL].completed).toBe(true);
+    expect(savedProfile().flags.reunionSeen).toBeUndefined();
+    // The victory card waits indefinitely and drops gameplay presses.
+    for (let i = 0; i < 120; i++) expect(frame({ seconds: 1, actions: { restart: true, interact: true } })).toBeNull();
+    expect(lifecycle.state.screen).toBe('victory');
+    expect(reunions).toEqual([]);
+    lifecycle.dispatch({ type: 'confirm' });
+    expect(lifecycle.state.screen).toBe('reunion');
+    expect(reunions).toEqual([FINAL]);
     expect(lifecycle.stepping).toBe(false);
     expect(frame({ actions: { restart: true, interact: true } })).toBeNull();
-    until('immunityLap');
+    until('storyPages');
+    expect(savedProfile().flags.reunionSeen).toBe(true);
+    expect(savedProfile().flags.finalPagesSeen).toBeUndefined();
+    confirmPages(lifecycle, frame);
+    expect(lifecycle.state.screen).toBe('immunityLap');
     expect(starts).toBe(1);
+    expect(reunions).toEqual([FINAL]);
     expect(kinds('load')).toHaveLength(1);
     expect(lifecycle.takeEdges()).toEqual(NO_EDGES);
     frame();
@@ -350,6 +376,51 @@ describe('stage lifecycle: the final stage until the ending exists', () => {
     expect(lifecycle.stepping).toBe(false);
     lifecycle.dispatch({ type: 'back' });
     expect(lifecycle.state.screen).toBe('title');
+  });
+
+  it('resumes an interrupted first ending from the castle map without replaying the final stage', () => {
+    const reunions = [];
+    let starts = 0;
+    const { lifecycle, frame, until, kinds, log, savedProfile } = setup({
+      hasView: () => true,
+      ports: { playReunion: (stageId) => reunions.push(stageId), beginImmunityLap: () => ++starts > 0 },
+    });
+    lifecycle.boot(FINAL);
+    until('playing');
+    frame({ completed: true });
+    lifecycle.dispatch({ type: 'confirm' });
+    // Leaving during the reunion: it was never fully watched, so it plays again.
+    lifecycle.prepare();
+    lifecycle.dispatch({ type: 'activate' });
+    expect(lifecycle.state.screen).toBe('title');
+    log.length = 0;
+    lifecycle.dispatch({ type: 'levels' });
+    expect(lifecycle.state).toMatchObject({ screen: 'transition', stageId: FINAL, afterLoad: 'reunion' });
+    until('reunion');
+    expect(kinds('load')).toEqual([['load', FINAL, { immune: false, ending: true }]]);
+    expect(log.filter(([kind]) => kind === 'curtain').at(-1)).toEqual(['curtain', 'open', false]);
+    expect(reunions).toEqual([FINAL, FINAL]);
+    until('storyPages');
+    // Leaving on a later page keeps the pages pending; the reunion was watched, so they resume from page one.
+    lifecycle.dispatch({ type: 'confirm' });
+    lifecycle.dispatch({ type: 'confirm' });
+    lifecycle.dispatch({ type: 'back' });
+    expect(lifecycle.state.screen).toBe('title');
+    expect(savedProfile().flags.finalPagesSeen).toBeUndefined();
+    log.length = 0;
+    lifecycle.dispatch({ type: 'levels' });
+    until('storyPages');
+    expect(kinds('load')).toEqual([['load', FINAL, { immune: false, ending: true }]]);
+    expect(reunions).toHaveLength(2);
+    confirmPages(lifecycle, frame);
+    expect(lifecycle.state.screen).toBe('immunityLap');
+    expect(starts).toBe(1);
+    expect(savedProfile().flags.finalPagesSeen).toBe(true);
+    // Once the pages were confirmed, the castle map opens normally.
+    lifecycle.prepare();
+    lifecycle.dispatch({ type: 'activate' });
+    lifecycle.dispatch({ type: 'levels' });
+    expect(lifecycle.state.screen).toBe('levelSelect');
   });
 });
 

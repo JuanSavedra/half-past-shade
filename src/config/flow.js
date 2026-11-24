@@ -10,6 +10,8 @@ export const FLOW = {
   stageCardFadeSeconds: 0.4,
   // Illustrated pages after the Chapter 1 finale; the page text lives in COPY.story.
   chapterInterlude: { stageId: 'clockwork-keep', pages: 5 },
+  // Illustrated pages between the reunion and the immunity lap after the final stage; text in COPY.story.ending.
+  endingPages: { pages: 5 },
 };
 // Skipping the reunion depends on FlowContext.canSkipReunion, and quitting to the title never asks for
 // confirmation, so there are no flags for either here.

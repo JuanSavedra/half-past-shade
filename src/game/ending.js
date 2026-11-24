@@ -1,6 +1,7 @@
 // @ts-check
 import { withRuleOverrides } from './rules.js';
 import { NO_EXPOSURE } from './exposure.js';
+import { createSession } from './session.js';
 /** @import {World, Session} from '../types.js' */
 
 /** @param {World} world @returns {World} */
@@ -24,4 +25,15 @@ export function beginImmunityLap(session, world) {
     player: { ...session.player, moving: false, timeMode: false },
   });
   return { session: withRuleOverrides(alive, { lethalLight: false }, lapWorld), world: lapWorld };
+}
+
+/**
+ * A resumed first ending: the final stage's completed session at its reunion point (ending.lapStart, the exit pad) at
+ * the window start, the same state an immune lap restart returns to. Light rules stay lethal until beginImmunityLap.
+ * @param {World} world
+ * @returns {Session}
+ */
+export function createEndingSession(world) {
+  const session = createSession(createLapWorld(world));
+  return { ...session, phase: 'complete', exposure: NO_EXPOSURE };
 }
