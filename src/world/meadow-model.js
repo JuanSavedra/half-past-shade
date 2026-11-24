@@ -68,7 +68,7 @@ export function createMeadowModels(layout) {
         if (part.appearance !== 'foliage') continue;
         const tree = layout.level.trees.find((item) => item.id === part.structureId);
         const target =
-          Math.hypot(player.x - tree.x, player.y - tree.y) < tree.radius * 0.87 ? F.canopyCutawayOpacity : 1;
+          tree && Math.hypot(player.x - tree.x, player.y - tree.y) < tree.radius * 0.87 ? F.canopyCutawayOpacity : 1;
         material.opacity = instant
           ? target
           : THREE.MathUtils.damp(material.opacity, target, C.occlusionFadeRate, deltaSeconds);

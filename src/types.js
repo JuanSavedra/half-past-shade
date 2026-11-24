@@ -247,6 +247,7 @@
  * @typedef {{ x: number, y: number, w: number, d: number, z0: number, z1: number }} OpeningBox
  * @typedef {{ id: string, x: number, y: number, height: number, radius: number, seed: number }} Tree
  * @typedef {{ id: string, x: number, y: number, z: number, rx: number, ry: number, rz: number, seed: number, floating?: boolean, cutaway?: boolean, appearance?: 'cave' }} Rock
+ * @typedef {{ id: string, x: number, y: number, rx: number, ry: number, h: number, seed: number }} Bush
  * One solution operation: exactly one of advanceTo/rewindTo (unwrapped hour), walkTo ([x, y]), interact (lamp id)
  * or wait (idle ticks), plus optional expectPush.
  * @typedef {{ advanceTo?: number, rewindTo?: number, walkTo?: [number, number], interact?: string, wait?: number, expectPush?: true }} SolutionStep
@@ -270,6 +271,7 @@
  * @property {Structure[]} [structures]
  * @property {Tree[]} [trees]
  * @property {Rock[]} [rocks]
+ * @property {Bush[]} [bushes]
  * @property {{ from: Point2, to: Point2, halfWidth: number }} [path]
  * @property {{ x: number, y: number, radius: number, seed: number, flowers?: boolean }[]} [gardens]
  * @property {{ x: number, y: number, z: number, w: number, h: number }[]} [banners]

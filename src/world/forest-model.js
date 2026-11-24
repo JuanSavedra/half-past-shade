@@ -134,7 +134,8 @@ export function createForestModels(layout) {
         if (isCave(part) && insideCave && hidesPlayer(bounds, player)) target = F.caveCutawayOpacity;
         if (part.appearance === 'foliage') {
           const tree = layout.level.trees.find((item) => item.id === part.structureId);
-          if (Math.hypot(player.x - tree.x, player.y - tree.y) < tree.radius * 0.87 || hidesPlayer(bounds, player)) {
+          const underCanopy = tree && Math.hypot(player.x - tree.x, player.y - tree.y) < tree.radius * 0.87;
+          if (underCanopy || hidesPlayer(bounds, player)) {
             target = F.canopyCutawayOpacity;
           }
         }

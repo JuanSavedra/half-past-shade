@@ -1,11 +1,12 @@
 // @ts-check
 import { ellipsoidVertices, branchVertices } from './natural-geometry.js';
 
-/** @import { Part, Point3, Tree, Rock, PieceCheck } from '../types.js' */
+/** @import { Part, Point3, Tree, Rock, Bush, PieceCheck } from '../types.js' */
 
-/** Keys accepted on trees and rocks besides id. */
+/** Keys accepted on trees, rocks, and bushes besides id. */
 export const TREE_KEYS = ['x', 'y', 'height', 'radius', 'seed'];
 export const ROCK_KEYS = ['x', 'y', 'z', 'rx', 'ry', 'rz', 'seed', 'floating', 'cutaway', 'appearance'];
+export const BUSH_KEYS = ['x', 'y', 'rx', 'ry', 'h', 'seed'];
 export const ROCK_APPEARANCES = Object.freeze(['cave']);
 
 /** @param {Tree} _tree @param {PieceCheck} check */
@@ -29,6 +30,16 @@ export function validateRock(_rock, check) {
   check.boolean('floating', { optional: true });
   check.boolean('cutaway', { optional: true });
   check.oneOf('appearance', ROCK_APPEARANCES, { optional: true });
+}
+
+/** @param {Bush} _bush @param {PieceCheck} check */
+export function validateBush(_bush, check) {
+  check.number('x');
+  check.number('y');
+  check.number('rx', { gt: 0 });
+  check.number('ry', { gt: 0 });
+  check.number('h', { gt: 0 });
+  check.number('seed');
 }
 
 /**
@@ -127,5 +138,23 @@ export function compileRocks(rocks, out) {
       !rock.floating,
       { seed: rock.seed, cutaway: Boolean(rock.cutaway) },
     );
+  }
+}
+
+/**
+ * A bush is one dense grounded foliage volume: it blocks its footprint and casts a real shadow.
+ * @param {Bush[]} bushes @param {{ parts: Part[], colliders: Part[] }} out
+ */
+export function compileBushes(bushes, out) {
+  for (const bush of bushes) {
+    const faceted = ellipsoidVertices(
+      { x: bush.x, y: bush.y, z: bush.h / 2 },
+      { x: bush.rx, y: bush.ry, z: bush.h / 2 },
+      bush.seed,
+    );
+    // Faceting can lift the lowest vertex, so the volume is settled onto the ground.
+    const lift = Math.min(...faceted.map((vertex) => vertex.z));
+    const vertices = faceted.map((vertex) => ({ ...vertex, z: vertex.z - lift }));
+    addVolume(out, bush.id, 'bush', vertices, 'foliage', true, { seed: bush.seed });
   }
 }

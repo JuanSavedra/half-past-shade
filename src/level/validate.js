@@ -5,7 +5,7 @@ import { resolveTimeWindow } from '../time/clock.js';
 import { compileLevel } from './compile.js';
 import { KIT } from './kit.js';
 import { isRightAngleRotation } from './rotation.js';
-import { TREE_KEYS, ROCK_KEYS, validateTree, validateRock } from './natural.js';
+import { TREE_KEYS, ROCK_KEYS, BUSH_KEYS, validateTree, validateRock, validateBush } from './natural.js';
 import { collectMarks, mechanismRegistry, prepareMechanisms, validateMechanisms } from '../mechanisms/registry.js';
 
 /** @import { KitPiece, LevelIssue, MechanismRegistry, NumberRule, PieceCheck } from '../types.js' */
@@ -47,13 +47,14 @@ import { collectMarks, mechanismRegistry, prepareMechanisms, validateMechanisms 
  *                            cutaway is presentation only (always translucent) and never compiled into parts
  *   trees          optional  [{ id, x, y, height > 0, radius > 0, seed }]
  *   rocks          optional  [{ id, x, y, z >= 0, rx, ry, rz > 0, seed, floating?, cutaway?, appearance?: 'cave' }]
+ *   bushes         optional  [{ id, x, y, rx, ry, h > 0, seed }] (grounded foliage that collides and casts shade)
  *   path           optional  { from: {x,y}, to: {x,y}, halfWidth > 0 } (decorative)
  *   gardens        optional  [{ x, y, radius > 0, seed, flowers?: boolean }] (decorative)
  *   banners        optional  [{ x, y, z, w > 0, h > 0 }] (decorative)
  *   lanterns       optional  [{ x, y, z }] (decorative; not gameplay lights)
  *   ivy            optional  [{ x, y, z, length > 0 }] (decorative)
  *
- * Structures, trees, rocks, lamps and mechanisms share one id space. Every number must be finite.
+ * Structures, trees, rocks, bushes, lamps and mechanisms share one id space. Every number must be finite.
  */
 
 export const LEVEL_SCHEMA_VERSION = 1;
@@ -79,6 +80,7 @@ const TOP_LEVEL_KEYS = Object.freeze([
   'structures',
   'trees',
   'rocks',
+  'bushes',
   'path',
   'gardens',
   'banners',
@@ -468,6 +470,12 @@ export function validateLevel(level, { kit = KIT, mechanisms = mechanismRegistry
     const id = registerId(rock, path);
     checkKeys(rock, ['id', ...ROCK_KEYS], path, id);
     validateRock(/** @type {any} */ (rock), checker(rock, path, id));
+  });
+
+  listAt('bushes', false, (bush, path) => {
+    const id = registerId(bush, path);
+    checkKeys(bush, ['id', ...BUSH_KEYS], path, id);
+    validateBush(/** @type {any} */ (bush), checker(bush, path, id));
   });
 
   /** @type {Record<string, any>[]} */
