@@ -337,5 +337,16 @@ export default {
         'No pórtico, segure {timeAdvance} até o sol do fim da tarde estender a sombra da primeira torre pela pista. No primeiro recesso, segure {timeAdvance} além do pôr do sol até a sombra da lua cobrir a segunda pista. No segundo recesso, segure {timeRewind} de volta à tarde mais cedo até a sombra do torreão alcançar a saída.',
       ],
     },
+    'lamplit-court': {
+      name: 'A corte do lampião',
+      chapter: 'CAPÍTULO II · A CORTE',
+      area: 'Um lampião mantém a saída iluminada até você apagá-lo.',
+      canvas:
+        'Uma rota de serviço do castelo com três setores sobre o vazio, ligados por um pórtico coberto, dois patamares cobertos, um nicho coberto do interruptor e um pórtico de saída, com torres ao lado de cada travessia aberta. A câmera segue a criatura. A lua é tão mortal quanto o sol, e o lampião aceso ao lado do nicho também. Um pilar alto protege o nicho do lampião. Apague o lampião a partir do nicho e espere as sombras da lua das últimas torres alcançarem a saída. Use WASD ou as setas para mover, segure Shift esquerdo para avançar o tempo, Shift direito para voltar e use a ação de interagir perto do lampião para acioná-lo.',
+      hints: [
+        'O pilar ao lado do lampião projeta uma sombra que o lampião não alcança. Fique nela para alcançar o lampião com segurança.',
+        'No pórtico, segure {timeAdvance} até as sombras da lua das primeiras torres alcançarem o nicho. Atrás do pilar, solte o tempo e pressione {interact} para apagar o lampião. Depois segure {timeAdvance} até as últimas torres sombrearem as pistas até a saída.',
+      ],
+    },
   },
 };

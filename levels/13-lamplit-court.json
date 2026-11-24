@@ -1,0 +1,842 @@
+{
+  "schemaVersion": 1,
+  "id": "lamplit-court",
+  "theme": "castle",
+  "camera": {
+    "mode": "follow",
+    "focus": {
+      "x": -7.5,
+      "y": 0.7,
+      "z": 1
+    },
+    "verticalSpan": 30,
+    "horizontalSpan": 40
+  },
+  "bounds": {
+    "minX": -14.0,
+    "maxX": 53,
+    "minY": -12.8,
+    "maxY": 95
+  },
+  "start": {
+    "x": -7.5,
+    "y": 1
+  },
+  "exit": {
+    "x": 48.0,
+    "y": 90,
+    "w": 3,
+    "d": 3
+  },
+  "time": {
+    "min": 17.5,
+    "max": 21.5
+  },
+  "sun": {
+    "azimuthOffsetDegrees": 5,
+    "maxElevationDegrees": 35
+  },
+  "moon": {
+    "azimuthOffsetDegrees": -131.25,
+    "phase": 0.5
+  },
+  "rules": {
+    "lethalLight": true
+  },
+  "lamps": [
+    {
+      "id": "court-lamp",
+      "x": 16.0,
+      "y": 51.2,
+      "h": 2.2,
+      "radius": 6,
+      "initiallyOn": true
+    }
+  ],
+  "solution": [
+    {
+      "advanceTo": 18.95
+    },
+    {
+      "walkTo": [
+        -3,
+        0.25
+      ]
+    },
+    {
+      "walkTo": [
+        -0.5,
+        0.25
+      ]
+    },
+    {
+      "walkTo": [
+        7.5,
+        19.75
+      ]
+    },
+    {
+      "walkTo": [
+        4.5,
+        19.75
+      ]
+    },
+    {
+      "walkTo": [
+        -2.5,
+        19.5
+      ]
+    },
+    {
+      "walkTo": [
+        -2.5,
+        22.5
+      ]
+    },
+    {
+      "walkTo": [
+        -2.5,
+        25
+      ]
+    },
+    {
+      "walkTo": [
+        7.0,
+        43
+      ]
+    },
+    {
+      "walkTo": [
+        7.0,
+        45.5
+      ]
+    },
+    {
+      "walkTo": [
+        16.0,
+        45.5
+      ]
+    },
+    {
+      "walkTo": [
+        16.0,
+        49
+      ]
+    },
+    {
+      "interact": "court-lamp"
+    },
+    {
+      "advanceTo": 20.75
+    },
+    {
+      "walkTo": [
+        13.6,
+        49
+      ]
+    },
+    {
+      "walkTo": [
+        13.6,
+        53.2
+      ]
+    },
+    {
+      "walkTo": [
+        15.35,
+        65
+      ]
+    },
+    {
+      "walkTo": [
+        15.35,
+        67
+      ]
+    },
+    {
+      "walkTo": [
+        13.0,
+        69
+      ]
+    },
+    {
+      "walkTo": [
+        13.0,
+        73
+      ]
+    },
+    {
+      "walkTo": [
+        30,
+        72
+      ]
+    },
+    {
+      "walkTo": [
+        42.5,
+        72.75
+      ]
+    },
+    {
+      "walkTo": [
+        48.0,
+        72.75
+      ]
+    },
+    {
+      "walkTo": [
+        48.0,
+        90
+      ]
+    }
+  ],
+  "structures": [
+    {
+      "id": "porch-north",
+      "type": "block",
+      "x": -6.0,
+      "y": -1.75,
+      "w": 8,
+      "d": 0.5,
+      "h": 2.6
+    },
+    {
+      "id": "porch-west",
+      "type": "block",
+      "x": -9.75,
+      "y": 2.0,
+      "w": 0.5,
+      "d": 8,
+      "h": 2.6
+    },
+    {
+      "id": "porch-south",
+      "type": "block",
+      "x": -6.0,
+      "y": 5.75,
+      "w": 8,
+      "d": 0.5,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "porch-east",
+      "type": "block",
+      "x": -2.25,
+      "y": 3.75,
+      "w": 0.5,
+      "d": 3.5,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "porch-roof",
+      "type": "roof",
+      "cutaway": true,
+      "x": -6.0,
+      "y": 2.0,
+      "w": 8,
+      "d": 8,
+      "z0": 2.4,
+      "z1": 2.6
+    },
+    {
+      "id": "tower-1a",
+      "type": "tower",
+      "x": -4.5,
+      "y": -6.5,
+      "radius": 3.8,
+      "h": 9,
+      "roofHeight": 2
+    },
+    {
+      "id": "landing-1-north",
+      "type": "block",
+      "x": 0.5,
+      "y": 17.25,
+      "w": 11,
+      "d": 0.5,
+      "h": 2.6
+    },
+    {
+      "id": "landing-1-west",
+      "type": "block",
+      "x": -4.75,
+      "y": 20.75,
+      "w": 0.5,
+      "d": 6.5,
+      "h": 2.6
+    },
+    {
+      "id": "landing-1-east-north",
+      "type": "block",
+      "x": 5.75,
+      "y": 17.75,
+      "w": 0.5,
+      "d": 0.5,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "landing-1-east-south",
+      "type": "block",
+      "x": 5.75,
+      "y": 22.75,
+      "w": 0.5,
+      "d": 2.5,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "landing-1-south",
+      "type": "block",
+      "x": 2.5,
+      "y": 23.75,
+      "w": 6.0,
+      "d": 0.5,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "landing-1-roof",
+      "type": "roof",
+      "cutaway": true,
+      "x": 0.5,
+      "y": 20.5,
+      "w": 11,
+      "d": 7,
+      "z0": 2.4,
+      "z1": 2.6
+    },
+    {
+      "id": "tower-1b",
+      "type": "tower",
+      "x": -8.7,
+      "y": 12.4,
+      "radius": 3.8,
+      "h": 9,
+      "roofHeight": 2
+    },
+    {
+      "id": "niche-north-west",
+      "type": "block",
+      "x": 4.5,
+      "y": 44.25,
+      "w": 1,
+      "d": 0.5,
+      "h": 2.6
+    },
+    {
+      "id": "niche-north-east",
+      "type": "block",
+      "x": 14.5,
+      "y": 44.25,
+      "w": 11,
+      "d": 0.5,
+      "h": 2.6
+    },
+    {
+      "id": "niche-west",
+      "type": "block",
+      "x": 4.25,
+      "y": 47.25,
+      "w": 0.5,
+      "d": 5.5,
+      "h": 2.6
+    },
+    {
+      "id": "niche-east",
+      "type": "block",
+      "x": 19.75,
+      "y": 47.25,
+      "w": 0.5,
+      "d": 5.5,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "niche-south",
+      "type": "block",
+      "x": 8.0,
+      "y": 49.75,
+      "w": 8,
+      "d": 0.5,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "niche-roof",
+      "type": "roof",
+      "cutaway": true,
+      "x": 12.0,
+      "y": 47.0,
+      "w": 16,
+      "d": 6,
+      "z0": 2.4,
+      "z1": 2.6
+    },
+    {
+      "id": "lamp-pillar",
+      "type": "block",
+      "x": 16.0,
+      "y": 50.5,
+      "w": 1.200000000000001,
+      "d": 0.6000000000000014,
+      "h": 3.2
+    },
+    {
+      "id": "tower-2a",
+      "type": "tower",
+      "x": 16.0,
+      "y": 39.5,
+      "radius": 3.5,
+      "h": 14,
+      "roofHeight": 2.5
+    },
+    {
+      "id": "landing-2-north-west",
+      "type": "block",
+      "x": 11.25,
+      "y": 66.25,
+      "w": 6.5,
+      "d": 0.5,
+      "h": 2.6
+    },
+    {
+      "id": "landing-2-north-east",
+      "type": "block",
+      "x": 31.25,
+      "y": 66.25,
+      "w": 25.5,
+      "d": 0.5,
+      "h": 2.6
+    },
+    {
+      "id": "landing-2-west",
+      "type": "block",
+      "x": 8.25,
+      "y": 70.75,
+      "w": 0.5,
+      "d": 8.5,
+      "h": 2.6
+    },
+    {
+      "id": "landing-2-south",
+      "type": "block",
+      "x": 26.25,
+      "y": 74.75,
+      "w": 35.5,
+      "d": 0.5,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "landing-2-east",
+      "type": "block",
+      "x": 43.75,
+      "y": 68.75,
+      "w": 0.5,
+      "d": 4.5,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "landing-2-roof",
+      "type": "roof",
+      "cutaway": true,
+      "x": 26.0,
+      "y": 70.5,
+      "w": 36,
+      "d": 9,
+      "z0": 2.4,
+      "z1": 2.6
+    },
+    {
+      "id": "tower-2b",
+      "type": "tower",
+      "x": 47.0,
+      "y": 61.5,
+      "radius": 3.5,
+      "h": 15,
+      "roofHeight": 2.5
+    },
+    {
+      "id": "exit-west",
+      "type": "block",
+      "x": 44.25,
+      "y": 90.0,
+      "w": 0.5,
+      "d": 8,
+      "h": 2.6
+    },
+    {
+      "id": "exit-east",
+      "type": "block",
+      "x": 51.75,
+      "y": 90.0,
+      "w": 0.5,
+      "d": 8,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "exit-south",
+      "type": "block",
+      "x": 48.0,
+      "y": 93.75,
+      "w": 7.0,
+      "d": 0.5,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "exit-roof",
+      "type": "roof",
+      "cutaway": true,
+      "x": 48.0,
+      "y": 90.5,
+      "w": 8,
+      "d": 7,
+      "z0": 2.4,
+      "z1": 2.6
+    },
+    {
+      "id": "void-1",
+      "type": "chasm",
+      "x": -13.75,
+      "y": 41.1,
+      "w": 0.5,
+      "d": 107.8
+    },
+    {
+      "id": "void-2",
+      "type": "chasm",
+      "x": -11.75,
+      "y": -2.5999999999999996,
+      "w": 3.5,
+      "d": 20.400000000000002
+    },
+    {
+      "id": "void-3",
+      "type": "chasm",
+      "x": -11.75,
+      "y": 59.5,
+      "w": 3.5,
+      "d": 71
+    },
+    {
+      "id": "void-4",
+      "type": "chasm",
+      "x": -8.0,
+      "y": -7.4,
+      "w": 4,
+      "d": 10.8
+    },
+    {
+      "id": "void-5",
+      "type": "chasm",
+      "x": -8.0,
+      "y": 6.800000000000001,
+      "w": 4,
+      "d": 1.6000000000000014
+    },
+    {
+      "id": "void-6",
+      "type": "chasm",
+      "x": -8.0,
+      "y": 59.5,
+      "w": 4,
+      "d": 71
+    },
+    {
+      "id": "void-7",
+      "type": "chasm",
+      "x": -5.5,
+      "y": -7.4,
+      "w": 1,
+      "d": 10.8
+    },
+    {
+      "id": "void-8",
+      "type": "chasm",
+      "x": -5.5,
+      "y": 6.800000000000001,
+      "w": 1,
+      "d": 1.6000000000000014
+    },
+    {
+      "id": "void-9",
+      "type": "chasm",
+      "x": -5.5,
+      "y": 69.5,
+      "w": 1,
+      "d": 51
+    },
+    {
+      "id": "void-10",
+      "type": "chasm",
+      "x": -3.5,
+      "y": -7.4,
+      "w": 3,
+      "d": 10.8
+    },
+    {
+      "id": "void-11",
+      "type": "chasm",
+      "x": -3.5,
+      "y": 11.5,
+      "w": 3,
+      "d": 11
+    },
+    {
+      "id": "void-12",
+      "type": "chasm",
+      "x": -3.5,
+      "y": 69.5,
+      "w": 3,
+      "d": 51
+    },
+    {
+      "id": "void-13",
+      "type": "chasm",
+      "x": 1.0,
+      "y": -12.3,
+      "w": 6,
+      "d": 1.0
+    },
+    {
+      "id": "void-14",
+      "type": "chasm",
+      "x": 1.0,
+      "y": 69.5,
+      "w": 6,
+      "d": 51
+    },
+    {
+      "id": "void-15",
+      "type": "chasm",
+      "x": 5.0,
+      "y": -12.3,
+      "w": 2,
+      "d": 1.0
+    },
+    {
+      "id": "void-16",
+      "type": "chasm",
+      "x": 5.0,
+      "y": 72.5,
+      "w": 2,
+      "d": 45
+    },
+    {
+      "id": "void-17",
+      "type": "chasm",
+      "x": 7.0,
+      "y": -12.3,
+      "w": 2,
+      "d": 1.0
+    },
+    {
+      "id": "void-18",
+      "type": "chasm",
+      "x": 7.0,
+      "y": 23.0,
+      "w": 2,
+      "d": 2
+    },
+    {
+      "id": "void-19",
+      "type": "chasm",
+      "x": 7.0,
+      "y": 72.5,
+      "w": 2,
+      "d": 45
+    },
+    {
+      "id": "void-20",
+      "type": "chasm",
+      "x": 10.0,
+      "y": -12.3,
+      "w": 4,
+      "d": 1.0
+    },
+    {
+      "id": "void-21",
+      "type": "chasm",
+      "x": 10.0,
+      "y": 23.0,
+      "w": 4,
+      "d": 2
+    },
+    {
+      "id": "void-22",
+      "type": "chasm",
+      "x": 10.0,
+      "y": 58.0,
+      "w": 4,
+      "d": 16
+    },
+    {
+      "id": "void-23",
+      "type": "chasm",
+      "x": 10.0,
+      "y": 85.0,
+      "w": 4,
+      "d": 20
+    },
+    {
+      "id": "void-24",
+      "type": "chasm",
+      "x": 12.25,
+      "y": -12.3,
+      "w": 0.5,
+      "d": 1.0
+    },
+    {
+      "id": "void-25",
+      "type": "chasm",
+      "x": 12.25,
+      "y": 33.0,
+      "w": 0.5,
+      "d": 22
+    },
+    {
+      "id": "void-26",
+      "type": "chasm",
+      "x": 12.25,
+      "y": 85.0,
+      "w": 0.5,
+      "d": 20
+    },
+    {
+      "id": "void-27",
+      "type": "chasm",
+      "x": 13.25,
+      "y": -12.3,
+      "w": 1.5,
+      "d": 1.0
+    },
+    {
+      "id": "void-28",
+      "type": "chasm",
+      "x": 13.25,
+      "y": 28.5,
+      "w": 1.5,
+      "d": 13.0
+    },
+    {
+      "id": "void-29",
+      "type": "chasm",
+      "x": 13.25,
+      "y": 85.0,
+      "w": 1.5,
+      "d": 20
+    },
+    {
+      "id": "void-30",
+      "type": "chasm",
+      "x": 17.0,
+      "y": 11.1,
+      "w": 6,
+      "d": 47.8
+    },
+    {
+      "id": "void-31",
+      "type": "chasm",
+      "x": 17.0,
+      "y": 85.0,
+      "w": 6,
+      "d": 20
+    },
+    {
+      "id": "void-32",
+      "type": "chasm",
+      "x": 32.0,
+      "y": 26.6,
+      "w": 24,
+      "d": 78.8
+    },
+    {
+      "id": "void-33",
+      "type": "chasm",
+      "x": 32.0,
+      "y": 85.0,
+      "w": 24,
+      "d": 20
+    },
+    {
+      "id": "void-34",
+      "type": "chasm",
+      "x": 48.0,
+      "y": 21.85,
+      "w": 8,
+      "d": 69.3
+    },
+    {
+      "id": "void-35",
+      "type": "chasm",
+      "x": 48.0,
+      "y": 94.5,
+      "w": 8,
+      "d": 1
+    },
+    {
+      "id": "void-36",
+      "type": "chasm",
+      "x": 52.5,
+      "y": 41.1,
+      "w": 1,
+      "d": 107.8
+    }
+  ],
+  "gardens": [
+    {
+      "x": 12,
+      "y": -9.3,
+      "radius": 1.3,
+      "seed": 31,
+      "flowers": true
+    },
+    {
+      "x": -9.7,
+      "y": 16.7,
+      "radius": 1,
+      "seed": 32,
+      "flowers": true
+    },
+    {
+      "x": 18.4,
+      "y": 36.2,
+      "radius": 1,
+      "seed": 33,
+      "flowers": true
+    }
+  ],
+  "lanterns": [
+    {
+      "x": -9,
+      "y": -1,
+      "z": 2
+    },
+    {
+      "x": -4,
+      "y": 23,
+      "z": 2
+    },
+    {
+      "x": 5,
+      "y": 49,
+      "z": 2
+    },
+    {
+      "x": 43,
+      "y": 67,
+      "z": 2
+    },
+    {
+      "x": 45,
+      "y": 93,
+      "z": 2
+    }
+  ]
+}

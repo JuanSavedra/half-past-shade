@@ -337,5 +337,16 @@ export default {
         'Desde el pórtico, mantén {timeAdvance} hasta que el sol de la tarde avanzada tienda la sombra de la primera torre sobre el pasillo. En el primer nicho, mantén {timeAdvance} más allá del atardecer hasta que la sombra de la luna cubra el segundo pasillo. En el segundo nicho, mantén {timeRewind} hasta volver a la primera hora de la tarde, cuando la sombra del torreón alcance la salida.',
       ],
     },
+    'lamplit-court': {
+      name: 'La corte del farol',
+      chapter: 'CAPÍTULO II · LA CORTE',
+      area: 'Un farol mantiene iluminada la salida hasta que lo apagas.',
+      canvas:
+        'Una ruta de servicio del castillo con tres sectores sobre el vacío, unidos por un pórtico techado, dos rellanos techados, un nicho techado del interruptor y un pórtico de salida, con torres junto a cada cruce abierto. La cámara sigue a la criatura. La luna es tan mortal como el sol, y también el farol encendido junto al nicho. Un pilar alto protege el nicho del farol. Apaga el farol desde el nicho y espera a que las sombras de la luna de las últimas torres alcancen la salida. Usa WASD o las flechas para moverte, mantén Shift izquierdo para adelantar el tiempo, Shift derecho para retrocederlo y usa la acción de interactuar cerca del farol para accionarlo.',
+      hints: [
+        'El pilar junto al farol proyecta una sombra que el farol no alcanza. Quédate en ella para llegar al farol con seguridad.',
+        'Desde el pórtico, mantén {timeAdvance} hasta que las sombras de la luna de las primeras torres alcancen el nicho. Detrás del pilar, suelta el tiempo y pulsa {interact} para apagar el farol. Luego mantén {timeAdvance} hasta que las últimas torres den sombra a los pasillos hasta la salida.',
+      ],
+    },
   },
 };
