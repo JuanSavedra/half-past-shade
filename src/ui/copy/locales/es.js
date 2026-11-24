@@ -210,5 +210,16 @@ export default {
         'Mantén {timeAdvance} hasta que la sombra alcance el refugio del medio y entra. Quédate allí, mantén {timeRewind} hasta una hora anterior y sigue la nueva sombra hasta la puerta.',
       ],
     },
+    'service-courtyard': {
+      name: 'El patio de servicio',
+      chapter: 'CAPÍTULO I · EL CASTILLO',
+      area: 'Llega primero a la puerta. Luego busca la hora en que se abre.',
+      canvas:
+        'Un patio de servicio del castillo con una torre alta, un hueco techado junto a un rastrillo cerrado y un pasaje cubierto detrás. Sigue la sombra de la torre hasta el hueco, adelanta el tiempo hasta que el rastrillo suba y cruza. Usa WASD o las flechas para moverte y mantén Shift izquierdo para adelantar el tiempo. La cámara es fija.',
+      hints: [
+        'Acércate a la puerta antes de buscar la hora en que se abre.',
+        'Sigue la sombra de la torre hasta el hueco techado junto a la puerta. Quédate dentro, mantén {timeAdvance} hasta que suban las rejas, luego suelta y cruza.',
+      ],
+    },
   },
 };

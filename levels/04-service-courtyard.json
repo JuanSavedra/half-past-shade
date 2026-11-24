@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "id": "service-courtyard",
+  "theme": "castle",
+  "camera": { "focus": { "x": 0, "y": 0, "z": 0 }, "verticalSpan": 36, "horizontalSpan": 52 },
+  "bounds": { "minX": -17, "maxX": 17, "minY": -10, "maxY": 10 },
+  "start": { "x": 9, "y": 5.2 },
+  "exit": { "x": -14.5, "y": 3.5, "w": 2, "d": 2 },
+  "time": { "min": 7, "max": 13 },
+  "sun": { "azimuthOffsetDegrees": -15 },
+  "moon": null,
+  "rules": { "lethalLight": true },
+  "solution": [
+    { "walkTo": [9, -0.5] },
+    { "walkTo": [-8, -0.5] },
+    { "walkTo": [-8, 4] },
+    { "advanceTo": 10 },
+    { "walkTo": [-14.5, 3.5] }
+  ],
+  "structures": [
+    { "id": "north-curtain", "type": "wall", "x": 0, "y": -10.4, "w": 35, "d": 0.8, "h": 5 },
+    { "id": "south-parapet", "type": "wall", "x": 0, "y": 10.4, "w": 35, "d": 0.8, "h": 1.2 },
+    { "id": "east-parapet", "type": "wall", "x": 17.4, "y": 0, "w": 0.8, "d": 21, "h": 1.2 },
+    { "id": "shadow-tower", "type": "tower", "x": 14, "y": 0, "radius": 3, "h": 7.5, "roofHeight": 2.5 },
+    { "id": "porch-east", "type": "wall", "x": 12.25, "y": 5, "w": 0.5, "d": 5.4, "h": 4.2 },
+    { "id": "porch-west", "type": "wall", "x": 5.75, "y": 5, "w": 0.5, "d": 5.4, "h": 4.2 },
+    { "id": "porch-south", "type": "wall", "cutaway": true, "x": 9, "y": 7.95, "w": 7, "d": 0.5, "h": 4.2 },
+    { "id": "porch-roof", "type": "roof", "cutaway": true, "x": 9, "y": 5, "w": 6.5, "d": 5.4, "z0": 3.9, "z1": 4.2 },
+    { "id": "gate-wall-north", "type": "wall", "x": -11.25, "y": -4, "w": 0.5, "d": 12, "h": 5 },
+    { "id": "gate-wall-south", "type": "wall", "x": -11.25, "y": 7.5, "w": 0.5, "d": 5, "h": 5 },
+    { "id": "recess-east", "type": "wall", "cutaway": true, "x": -4.75, "y": 3.5, "w": 0.5, "d": 5.4, "h": 4.4 },
+    { "id": "recess-south", "type": "wall", "cutaway": true, "x": -8, "y": 6.2, "w": 6.5, "d": 0.5, "h": 4.4 },
+    { "id": "recess-roof", "type": "roof", "cutaway": true, "x": -8, "y": 3.5, "w": 6.5, "d": 5.4, "z0": 4.1, "z1": 4.4 },
+    { "id": "hall-north", "type": "wall", "x": -14.25, "y": 1.75, "w": 5.5, "d": 0.5, "h": 4.8 },
+    { "id": "hall-south", "type": "wall", "cutaway": true, "x": -14.25, "y": 5.25, "w": 5.5, "d": 0.5, "h": 4.8 },
+    { "id": "hall-back", "type": "wall", "x": -16.75, "y": 3.5, "w": 0.5, "d": 4, "h": 4.8 },
+    { "id": "hall-roof", "type": "roof", "cutaway": true, "x": -14.25, "y": 3.5, "w": 6, "d": 4, "z0": 4.5, "z1": 4.8 },
+    { "id": "yard-well", "type": "well", "x": 1, "y": -7.2, "radius": 1.2, "rimHeight": 1 },
+    { "id": "store-barrel-1", "type": "barrel", "x": 9, "y": -8.8, "radius": 0.6, "h": 1.2 },
+    { "id": "store-barrel-2", "type": "barrel", "x": 10.4, "y": -8.7, "radius": 0.6, "h": 1.2 },
+    { "id": "guard-bench", "type": "block", "x": -6, "y": -9.6, "w": 2.8, "d": 0.6, "h": 0.5 }
+  ],
+  "mechanisms": [
+    {
+      "id": "portcullis",
+      "type": "gate",
+      "x": -11.25,
+      "y": 3.5,
+      "w": 0.3,
+      "d": 3,
+      "h": 4.4,
+      "openFrom": 9,
+      "openTo": 11,
+      "pushTo": "+x"
+    }
+  ],
+  "banners": [
+    { "x": -3, "y": -9.95, "z": 3.6, "w": 1.6, "h": 2.6 },
+    { "x": 5, "y": -9.95, "z": 3.6, "w": 1.6, "h": 2.6 }
+  ],
+  "lanterns": [{ "x": -5.4, "y": 1.4, "z": 2.4 }],
+  "ivy": [{ "x": -11, "y": -6, "z": 4.6, "length": 2.4 }]
+}

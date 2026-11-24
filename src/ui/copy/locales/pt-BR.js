@@ -210,5 +210,16 @@ export default {
         'Segure {timeAdvance} até a sombra alcançar o abrigo do meio e entre. Fique lá, segure {timeRewind} até uma hora anterior e siga a nova sombra até o portão.',
       ],
     },
+    'service-courtyard': {
+      name: 'O pátio de serviço',
+      chapter: 'CAPÍTULO I · O CASTELO',
+      area: 'Chegue primeiro ao portão. Depois encontre a hora em que ele abre.',
+      canvas:
+        'Um pátio de serviço do castelo com uma torre alta, um recuo coberto ao lado de um portcullis fechado e uma passagem coberta depois dele. Siga a sombra da torre até o recuo, avance o tempo até o portcullis subir e atravesse. Use WASD ou as setas para mover e segure Shift esquerdo para avançar o tempo. A câmera é fixa.',
+      hints: [
+        'Chegue perto do portão antes de procurar a hora em que ele abre.',
+        'Siga a sombra da torre até o recuo coberto ao lado do portão. Fique lá dentro, segure {timeAdvance} até as grades subirem, depois solte e atravesse.',
+      ],
+    },
   },
 };
