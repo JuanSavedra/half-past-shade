@@ -47,10 +47,22 @@
   color: #8a6146;
 }
 .story-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+.story-actions .menu-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+}
+.story-actions .screen-ornament {
+  flex: none;
+  width: 20px;
+  margin: 0;
 }
 @media (max-width: 560px), (max-height: 560px) {
   .panel.story-panel {
