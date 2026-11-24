@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "id": "two-gate-gallery",
+  "theme": "castle",
+  "camera": { "focus": { "x": 0, "y": -3.5, "z": 0 }, "verticalSpan": 42, "horizontalSpan": 52 },
+  "bounds": { "minX": -14, "maxX": 16, "minY": -18, "maxY": 11 },
+  "start": { "x": -8, "y": -9 },
+  "exit": { "x": 10.5, "y": 5, "w": 3, "d": 3 },
+  "time": { "min": 7, "max": 15 },
+  "moon": null,
+  "rules": { "lethalLight": true },
+  "solution": [
+    { "advanceTo": 12 },
+    { "walkTo": [-8, 5] },
+    { "rewindTo": 9.25 },
+    { "walkTo": [10.5, 5] }
+  ],
+  "structures": [
+    { "id": "leg-west", "type": "wall", "x": -11.25, "y": -1.5, "w": 0.5, "d": 22, "h": 5 },
+    { "id": "leg-east", "type": "wall", "cutaway": true, "x": -4.75, "y": -5.6, "w": 0.5, "d": 13.8, "h": 5 },
+    { "id": "entry-back-west", "type": "wall", "x": -10.25, "y": -12.25, "w": 1.5, "d": 0.5, "h": 5 },
+    { "id": "entry-back-east", "type": "wall", "x": -5.75, "y": -12.25, "w": 1.5, "d": 0.5, "h": 5 },
+    { "id": "g1-wall-west", "type": "wall", "x": -10.25, "y": -2, "w": 1.5, "d": 0.5, "h": 5 },
+    { "id": "g1-wall-east", "type": "wall", "x": -5.75, "y": -2, "w": 1.5, "d": 0.5, "h": 5 },
+    { "id": "entry-roof", "type": "roof", "cutaway": true, "x": -8, "y": -7.1, "w": 7, "d": 10.8, "z0": 4.7, "z1": 5 },
+    { "id": "upper-roof", "type": "roof", "cutaway": true, "x": -8, "y": -0.6, "w": 7, "d": 3.4, "z0": 4.7, "z1": 5 },
+    { "id": "room-north", "type": "wall", "x": -3.9, "y": 1.25, "w": 1.7, "d": 0.5, "h": 5 },
+    { "id": "room-south", "type": "wall", "cutaway": true, "x": -7.25, "y": 9.25, "w": 8.5, "d": 0.5, "h": 5 },
+    { "id": "room-east-north", "type": "wall", "x": -3.25, "y": 2, "w": 0.5, "d": 2, "h": 5 },
+    { "id": "room-east-south", "type": "wall", "cutaway": true, "x": -3.25, "y": 8, "w": 0.5, "d": 2, "h": 5 },
+    { "id": "room-roof", "type": "roof", "cutaway": true, "x": -7.25, "y": 5, "w": 8.5, "d": 8.8, "z0": 4.7, "z1": 5 },
+    { "id": "gallery-north", "type": "wall", "x": 5.5, "y": 2.75, "w": 18, "d": 0.5, "h": 5 },
+    { "id": "gallery-south", "type": "wall", "cutaway": true, "x": 5.5, "y": 7.25, "w": 18, "d": 0.5, "h": 5 },
+    { "id": "gallery-end", "type": "wall", "x": 14.25, "y": 5, "w": 0.5, "d": 5, "h": 5 },
+    { "id": "g2-wall-north", "type": "wall", "x": 7, "y": 3.25, "w": 0.5, "d": 0.5, "h": 5 },
+    { "id": "g2-wall-south", "type": "wall", "x": 7, "y": 6.75, "w": 0.5, "d": 0.5, "h": 5 },
+    { "id": "gallery-roof", "type": "roof", "cutaway": true, "x": 5.5, "y": 5, "w": 18, "d": 5, "z0": 4.7, "z1": 5 },
+    { "id": "yard-west", "type": "wall", "x": -11.25, "y": -15.25, "w": 0.5, "d": 5.5, "h": 1.2 },
+    { "id": "yard-east", "type": "wall", "x": -4.75, "y": -15.25, "w": 0.5, "d": 5.5, "h": 1.2 },
+    { "id": "yard-north", "type": "wall", "x": -8, "y": -17.75, "w": 7, "d": 0.5, "h": 1.2 },
+    { "id": "guard-bench", "type": "block", "x": -10.5, "y": 7, "w": 0.7, "d": 2.6, "h": 0.5 },
+    { "id": "supply-barrel-1", "type": "barrel", "x": -10.2, "y": -10.8, "radius": 0.55, "h": 1.1 },
+    { "id": "supply-barrel-2", "type": "barrel", "x": -5.8, "y": -10.8, "radius": 0.55, "h": 1.1 }
+  ],
+  "mechanisms": [
+    { "id": "outer-portcullis", "type": "gate", "x": -8, "y": -2, "w": 3, "d": 0.3, "h": 4.7, "openFrom": 11, "openTo": 13, "pushTo": "-y" },
+    { "id": "inner-portcullis", "type": "gate", "x": 7, "y": 5, "w": 0.3, "d": 3, "h": 4.7, "openFrom": 8.5, "openTo": 10, "pushTo": "-x" }
+  ],
+  "lanterns": [
+    { "x": -5.2, "y": -6, "z": 2.6 },
+    { "x": 2, "y": 3.2, "z": 2.6 }
+  ]
+}

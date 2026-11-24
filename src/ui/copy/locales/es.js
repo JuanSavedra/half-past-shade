@@ -221,5 +221,16 @@ export default {
         'Sigue la sombra de la torre hasta el hueco techado junto a la puerta. Quédate dentro, mantén {timeAdvance} hasta que suban las rejas, luego suelta y cruza.',
       ],
     },
+    'two-gate-gallery': {
+      name: 'La galería de las dos puertas',
+      chapter: 'CAPÍTULO I · EL CASTILLO',
+      area: 'Dos puertas. Dos horas distintas.',
+      canvas:
+        'Una galería de piedra techada en L, con dos rastrillos y una sala de guardia entre ellos. Adelanta el tiempo para pasar la primera puerta, detente en la sala de guardia y retrocede el tiempo para pasar la segunda. Usa WASD o las flechas para moverte, mantén Shift izquierdo para adelantar el tiempo y Shift derecho para retrocederlo. La cámara es fija.',
+      hints: [
+        'Por lo visto, los dos guardias siguen horarios distintos.',
+        'Mantén {timeAdvance} hasta que se abra la primera puerta y entra en la sala de guardia. Quédate allí, mantén {timeRewind} hasta que se abra la segunda puerta y cruza.',
+      ],
+    },
   },
 };

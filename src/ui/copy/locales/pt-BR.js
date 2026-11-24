@@ -221,5 +221,16 @@ export default {
         'Siga a sombra da torre até o recuo coberto ao lado do portão. Fique lá dentro, segure {timeAdvance} até as grades subirem, depois solte e atravesse.',
       ],
     },
+    'two-gate-gallery': {
+      name: 'A galeria dos dois portões',
+      chapter: 'CAPÍTULO I · O CASTELO',
+      area: 'Dois portões. Duas horas diferentes.',
+      canvas:
+        'Uma galeria de pedra coberta em L, com dois portcullis e uma sala da guarda entre eles. Avance o tempo para passar pelo primeiro portão, pare na sala da guarda e volte o tempo para passar pelo segundo. Use WASD ou as setas para mover, segure Shift esquerdo para avançar o tempo e Shift direito para voltar. A câmera é fixa.',
+      hints: [
+        'Pelo visto, os dois guardas seguem horários diferentes.',
+        'Segure {timeAdvance} até o primeiro portão abrir e entre na sala da guarda. Fique lá, segure {timeRewind} até o segundo portão abrir e atravesse.',
+      ],
+    },
   },
 };
