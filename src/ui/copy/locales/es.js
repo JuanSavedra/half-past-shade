@@ -276,5 +276,16 @@ export default {
         'Mantén {timeAdvance} hasta que se cierre el primer postigo y camina hasta el hueco. Quédate allí y mantén {timeAdvance} hasta que el segundo postigo esté cerrado y la puerta siga abierta.',
       ],
     },
+    'clockwork-keep': {
+      name: 'La torre del reloj',
+      chapter: 'CAPÍTULO I · LA TORRE',
+      area: 'Cada sala guarda su propia hora.',
+      canvas:
+        'Una larga torre del castillo con cuatro sectores de puertas, toldos y ventanas con postigos, unidos por tres descansos resguardados. La cámara sigue a la criatura. Adelanta el tiempo para el patio exterior, retrocédelo para la sala de guardia, adelanta otra vez para la logia y retrocede de nuevo para la sala interior. Usa WASD o las flechas para moverte, mantén Shift izquierdo para adelantar el tiempo y Shift derecho para retrocederlo.',
+      hints: [
+        'Cada sala guarda su propia hora. Planea desde el refugio antes de salir.',
+        'Mantén {timeAdvance} para el patio exterior y luego {timeRewind} para la sala de guardia. En el alojamiento, mantén {timeAdvance} para la logia y, en la última alcoba, mantén {timeRewind} para la sala interior.',
+      ],
+    },
   },
 };

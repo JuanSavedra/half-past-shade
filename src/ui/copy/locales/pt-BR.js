@@ -276,5 +276,16 @@ export default {
         'Segure {timeAdvance} até a primeira veneziana fechar e caminhe até o recesso. Fique lá e segure {timeAdvance} até a segunda veneziana estar fechada e o portão ainda aberto.',
       ],
     },
+    'clockwork-keep': {
+      name: 'A torre do relógio',
+      chapter: 'CAPÍTULO I · A TORRE',
+      area: 'Cada sala guarda a sua própria hora.',
+      canvas:
+        'Uma longa torre do castelo com quatro setores de portões, toldos e janelas de veneziana, ligados por três descansos abrigados. A câmera segue a criatura. Avance o tempo para o pátio externo, volte para o salão da guarda, avance de novo para a loggia e volte outra vez para o salão interno. Use WASD ou as setas para mover, segure Shift esquerdo para avançar o tempo e Shift direito para voltar.',
+      hints: [
+        'Cada sala guarda a sua própria hora. Planeje do abrigo antes de sair.',
+        'Segure {timeAdvance} para o pátio externo e depois {timeRewind} para o salão da guarda. No alojamento, segure {timeAdvance} para a loggia e, na última alcova, segure {timeRewind} para o salão interno.',
+      ],
+    },
   },
 };

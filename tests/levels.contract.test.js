@@ -22,6 +22,11 @@ import { levelRegistry } from '../src/level/registry.js';
 
 const campaign = new Set(campaignIds());
 
+/** Sweep cost grows with the walkable grid, so the larger follow-camera stages get a proportional budget. */
+const SWEEP_BASE_AREA = 1500;
+const sweepScale = ({ level: { bounds } }) =>
+  Math.max(1, Math.ceil(((bounds.maxX - bounds.minX) * (bounds.maxY - bounds.minY)) / SWEEP_BASE_AREA));
+
 describe('level contract', () => {
   it('declares an ending only on the final campaign stage', () => {
     const finalStageId = levelRegistry.plannedOrder.at(-1);
@@ -106,9 +111,9 @@ for (const { id } of loadAllRegisteredLevels()) {
         const results = sweepStaticRoutes(fixture());
         expect(results.length).toBeGreaterThan(0);
       },
-      allLampMasks(loadRegisteredLevel(id)).length > 1
+      (allLampMasks(loadRegisteredLevel(id)).length > 1
         ? LEVEL_TEST_BUDGET_MS.sweepWithLamps
-        : LEVEL_TEST_BUDGET_MS.sweep,
+        : LEVEL_TEST_BUDGET_MS.sweep) * sweepScale(loadRegisteredLevel(id)),
     );
   });
 }
