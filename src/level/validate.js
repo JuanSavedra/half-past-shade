@@ -318,13 +318,14 @@ export function validateLevel(level, { kit = KIT, mechanisms = mechanismRegistry
 
   const camera = objectAt('camera', false);
   if (camera) {
-    checkKeys(camera, ['focus', 'offset', 'verticalSpan', 'horizontalSpan'], 'camera');
+    checkKeys(camera, ['mode', 'focus', 'offset', 'verticalSpan', 'horizontalSpan'], 'camera');
     point(camera, 'focus', 'camera', ['x', 'y', 'z']);
     point(camera, 'offset', 'camera', ['x', 'y', 'z'], true);
     if (isPlainObject(camera.offset) && Number.isFinite(camera.offset.y)) {
       checker(camera.offset, 'camera.offset').number('y', { gt: 0 });
     }
     const check = checker(camera, 'camera');
+    check.oneOf('mode', ['fixed', 'follow'], { optional: true });
     check.number('verticalSpan', { gt: 0 });
     check.number('horizontalSpan', { gt: 0 });
   }

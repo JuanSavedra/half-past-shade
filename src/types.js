@@ -225,7 +225,7 @@
  * Level data, schemaVersion 1. The complete schema and its rules live in src/level/validate.js.
  * Optional arrays are defaulted to [] by compileLevel; mechanic tests may pass partial levels ({ bounds, structures }).
  * @typedef {'meadow' | 'forest' | 'castle'} LevelTheme
- * @typedef {{ focus: Point3, offset?: Point3, verticalSpan: number, horizontalSpan: number }} LevelCamera
+ * @typedef {{ mode?: 'fixed' | 'follow', focus: Point3, offset?: Point3, verticalSpan: number, horizontalSpan: number }} LevelCamera
  * @typedef {{ radiusX: number, radiusY: number, depth: number, seed: number }} LevelIsland
  * @typedef {{ lethalLight: boolean }} LevelRules
  * Runtime-only rule overrides (src/game/rules.js); never written to level JSON or saved progress.

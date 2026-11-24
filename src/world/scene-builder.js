@@ -58,7 +58,7 @@ export function buildLevelView(
       mechanismViews = createMechanismViews(mechanismSpecs, { level: stage.level });
       root.add(mechanismViews.root);
     }
-    cameraRig = createCameraRig(camera, stage.level.camera);
+    cameraRig = createCameraRig(camera, stage.level.camera, { bounds: stage.level.bounds, reducedMotion });
     const stageCopy = resolveStageCopy(stage.levelId);
     hud.mountLevel({
       level: stage.level,
