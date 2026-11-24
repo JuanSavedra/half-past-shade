@@ -301,6 +301,29 @@ export function initialLampMask(fixture) {
   );
 }
 
+/** @type {WeakMap<object, Map<string, readonly Collider[]>>} */
+const colliderSets = new WeakMap();
+
+/**
+ * One shared array per distinct collider set of a fixture, so samples at hours with the same mechanism colliders
+ * (a gate closed at many hours, say) reuse one collision mask in the route and search helpers.
+ * @param {LevelFixture} fixture @param {readonly Collider[]} colliders
+ */
+function sharedColliders(fixture, colliders) {
+  let sets = colliderSets.get(fixture);
+  if (!sets) colliderSets.set(fixture, (sets = new Map()));
+  const key = colliders
+    .map(
+      (/** @type {any} */ collider) =>
+        `${collider.structureId ?? ''}:${collider.x}:${collider.y}:${collider.w}:${collider.d}`,
+    )
+    .join(';');
+  const shared = sets.get(key);
+  if (shared) return shared;
+  sets.set(key, colliders);
+  return colliders;
+}
+
 /**
  * @param {LevelFixture} fixture @param {number} hour @param {number} lampMask @param {SampleOptions} [options]
  * @returns {WorldSample}
@@ -314,7 +337,9 @@ function buildSample(fixture, hour, lampMask, { excludeRoles = [] } = {}) {
     const shadows = excludeRoles.length ? light.shadows.filter(kept) : light.shadows;
     return { light, shadows, boxes: shadows.map((/** @type {any} */ shadow) => boxOf(shadow.polygon)) };
   });
-  const colliders = fixture.world.mechanisms ? full.mechanisms.solidColliders : fixture.world.colliders;
+  const colliders = fixture.world.mechanisms
+    ? sharedColliders(fixture, full.mechanisms.solidColliders)
+    : fixture.world.colliders;
   const { rules } = fixture.world;
   /** @param {Point} point */
   const isSafe = (point) => {
@@ -1079,14 +1104,27 @@ function collisionMask(colliders, grid) {
   const key = `${grid.originX}:${grid.originY}:${grid.columns}:${grid.rows}:${grid.cell}`;
   let mask = byGrid.get(key);
   if (!mask) {
-    mask = new Int8Array(grid.columns * grid.rows);
-    for (let row = 0; row < grid.rows; row++) {
-      for (let column = 0; column < grid.columns; column++) {
-        const point = { x: grid.originX + column * grid.cell, y: grid.originY + row * grid.cell };
-        const free = colliders.every(
-          (collider) => distanceToCollider(point, collider) >= PLAYER.radius + CELL_CLEARANCE,
-        );
-        mask[row * grid.columns + column] = free ? 1 : 0;
+    mask = new Int8Array(grid.columns * grid.rows).fill(1);
+    const reach = PLAYER.radius + CELL_CLEARANCE;
+    // Only cells inside a collider's grown box can be blocked by it; the verdict is still the exact distance.
+    for (const collider of colliders) {
+      const fromColumn = Math.max(0, Math.floor((collider.x - collider.w / 2 - reach - grid.originX) / grid.cell));
+      const toColumn = Math.min(
+        grid.columns - 1,
+        Math.ceil((collider.x + collider.w / 2 + reach - grid.originX) / grid.cell),
+      );
+      const fromRow = Math.max(0, Math.floor((collider.y - collider.d / 2 - reach - grid.originY) / grid.cell));
+      const toRow = Math.min(
+        grid.rows - 1,
+        Math.ceil((collider.y + collider.d / 2 + reach - grid.originY) / grid.cell),
+      );
+      for (let row = fromRow; row <= toRow; row++) {
+        for (let column = fromColumn; column <= toColumn; column++) {
+          const index = row * grid.columns + column;
+          if (!mask[index]) continue;
+          const point = { x: grid.originX + column * grid.cell, y: grid.originY + row * grid.cell };
+          if (distanceToCollider(point, collider) < reach) mask[index] = 0;
+        }
       }
     }
     byGrid.set(key, mask);

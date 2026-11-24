@@ -1,0 +1,973 @@
+{
+  "schemaVersion": 1,
+  "id": "night-market-gates",
+  "theme": "castle",
+  "camera": {
+    "mode": "follow",
+    "focus": {
+      "x": -6,
+      "y": 0.7,
+      "z": 1
+    },
+    "verticalSpan": 30,
+    "horizontalSpan": 40
+  },
+  "bounds": {
+    "minX": -10.5,
+    "maxX": 97.5,
+    "minY": -15.25,
+    "maxY": 59.5
+  },
+  "start": {
+    "x": -6,
+    "y": 1
+  },
+  "exit": {
+    "x": 92,
+    "y": 55.5,
+    "w": 3,
+    "d": 3
+  },
+  "time": {
+    "min": 17.5,
+    "max": 23.75
+  },
+  "sun": {
+    "azimuthOffsetDegrees": 97.5
+  },
+  "moon": {
+    "azimuthOffsetDegrees": -135,
+    "phase": 0.5
+  },
+  "rules": {
+    "lethalLight": true
+  },
+  "solution": [
+    {
+      "advanceTo": 21.4
+    },
+    {
+      "walkTo": [
+        -3,
+        -0.75
+      ]
+    },
+    {
+      "walkTo": [
+        24,
+        -0.75
+      ]
+    },
+    {
+      "walkTo": [
+        28,
+        -0.75
+      ]
+    },
+    {
+      "walkTo": [
+        30.5,
+        -2
+      ]
+    },
+    {
+      "rewindTo": 19.1
+    },
+    {
+      "walkTo": [
+        37.25,
+        4.5
+      ]
+    },
+    {
+      "walkTo": [
+        37.97,
+        7.32
+      ]
+    },
+    {
+      "walkTo": [
+        46.08,
+        22.26
+      ]
+    },
+    {
+      "walkTo": [
+        48.25,
+        23.75
+      ]
+    },
+    {
+      "walkTo": [
+        48.25,
+        25.5
+      ]
+    },
+    {
+      "walkTo": [
+        44.5,
+        30.25
+      ]
+    },
+    {
+      "advanceTo": 23.0
+    },
+    {
+      "walkTo": [
+        49.5,
+        29.25
+      ]
+    },
+    {
+      "walkTo": [
+        75,
+        29.25
+      ]
+    },
+    {
+      "walkTo": [
+        79,
+        29.25
+      ]
+    },
+    {
+      "walkTo": [
+        81.5,
+        23.5
+      ]
+    },
+    {
+      "rewindTo": 20.2
+    },
+    {
+      "walkTo": [
+        88.25,
+        30.5
+      ]
+    },
+    {
+      "walkTo": [
+        88.56,
+        33.47
+      ]
+    },
+    {
+      "walkTo": [
+        92.1,
+        50.1
+      ]
+    },
+    {
+      "walkTo": [
+        92,
+        51.75
+      ]
+    },
+    {
+      "walkTo": [
+        92,
+        55.5
+      ]
+    }
+  ],
+  "structures": [
+    {
+      "id": "porch-north",
+      "type": "block",
+      "x": -6.0,
+      "y": -3.75,
+      "w": 8,
+      "d": 0.5,
+      "h": 2.6
+    },
+    {
+      "id": "porch-south",
+      "type": "block",
+      "x": -6.0,
+      "y": 5.75,
+      "w": 8,
+      "d": 0.5,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "porch-west",
+      "type": "block",
+      "x": -9.75,
+      "y": 1.0,
+      "w": 0.5,
+      "d": 9.0,
+      "h": 2.6
+    },
+    {
+      "id": "porch-east-1",
+      "type": "block",
+      "x": -2.25,
+      "y": -3.0,
+      "w": 0.5,
+      "d": 1.0,
+      "h": 2.6
+    },
+    {
+      "id": "porch-east-2",
+      "type": "block",
+      "x": -2.25,
+      "y": 3.25,
+      "w": 0.5,
+      "d": 4.5,
+      "h": 2.6
+    },
+    {
+      "id": "porch-roof",
+      "type": "roof",
+      "cutaway": true,
+      "x": -6.0,
+      "y": 1.0,
+      "w": 8,
+      "d": 10,
+      "z0": 2.4,
+      "z1": 2.6
+    },
+    {
+      "id": "market-facade",
+      "type": "block",
+      "x": 9.0,
+      "y": 2.75,
+      "w": 22,
+      "d": 0.5,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "guard-gatehouse-north",
+      "type": "block",
+      "x": 30.0,
+      "y": -3.75,
+      "w": 20,
+      "d": 0.5,
+      "h": 2.6
+    },
+    {
+      "id": "guard-gatehouse-south-1",
+      "type": "block",
+      "x": 27.75,
+      "y": 5.75,
+      "w": 15.5,
+      "d": 0.5,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "guard-gatehouse-south-2",
+      "type": "block",
+      "x": 39.5,
+      "y": 5.75,
+      "w": 1,
+      "d": 0.5,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "guard-gatehouse-west-1",
+      "type": "block",
+      "x": 20.25,
+      "y": -3.0,
+      "w": 0.5,
+      "d": 1.0,
+      "h": 2.6
+    },
+    {
+      "id": "guard-gatehouse-west-2",
+      "type": "block",
+      "x": 20.25,
+      "y": 3.25,
+      "w": 0.5,
+      "d": 4.5,
+      "h": 2.6
+    },
+    {
+      "id": "guard-gatehouse-east",
+      "type": "block",
+      "x": 39.75,
+      "y": 1.0,
+      "w": 0.5,
+      "d": 9.0,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "guard-gatehouse-partition-1",
+      "type": "block",
+      "x": 26.0,
+      "y": -3.0,
+      "w": 0.5,
+      "d": 1.0,
+      "h": 2.6
+    },
+    {
+      "id": "guard-gatehouse-partition-2",
+      "type": "block",
+      "x": 26.0,
+      "y": 3.25,
+      "w": 0.5,
+      "d": 4.5,
+      "h": 2.6
+    },
+    {
+      "id": "guard-gatehouse-roof",
+      "type": "roof",
+      "cutaway": true,
+      "x": 30.0,
+      "y": 1.0,
+      "w": 20,
+      "d": 10,
+      "z0": 2.4,
+      "z1": 2.6
+    },
+    {
+      "id": "wall-tower",
+      "type": "tower",
+      "x": 28.75,
+      "y": -9.75,
+      "radius": 4,
+      "h": 10,
+      "roofHeight": 2.5
+    },
+    {
+      "id": "service-shelter-north-1",
+      "type": "block",
+      "x": 44.75,
+      "y": 24.25,
+      "w": 3.5,
+      "d": 0.5,
+      "h": 2.6
+    },
+    {
+      "id": "service-shelter-north-2",
+      "type": "block",
+      "x": 50.5,
+      "y": 24.25,
+      "w": 1.0,
+      "d": 0.5,
+      "h": 2.6
+    },
+    {
+      "id": "service-shelter-south",
+      "type": "block",
+      "x": 47.0,
+      "y": 31.75,
+      "w": 8,
+      "d": 0.5,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "service-shelter-west",
+      "type": "block",
+      "x": 43.25,
+      "y": 28.0,
+      "w": 0.5,
+      "d": 7.0,
+      "h": 2.6
+    },
+    {
+      "id": "service-shelter-east-1",
+      "type": "block",
+      "x": 50.75,
+      "y": 26.0,
+      "w": 0.5,
+      "d": 3.0,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "service-shelter-east-2",
+      "type": "block",
+      "x": 50.75,
+      "y": 31.25,
+      "w": 0.5,
+      "d": 0.5,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "service-shelter-roof",
+      "type": "roof",
+      "cutaway": true,
+      "x": 47.0,
+      "y": 28.0,
+      "w": 8,
+      "d": 8,
+      "z0": 2.4,
+      "z1": 2.6
+    },
+    {
+      "id": "inner-facade",
+      "type": "block",
+      "x": 61.0,
+      "y": 32.25,
+      "w": 20,
+      "d": 0.5,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "gate-lodge-north",
+      "type": "block",
+      "x": 81.0,
+      "y": 21.75,
+      "w": 20,
+      "d": 0.5,
+      "h": 2.6
+    },
+    {
+      "id": "gate-lodge-south-1",
+      "type": "block",
+      "x": 78.75,
+      "y": 31.75,
+      "w": 15.5,
+      "d": 0.5,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "gate-lodge-south-2",
+      "type": "block",
+      "x": 90.5,
+      "y": 31.75,
+      "w": 1,
+      "d": 0.5,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "gate-lodge-west-1",
+      "type": "block",
+      "x": 71.25,
+      "y": 24.75,
+      "w": 0.5,
+      "d": 5.5,
+      "h": 2.6
+    },
+    {
+      "id": "gate-lodge-west-2",
+      "type": "block",
+      "x": 71.25,
+      "y": 31.25,
+      "w": 0.5,
+      "d": 0.5,
+      "h": 2.6
+    },
+    {
+      "id": "gate-lodge-east",
+      "type": "block",
+      "x": 90.75,
+      "y": 26.75,
+      "w": 0.5,
+      "d": 9.5,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "gate-lodge-partition-1",
+      "type": "block",
+      "x": 77.0,
+      "y": 24.75,
+      "w": 0.5,
+      "d": 5.5,
+      "h": 2.6
+    },
+    {
+      "id": "gate-lodge-partition-2",
+      "type": "block",
+      "x": 77.0,
+      "y": 31.25,
+      "w": 0.5,
+      "d": 0.5,
+      "h": 2.6
+    },
+    {
+      "id": "gate-lodge-roof",
+      "type": "roof",
+      "cutaway": true,
+      "x": 81.0,
+      "y": 26.75,
+      "w": 20,
+      "d": 10.5,
+      "z0": 2.4,
+      "z1": 2.6
+    },
+    {
+      "id": "exit-tower",
+      "type": "tower",
+      "x": 85.0,
+      "y": 16.25,
+      "radius": 5,
+      "h": 15.5,
+      "roofHeight": 3
+    },
+    {
+      "id": "exit-hall-north-1",
+      "type": "block",
+      "x": 88.125,
+      "y": 52.25,
+      "w": 4.25,
+      "d": 0.5,
+      "h": 2.6
+    },
+    {
+      "id": "exit-hall-north-2",
+      "type": "block",
+      "x": 94.375,
+      "y": 52.25,
+      "w": 1.25,
+      "d": 0.5,
+      "h": 2.6
+    },
+    {
+      "id": "exit-hall-south",
+      "type": "block",
+      "x": 90.5,
+      "y": 58.75,
+      "w": 9,
+      "d": 0.5,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "exit-hall-west",
+      "type": "block",
+      "x": 86.25,
+      "y": 55.5,
+      "w": 0.5,
+      "d": 6.0,
+      "h": 2.6
+    },
+    {
+      "id": "exit-hall-east",
+      "type": "block",
+      "x": 94.75,
+      "y": 55.5,
+      "w": 0.5,
+      "d": 6.0,
+      "h": 2.6,
+      "cutaway": true
+    },
+    {
+      "id": "exit-hall-roof",
+      "type": "roof",
+      "cutaway": true,
+      "x": 90.5,
+      "y": 55.5,
+      "w": 9,
+      "d": 7,
+      "z0": 2.4,
+      "z1": 2.6
+    },
+    {
+      "id": "porch-barrel-a",
+      "type": "barrel",
+      "x": -8.8,
+      "y": 4.8,
+      "radius": 0.45,
+      "h": 0.9
+    },
+    {
+      "id": "porch-barrel-b",
+      "type": "barrel",
+      "x": -7.7,
+      "y": 4.9,
+      "radius": 0.4,
+      "h": 0.8
+    },
+    {
+      "id": "porch-crate",
+      "type": "block",
+      "x": -8.75,
+      "y": -2.6,
+      "w": 1.5,
+      "d": 1.5,
+      "h": 0.8
+    },
+    {
+      "id": "shelter-bench",
+      "type": "block",
+      "x": 43.9,
+      "y": 26.25,
+      "w": 0.8,
+      "d": 2.5,
+      "h": 0.45
+    },
+    {
+      "id": "void-1",
+      "type": "chasm",
+      "x": -10.25,
+      "y": 22.125,
+      "w": 0.5,
+      "d": 74.75
+    },
+    {
+      "id": "void-2",
+      "type": "chasm",
+      "x": -6.0,
+      "y": -9.625,
+      "w": 8,
+      "d": 11.25
+    },
+    {
+      "id": "void-3",
+      "type": "chasm",
+      "x": -6.0,
+      "y": 32.75,
+      "w": 8,
+      "d": 53.5
+    },
+    {
+      "id": "void-4",
+      "type": "chasm",
+      "x": 9.0,
+      "y": -9.625,
+      "w": 22,
+      "d": 11.25
+    },
+    {
+      "id": "void-5",
+      "type": "chasm",
+      "x": 9.0,
+      "y": 31.0,
+      "w": 22,
+      "d": 57.0
+    },
+    {
+      "id": "void-6",
+      "type": "chasm",
+      "x": 21.875,
+      "y": -9.625,
+      "w": 3.75,
+      "d": 11.25
+    },
+    {
+      "id": "void-7",
+      "type": "chasm",
+      "x": 21.875,
+      "y": 32.75,
+      "w": 3.75,
+      "d": 53.5
+    },
+    {
+      "id": "void-8",
+      "type": "chasm",
+      "x": 28.625,
+      "y": -15.0,
+      "w": 9.75,
+      "d": 0.5
+    },
+    {
+      "id": "void-9",
+      "type": "chasm",
+      "x": 28.625,
+      "y": 32.75,
+      "w": 9.75,
+      "d": 53.5
+    },
+    {
+      "id": "void-10",
+      "type": "chasm",
+      "x": 33.625,
+      "y": -15.0,
+      "w": 0.25,
+      "d": 0.5
+    },
+    {
+      "id": "void-11",
+      "type": "chasm",
+      "x": 33.625,
+      "y": 41.75,
+      "w": 0.25,
+      "d": 35.5
+    },
+    {
+      "id": "void-12",
+      "type": "chasm",
+      "x": 36.875,
+      "y": -9.625,
+      "w": 6.25,
+      "d": 11.25
+    },
+    {
+      "id": "void-13",
+      "type": "chasm",
+      "x": 36.875,
+      "y": 41.75,
+      "w": 6.25,
+      "d": 35.5
+    },
+    {
+      "id": "void-14",
+      "type": "chasm",
+      "x": 41.5,
+      "y": -4.625,
+      "w": 3,
+      "d": 21.25
+    },
+    {
+      "id": "void-15",
+      "type": "chasm",
+      "x": 41.5,
+      "y": 41.75,
+      "w": 3,
+      "d": 35.5
+    },
+    {
+      "id": "void-16",
+      "type": "chasm",
+      "x": 47.0,
+      "y": -4.625,
+      "w": 8,
+      "d": 21.25
+    },
+    {
+      "id": "void-17",
+      "type": "chasm",
+      "x": 47.0,
+      "y": 45.75,
+      "w": 8,
+      "d": 27.5
+    },
+    {
+      "id": "void-18",
+      "type": "chasm",
+      "x": 61.0,
+      "y": 5.625,
+      "w": 20,
+      "d": 41.75
+    },
+    {
+      "id": "void-19",
+      "type": "chasm",
+      "x": 61.0,
+      "y": 45.75,
+      "w": 20,
+      "d": 27.5
+    },
+    {
+      "id": "void-20",
+      "type": "chasm",
+      "x": 75.0,
+      "y": 3.125,
+      "w": 8.0,
+      "d": 36.75
+    },
+    {
+      "id": "void-21",
+      "type": "chasm",
+      "x": 75.0,
+      "y": 45.75,
+      "w": 8.0,
+      "d": 27.5
+    },
+    {
+      "id": "void-22",
+      "type": "chasm",
+      "x": 81.0,
+      "y": -2.5,
+      "w": 4.0,
+      "d": 25.5
+    },
+    {
+      "id": "void-23",
+      "type": "chasm",
+      "x": 81.0,
+      "y": 45.75,
+      "w": 4.0,
+      "d": 27.5
+    },
+    {
+      "id": "void-24",
+      "type": "chasm",
+      "x": 84.5,
+      "y": -2.5,
+      "w": 3,
+      "d": 25.5
+    },
+    {
+      "id": "void-25",
+      "type": "chasm",
+      "x": 84.5,
+      "y": 55.75,
+      "w": 3,
+      "d": 7.5
+    },
+    {
+      "id": "void-26",
+      "type": "chasm",
+      "x": 88.5,
+      "y": -2.5,
+      "w": 5,
+      "d": 25.5
+    },
+    {
+      "id": "void-27",
+      "type": "chasm",
+      "x": 88.5,
+      "y": 59.25,
+      "w": 5,
+      "d": 0.5
+    },
+    {
+      "id": "void-28",
+      "type": "chasm",
+      "x": 93.0,
+      "y": 8.375,
+      "w": 4,
+      "d": 47.25
+    },
+    {
+      "id": "void-29",
+      "type": "chasm",
+      "x": 93.0,
+      "y": 59.25,
+      "w": 4,
+      "d": 0.5
+    },
+    {
+      "id": "void-30",
+      "type": "chasm",
+      "x": 96.0,
+      "y": 8.375,
+      "w": 2,
+      "d": 47.25
+    },
+    {
+      "id": "void-31",
+      "type": "chasm",
+      "x": 96.0,
+      "y": 55.75,
+      "w": 2,
+      "d": 7.5
+    },
+    {
+      "id": "void-32",
+      "type": "chasm",
+      "x": 97.25,
+      "y": 22.125,
+      "w": 0.5,
+      "d": 74.75
+    }
+  ],
+  "mechanisms": [
+    {
+      "id": "market-awning",
+      "type": "awning",
+      "x": 9.25,
+      "y": -1.5,
+      "w": 22.5,
+      "d": 8.0,
+      "z0": 2.0,
+      "z1": 2.1,
+      "anchor": "south",
+      "openFrom": 20.75,
+      "openTo": 22.5,
+      "transitionHours": 0.25,
+      "posts": "none"
+    },
+    {
+      "id": "market-gate",
+      "type": "gate",
+      "x": 26,
+      "y": -0.75,
+      "w": 0.3,
+      "d": 3.5,
+      "h": 2.4,
+      "openFrom": 20.5,
+      "openTo": 21.9,
+      "pushTo": "-x"
+    },
+    {
+      "id": "inner-awning",
+      "type": "awning",
+      "x": 61.0,
+      "y": 28.25,
+      "w": 20,
+      "d": 7.5,
+      "z0": 2.0,
+      "z1": 2.1,
+      "anchor": "south",
+      "openFrom": 22.4,
+      "openTo": 23.75,
+      "transitionHours": 0.25,
+      "posts": "none"
+    },
+    {
+      "id": "inner-gate",
+      "type": "gate",
+      "x": 77,
+      "y": 29.25,
+      "w": 0.3,
+      "d": 3.5,
+      "h": 2.4,
+      "openFrom": 22.25,
+      "openTo": 23.35,
+      "pushTo": "-x"
+    }
+  ],
+  "gardens": [
+    {
+      "x": 25.25,
+      "y": -13.25,
+      "radius": 1.1,
+      "seed": 51,
+      "flowers": true
+    },
+    {
+      "x": 88.5,
+      "y": 12.75,
+      "radius": 1.1,
+      "seed": 52,
+      "flowers": true
+    }
+  ],
+  "banners": [
+    {
+      "x": 6,
+      "y": 3.05,
+      "z": 1.6,
+      "w": 1.4,
+      "h": 1.8
+    },
+    {
+      "x": 61.0,
+      "y": 32.55,
+      "z": 1.6,
+      "w": 1.4,
+      "h": 1.8
+    }
+  ],
+  "lanterns": [
+    {
+      "x": -9,
+      "y": -1,
+      "z": 2
+    },
+    {
+      "x": 39,
+      "y": -3,
+      "z": 2
+    },
+    {
+      "x": 50,
+      "y": 25,
+      "z": 2
+    },
+    {
+      "x": 90,
+      "y": 22.5,
+      "z": 2
+    },
+    {
+      "x": 94,
+      "y": 58,
+      "z": 2
+    }
+  ]
+}

@@ -122,12 +122,20 @@ export function searchTimeExpanded(fixture, options = {}) {
   const freeMask = (/** @type {readonly any[]} */ colliders) => {
     let mask = freeMasks.get(colliders);
     if (mask) return mask;
-    mask = new Uint8Array(cells);
-    for (let index = 0; index < cells; index++) {
-      const point = centerOf(index);
-      mask[index] = colliders.every((collider) => distanceToCollider(point, collider) >= radius + CELL_CLEARANCE)
-        ? 1
-        : 0;
+    mask = new Uint8Array(cells).fill(1);
+    const reach = radius + CELL_CLEARANCE;
+    // Only cells inside a collider's grown box can be blocked by it; the verdict is still the exact distance.
+    for (const collider of colliders) {
+      const fromColumn = Math.max(0, Math.floor((collider.x - collider.w / 2 - reach - originX) / cell));
+      const toColumn = Math.min(columns - 1, Math.ceil((collider.x + collider.w / 2 + reach - originX) / cell));
+      const fromRow = Math.max(0, Math.floor((collider.y - collider.d / 2 - reach - originY) / cell));
+      const toRow = Math.min(rows - 1, Math.ceil((collider.y + collider.d / 2 + reach - originY) / cell));
+      for (let row = fromRow; row <= toRow; row++) {
+        for (let column = fromColumn; column <= toColumn; column++) {
+          const index = row * columns + column;
+          if (mask[index] && distanceToCollider(centerOf(index), collider) < reach) mask[index] = 0;
+        }
+      }
     }
     freeMasks.set(colliders, mask);
     return mask;

@@ -359,5 +359,16 @@ export default {
         'En el pórtico, mantén {timeAdvance} hasta que el primer toldo dé sombra al patio de suministros. En el refugio de la terraza, mantén {timeAdvance} pasada la puesta de sol hasta que la sombra de la torre alcance el alojamiento. En el alojamiento, mantén {timeRewind} hasta una hora anterior de la noche, cuando el segundo toldo da sombra al pasaje de servicio. En el refugio de vigía, mantén {timeAdvance} hasta que la torre de vigía dé sombra al camino hasta la salida.',
       ],
     },
+    'night-market-gates': {
+      name: 'Las puertas del mercado nocturno',
+      chapter: 'CAPÍTULO II · LA CORTE',
+      area: 'Dos toldos y dos puertas se abren a sus propias horas de la noche.',
+      canvas:
+        'Un mercado nocturno del castillo con cuatro sectores sobre el vacío, unidos por un pórtico techado, una casa de guardia techada, un refugio de servicio techado, un alojamiento de la puerta techado y una salida cubierta. Dos toldos a rayas cuelgan de fachadas a lo largo de los patios del mercado, un rastrillo cierra cada casa de puerta, y dos torres altas vigilan el patio junto a la muralla y el paso de la muralla hasta la salida. La cámara sigue a la criatura. La luna es tan mortal como el sol. Cruza el patio del mercado bajo la sombra de la luna del primer toldo mientras la puerta del mercado está abierta, el patio junto a la muralla en la sombra de la torre de la muralla a una hora anterior de la noche, el patio interior del mercado bajo la sombra de la luna del segundo toldo mientras la puerta interior está abierta, tarde por la noche, y el paso de la muralla en la sombra de la torre de la salida a una hora intermedia. Usa WASD o las flechas para moverte, mantén Shift izquierdo para adelantar el tiempo y Shift derecho para retrocederlo.',
+      hints: [
+        'Una puerta abierta no basta: su patio también debe estar a la sombra. Cada toldo da sombra a su patio solo mientras su puerta está abierta, y las sombras de las torres llegan a horas anteriores. Cambia el tiempo solo dentro de los refugios techados.',
+        'En el pórtico, mantén {timeAdvance} hasta tarde por la noche, cuando el toldo del mercado da sombra al patio y la puerta del mercado está abierta. En la casa de guardia, mantén {timeRewind} hasta una hora anterior de la noche, cuando la torre de la muralla da sombra al patio junto a la muralla. En el refugio de servicio, mantén {timeAdvance} hasta más tarde que antes, cuando el toldo interior da sombra al patio interior y la puerta interior está abierta. En el alojamiento de la puerta, mantén {timeRewind} hasta una hora intermedia, cuando la torre de la salida da sombra al camino hasta la salida.',
+      ],
+    },
   },
 };

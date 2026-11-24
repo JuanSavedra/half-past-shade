@@ -359,5 +359,16 @@ export default {
         'No pórtico, segure {timeAdvance} até o primeiro toldo sombrear o pátio de suprimentos. No abrigo do terraço, segure {timeAdvance} depois do pôr do sol até a sombra da torre alcançar o alojamento. No alojamento, segure {timeRewind} até uma hora anterior da noite, quando o segundo toldo sombreia a passagem de serviço. No abrigo de vigia, segure {timeAdvance} até a torre de vigia sombrear o caminho até a saída.',
       ],
     },
+    'night-market-gates': {
+      name: 'Os portões do mercado noturno',
+      chapter: 'CAPÍTULO II · A CORTE',
+      area: 'Dois toldos e dois portões se abrem em suas próprias horas da noite.',
+      canvas:
+        'Um mercado noturno do castelo com quatro setores sobre o vazio, ligados por um pórtico coberto, uma casa de guarda coberta, um abrigo de serviço coberto, um alojamento do portão coberto e uma saída coberta. Dois toldos listrados pendem de fachadas ao longo dos pátios do mercado, um portcullis fecha cada casa de portão, e duas torres altas vigiam o pátio junto à muralha e a passagem da muralha até a saída. A câmera segue a criatura. A lua é tão mortal quanto o sol. Atravesse o pátio do mercado sob a sombra da lua do primeiro toldo enquanto o portão do mercado está aberto, o pátio junto à muralha na sombra da torre da muralha em uma hora anterior da noite, o pátio interno do mercado sob a sombra da lua do segundo toldo enquanto o portão interno está aberto, tarde da noite, e a passagem da muralha na sombra da torre da saída em uma hora intermediária. Use WASD ou as setas para mover, segure Shift esquerdo para avançar o tempo e Shift direito para voltar.',
+      hints: [
+        'Um portão aberto não basta: o pátio também precisa estar na sombra. Cada toldo sombreia o seu pátio só enquanto o seu portão está aberto, e as sombras das torres vêm em horas anteriores. Mude o tempo só dentro dos abrigos cobertos.',
+        'No pórtico, segure {timeAdvance} até tarde da noite, quando o toldo do mercado sombreia o pátio e o portão do mercado está aberto. Na casa de guarda, segure {timeRewind} até uma hora anterior da noite, quando a torre da muralha sombreia o pátio junto à muralha. No abrigo de serviço, segure {timeAdvance} até mais tarde do que antes, quando o toldo interno sombreia o pátio interno e o portão interno está aberto. No alojamento do portão, segure {timeRewind} até uma hora intermediária, quando a torre da saída sombreia o caminho até a saída.',
+      ],
+    },
   },
 };
