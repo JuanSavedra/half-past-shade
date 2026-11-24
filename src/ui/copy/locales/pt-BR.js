@@ -243,5 +243,16 @@ export default {
         'Segure {timeAdvance} até a sombra do primeiro toldo alcançar o abrigo do meio e caminhe até lá. Fique dentro e segure {timeAdvance} de novo até o segundo toldo sombrear o caminho para a saída.',
       ],
     },
+    'court-of-two-hours': {
+      name: 'O pátio das duas horas',
+      chapter: 'CAPÍTULO I · O CASTELO',
+      area: 'Um portão aberto ainda precisa de um caminho sombreado.',
+      canvas:
+        'Um pátio dividido do castelo com dois portcullis, dois toldos e um alojamento coberto na curva. Alinhe o primeiro portão com seu toldo em uma hora posterior, atravesse até o alojamento e volte o tempo para alinhar o segundo par. Use WASD ou as setas para mover, segure Shift esquerdo para avançar o tempo e Shift direito para voltar. A câmera é fixa.',
+      hints: [
+        'Um portão aberto ainda precisa de um caminho sombreado.',
+        'Segure {timeAdvance} até o primeiro toldo e a parede baixa sombrearem o caminho pelo portão aberto e entre no alojamento. Fique lá, segure {timeRewind} até o segundo toldo e o portão se alinharem e caminhe até a saída.',
+      ],
+    },
   },
 };

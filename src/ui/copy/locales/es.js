@@ -243,5 +243,16 @@ export default {
         'Mantén {timeAdvance} hasta que la sombra del primer toldo alcance el refugio del medio y camina hasta allí. Quédate dentro y mantén {timeAdvance} otra vez hasta que el segundo toldo dé sombra al camino hacia la salida.',
       ],
     },
+    'court-of-two-hours': {
+      name: 'El patio de las dos horas',
+      chapter: 'CAPÍTULO I · EL CASTILLO',
+      area: 'Una puerta abierta aún necesita un camino con sombra.',
+      canvas:
+        'Un patio dividido del castillo con dos rastrillos, dos toldos y un alojamiento techado en la curva. Alinea la primera puerta con su toldo a una hora posterior, cruza hasta el alojamiento y retrocede el tiempo para alinear el segundo par. Usa WASD o las flechas para moverte, mantén Shift izquierdo para adelantar el tiempo y Shift derecho para retrocederlo. La cámara es fija.',
+      hints: [
+        'Una puerta abierta aún necesita un camino con sombra.',
+        'Mantén {timeAdvance} hasta que el primer toldo y el muro bajo den sombra al camino por la puerta abierta y entra en el alojamiento. Quédate allí, mantén {timeRewind} hasta que el segundo toldo y la puerta se alineen y camina hasta la salida.',
+      ],
+    },
   },
 };
