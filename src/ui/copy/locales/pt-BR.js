@@ -326,5 +326,16 @@ export default {
         'No pórtico, segure {timeAdvance} um pouco além do pôr do sol até a sombra da torre cobrir a pista inteira. Depois solte e siga as três pistas sombreadas pelos dois patamares. O chão escuro ao lado das sombras não é seguro; se passar da hora, segure {timeRewind} dentro de um patamar.',
       ],
     },
+    'court-of-sun-and-moon': {
+      name: 'A corte do sol e da lua',
+      chapter: 'CAPÍTULO II · A CORTE',
+      area: 'Cada torre guarda a sua corte na sua própria hora.',
+      canvas:
+        'Uma corte do castelo com três setores sobre o vazio, ligados por um pórtico coberto, dois recessos cobertos e um pórtico de saída, com uma torre ao lado de cada travessia aberta. A câmera segue a criatura. A lua é tão mortal quanto o sol. Cada travessia é sombreada pela sua própria torre em uma hora diferente: a primeira pelo sol do fim da tarde, a segunda pela lua depois do pôr do sol e a terceira por um sol de tarde mais cedo. Use WASD ou as setas para mover, segure Shift esquerdo para avançar o tempo e Shift direito para voltar.',
+      hints: [
+        'Uma hora segura para uma corte pode ser a hora errada para a próxima. Observe a sombra de cada torre a partir do abrigo onde você está.',
+        'No pórtico, segure {timeAdvance} até o sol do fim da tarde estender a sombra da primeira torre pela pista. No primeiro recesso, segure {timeAdvance} além do pôr do sol até a sombra da lua cobrir a segunda pista. No segundo recesso, segure {timeRewind} de volta à tarde mais cedo até a sombra do torreão alcançar a saída.',
+      ],
+    },
   },
 };

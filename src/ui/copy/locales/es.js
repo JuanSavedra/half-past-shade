@@ -326,5 +326,16 @@ export default {
         'Desde el pórtico, mantén {timeAdvance} un poco más allá del atardecer hasta que la sombra de la torre cubra todo el pasillo. Luego suelta y sigue los tres pasillos sombreados por los dos rellanos. El suelo oscuro junto a las sombras no es seguro; si te pasas, mantén {timeRewind} dentro de un rellano.',
       ],
     },
+    'court-of-sun-and-moon': {
+      name: 'La corte del sol y la luna',
+      chapter: 'CAPÍTULO II · LA CORTE',
+      area: 'Cada torre protege su corte a su propia hora.',
+      canvas:
+        'Una corte del castillo con tres sectores sobre el vacío, unidos por un pórtico techado, dos nichos techados y un pórtico de salida, con una torre junto a cada cruce abierto. La cámara sigue a la criatura. La luna es tan mortal como el sol. Cada cruce queda a la sombra de su propia torre a una hora distinta: el primero con el sol de la tarde avanzada, el segundo con la luna después del atardecer y el tercero con un sol de primera hora de la tarde. Usa WASD o las flechas para moverte, mantén Shift izquierdo para adelantar el tiempo y Shift derecho para retrocederlo.',
+      hints: [
+        'Una hora segura para una corte puede ser la hora equivocada para la siguiente. Observa la sombra de cada torre desde el refugio donde estás.',
+        'Desde el pórtico, mantén {timeAdvance} hasta que el sol de la tarde avanzada tienda la sombra de la primera torre sobre el pasillo. En el primer nicho, mantén {timeAdvance} más allá del atardecer hasta que la sombra de la luna cubra el segundo pasillo. En el segundo nicho, mantén {timeRewind} hasta volver a la primera hora de la tarde, cuando la sombra del torreón alcance la salida.',
+      ],
+    },
   },
 };
