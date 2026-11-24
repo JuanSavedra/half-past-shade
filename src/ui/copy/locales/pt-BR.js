@@ -188,5 +188,27 @@ export default {
         'Saia pela boca da caverna e fique nas sombras das árvores e dos arbustos até alcançar a trilha da floresta.',
       ],
     },
+    'crossing-the-forest': {
+      name: 'Atravessando a floresta',
+      chapter: 'CAPÍTULO I · A FLORESTA',
+      area: 'O sol bloqueia o caminho. Veja até onde as sombras chegam.',
+      canvas:
+        'Um pequeno abrigo de pedra está de frente para uma clareira ensolarada. Fique sob a pedra e avance o tempo até as sombras das árvores e dos arbustos se conectarem pela clareira, depois caminhe até a trilha da floresta. Use WASD ou as setas para mover e segure Shift esquerdo para avançar o tempo. A câmera é fixa.',
+      hints: [
+        'As sombras das árvores podem alcançar mais longe conforme o sol se move.',
+        'Fique sob a pedra, segure {timeAdvance} até um caminho escuro alcançar o outro lado, depois solte e atravesse.',
+      ],
+    },
+    'reaching-the-castle': {
+      name: 'Chegando ao castelo',
+      chapter: 'CAPÍTULO I · O PORTÃO DO CASTELO',
+      area: 'A hora certa depende de onde você está.',
+      canvas:
+        'A borda da floresta leva a um abrigo de descanso e a um portão em arco do castelo. Avance o tempo para chegar ao abrigo e, lá dentro, volte o tempo para abrir o caminho sombreado até o portão. Use WASD ou as setas para mover, segure Shift esquerdo para avançar o tempo e Shift direito para voltar. A câmera é fixa.',
+      hints: [
+        'Uma sombra que ajuda aqui pode não ajudar ali.',
+        'Segure {timeAdvance} até a sombra alcançar o abrigo do meio e entre. Fique lá, segure {timeRewind} até uma hora anterior e siga a nova sombra até o portão.',
+      ],
+    },
   },
 };

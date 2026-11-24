@@ -188,5 +188,27 @@ export default {
         'Sal por la boca de la cueva y quédate en las sombras de los árboles y arbustos hasta llegar al sendero del bosque.',
       ],
     },
+    'crossing-the-forest': {
+      name: 'Cruzando el bosque',
+      chapter: 'CAPÍTULO I · EL BOSQUE',
+      area: 'El sol bloquea el camino. Mira hasta dónde llegan las sombras.',
+      canvas:
+        'Un pequeño refugio de roca da a un claro soleado del bosque. Quédate bajo la roca y adelanta el tiempo hasta que las sombras de los árboles y arbustos se conecten por el claro, y luego camina hasta el sendero del bosque. Usa WASD o las flechas para moverte y mantén Shift izquierdo para adelantar el tiempo. La cámara es fija.',
+      hints: [
+        'Las sombras de los árboles pueden llegar más lejos a medida que el sol se mueve.',
+        'Quédate bajo la roca, mantén {timeAdvance} hasta que un camino oscuro alcance el otro lado, luego suelta y cruza.',
+      ],
+    },
+    'reaching-the-castle': {
+      name: 'Llegando al castillo',
+      chapter: 'CAPÍTULO I · LA PUERTA DEL CASTILLO',
+      area: 'La hora correcta depende de dónde estés.',
+      canvas:
+        'El borde del bosque lleva a un refugio de descanso y a una puerta en arco del castillo. Adelanta el tiempo para llegar al refugio y, allí dentro, retrocede el tiempo para abrir el camino sombreado hasta la puerta. Usa WASD o las flechas para moverte, mantén Shift izquierdo para adelantar el tiempo y Shift derecho para retrocederlo. La cámara es fija.',
+      hints: [
+        'Una sombra que ayuda aquí puede no ayudar allá.',
+        'Mantén {timeAdvance} hasta que la sombra alcance el refugio del medio y entra. Quédate allí, mantén {timeRewind} hasta una hora anterior y sigue la nueva sombra hasta la puerta.',
+      ],
+    },
   },
 };

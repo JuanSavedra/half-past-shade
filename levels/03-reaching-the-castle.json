@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "id": "reaching-the-castle",
+  "theme": "forest",
+  "camera": { "focus": { "x": -1, "y": -3, "z": 1 }, "verticalSpan": 39, "horizontalSpan": 62 },
+  "island": { "radiusX": 27, "radiusY": 13, "depth": 12, "seed": 19 },
+  "bounds": { "minX": -21, "maxX": 21, "minY": -9, "maxY": 9 },
+  "start": { "x": 17, "y": 3.4 },
+  "exit": { "x": -17.5, "y": 3.4, "w": 2.5, "d": 3 },
+  "time": { "min": 7, "max": 13 },
+  "sun": { "azimuthOffsetDegrees": -90 },
+  "moon": null,
+  "rules": { "lethalLight": true },
+  "path": { "from": { "x": 10, "y": 3.4 }, "to": { "x": -14, "y": 3.4 }, "halfWidth": 2.6 },
+  "solution": [
+    { "advanceTo": 9.75 },
+    { "walkTo": [-1, 3.4] },
+    { "rewindTo": 7.4 },
+    { "walkTo": [-17.5, 3.4] }
+  ],
+  "structures": [
+    { "id": "shelter-north", "type": "wall", "appearance": "cave", "x": 15.5, "y": -0.2, "w": 11, "d": 0.8, "h": 4.6 },
+    { "id": "shelter-south", "type": "wall", "cutaway": true, "x": 15.5, "y": 7, "w": 11, "d": 0.8, "h": 4.6 },
+    { "id": "shelter-back", "type": "wall", "appearance": "cave", "x": 20.6, "y": 3.4, "w": 0.8, "d": 6.4, "h": 4.6 },
+    { "id": "shelter-roof", "type": "roof", "appearance": "cave", "x": 15.5, "y": 3.4, "w": 11, "d": 8, "z0": 4.2, "z1": 4.6 },
+    { "id": "rest-north", "type": "wall", "appearance": "cave", "x": -1, "y": 0.2, "w": 6, "d": 0.7, "h": 4 },
+    { "id": "rest-south", "type": "wall", "cutaway": true, "x": -1, "y": 6.6, "w": 6, "d": 0.7, "h": 4 },
+    { "id": "rest-roof", "type": "roof", "appearance": "cave", "x": -1, "y": 3.4, "w": 6, "d": 7, "z0": 3.7, "z1": 4 },
+    { "id": "gate-north", "type": "wall", "x": -17.5, "y": -0.8, "w": 7.7, "d": 0.7, "h": 4.6 },
+    { "id": "gate-south", "type": "wall", "cutaway": true, "x": -17.5, "y": 7.6, "w": 7.7, "d": 0.7, "h": 4.6 },
+    { "id": "gate-back", "type": "wall", "x": -21, "y": 3.4, "w": 0.7, "d": 8.4, "h": 4.6 },
+    { "id": "gate-wing-north", "type": "wall", "x": -14, "y": 0, "w": 0.7, "d": 2.3, "h": 4.6 },
+    { "id": "gate-wing-south", "type": "wall", "x": -14, "y": 6.8, "w": 0.7, "d": 2.3, "h": 4.6 },
+    { "id": "gate-arch", "type": "arch", "x": -14, "y": 3.4, "rotationDegrees": 90, "w": 4.6, "d": 0.9, "spring": 2.8, "radius": 1.75, "ring": 0.55 },
+    { "id": "gate-vault", "type": "roof", "appearance": "vault", "x": -17.5, "y": 3.4, "w": 7, "d": 8, "z0": 4.7, "z1": 5 }
+  ],
+  "trees": [
+    { "id": "first-crossing-oak-1", "x": 8, "y": 0.5, "height": 8, "radius": 3.6, "seed": 6 },
+    { "id": "first-crossing-oak-2", "x": 3.8, "y": 0.5, "height": 8, "radius": 3.6, "seed": 10 },
+    { "id": "gate-crossing-pine-1", "x": -4, "y": -7.8, "height": 6.5, "radius": 3.4, "seed": 14 },
+    { "id": "gate-crossing-pine-2", "x": -9, "y": -7.8, "height": 6.5, "radius": 3.4, "seed": 18 },
+    { "id": "gate-crossing-pine-3", "x": -13.5, "y": -7.8, "height": 6.5, "radius": 3.4, "seed": 22 }
+  ],
+  "bushes": [
+    { "id": "gate-crossing-bush", "x": -6.5, "y": -4.2, "rx": 1.6, "ry": 1.1, "h": 2, "seed": 5 }
+  ],
+  "rocks": [
+    { "id": "first-crossing-rock-1", "x": 2.6, "y": 7.3, "z": 0.5, "rx": 1.8, "ry": 1.9, "rz": 0.7, "seed": 3 },
+    { "id": "first-crossing-rock-2", "x": 5.6, "y": 7.3, "z": 0.5, "rx": 1.8, "ry": 1.9, "rz": 0.7, "seed": 7 },
+    { "id": "first-crossing-rock-3", "x": 8.7, "y": 7.3, "z": 0.5, "rx": 1.8, "ry": 1.9, "rz": 0.7, "seed": 11 }
+  ],
+  "gardens": [
+    { "x": -8, "y": 8.3, "radius": 1.2, "seed": 12, "flowers": true }
+  ],
+  "banners": [],
+  "lanterns": [],
+  "ivy": []
+}

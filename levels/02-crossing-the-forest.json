@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "crossing-the-forest",
+  "theme": "forest",
+  "camera": { "focus": { "x": -1, "y": -3, "z": 1 }, "verticalSpan": 39, "horizontalSpan": 62 },
+  "island": { "radiusX": 27, "radiusY": 13, "depth": 12, "seed": 11 },
+  "bounds": { "minX": -21, "maxX": 21, "minY": -9, "maxY": 9 },
+  "start": { "x": 17, "y": 3.4 },
+  "exit": { "x": -17, "y": 3.4, "w": 3, "d": 4 },
+  "time": { "min": 7, "max": 13 },
+  "sun": { "azimuthOffsetDegrees": -90 },
+  "moon": null,
+  "rules": { "lethalLight": true },
+  "path": { "from": { "x": 10, "y": 3.4 }, "to": { "x": -17, "y": 3.4 }, "halfWidth": 3 },
+  "solution": [{ "walkTo": [12.5, 3.4] }, { "advanceTo": 9.25 }, { "walkTo": [-17, 3.4] }],
+  "structures": [
+    { "id": "shelter-north", "type": "wall", "appearance": "cave", "x": 15.5, "y": -0.2, "w": 11, "d": 0.8, "h": 4.6 },
+    { "id": "shelter-south", "type": "wall", "cutaway": true, "x": 15.5, "y": 7, "w": 11, "d": 0.8, "h": 4.6 },
+    { "id": "shelter-back", "type": "wall", "appearance": "cave", "x": 20.6, "y": 3.4, "w": 0.8, "d": 6.4, "h": 4.6 },
+    { "id": "shelter-roof", "type": "roof", "appearance": "cave", "x": 15.5, "y": 3.4, "w": 11, "d": 8, "z0": 4.2, "z1": 4.6 }
+  ],
+  "trees": [
+    { "id": "crossing-oak-1", "x": 7, "y": -1.2, "height": 7, "radius": 4.5, "seed": 4 },
+    { "id": "crossing-oak-2", "x": 0, "y": -0.8, "height": 7, "radius": 4.5, "seed": 8 },
+    { "id": "crossing-oak-3", "x": -7, "y": -1.2, "height": 7, "radius": 4.5, "seed": 12 },
+    { "id": "crossing-oak-4", "x": -14, "y": -0.8, "height": 7, "radius": 4.5, "seed": 16 }
+  ],
+  "bushes": [
+    { "id": "crossing-bush-1", "x": 3.5, "y": -0.5, "rx": 1.8, "ry": 1.2, "h": 2.2, "seed": 2 },
+    { "id": "crossing-bush-2", "x": -3.5, "y": -0.3, "rx": 1.8, "ry": 1.2, "h": 2.2, "seed": 7 },
+    { "id": "crossing-bush-3", "x": -10.5, "y": -0.5, "rx": 1.8, "ry": 1.2, "h": 2.2, "seed": 10 },
+    { "id": "crossing-bush-4", "x": -18, "y": -0.3, "rx": 2, "ry": 1.3, "h": 2.4, "seed": 15 }
+  ],
+  "rocks": [],
+  "gardens": [
+    { "x": 5, "y": 8.2, "radius": 1.1, "seed": 3, "flowers": true },
+    { "x": -6, "y": 8.3, "radius": 1.2, "seed": 9, "flowers": true },
+    { "x": -15, "y": 8.2, "radius": 1, "seed": 13, "flowers": false }
+  ],
+  "banners": [],
+  "lanterns": [],
+  "ivy": []
+}
