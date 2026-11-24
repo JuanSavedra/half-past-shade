@@ -1,0 +1,787 @@
+{
+  "schemaVersion": 1,
+  "id": "hall-of-sun-and-moon",
+  "theme": "castle",
+  "camera": {
+    "mode": "follow",
+    "focus": {
+      "x": 0,
+      "y": 0.7,
+      "z": -4
+    },
+    "verticalSpan": 26,
+    "horizontalSpan": 34
+  },
+  "bounds": {
+    "minX": -4.5,
+    "maxX": 50.5,
+    "minY": -8.5,
+    "maxY": 96.5
+  },
+  "start": {
+    "x": 0,
+    "y": -4
+  },
+  "exit": {
+    "x": 45.5,
+    "y": 90.61,
+    "w": 3,
+    "d": 3
+  },
+  "time": {
+    "min": 16.25,
+    "max": 21.75
+  },
+  "sun": {
+    "azimuthOffsetDegrees": -20
+  },
+  "moon": {
+    "azimuthOffsetDegrees": 160,
+    "phase": 0.5
+  },
+  "rules": {
+    "lethalLight": true
+  },
+  "solution": [
+    {
+      "advanceTo": 17.05
+    },
+    {
+      "walkTo": [
+        0,
+        31.5
+      ]
+    },
+    {
+      "walkTo": [
+        4.75,
+        31.5
+      ]
+    },
+    {
+      "walkTo": [
+        10,
+        29
+      ]
+    },
+    {
+      "advanceTo": 19.75
+    },
+    {
+      "walkTo": [
+        11,
+        36
+      ]
+    },
+    {
+      "walkTo": [
+        11,
+        66.5
+      ]
+    },
+    {
+      "walkTo": [
+        16.25,
+        66.5
+      ]
+    },
+    {
+      "walkTo": [
+        22,
+        79
+      ]
+    },
+    {
+      "advanceTo": 21.0
+    },
+    {
+      "walkTo": [
+        22,
+        83
+      ]
+    },
+    {
+      "walkTo": [
+        24.5,
+        83
+      ]
+    },
+    {
+      "walkTo": [
+        27.36,
+        83.63
+      ]
+    },
+    {
+      "walkTo": [
+        40.95,
+        89.97
+      ]
+    },
+    {
+      "walkTo": [
+        41.25,
+        90.61
+      ]
+    },
+    {
+      "walkTo": [
+        45.5,
+        90.61
+      ]
+    }
+  ],
+  "structures": [
+    {
+      "id": "vestibule-north",
+      "type": "block",
+      "x": 0.0,
+      "y": -7.75,
+      "w": 8,
+      "d": 0.5,
+      "h": 4.6
+    },
+    {
+      "id": "vestibule-west",
+      "type": "block",
+      "x": -3.75,
+      "y": -3.75,
+      "w": 0.5,
+      "d": 7.5,
+      "h": 4.6
+    },
+    {
+      "id": "vestibule-east",
+      "type": "block",
+      "x": 3.75,
+      "y": -3.75,
+      "w": 0.5,
+      "d": 7.5,
+      "h": 4.6,
+      "cutaway": true
+    },
+    {
+      "id": "vestibule-south-west",
+      "type": "block",
+      "x": -3.0,
+      "y": -0.25,
+      "w": 1.0,
+      "d": 0.5,
+      "h": 4.6
+    },
+    {
+      "id": "vestibule-south-east",
+      "type": "block",
+      "x": 3.0,
+      "y": -0.25,
+      "w": 1.0,
+      "d": 0.5,
+      "h": 4.6,
+      "cutaway": true
+    },
+    {
+      "id": "vestibule-roof",
+      "type": "roof",
+      "cutaway": true,
+      "x": 0.0,
+      "y": -4.0,
+      "w": 8,
+      "d": 8,
+      "z0": 4.3,
+      "z1": 4.6
+    },
+    {
+      "id": "solar-window",
+      "type": "window-wall",
+      "x": -2.75,
+      "y": 17.25,
+      "w": 0.5,
+      "d": 34.5,
+      "h": 4.6,
+      "openings": [
+        {
+          "offset": -3.25,
+          "width": 4,
+          "sill": 0,
+          "lintel": 4.199999999999999
+        }
+      ]
+    },
+    {
+      "id": "solar-east",
+      "type": "block",
+      "x": 2.75,
+      "y": 14.5,
+      "w": 0.5,
+      "d": 29,
+      "h": 4.6,
+      "cutaway": true
+    },
+    {
+      "id": "solar-south",
+      "type": "block",
+      "x": 1.0,
+      "y": 34.25,
+      "w": 7.0,
+      "d": 0.5,
+      "h": 4.6,
+      "cutaway": true
+    },
+    {
+      "id": "solar-roof",
+      "type": "roof",
+      "cutaway": true,
+      "x": 0.0,
+      "y": 17.25,
+      "w": 6,
+      "d": 34.5,
+      "z0": 4.3,
+      "z1": 4.6
+    },
+    {
+      "id": "lodge-north",
+      "type": "block",
+      "x": 8.25,
+      "y": 26.25,
+      "w": 11.5,
+      "d": 0.5,
+      "h": 4.6
+    },
+    {
+      "id": "lodge-jamb-north",
+      "type": "block",
+      "x": 3.75,
+      "y": 27.75,
+      "w": 1.5,
+      "d": 2.5,
+      "h": 4.6
+    },
+    {
+      "id": "lodge-jamb-south",
+      "type": "block",
+      "x": 3.75,
+      "y": 35.75,
+      "w": 1.5,
+      "d": 2.5,
+      "h": 4.6,
+      "cutaway": true
+    },
+    {
+      "id": "lodge-east",
+      "type": "block",
+      "x": 13.75,
+      "y": 31.75,
+      "w": 0.5,
+      "d": 10.5,
+      "h": 4.6,
+      "cutaway": true
+    },
+    {
+      "id": "lodge-south",
+      "type": "block",
+      "x": 6.5,
+      "y": 36.75,
+      "w": 4.0,
+      "d": 0.5,
+      "h": 4.6,
+      "cutaway": true
+    },
+    {
+      "id": "lodge-roof",
+      "type": "roof",
+      "cutaway": true,
+      "x": 8.25,
+      "y": 31.5,
+      "w": 11.5,
+      "d": 11,
+      "z0": 4.3,
+      "z1": 4.6
+    },
+    {
+      "id": "night-window",
+      "type": "window-wall",
+      "x": 8.25,
+      "y": 53.25,
+      "w": 0.5,
+      "d": 32.5,
+      "h": 4.6,
+      "openings": [
+        {
+          "offset": -4.25,
+          "width": 4,
+          "sill": 0,
+          "lintel": 4.199999999999999
+        }
+      ]
+    },
+    {
+      "id": "night-east",
+      "type": "block",
+      "x": 13.75,
+      "y": 50.5,
+      "w": 0.5,
+      "d": 27,
+      "h": 4.6,
+      "cutaway": true
+    },
+    {
+      "id": "night-south",
+      "type": "block",
+      "x": 12.125,
+      "y": 69.25,
+      "w": 7.25,
+      "d": 0.5,
+      "h": 4.6,
+      "cutaway": true
+    },
+    {
+      "id": "night-roof",
+      "type": "roof",
+      "cutaway": true,
+      "x": 11.0,
+      "y": 53.25,
+      "w": 6,
+      "d": 32.5,
+      "z0": 4.3,
+      "z1": 4.6
+    },
+    {
+      "id": "watch-north",
+      "type": "block",
+      "x": 20.0,
+      "y": 61.25,
+      "w": 12,
+      "d": 0.5,
+      "h": 3.0
+    },
+    {
+      "id": "watch-jamb-north",
+      "type": "block",
+      "x": 14.875,
+      "y": 62.75,
+      "w": 1.75,
+      "d": 2.5,
+      "h": 4.6
+    },
+    {
+      "id": "watch-jamb-south",
+      "type": "block",
+      "x": 14.875,
+      "y": 71.25,
+      "w": 1.75,
+      "d": 3.5,
+      "h": 3.0
+    },
+    {
+      "id": "watch-west",
+      "type": "block",
+      "x": 14.25,
+      "y": 79.75,
+      "w": 0.5,
+      "d": 13.5,
+      "h": 3.0
+    },
+    {
+      "id": "watch-south",
+      "type": "block",
+      "x": 20.0,
+      "y": 86.75,
+      "w": 12,
+      "d": 0.5,
+      "h": 3.0,
+      "cutaway": true
+    },
+    {
+      "id": "watch-east-1",
+      "type": "block",
+      "x": 25.75,
+      "y": 71.375,
+      "w": 0.5,
+      "d": 19.75,
+      "h": 3.0,
+      "cutaway": true
+    },
+    {
+      "id": "watch-east-2",
+      "type": "block",
+      "x": 25.75,
+      "y": 85.625,
+      "w": 0.5,
+      "d": 1.75,
+      "h": 3.0,
+      "cutaway": true
+    },
+    {
+      "id": "watch-roof",
+      "type": "roof",
+      "cutaway": true,
+      "x": 20.0,
+      "y": 74.0,
+      "w": 12,
+      "d": 26,
+      "z0": 2.7,
+      "z1": 3.0
+    },
+    {
+      "id": "watch-tower",
+      "type": "tower",
+      "x": 8.78,
+      "y": 74.97,
+      "radius": 4.5,
+      "h": 24,
+      "roofHeight": 3
+    },
+    {
+      "id": "exit-west-1",
+      "type": "block",
+      "x": 42.25,
+      "y": 87.43,
+      "w": 0.5,
+      "d": 2.86,
+      "h": 2.2
+    },
+    {
+      "id": "exit-west-2",
+      "type": "block",
+      "x": 42.25,
+      "y": 94.18,
+      "w": 0.5,
+      "d": 3.64,
+      "h": 2.2
+    },
+    {
+      "id": "exit-north",
+      "type": "block",
+      "x": 46.25,
+      "y": 86.25,
+      "w": 7.5,
+      "d": 0.5,
+      "h": 2.2
+    },
+    {
+      "id": "exit-east",
+      "type": "block",
+      "x": 49.75,
+      "y": 91.25,
+      "w": 0.5,
+      "d": 9.5,
+      "h": 2.2,
+      "cutaway": true
+    },
+    {
+      "id": "exit-south",
+      "type": "block",
+      "x": 46.0,
+      "y": 95.75,
+      "w": 7.0,
+      "d": 0.5,
+      "h": 2.2,
+      "cutaway": true
+    },
+    {
+      "id": "exit-roof",
+      "type": "roof",
+      "cutaway": true,
+      "x": 46.0,
+      "y": 91.0,
+      "w": 8,
+      "d": 10,
+      "z0": 1.9,
+      "z1": 2.2
+    },
+    {
+      "id": "lodge-bench",
+      "type": "block",
+      "x": 13.125,
+      "y": 28.5,
+      "w": 0.75,
+      "d": 2.0,
+      "h": 0.45
+    },
+    {
+      "id": "watch-barrel",
+      "type": "barrel",
+      "x": 24.7,
+      "y": 62.3,
+      "radius": 0.45,
+      "h": 0.9
+    },
+    {
+      "id": "void-1",
+      "type": "chasm",
+      "x": -4.25,
+      "y": 44.0,
+      "w": 0.5,
+      "d": 105.0
+    },
+    {
+      "id": "void-2",
+      "type": "chasm",
+      "x": -3.5,
+      "y": -8.25,
+      "w": 1,
+      "d": 0.5
+    },
+    {
+      "id": "void-3",
+      "type": "chasm",
+      "x": -3.5,
+      "y": 48.25,
+      "w": 1,
+      "d": 96.5
+    },
+    {
+      "id": "void-4",
+      "type": "chasm",
+      "x": -0.25,
+      "y": -8.25,
+      "w": 5.5,
+      "d": 0.5
+    },
+    {
+      "id": "void-5",
+      "type": "chasm",
+      "x": -0.25,
+      "y": 65.5,
+      "w": 5.5,
+      "d": 62.0
+    },
+    {
+      "id": "void-6",
+      "type": "chasm",
+      "x": 2.75,
+      "y": -8.25,
+      "w": 0.5,
+      "d": 0.5
+    },
+    {
+      "id": "void-7",
+      "type": "chasm",
+      "x": 2.75,
+      "y": 66.75,
+      "w": 0.5,
+      "d": 59.5
+    },
+    {
+      "id": "void-8",
+      "type": "chasm",
+      "x": 3.14,
+      "y": -8.25,
+      "w": 0.28,
+      "d": 0.5
+    },
+    {
+      "id": "void-9",
+      "type": "chasm",
+      "x": 3.14,
+      "y": 13.0,
+      "w": 0.28,
+      "d": 26
+    },
+    {
+      "id": "void-10",
+      "type": "chasm",
+      "x": 3.14,
+      "y": 66.75,
+      "w": 0.28,
+      "d": 59.5
+    },
+    {
+      "id": "void-11",
+      "type": "chasm",
+      "x": 3.64,
+      "y": -8.25,
+      "w": 0.72,
+      "d": 0.5
+    },
+    {
+      "id": "void-12",
+      "type": "chasm",
+      "x": 3.64,
+      "y": 13.0,
+      "w": 0.72,
+      "d": 26
+    },
+    {
+      "id": "void-13",
+      "type": "chasm",
+      "x": 3.64,
+      "y": 53.25,
+      "w": 0.72,
+      "d": 32.5
+    },
+    {
+      "id": "void-14",
+      "type": "chasm",
+      "x": 3.64,
+      "y": 88.485,
+      "w": 0.72,
+      "d": 16.03
+    },
+    {
+      "id": "void-15",
+      "type": "chasm",
+      "x": 6.0,
+      "y": 8.75,
+      "w": 4,
+      "d": 34.5
+    },
+    {
+      "id": "void-16",
+      "type": "chasm",
+      "x": 6.0,
+      "y": 53.25,
+      "w": 4,
+      "d": 32.5
+    },
+    {
+      "id": "void-17",
+      "type": "chasm",
+      "x": 6.0,
+      "y": 88.485,
+      "w": 4,
+      "d": 16.03
+    },
+    {
+      "id": "void-18",
+      "type": "chasm",
+      "x": 11.0,
+      "y": 8.75,
+      "w": 6,
+      "d": 34.5
+    },
+    {
+      "id": "void-19",
+      "type": "chasm",
+      "x": 11.0,
+      "y": 88.485,
+      "w": 6,
+      "d": 16.03
+    },
+    {
+      "id": "void-20",
+      "type": "chasm",
+      "x": 20.0,
+      "y": 26.25,
+      "w": 12,
+      "d": 69.5
+    },
+    {
+      "id": "void-21",
+      "type": "chasm",
+      "x": 20.0,
+      "y": 91.75,
+      "w": 12,
+      "d": 9.5
+    },
+    {
+      "id": "void-22",
+      "type": "chasm",
+      "x": 34.0,
+      "y": 33.75,
+      "w": 16,
+      "d": 84.5
+    },
+    {
+      "id": "void-23",
+      "type": "chasm",
+      "x": 34.0,
+      "y": 96.25,
+      "w": 16,
+      "d": 0.5
+    },
+    {
+      "id": "void-24",
+      "type": "chasm",
+      "x": 46.0,
+      "y": 38.75,
+      "w": 8,
+      "d": 94.5
+    },
+    {
+      "id": "void-25",
+      "type": "chasm",
+      "x": 46.0,
+      "y": 96.25,
+      "w": 8,
+      "d": 0.5
+    },
+    {
+      "id": "void-26",
+      "type": "chasm",
+      "x": 50.25,
+      "y": 44.0,
+      "w": 0.5,
+      "d": 105.0
+    }
+  ],
+  "mechanisms": [
+    {
+      "id": "solar-shutter",
+      "type": "shutter",
+      "wallId": "solar-window",
+      "opening": 0,
+      "closeFrom": 16.7,
+      "closeTo": 17.6
+    },
+    {
+      "id": "solar-gate",
+      "type": "gate",
+      "x": 2.75,
+      "y": 31.5,
+      "w": 0.3,
+      "d": 5,
+      "h": 4.2,
+      "openFrom": 16.5,
+      "openTo": 17.4,
+      "pushTo": "-x"
+    },
+    {
+      "id": "night-shutter",
+      "type": "shutter",
+      "wallId": "night-window",
+      "opening": 0,
+      "closeFrom": 19.25,
+      "closeTo": 20.5
+    },
+    {
+      "id": "night-gate",
+      "type": "gate",
+      "x": 13.75,
+      "y": 66.5,
+      "w": 0.3,
+      "d": 5,
+      "h": 4.2,
+      "openFrom": 19.0,
+      "openTo": 20.25,
+      "pushTo": "-x"
+    }
+  ],
+  "lanterns": [
+    {
+      "x": -3,
+      "y": -7,
+      "z": 2
+    },
+    {
+      "x": 13,
+      "y": 27,
+      "z": 2
+    },
+    {
+      "x": 25,
+      "y": 62,
+      "z": 2
+    },
+    {
+      "x": 15.5,
+      "y": 85.5,
+      "z": 2
+    },
+    {
+      "x": 49,
+      "y": 95,
+      "z": 1.6
+    }
+  ]
+}

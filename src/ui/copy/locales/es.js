@@ -370,5 +370,16 @@ export default {
         'En el pórtico, mantén {timeAdvance} hasta tarde por la noche, cuando el toldo del mercado da sombra al patio y la puerta del mercado está abierta. En la casa de guardia, mantén {timeRewind} hasta una hora anterior de la noche, cuando la torre de la muralla da sombra al patio junto a la muralla. En el refugio de servicio, mantén {timeAdvance} hasta más tarde que antes, cuando el toldo interior da sombra al patio interior y la puerta interior está abierta. En el alojamiento de la puerta, mantén {timeRewind} hasta una hora intermedia, cuando la torre de la salida da sombra al camino hasta la salida.',
       ],
     },
+    'hall-of-sun-and-moon': {
+      name: 'El salón del sol y la luna',
+      chapter: 'CAPÍTULO II · LA CORTE',
+      area: 'Dos ventanas miran a la luz del ocaso; sus contraventanas se cierran a sus propias horas.',
+      canvas:
+        'Un interior del castillo con tres sectores sobre el vacío: un vestíbulo techado, una larga galería solar con una ventana al oeste, un alojamiento techado, una larga galería nocturna con otra ventana al oeste, un refugio de vigía techado y profundo, un patio de vigía abierto junto a una torre alta y una salida cubierta. Un rastrillo cierra la puerta del fondo de cada galería. La cámara sigue a la criatura. La luna es tan mortal como el sol, y los dos brillan por las ventanas. Cruza la galería solar mientras su contraventana está cerrada y su puerta está abierta por la tarde, cruza la galería nocturna mientras su contraventana está cerrada y su puerta está abierta después del ocaso, y luego cruza el patio de vigía en la sombra de la luna de la torre, más tarde por la noche. Usa WASD o las flechas para moverte, mantén Shift izquierdo para adelantar el tiempo y Shift derecho para retrocederlo.',
+      hints: [
+        'Las ventanas nunca se oscurecen solas: después del ocaso, la luna también brilla por ellas. Cada galería solo es segura mientras su contraventana está cerrada, y su puerta tiene que estar abierta al mismo tiempo.',
+        'En el vestíbulo, mantén {timeAdvance} hasta que la contraventana de la galería solar se cierre y su puerta se abra, y luego crúzala. En el alojamiento, mantén {timeAdvance} más allá del ocaso hasta que la contraventana de la galería nocturna se cierre y su puerta se abra, y luego crúzala. En el refugio de vigía, mantén {timeAdvance} un poco más, hasta que la sombra de la luna de la torre de vigía cruce el patio hasta la salida.',
+      ],
+    },
   },
 };

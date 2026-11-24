@@ -370,5 +370,16 @@ export default {
         'No pórtico, segure {timeAdvance} até tarde da noite, quando o toldo do mercado sombreia o pátio e o portão do mercado está aberto. Na casa de guarda, segure {timeRewind} até uma hora anterior da noite, quando a torre da muralha sombreia o pátio junto à muralha. No abrigo de serviço, segure {timeAdvance} até mais tarde do que antes, quando o toldo interno sombreia o pátio interno e o portão interno está aberto. No alojamento do portão, segure {timeRewind} até uma hora intermediária, quando a torre da saída sombreia o caminho até a saída.',
       ],
     },
+    'hall-of-sun-and-moon': {
+      name: 'O salão do sol e da lua',
+      chapter: 'CAPÍTULO II · A CORTE',
+      area: 'Duas janelas encaram a luz do poente; suas venezianas fecham em suas próprias horas.',
+      canvas:
+        'Um interior do castelo com três setores sobre o vazio: um vestíbulo coberto, uma longa galeria solar com uma janela a oeste, um alojamento coberto, uma longa galeria noturna com outra janela a oeste, um abrigo de vigia coberto e fundo, um pátio de vigia aberto ao lado de uma torre alta e uma saída coberta. Um portcullis fecha a porta do fundo de cada galeria. A câmera segue a criatura. A lua é tão mortal quanto o sol, e os dois brilham pelas janelas. Atravesse a galeria solar enquanto a sua veneziana está fechada e o seu portão está aberto à tarde, atravesse a galeria noturna enquanto a sua veneziana está fechada e o seu portão está aberto depois do pôr do sol, e então atravesse o pátio de vigia na sombra da lua da torre, mais tarde da noite. Use WASD ou as setas para mover, segure Shift esquerdo para avançar o tempo e Shift direito para voltar.',
+      hints: [
+        'As janelas nunca escurecem sozinhas: depois do pôr do sol, a lua também brilha por elas. Cada galeria só é segura enquanto a sua veneziana está fechada, e o seu portão precisa estar aberto ao mesmo tempo.',
+        'No vestíbulo, segure {timeAdvance} até a veneziana da galeria solar fechar e o seu portão abrir, e então atravesse. No alojamento, segure {timeAdvance} além do pôr do sol até a veneziana da galeria noturna fechar e o seu portão abrir, e então atravesse. No abrigo de vigia, segure {timeAdvance} um pouco mais, até a sombra da lua da torre de vigia cruzar o pátio até a saída.',
+      ],
+    },
   },
 };
