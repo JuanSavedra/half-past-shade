@@ -1,6 +1,7 @@
 // @ts-check
 // Bridge between the app screen flow (src/app/flow.js) and the save: the profile part of FlowContext and the
 // execution of the flow's profile, progress, and persistSave effects. Pure apart from the injected store.
+import { FLOW } from '../config.js';
 import { SLOT_COUNT, isSlotIndex, isValidProfileName } from '../save/schema.js';
 import {
   PROFILE_FLAGS,
@@ -11,7 +12,9 @@ import {
   getActiveProfile,
   getFlag,
   markCampaignComplete,
+  markChapterInterludeSeen,
   markReunionSeen,
+  isStageCompleted,
   isStageUnlocked,
   recordStageComplete,
   selectProfile,
@@ -51,7 +54,17 @@ export function slotOfProfileId(profileId) {
  */
 export function profileFlowContext(save, order) {
   const profile = getActiveProfile(save);
+  /** @param {ReturnType<typeof getActiveProfile>} candidate */
+  const interludePending = (candidate) =>
+    candidate !== null &&
+    isStageCompleted(candidate, FLOW.chapterInterlude.stageId) &&
+    !getFlag(candidate, PROFILE_FLAGS.chapterInterludeSeen);
   return {
+    interludePending: interludePending(profile),
+    isInterludePendingFor(profileId) {
+      const slot = slotOfProfileId(profileId);
+      return slot !== null && interludePending(save.slots[slot]);
+    },
     activeProfileId: save.activeSlot === null ? null : profileIdOf(save.activeSlot),
     profileCount: countProfiles(save),
     maxProfiles: SLOT_COUNT,
@@ -69,6 +82,7 @@ export function profileFlowContext(save, order) {
  * - recordCompletion: completion plus the map cursor (lastStageId) on the active profile.
  * - markCampaignComplete: the campaignComplete and endingSeen flags (idempotent).
  * - markReunionSeen: the reunionSeen flag, which allows skipping the reunion afterwards.
+ * - markChapterInterludeSeen: the flag set only by confirming the interlude's last page.
  * @param {SaveData} save
  * @param {FlowEffect} effect
  * @param {string} now
@@ -94,6 +108,8 @@ export function applySaveEffect(save, effect, now) {
       return markCampaignComplete(save, now);
     case 'markReunionSeen':
       return markReunionSeen(save, now);
+    case 'markChapterInterludeSeen':
+      return markChapterInterludeSeen(save, now);
     default:
       return save;
   }

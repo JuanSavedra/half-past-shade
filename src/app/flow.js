@@ -24,6 +24,7 @@ export const SCREENS = Object.freeze([
   'paused',
   'options',
   'victory',
+  'storyPages',
   'transition',
   'reunion',
   'immunityLap',
@@ -51,6 +52,7 @@ export function createFlowState() {
     stageId: null,
     stageReady: false,
     elapsed: 0,
+    storyPage: 0,
     confirm: null,
     profileSlot: null,
     boot: { ready: false, activated: false, directStageId: null },
@@ -87,7 +89,7 @@ export function screenTicks(screen) {
  * so progress is always saved before any stage change.
  * @typedef {object} EffectPlan
  * @property {FlowEffect[]} [profile] createProfile, selectProfile, deleteProfile, recordCompletion,
- *   markCampaignComplete, markReunionSeen.
+ *   markCampaignComplete, markReunionSeen, markChapterInterludeSeen.
  * @property {boolean} [persist] Adds persistSave.
  * @property {FlowEffect[]} [stage] startStage, restartStage, playReunion, showHint (unloadStage is automatic).
  * @property {AnnounceKey} [announce]
@@ -248,6 +250,7 @@ function onTitle(state, event, ctx) {
       return finish(state, { screen: 'profiles' });
     case 'levels':
       if (ctx.activeProfileId === null) return finish(state, { screen: profileEntry(ctx) });
+      if (ctx.interludePending === true) return finish(state, { screen: 'storyPages', storyPage: 0 });
       return finish(state, { screen: 'levelSelect', returnTo: 'title' });
     case 'options':
       return finish(state, { screen: 'options', returnTo: 'title' });
@@ -277,9 +280,12 @@ function onProfiles(state, event, ctx) {
   switch (event.type) {
     case 'selectProfile':
       if (!isId(event.profileId)) return unhandled(state);
+      // A first viewing of the chapter pages that was interrupted resumes before the map, from page one.
       return finish(
         state,
-        { screen: 'levelSelect', returnTo: 'title' },
+        ctx.isInterludePendingFor?.(event.profileId) === true
+          ? { screen: 'storyPages', storyPage: 0 }
+          : { screen: 'levelSelect', returnTo: 'title' },
         { profile: [{ type: 'selectProfile', profileId: event.profileId }], persist: true },
       );
     case 'newProfile':
@@ -409,7 +415,25 @@ function advanceFromVictory(state, ctx, patch = {}) {
 
 /** @type {ScreenHandler} */
 function onVictory(state, event, ctx) {
-  return event.type === 'confirm' ? advanceFromVictory(state, ctx) : unhandled(state);
+  if (event.type !== 'confirm') return unhandled(state);
+  if (state.stageId === FLOW.chapterInterlude.stageId) return finish(state, { screen: 'storyPages', storyPage: 0 });
+  return advanceFromVictory(state, ctx);
+}
+
+/**
+ * The Chapter 1 pages turn one per confirmation. Only the last confirmation marks them seen; leaving earlier keeps the
+ * first viewing pending. They never touch the ending flags.
+ * @type {ScreenHandler}
+ */
+function onStoryPages(state, event, ctx) {
+  if (event.type === 'back') return finish(state, { screen: 'title', storyPage: 0 });
+  if (event.type !== 'confirm') return unhandled(state);
+  if (state.storyPage < FLOW.chapterInterlude.pages - 1) return finish(state, { storyPage: state.storyPage + 1 });
+  /** @type {EffectPlan} */
+  const plan = ctx.activeProfileId !== null ? { profile: [{ type: 'markChapterInterludeSeen' }], persist: true } : {};
+  const next = nextStageId(ctx.order, FLOW.chapterInterlude.stageId);
+  if (next !== null) return startTransition({ ...state, storyPage: 0 }, next, plan);
+  return finish(state, { screen: 'title', storyPage: 0 }, plan);
 }
 
 /** @type {ScreenHandler} */
@@ -500,6 +524,7 @@ const HANDLERS = {
   paused: onPaused,
   options: onOptions,
   victory: onVictory,
+  storyPages: onStoryPages,
   transition: onTransition,
   reunion: onReunion,
   immunityLap: onImmunityLap,

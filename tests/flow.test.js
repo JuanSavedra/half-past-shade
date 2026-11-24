@@ -628,7 +628,7 @@ describe('app flow: general rules', () => {
   });
 
   it('simulation runs only while playing or in the immunity lap', () => {
-    expect(SCREENS).toHaveLength(14);
+    expect(SCREENS).toHaveLength(15);
     expect(TIMED_SCREENS).toEqual(['transition', 'reunion']);
     for (const screen of SCREENS) {
       expect(isSimulationRunning({ ...createFlowState(), screen })).toBe(

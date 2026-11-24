@@ -141,6 +141,34 @@ export default {
   graphicsRestoring: 'La renderización se interrumpió. Restaurando…',
   reload: 'Recargar',
   victory: { heading: 'Nivel completado', continue: 'Continuar', continueHint: 'Enter', announce: 'Nivel completado' },
+  story: {
+    next: 'Siguiente',
+    finish: 'Seguir subiendo',
+    back: 'Volver al título',
+    pageLabel: 'Página {page} de {total}',
+    chapterOne: {
+      page1: {
+        text: 'La torre quedó atrás, pero el castillo sigue subiendo. Y todavía parece innecesariamente alto.',
+        image: 'La pequeña sombra descansa en un rellano bajo una torre aún más alta.',
+      },
+      page2: {
+        text: 'El cielo cambia y la luna trae una luz propia. La noche no es segura por sí sola.',
+        image: 'La sombra se esconde tras la mampostería mientras la luz de la luna llega al suelo.',
+      },
+      page3: {
+        text: 'Aquí arriba, los faroles del castillo se encienden y derraman charcos de luz cálida, justo donde una sombra quería sentarse.',
+        image: 'Un farol cálido ilumina el lugar exacto que la sombra había elegido para descansar.',
+      },
+      page4: {
+        text: 'De ahora en adelante, el camino depende del cielo y de las luces cercanas.',
+        image: 'La sombra estudia un camino resguardado alrededor de un farol encendido.',
+      },
+      page5: {
+        text: 'Comienza el siguiente capítulo de la subida. En la cima, un amigo sigue esperando.',
+        image: 'La sombra saluda con un pequeño gesto decidido hacia la siguiente parte del castillo.',
+      },
+    },
+  },
   transition: { stageNumber: 'Nivel {n}' },
   clock: { label: 'Reloj del sol y la luna', window: 'Horario permitido: de {from} a {to}' },
   hints: {

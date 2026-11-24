@@ -150,6 +150,34 @@ export const SCREENS_COPY = {
     continueHint: 'Enter',
     announce: 'Stage cleared',
   },
+  story: {
+    next: 'Next',
+    finish: 'Continue the climb',
+    back: 'Back to title',
+    pageLabel: 'Page {page} of {total}',
+    chapterOne: {
+      page1: {
+        text: 'The keep is behind you, but the castle goes on climbing. It still looks unnecessarily tall.',
+        image: 'The little shadow rests on a landing below an even taller tower.',
+      },
+      page2: {
+        text: 'The sky changes, and the moon brings a light of its own. Night is not automatically safe.',
+        image: 'The shadow hides behind masonry as moonlight reaches the floor.',
+      },
+      page3: {
+        text: 'Up here, castle lamps switch on and spill warm pools of light, right where a shadow wanted to sit.',
+        image: 'A warm lamp lights the exact spot the shadow had picked to rest.',
+      },
+      page4: {
+        text: 'From now on, the way forward depends on the sky and on the lights nearby.',
+        image: 'The shadow studies a sheltered way around a glowing lamp.',
+      },
+      page5: {
+        text: 'The next chapter of the climb begins. At the summit, a friend is still waiting.',
+        image: 'The shadow gives a small, determined wave toward the next part of the castle.',
+      },
+    },
+  },
   transition: {
     stageNumber: 'Stage {n}',
   },

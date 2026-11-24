@@ -20,13 +20,14 @@ import {
 /**
  * Profile flag names written by the game. New names need no save migration.
  * @type {Readonly<{ reunionSeen: 'reunionSeen', campaignComplete: 'campaignComplete', endingSeen: 'endingSeen',
- *   rewindCardSeen: 'rewindCardSeen' }>}
+ *   rewindCardSeen: 'rewindCardSeen', chapterInterludeSeen: 'chapterInterludeSeen' }>}
  */
 export const PROFILE_FLAGS = Object.freeze({
   reunionSeen: 'reunionSeen', // left the reunion without skipping; allows skipping it afterwards
   campaignComplete: 'campaignComplete', // completed the final campaign stage at least once
   endingSeen: 'endingSeen', // reached the reunion
   rewindCardSeen: 'rewindCardSeen', // reserved for the one-time rewind card
+  chapterInterludeSeen: 'chapterInterludeSeen', // confirmed the last page of the Chapter 1 interlude
 });
 
 /**
@@ -330,4 +331,9 @@ export function markCampaignComplete(save, now) {
 /** @param {SaveData} save @param {string} now @returns {SaveData} */
 export function markReunionSeen(save, now) {
   return setFlag(save, PROFILE_FLAGS.reunionSeen, true, now);
+}
+
+/** @param {SaveData} save @param {string} now @returns {SaveData} */
+export function markChapterInterludeSeen(save, now) {
+  return setFlag(save, PROFILE_FLAGS.chapterInterludeSeen, true, now);
 }

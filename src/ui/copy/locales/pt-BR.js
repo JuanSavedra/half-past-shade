@@ -141,6 +141,34 @@ export default {
   graphicsRestoring: 'A renderização foi interrompida. Restaurando…',
   reload: 'Recarregar',
   victory: { heading: 'Fase concluída', continue: 'Continuar', continueHint: 'Enter', announce: 'Fase concluída' },
+  story: {
+    next: 'Próxima',
+    finish: 'Continuar a subida',
+    back: 'Voltar ao título',
+    pageLabel: 'Página {page} de {total}',
+    chapterOne: {
+      page1: {
+        text: 'A torre ficou para trás, mas o castelo continua subindo. E ainda parece desnecessariamente alto.',
+        image: 'A pequena sombra descansa em um patamar abaixo de uma torre ainda mais alta.',
+      },
+      page2: {
+        text: 'O céu muda, e a lua traz uma luz própria. A noite não é automaticamente segura.',
+        image: 'A sombra se esconde atrás da alvenaria enquanto o luar alcança o chão.',
+      },
+      page3: {
+        text: 'Aqui em cima, os lampiões do castelo acendem e derramam poças de luz quente, bem onde uma sombra queria sentar.',
+        image: 'Um lampião quente ilumina exatamente o lugar que a sombra escolheu para descansar.',
+      },
+      page4: {
+        text: 'De agora em diante, o caminho depende do céu e das luzes por perto.',
+        image: 'A sombra estuda um caminho abrigado ao redor de um lampião aceso.',
+      },
+      page5: {
+        text: 'O próximo capítulo da subida começa. No topo, um amigo ainda está esperando.',
+        image: 'A sombra dá um pequeno aceno determinado para a próxima parte do castelo.',
+      },
+    },
+  },
   transition: { stageNumber: 'Fase {n}' },
   clock: { label: 'Relógio do sol e da lua', window: 'Horário permitido: de {from} a {to}' },
   hints: {

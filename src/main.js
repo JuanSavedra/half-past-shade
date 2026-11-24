@@ -3,6 +3,7 @@ import './ui/options.css';
 import './ui/profiles.css';
 import './ui/castle-map.css';
 import './ui/credits.css';
+import './ui/story.css';
 import './ui/pause.css';
 import './ui/hints.css';
 import './ui/victory.css';

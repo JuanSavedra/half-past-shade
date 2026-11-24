@@ -483,9 +483,17 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     ports: {
       screenChanged(state) {
         if (
-          ['fatal', 'paused', 'title', 'levelSelect', 'options', 'reunion', 'immunityLap', 'credits'].includes(
-            state.screen,
-          )
+          [
+            'fatal',
+            'paused',
+            'title',
+            'levelSelect',
+            'options',
+            'storyPages',
+            'reunion',
+            'immunityLap',
+            'credits',
+          ].includes(state.screen)
         )
           curtain.hideCard();
       },

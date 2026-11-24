@@ -452,7 +452,7 @@
 /**
  * App screen flow (src/app/flow.js). The reducer owns which screen is active; an impure controller runs its effects.
  * @typedef {'boot' | 'fatal' | 'title' | 'profiles' | 'profileCreate' | 'levelSelect' | 'playing' | 'paused'
- *   | 'options' | 'victory' | 'transition' | 'reunion' | 'immunityLap' | 'credits'} FlowScreen
+ *   | 'options' | 'victory' | 'storyPages' | 'transition' | 'reunion' | 'immunityLap' | 'credits'} FlowScreen
  * @typedef {'webgl' | 'contextLost' | 'stageLoad'} FatalReason
  * @typedef {'paused' | 'stageCleared' | 'locked' | 'profilesFull' | 'invalidName'} AnnounceKey
  */
@@ -476,6 +476,7 @@
  * @property {SlotIndex | null} profileSlot Empty slot chosen for profile creation; null uses the first empty slot.
  * @property {FlowBoot} boot
  * @property {FatalReason | null} fatalReason
+ * @property {number} storyPage Current page while on storyPages.
  */
 
 /**
@@ -488,6 +489,8 @@
  * @property {number} profileCount
  * @property {number} maxProfiles
  * @property {(name: string) => boolean} isValidName True for the empty name (a default name is applied later).
+ * @property {boolean} [interludePending] The active profile cleared the Chapter 1 finale but has not finished its pages.
+ * @property {(profileId: string) => boolean} [isInterludePendingFor] The same question for a profile being selected.
  * @property {boolean} canSkipReunion True only when the active profile has already seen the reunion.
  * @property {(slot: SlotIndex) => boolean} [isProfileSlotEmpty] Checks a chosen creation slot against the current save.
  */
@@ -521,6 +524,7 @@
  * @typedef {{ type: 'recordCompletion', stageId: string }} RecordCompletionEffect
  * @typedef {{ type: 'markCampaignComplete' }} MarkCampaignCompleteEffect Must be idempotent.
  * @typedef {{ type: 'markReunionSeen' }} MarkReunionSeenEffect
+ * @typedef {{ type: 'markChapterInterludeSeen' }} MarkChapterInterludeSeenEffect
  * @typedef {{ type: 'createProfile', name: string, slotIndex?: SlotIndex }} CreateProfileEffect Also makes the new profile active.
  * @typedef {{ type: 'selectProfile', profileId: string }} SelectProfileEffect
  * @typedef {{ type: 'deleteProfile', profileId: string }} DeleteProfileEffect
@@ -532,7 +536,7 @@
  * @typedef {{ type: 'resetFrameTiming' }} ResetFrameTimingEffect Fixed-step accumulator and previous frame time.
  * @typedef {{ type: 'announce', key: AnnounceKey }} AnnounceEffect Screen-reader message; its text lives in ui/copy.
  * @typedef {StartStageEffect | RestartStageEffect | UnloadStageEffect | RecordCompletionEffect
- *   | MarkCampaignCompleteEffect | MarkReunionSeenEffect | CreateProfileEffect | SelectProfileEffect
+ *   | MarkCampaignCompleteEffect | MarkReunionSeenEffect | MarkChapterInterludeSeenEffect | CreateProfileEffect | SelectProfileEffect
  *   | DeleteProfileEffect | PersistSaveEffect | ShowHintEffect | PlayReunionEffect | ClearInputEffect
  *   | ResetFrameTimingEffect | AnnounceEffect | BeginImmunityLapEffect} FlowEffect
  * @typedef {{ state: FlowState, effects: FlowEffect[] }} FlowResult

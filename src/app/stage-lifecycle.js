@@ -28,6 +28,7 @@ const SAVE_EFFECTS = new Set([
   'createProfile',
   'selectProfile',
   'deleteProfile',
+  'markChapterInterludeSeen',
   'recordCompletion',
   'markCampaignComplete',
   'markReunionSeen',
