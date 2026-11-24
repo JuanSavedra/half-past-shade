@@ -17,12 +17,10 @@ export function stageName(stageId) {
 /**
  * @param {string} stageId
  * @param {number | null | undefined} number Campaign number from the level registry; null for extras.
- * @returns {StageCard} label: 'Prologue' for stage 0, 'Stage N' for later campaign stages, null for extras.
+ * @returns {StageCard} label: 'Stage N' for campaign stages, null for extras.
  */
 export function stageCard(stageId, number) {
-  let label = null;
-  if (number === 0) label = COPY.transition.prologue;
-  else if (typeof number === 'number') label = COPY.transition.stageNumber.replace('{n}', String(number));
+  const label = typeof number === 'number' ? COPY.transition.stageNumber.replace('{n}', String(number)) : null;
   return { label, name: stageName(stageId), chapter: COPY.stages[stageId]?.chapter ?? null };
 }
 

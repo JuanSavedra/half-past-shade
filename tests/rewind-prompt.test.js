@@ -10,7 +10,8 @@ import { createDefaultSave } from '../src/save/schema.js';
 import { createProfile, selectProfile, getActiveProfile, getFlag, setFlag } from '../src/game/progress.js';
 import { createSession, stepSession } from '../src/game/session.js';
 import { SIM } from '../src/config.js';
-import { loadRegisteredLevel } from './helpers/level-harness.js';
+import { fixtureFromLevel } from './helpers/level-harness.js';
+import gatehouseLevel from './fixtures/levels/03-gatehouse.json';
 
 const gate = {
   id: 'portcullis',
@@ -125,8 +126,8 @@ describe('one-time rewind lesson', () => {
     save = selectProfile(save, 0);
     expect(getFlag(getActiveProfile(save), REWIND_CARD_FLAG)).toBe(true);
   });
-  it('fires exactly once across real gate closes, reopening, and rewinding in the registered stage', () => {
-    const fixture = loadRegisteredLevel('gatehouse');
+  it('fires exactly once across real gate closes, reopening, and rewinding in a real stage fixture', () => {
+    const fixture = fixtureFromLevel(gatehouseLevel);
     let current = createSession(fixture.world);
     let state = createRewindPrompt(fixture.level, { seen: false });
     let shown = 0;

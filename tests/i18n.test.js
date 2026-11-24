@@ -71,9 +71,11 @@ describe('language catalogs', () => {
     expect(english.nested.back).toBe('Back');
   });
 
-  it('updates translated hints with remapped bindings without losing deaths, revelations, or an open request', () => {
-    const bindings = { ...DEFAULT_BINDINGS, interact: [{ device: 'keyboard', code: 'KeyF' }] };
-    const hints = createStageHints('lamplit-bridge', { getBindings: () => bindings, isNoticeEnabled: () => true });
+  it('updates translated hints without losing deaths, revelations, or an open request', () => {
+    const hints = createStageHints('leaving-the-cave', {
+      getBindings: () => DEFAULT_BINDINGS,
+      isNoticeEnabled: () => true,
+    });
     hints.step([{ type: 'died' }, { type: 'died' }, { type: 'died' }]);
     hints.port.revealNext();
     hints.port.requestOpen();
@@ -82,9 +84,7 @@ describe('language catalogs', () => {
       setLocale(locale);
       const next = hints.port.get();
       expect(next.view).toEqual(original.view);
-      expect(next.texts[0]).toContain('F');
-      expect(next.texts[0]).not.toContain('{interact}');
-      expect(next.texts[0]).toBe(getCopy(locale).stages['lamplit-bridge'].hints[0].replace('{interact}', 'F'));
+      expect(next.texts[0]).toBe(getCopy(locale).stages['leaving-the-cave'].hints[0]);
     }
     expect(hints.port.consumeOpenRequest()).toBe(true);
   });

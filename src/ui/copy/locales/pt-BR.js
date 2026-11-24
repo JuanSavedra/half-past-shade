@@ -128,7 +128,6 @@ export default {
     title: 'A subida',
     subtitle: 'Escolha onde despertar na subida',
     back: 'Voltar',
-    prologue: 'Prólogo',
     stageNumber: 'Fase {number}',
     states: { locked: 'Bloqueada', open: 'Ainda não concluída', cleared: 'Concluída' },
     lockedHint: 'Conclua a fase abaixo para abrir este caminho.',
@@ -142,7 +141,7 @@ export default {
   graphicsRestoring: 'A renderização foi interrompida. Restaurando…',
   reload: 'Recarregar',
   victory: { heading: 'Fase concluída', continue: 'Continuar', continueHint: 'Enter', announce: 'Fase concluída' },
-  transition: { prologue: 'Prólogo', stageNumber: 'Fase {n}' },
+  transition: { stageNumber: 'Fase {n}' },
   clock: { label: 'Relógio do sol e da lua', window: 'Horário permitido: de {from} a {to}' },
   hints: {
     available: 'Dica disponível',
@@ -178,166 +177,16 @@ export default {
     reunionLive: 'O pequeno sol desce para encontrar você.',
   },
   stages: {
-    'first-shade': {
-      name: 'A primeira sombra',
-      chapter: 'ILHA I · O COMEÇO',
-      area: 'Gire a sombra. Alcance o estandarte do outro lado da ilha.',
+    'leaving-the-cave': {
+      name: 'Saindo da caverna',
+      chapter: 'CAPÍTULO I · A CAVERNA',
+      area: 'Fique no escuro. A luz do sol lá fora é perigosa.',
       canvas:
-        'Uma ilha flutuante de grama com uma árvore central e um estandarte caído. Fique na sombra e toque o estandarte para chegar à ilha da floresta. Use WASD ou as setas para mover. Segure Shift direito para rebobinar o tempo ou Shift esquerdo para avançar, inclusive enquanto se move. A câmera é fixa.',
+        'Uma caverna aconchegante se abre para uma clareira na floresta. Saia pela boca da caverna e siga a sombra contínua das árvores e dos arbustos até a trilha da floresta. Use WASD ou as setas para mover. A câmera é fixa.',
       hints: [
-        'A sombra da árvore acompanha o sol.',
-        'Fique dentro da sombra enquanto ela gira. Dê um passo e deixe o tempo passar, até ela apontar para o leste.',
+        'O chão escuro é seguro. O chão claro, não.',
+        'Saia pela boca da caverna e fique nas sombras das árvores e dos arbustos até alcançar a trilha da floresta.',
       ],
-    },
-    'forest-entrance': {
-      name: 'Entrada da floresta',
-      chapter: 'ILHA II · O CAMINHO PARA O CASTELO',
-      area: 'Fique na sombra. Sua primeira ilha está abaixo.',
-      canvas:
-        'Uma clareira low-poly com uma árvore central. Saia da caverna e siga a sombra até o portão do castelo. Use WASD ou as setas para mover. Segure Shift direito para rebobinar o tempo ou Shift esquerdo para avançar, inclusive enquanto se move. A câmera é fixa.',
-      hints: [
-        'As longas sombras do amanhecer não duram.',
-        'Saia da caverna antes de mover o sol e siga a longa sombra do carvalho pelo caminho até o arco do portão. Se a sombra já foi embora, volte ao amanhecer ou pressione R.',
-      ],
-    },
-    gatehouse: {
-      name: 'A portaria',
-      chapter: 'ILHA III · O CASTELO INFERIOR',
-      area: 'Fique na sombra. Atravesse a grade enquanto ela estiver erguida.',
-      canvas:
-        'Um pátio de castelo low-poly diante de uma portaria com grade controlada pelo horário. Saia do nicho, espere na sombra e atravesse enquanto a grade estiver erguida. Use WASD ou as setas para mover, Shift direito para rebobinar e Shift esquerdo para avançar o tempo, inclusive enquanto se move. A câmera é fixa.',
-      hints: [
-        'O portão tem seus próprios horários. Onde você vai esperar?',
-        'Atravesse o pátio imediatamente, enquanto a sombra da portaria está longa. Espere junto à parede da portaria e passe quando a grade subir às 09:00.',
-      ],
-    },
-    'lower-courtyard': {
-      name: 'Pátio inferior',
-      chapter: 'ILHA III · O CASTELO INFERIOR',
-      area: 'Fique na sombra. Alcance o alçapão ao pé dos arcos.',
-      canvas:
-        'Um pátio de castelo low-poly com arcadas de pedra e um obelisco alto no jardim. Saia do claustro e siga a sombra até o alçapão. Use WASD ou as setas para mover. Segure Shift direito para rebobinar o tempo ou Shift esquerdo para avançar, inclusive enquanto se move. A câmera é fixa.',
-      hints: [
-        'A sombra do obelisco varre a arcada como um ponteiro de relógio.',
-        'Por volta das 08:42, saia do claustro e entre na sombra do obelisco ao pé dos arcos. Avance um pouco de cada vez e caminhe para o leste com a sombra até ela alcançar o alçapão.',
-      ],
-    },
-    arcade: {
-      name: 'A arcada',
-      chapter: 'ILHA III · O CASTELO INFERIOR',
-      area: 'Fique na sombra. Alcance a sala ao norte depois dos arcos.',
-      canvas:
-        'Um pátio de castelo low-poly junto a uma parede de arcada alta, com arcos baixos e altos. Saia do pórtico ao sul e alcance a sala ao norte pela sombra. Use WASD ou as setas para mover, Shift direito para rebobinar e Shift esquerdo para avançar o tempo, inclusive enquanto se move. A câmera é fixa.',
-      hints: [
-        'Arcos baixos e altos deixam a luz passar em horários diferentes. Um único horário não serve para todo o percurso.',
-        'Avance até cerca de 16:30 e passe pelos canteiros até o pé do grande pilar central. Depois volte até cerca de 14:00 e continue sob os arcos altos até a sala ao norte.',
-      ],
-    },
-    'covered-walk': {
-      name: 'Passagem coberta',
-      chapter: 'ILHA III · O CASTELO INFERIOR',
-      area: 'Fique na sombra. Siga os telhados e toldos até o alçapão.',
-      canvas:
-        'Uma passagem de castelo low-poly com telhados de mercado e toldos listrados que se abrem em horários definidos. Saia da capela e siga a sombra até o alçapão. Use WASD ou as setas para mover, Shift direito para rebobinar e Shift esquerdo para avançar o tempo, inclusive enquanto se move. A câmera é fixa.',
-      hints: [
-        'A sombra de um telhado não fica debaixo dele. Olhe ao norte.',
-        'Avance para depois das 10:00 para abrir o toldo oeste, atravesse até o meio da passagem e volte até cerca de 09:15, enquanto o toldo leste está aberto.',
-      ],
-    },
-    'kitchen-garden': {
-      name: 'Horta do castelo',
-      chapter: 'ILHA IV · OS JARDINS INTERNOS',
-      area: 'Fique na sombra. Depois do pôr do sol, a lua é tão mortal quanto o sol.',
-      canvas:
-        'Uma horta de castelo low-poly com dois pombais e um moinho cujas pás giram com as horas. Saia do depósito pelas sombras dos pombais, sobreviva ao pôr do sol e siga a sombra de uma pá sob a lua até o alçapão da adega. Use WASD ou as setas para mover, Shift direito para rebobinar e Shift esquerdo para avançar o tempo, inclusive enquanto se move. A câmera é fixa.',
-      hints: [
-        'Os pombais sombreiam o jardim de dia, mas depois do pôr do sol a lua lança todas as sombras para o outro lado.',
-        'Espere no depósito até cerca de 17:20 e siga a longa sombra do primeiro pombal até o vão entre o segundo e o moinho. Fique ali até depois do pôr do sol ou volte até cerca de 16:00 e entre no moinho. Por volta das 20:00, uma pá aponta quase para cima: siga sua sombra sob a lua até o alçapão da adega.',
-      ],
-    },
-    'noon-terrace': {
-      name: 'Terraço do meio-dia',
-      chapter: 'ILHA IV · OS JARDINS INTERNOS',
-      area: 'Fique na sombra. As sombras da manhã e da tarde ficam em lados opostos.',
-      canvas:
-        'Um terraço de castelo low-poly dividido por uma parede longa, com um claustro no meio. Siga a faixa sombreada, espere no claustro e tome a outra faixa até a saída. Use WASD ou as setas para mover, Shift direito para rebobinar e Shift esquerdo para avançar o tempo, inclusive enquanto se move. A câmera é fixa.',
-      hints: [
-        'As sombras da manhã e da tarde ficam em lados opostos da parede.',
-        'Siga a faixa oeste imediatamente, espere dentro do claustro até cerca de 14:45 e então siga a faixa leste.',
-      ],
-    },
-    'sundial-court': {
-      name: 'Pátio do relógio de sol',
-      chapter: 'ILHA IV · OS JARDINS INTERNOS',
-      area: 'Fique na sombra. Atravesse pela sombra do ponteiro quando ela apontar para você.',
-      canvas:
-        'Um pátio de castelo low-poly com uma torre de relógio cujo ponteiro gigante projeta uma ponte giratória de sombra entre duas alcovas. Saia da alcova oeste pela sombra do ponteiro, espere no recanto ao pé da torre e atravesse novamente até a alcova leste. Use WASD ou as setas para mover, Shift direito para rebobinar e Shift esquerdo para avançar o tempo, inclusive enquanto se move. A câmera é fixa.',
-      hints: [
-        'O ponteiro gira duas vezes mais rápido que o sol. Sua sombra só forma uma ponte em certos horários.',
-        'Atravesse pela sombra do ponteiro por volta das 08:00. Espere no recanto ao pé da torre e atravesse novamente por volta das 16:00, quando a sombra apontar para a alcova leste.',
-      ],
-    },
-    battlements: {
-      name: 'As ameias',
-      chapter: 'ILHA V · AS MURALHAS',
-      area: 'Fique na sombra. Ao anoitecer, a lua surge e a sombra troca de lado.',
-      canvas:
-        'Uma passagem sobre a muralha de um castelo low-poly entre dois abismos, com um parapeito com ameias, um bastião coberto e duas torres em ilhas rochosas. Atravesse o vão oeste pela sombra da torre do pôr do sol, espere no bastião até anoitecer e atravesse o vão leste pela sombra da torre do nascer da lua até a sala da torre sul. Use WASD ou as setas para mover, Shift direito para rebobinar e Shift esquerdo para avançar o tempo, inclusive enquanto se move. A câmera é fixa.',
-      hints: [
-        'Quando o sol se põe, a lua surge do outro lado. A sombra troca de lado ao anoitecer.',
-        'Atravesse o vão oeste por volta das 17:00, enquanto a sombra da torre distante o cobre. Espere no bastião até depois das 18:00 e atravesse o vão leste por volta das 19:00.',
-      ],
-    },
-    'lamplit-bridge': {
-      name: 'Ponte dos lampiões',
-      chapter: 'ILHA V · AS MURALHAS',
-      area: 'Fique na sombra. Lampiões também queimam: apague-os junto ao poste, mas voltar no tempo os reacende.',
-      canvas:
-        'Uma ponte noturna low-poly entre dois abismos, com uma parede alta, duas torres do outro lado e dois lampiões ao lado de pilares mais altos. Apague o lampião leste, atravesse o vão leste pela sombra lunar da torre leste, volte no tempo junto ao lampião oeste, apague-o e atravesse o vão oeste até a sala da torre oeste. Use WASD ou as setas para mover, Shift direito para rebobinar, Shift esquerdo para avançar e E junto a um poste com o tempo parado para alternar o lampião. A câmera é fixa.',
-      hints: [
-        'Lampiões também queimam. Pressione {interact} junto ao poste para apagá-lo, mas voltar no tempo o reacende.',
-        'Apague o lampião leste e atravesse o vão leste por volta das 02:00. No lampião oeste, volte até cerca de 21:00 antes de pressionar {interact}.',
-      ],
-    },
-    'tower-interior': {
-      name: 'Interior da torre',
-      chapter: 'ILHA VI · A GRANDE TORRE',
-      area: 'Fique na sombra. Uma janela só é perigosa enquanto a luz está do lado dela.',
-      canvas:
-        'Um salão de torre low-poly dividido por uma parede longa, com um anexo estreito cujas janelas leste e sul têm venezianas noturnas. Atravesse o salão no intervalo do fim da tarde, espere na porta do anexo até depois do pôr do sol e do nascer da lua e entre enquanto as venezianas estão fechadas para alcançar o alçapão. Use WASD ou as setas para mover, Shift direito para rebobinar e Shift esquerdo para avançar o tempo, inclusive enquanto se move. A câmera é fixa.',
-      hints: [
-        'Cada janela aqui serve a alguém: ao sol à tarde, à lua à noite. Espere a hora em que as janelas do anexo ficam cegas.',
-        'Atravesse o salão inferior por volta das 16:30 e espere na porta do anexo. Entre das 20:00 às 23:00, enquanto as venezianas noturnas estão fechadas.',
-      ],
-    },
-    'summit-approach': {
-      name: 'Caminho para o topo',
-      chapter: 'ILHA VII · O TOPO',
-      area: 'Fique na sombra. O lampião, o portão e o nascer do sol pedem horários diferentes.',
-      canvas:
-        'Uma entrada de castelo low-poly à noite, dividida por uma muralha cuja única passagem é uma torre com grade controlada pelo horário. Apague o lampião do pátio atrás do pilar, espere na torre até a grade subir, abrigue-se no nicho até a lua se pôr e corra pela sombra do nascer do sol da fortaleza até a escada do topo. Use WASD ou as setas para mover, Shift direito para rebobinar, Shift esquerdo para avançar e E junto a um poste com o tempo parado para alternar o lampião. A câmera é fixa.',
-      hints: [
-        'O lampião, o portão e o nascer do sol pedem horários diferentes. Siga essa ordem e nunca volte no tempo para antes de apagar um lampião.',
-        'Antes das 02:00, passe por trás do pilar do lampião e pressione {interact}. Espere dentro da torre do portão até cerca de 04:00, atravesse até o nicho e corra para a sombra da fortaleza depois das 06:00.',
-      ],
-    },
-    summit: {
-      name: 'O topo',
-      chapter: 'ILHA VII · O TOPO',
-      area: 'Fique na sombra. O pequeno sol espera depois da torre do sino.',
-      canvas:
-        'O topo de um castelo low-poly no fim da noite, com uma cabana coberta, uma torre de sino alta e um longo parapeito a leste. Espere na cabana até a lua se pôr, avance até logo depois do nascer do sol e siga as longas sombras da torre do sino e do parapeito até o pequeno sol. Use WASD ou as setas para mover, Shift direito para rebobinar e Shift esquerdo para avançar o tempo, inclusive enquanto se move. A câmera é fixa.',
-      hints: [
-        'A lua baixa ainda queima o topo. Deixe o sol nascer atrás da torre do sino e siga as sombras longas antes de elas se afastarem.',
-        'Avance até cerca de 06:15. Saia pelo lado norte da cabana, caminhe para o leste dentro da sombra da torre do sino e contorne o lado norte da torre pela sombra do parapeito até o pequeno sol.',
-      ],
-    },
-    'castle-courtyard': {
-      name: 'Pátio ensolarado',
-      chapter: 'O CASTELO INFERIOR',
-      area: 'Fique na sombra. A luz do sol faz você desmoronar.',
-      canvas:
-        'Um pátio de castelo low-poly com arcadas de pedra, jardins e uma criatura de sombra. Use WASD ou as setas para mover. Segure Shift direito para rebobinar o tempo ou Shift esquerdo para avançar, inclusive enquanto se move.',
     },
   },
 };

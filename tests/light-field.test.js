@@ -3,7 +3,7 @@ import { pointInPolygon } from '../src/shadow/geometry.js';
 import { createLightField, createShadowField, isPointInShadow, isPointSafe } from '../src/shadow/query.js';
 import { compileLevel } from '../src/level/compile.js';
 import { getLighting } from '../src/time/lighting.js';
-import yard from '../levels/castle-courtyard.json';
+import yard from './fixtures/levels/castle-courtyard.json';
 
 const bounds = { minX: -20, maxX: 20, minY: -20, maxY: 20 };
 const block = (structureId, x, y) => ({ structureId, role: 'block', x, y, w: 2, d: 2, z0: 0, z1: 2 });

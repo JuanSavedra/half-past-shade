@@ -132,7 +132,6 @@ export const SCREENS_COPY = {
     title: 'The Climb',
     subtitle: 'Choose where to wake on the climb',
     back: 'Back',
-    prologue: 'Prologue',
     stageNumber: 'Stage {number}',
     states: { locked: 'Locked', open: 'Not yet cleared', cleared: 'Cleared' },
     lockedHint: 'Clear the stage below to open this path.',
@@ -152,7 +151,6 @@ export const SCREENS_COPY = {
     announce: 'Stage cleared',
   },
   transition: {
-    prologue: 'Prologue', // label for campaign number 0
     stageNumber: 'Stage {n}',
   },
 };

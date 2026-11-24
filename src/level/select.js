@@ -9,7 +9,7 @@
 /**
  * Resolves the level to start from a query string. Only ?preview=<id> selects a level, and only when
  * allowPreview is true (development builds); legacy scene/level and any other parameters are ignored.
- * @param {string} search Query string such as "?preview=forest-entrance" or "".
+ * @param {string} search Query string such as "?preview=leaving-the-cave" or "".
  * @param {Pick<LevelRegistry, 'has' | 'isPending' | 'defaultLevelId'>} registry
  * @param {{ allowPreview?: boolean }} [options]
  * @returns {LevelSelection}

@@ -17,11 +17,7 @@ export const CLOCK_DIAL = {
 export const VIEW = {
   cameraOffset: { x: 24, y: 34, z: 36 },
   cameraSpan: 27,
-  minCameraSpan: 17,
-  maxCameraSpan: 40,
   cameraFocus: { x: 0, y: 0.7, z: 0 },
-  cameraFollowInfluence: 0.12,
-  cameraFollowRate: 8,
   maxPixelRatio: 2,
   maxFrameDelta: 0.05,
   body: 0x25232b,

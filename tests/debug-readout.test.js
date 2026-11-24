@@ -7,7 +7,7 @@ import { createSession, stepSession } from '../src/game/session.js';
 import { isExposed } from '../src/game/exposure.js';
 import { hasReachedExit } from '../src/game/objectives.js';
 import { createWorld } from '../src/level/world.js';
-import { levelRegistry } from '../src/level/registry.js';
+import { levelRegistry } from './helpers/fixture-registry.js';
 import { buildDebugLines, exitSegments, interactTarget, lampSegments, probeStatuses } from '../src/debug/readout.js';
 import { sessionAtHour } from './helpers/light-fixtures.js';
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { compileLevel } from '../src/level/compile.js';
 import { validateLevel } from '../src/level/validate.js';
-import towerInterior from '../levels/11-tower-interior.json';
+import towerInterior from './fixtures/levels/05-tower-interior.json';
 
 /** The level with every cutaway flag removed. */
 function withoutCutaway(level) {

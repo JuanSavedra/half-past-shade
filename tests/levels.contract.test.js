@@ -18,13 +18,16 @@ import {
   loadRegisteredLevel,
   sweepStaticRoutes,
 } from './helpers/level-harness.js';
+import { levelRegistry } from '../src/level/registry.js';
 
 const campaign = new Set(campaignIds());
 
 describe('level contract', () => {
   it('declares an ending only on the final campaign stage', () => {
-    const ids = campaignIds();
-    for (const id of ids) expect(Boolean(loadRegisteredLevel(id).level.ending), id).toBe(id === ids.at(-1));
+    const finalStageId = levelRegistry.plannedOrder.at(-1);
+    for (const id of campaignIds()) {
+      expect(Boolean(loadRegisteredLevel(id).level.ending), id).toBe(id === finalStageId);
+    }
   });
   it('declares start policy exceptions only for registered levels', () => {
     const registered = new Set(loadAllRegisteredLevels().map((fixture) => fixture.id));

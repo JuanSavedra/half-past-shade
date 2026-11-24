@@ -88,7 +88,7 @@ function setup({ profile = true, failOn = null, hasView, ports = {} } = {}) {
 
 describe('stage lifecycle: entering a stage', () => {
   it('opens gameplay hints before mounting pause, without revealing, loading, saving, or retaining simulation edges', () => {
-    const hints = createStageHints('first-shade', {
+    const hints = createStageHints('leaving-the-cave', {
       getBindings: () => DEFAULT_BINDINGS,
       isNoticeEnabled: () => false,
     });

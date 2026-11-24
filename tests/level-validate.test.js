@@ -3,9 +3,9 @@ import { assertValidLevel, formatLevelErrors, validateLevel } from '../src/level
 import { KIT } from '../src/level/kit.js';
 import { createMechanismRegistry } from '../src/mechanisms/registry.js';
 import testDoor from './fixtures/mechanisms/test-door.js';
-import firstShade from '../levels/00-first-shade.json';
-import forestEntrance from '../levels/01-forest-entrance.json';
-import castleCourtyard from '../levels/castle-courtyard.json';
+import firstShade from './fixtures/levels/01-first-shade.json';
+import forestEntrance from './fixtures/levels/02-forest-entrance.json';
+import castleCourtyard from './fixtures/levels/castle-courtyard.json';
 
 const baseLevel = () => ({
   schemaVersion: 1,

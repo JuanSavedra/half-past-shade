@@ -1,18 +1,24 @@
 {
   "order": [
-    "first-shade",
-    "forest-entrance",
-    "gatehouse",
-    "lower-courtyard",
-    "arcade",
-    "covered-walk",
-    "kitchen-garden",
-    "noon-terrace",
-    "sundial-court",
-    "battlements",
-    "lamplit-bridge",
-    "tower-interior",
-    "summit-approach",
-    "summit"
+    "leaving-the-cave",
+    "crossing-the-forest",
+    "reaching-the-castle",
+    "service-courtyard",
+    "two-gate-gallery",
+    "awning-terrace",
+    "court-of-two-hours",
+    "three-window-gallery",
+    "two-window-hall",
+    "clockwork-keep",
+    "moonlit-terrace",
+    "court-of-sun-and-moon",
+    "lamplit-court",
+    "moonlit-awning-walk",
+    "night-market-gates",
+    "hall-of-sun-and-moon",
+    "upper-service-rooms",
+    "royal-service-suite",
+    "royal-observatory",
+    "crown-keep"
   ]
 }

@@ -1,6 +1,5 @@
 // @ts-check
 import campaignJson from '../../levels/campaign.json';
-import courtyardJson from '../../levels/castle-courtyard.json';
 
 /** @import { Level, LevelEntry, LevelRegistry } from '../types.js' */
 
@@ -63,10 +62,10 @@ export function createLevelRegistry({ modules, campaign, extras = [] }) {
     if (entries.has(id)) throw new Error(`${base}: duplicate level id "${id}"`);
     const position = plannedOrder.indexOf(id);
     if (position < 0) throw new Error(`${base}: id "${id}" is not listed in levels/campaign.json`);
-    if (Number(prefix) !== position) {
-      throw new Error(`${base}: prefix ${prefix} does not match campaign position ${position}`);
+    if (Number(prefix) !== position + 1) {
+      throw new Error(`${base}: prefix ${prefix} does not match campaign number ${position + 1}`);
     }
-    entries.set(id, { id, number: position, inCampaign: true, level: /** @type {Level} */ (level) });
+    entries.set(id, { id, number: position + 1, inCampaign: true, level: /** @type {Level} */ (level) });
   }
 
   /** @type {string[]} */
@@ -107,5 +106,4 @@ export function createLevelRegistry({ modules, campaign, extras = [] }) {
 export const levelRegistry = createLevelRegistry({
   modules: import.meta.glob('../../levels/[0-9][0-9]-*.json', { eager: true, import: 'default' }),
   campaign: campaignJson,
-  extras: [courtyardJson],
 });

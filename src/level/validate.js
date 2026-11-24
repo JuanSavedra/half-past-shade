@@ -17,7 +17,7 @@ import { collectMarks, mechanismRegistry, prepareMechanisms, validateMechanisms 
  *   id             required  kebab-case stage id; also the key of COPY.stages
  *   theme          required  one of LEVEL_THEMES
  *   camera         optional  { focus: {x,y,z}, offset?: {x, y > 0, z}, verticalSpan > 0, horizontalSpan > 0 };
- *                            absent = the following, zoomable courtyard camera
+ *                            absent = the default fixed overview
  *   island         optional  { radiusX > 0, radiusY > 0, depth > 0, seed } (decorative)
  *   bounds         required  { minX, maxX, minY, maxY }, each span > 2 * PLAYER.radius
  *   start          required  { x, y }: inside bounds by PLAYER.radius and clear of colliders
@@ -312,7 +312,7 @@ export function validateLevel(level, { kit = KIT, mechanisms = mechanismRegistry
   checkKeys(root, TOP_LEVEL_KEYS, '');
 
   if (typeof root.id !== 'string' || !ID_PATTERN.test(root.id)) {
-    report('id', `id must be a kebab-case string such as "forest-entrance" (got ${describeValue(root.id)})`);
+    report('id', `id must be a kebab-case string such as "leaving-the-cave" (got ${describeValue(root.id)})`);
   }
   top.oneOf('theme', LEVEL_THEMES);
 

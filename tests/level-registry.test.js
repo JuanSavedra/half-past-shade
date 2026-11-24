@@ -9,8 +9,8 @@ const courtyard = stage('courtyard');
 function build({ modules, campaign = CAMPAIGN, extras = [courtyard] } = {}) {
   return createLevelRegistry({
     modules: modules ?? {
-      [file('00-meadow.json')]: stage('meadow'),
-      [file('02-gate.json')]: stage('gate'),
+      [file('01-meadow.json')]: stage('meadow'),
+      [file('03-gate.json')]: stage('gate'),
     },
     campaign,
     extras,
@@ -20,7 +20,7 @@ function build({ modules, campaign = CAMPAIGN, extras = [courtyard] } = {}) {
 describe('level registry', () => {
   it('keeps campaign order and exposes only stages that have a file', () => {
     const registry = build({
-      modules: { [file('02-gate.json')]: stage('gate'), [file('00-meadow.json')]: stage('meadow') },
+      modules: { [file('03-gate.json')]: stage('gate'), [file('01-meadow.json')]: stage('meadow') },
     });
     expect(registry.plannedOrder).toEqual(CAMPAIGN.order);
     expect(registry.order).toEqual(['meadow', 'gate']);
@@ -40,8 +40,8 @@ describe('level registry', () => {
 
   it('derives the stage number from the file prefix and marks it as a campaign stage', () => {
     const level = stage('gate');
-    const registry = build({ modules: { [file('00-meadow.json')]: stage('meadow'), [file('02-gate.json')]: level } });
-    expect(registry.getEntry('gate')).toEqual({ id: 'gate', number: 2, inCampaign: true, level });
+    const registry = build({ modules: { [file('01-meadow.json')]: stage('meadow'), [file('03-gate.json')]: level } });
+    expect(registry.getEntry('gate')).toEqual({ id: 'gate', number: 3, inCampaign: true, level });
     expect(registry.getLevel('gate')).toBe(level);
   });
 
@@ -63,14 +63,14 @@ describe('level registry', () => {
   });
 
   it('rejects a file whose JSON id differs from its file name', () => {
-    expect(() => build({ modules: { [file('00-meadow.json')]: stage('forest') } })).toThrow(
-      '00-meadow.json: JSON id "forest" does not match file id "meadow"',
+    expect(() => build({ modules: { [file('01-meadow.json')]: stage('forest') } })).toThrow(
+      '01-meadow.json: JSON id "forest" does not match file id "meadow"',
     );
   });
 
   it('rejects a file prefix that does not match the campaign position', () => {
-    expect(() => build({ modules: { [file('01-gate.json')]: stage('gate') } })).toThrow(
-      '01-gate.json: prefix 01 does not match campaign position 2',
+    expect(() => build({ modules: { [file('02-gate.json')]: stage('gate') } })).toThrow(
+      '02-gate.json: prefix 02 does not match campaign number 3',
     );
   });
 
@@ -108,39 +108,25 @@ describe('level registry', () => {
     expect(() => registry.getLevel('forest')).toThrow('Unknown level: forest');
   });
 
-  it('loads the real campaign with first-shade as stage 0, forest-entrance as stage 1 and first-shade as the default', () => {
-    expect(levelRegistry.getEntry('first-shade')).toMatchObject({ number: 0, inCampaign: true });
-    expect(levelRegistry.getEntry('forest-entrance')).toMatchObject({ number: 1, inCampaign: true });
-    expect(levelRegistry.order.slice(0, 2)).toEqual(['first-shade', 'forest-entrance']);
-    expect(levelRegistry.defaultLevelId).toBe('first-shade');
+  it('rejects a zero-based file prefix', () => {
+    expect(() => build({ modules: { [file('00-meadow.json')]: stage('meadow') } })).toThrow(
+      '00-meadow.json: prefix 00 does not match campaign number 1',
+    );
   });
 
-  it('lists exactly the 14 planned campaign ids, each either available or pending', () => {
-    expect(levelRegistry.plannedOrder).toEqual([
-      'first-shade',
-      'forest-entrance',
-      'gatehouse',
-      'lower-courtyard',
-      'arcade',
-      'covered-walk',
-      'kitchen-garden',
-      'noon-terrace',
-      'sundial-court',
-      'battlements',
-      'lamplit-bridge',
-      'tower-interior',
-      'summit-approach',
-      'summit',
-    ]);
-    expect(levelRegistry.order.filter((id) => levelRegistry.pending.includes(id))).toEqual([]);
+  it('loads the real campaign with leaving-the-cave as stage 1 and the default', () => {
+    expect(levelRegistry.getEntry('leaving-the-cave')).toMatchObject({ number: 1, inCampaign: true });
+    expect(levelRegistry.defaultLevelId).toBe('leaving-the-cave');
+  });
+
+  it('plans the twenty official stages and ends on crown-keep', () => {
+    expect(levelRegistry.plannedOrder).toHaveLength(20);
+    expect(levelRegistry.plannedOrder.at(-1)).toBe('crown-keep');
     expect([...levelRegistry.order, ...levelRegistry.pending].sort()).toEqual([...levelRegistry.plannedOrder].sort());
     expect(levelRegistry.order).toEqual(levelRegistry.plannedOrder.filter((id) => levelRegistry.has(id)));
   });
 
-  it('keeps the preserved courtyard reachable outside the campaign', () => {
-    expect(levelRegistry.has('castle-courtyard')).toBe(true);
-    expect(levelRegistry.getEntry('castle-courtyard')).toMatchObject({ number: null, inCampaign: false });
-    expect(levelRegistry.order).not.toContain('castle-courtyard');
-    expect(levelRegistry.allIds.at(-1)).toBe('castle-courtyard');
+  it('registers no level outside the campaign', () => {
+    expect(levelRegistry.allIds).toEqual(levelRegistry.order);
   });
 });

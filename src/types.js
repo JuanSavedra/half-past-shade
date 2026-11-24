@@ -407,7 +407,7 @@
  * @typedef {object} LevelEntry
  * @property {string} id Level id (equals the JSON "id").
  * @property {number | null} number Campaign stage number (NN file prefix), null for extra levels.
- * @property {boolean} inCampaign True for campaign stages, false for extras such as the courtyard.
+ * @property {boolean} inCampaign True for campaign stages, false for extras outside the campaign.
  * @property {Level} level The raw level JSON as imported; never mutated.
  */
 

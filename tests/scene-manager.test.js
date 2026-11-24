@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createSceneManager, LevelLoadError } from '../src/app/scene-manager.js';
-import { levelRegistry } from '../src/level/registry.js';
+import { levelRegistry } from './helpers/fixture-registry.js';
 import { validateLevel } from '../src/level/validate.js';
 import { compileLevel } from '../src/level/compile.js';
 import { previousStageIds } from '../src/game/campaign.js';

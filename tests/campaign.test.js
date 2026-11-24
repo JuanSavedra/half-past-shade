@@ -11,7 +11,7 @@ import {
   stepCampaign,
   advanceCampaign,
 } from '../src/game/campaign.js';
-import { levelRegistry } from '../src/level/registry.js';
+import { levelRegistry } from './helpers/fixture-registry.js';
 import { createWorld } from '../src/level/world.js';
 import { clockHour } from '../src/time/clock.js';
 import { hasReachedExit } from '../src/game/objectives.js';

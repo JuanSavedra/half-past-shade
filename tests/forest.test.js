@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PLAYER } from '../src/config.js';
 import { createWorld } from '../src/level/world.js';
 import { moveCircle } from '../src/player/collision.js';
-import level from '../levels/01-forest-entrance.json';
+import level from './fixtures/levels/02-forest-entrance.json';
 
 const forestWorld = () => createWorld(level);
 

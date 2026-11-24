@@ -12,7 +12,7 @@ import { CLOCK_STEPS_PER_HOUR, clockHour, createClock, stepClock } from '../src/
 import { getSunState } from '../src/time/sun.js';
 import { buildStructures } from '../src/level/structures.js';
 import { compileLevel } from '../src/level/compile.js';
-import yard from '../levels/castle-courtyard.json';
+import yard from './fixtures/levels/castle-courtyard.json';
 
 const square = [
   { x: 0, y: 0 },

@@ -57,7 +57,7 @@ describe('level selection', () => {
     'ignores legacy scene and level parameters (%s)',
     (search) => {
       expect(selectLevelId(search, levelRegistry, dev)).toEqual({
-        levelId: 'first-shade',
+        levelId: 'leaving-the-cave',
         source: 'default',
         warning: null,
       });
@@ -76,10 +76,16 @@ describe('level selection', () => {
     },
   );
 
-  it('starts normal launches at first-shade and keeps forest and courtyard previews in development', () => {
-    expect(selectLevelId('', levelRegistry, dev).levelId).toBe('first-shade');
-    expect(selectLevelId('?utm_source=demo', levelRegistry, dev).levelId).toBe('first-shade');
-    expect(selectLevelId('?preview=forest-entrance', levelRegistry, dev).levelId).toBe('forest-entrance');
-    expect(selectLevelId('?preview=castle-courtyard', levelRegistry, dev).levelId).toBe('castle-courtyard');
+  it('starts normal launches at the first stage and treats removed prototype stages as unknown', () => {
+    expect(selectLevelId('', levelRegistry, dev).levelId).toBe('leaving-the-cave');
+    expect(selectLevelId('?utm_source=demo', levelRegistry, dev).levelId).toBe('leaving-the-cave');
+    expect(selectLevelId('?preview=leaving-the-cave', levelRegistry, dev).source).toBe('preview');
+    for (const id of ['forest-entrance', 'castle-courtyard']) {
+      expect(selectLevelId(`?preview=${id}`, levelRegistry, dev)).toEqual({
+        levelId: 'leaving-the-cave',
+        source: 'default',
+        warning: { code: 'unknown-level', requested: id, param: 'preview' },
+      });
+    }
   });
 });

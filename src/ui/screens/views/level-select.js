@@ -1,7 +1,7 @@
 import { h, ornament, setText } from '../dom.js';
 import { profileHeading } from '../profile-presentation.js';
 import castleUrl from '../../../assets/castle-map.png';
-import { buildCastleMapModel, mapNavDelta, stepMapFocus } from '../../castle-map.js';
+import { buildCastleMapModel, mapNavDelta, stepMapFocus, CASTLE_MAP_FINAL_NODE } from '../../castle-map.js';
 import { resolveStageCopy } from '../../stage-copy.js';
 import { countCompletedStages, getActiveProfile, isStageCompleted, isStageUnlocked } from '../../../game/progress.js';
 import { levelRegistry } from '../../../level/registry.js';
@@ -88,8 +88,7 @@ export function mount(root, props, api) {
     }
     return text;
   }
-  const numberLabel = (node) =>
-    node.number === 0 ? copy.prologue : copy.stageNumber.replace('{number}', String(node.number));
+  const numberLabel = (node) => copy.stageNumber.replace('{number}', String(node.number));
   const choose = (id) => api.dispatch({ type: 'chooseStage', stageId: id });
   const playSelected = () => {
     if (focusedId) choose(focusedId);
@@ -147,7 +146,9 @@ export function mount(root, props, api) {
           align: node.x < 30 ? 'left' : node.x > 65 ? 'right' : 'center',
         },
       },
-      node.id === 'summit' ? ornament('castleMark') : h('span', { class: 'castle-map-dot', 'aria-hidden': 'true' }),
+      node.id === CASTLE_MAP_FINAL_NODE
+        ? ornament('castleMark')
+        : h('span', { class: 'castle-map-dot', 'aria-hidden': 'true' }),
       h('span', { class: 'castle-map-number', 'aria-hidden': 'true' }, node.number),
       h('span', { class: 'castle-map-node-name', 'aria-hidden': 'true' }, stageCopy(node.id).name),
     );

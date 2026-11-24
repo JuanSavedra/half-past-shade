@@ -128,7 +128,6 @@ export default {
     title: 'El ascenso',
     subtitle: 'Elige dónde despertar durante el ascenso',
     back: 'Volver',
-    prologue: 'Prólogo',
     stageNumber: 'Nivel {number}',
     states: { locked: 'Bloqueado', open: 'Sin completar', cleared: 'Completado' },
     lockedHint: 'Completa el nivel inferior para abrir este camino.',
@@ -142,7 +141,7 @@ export default {
   graphicsRestoring: 'La renderización se interrumpió. Restaurando…',
   reload: 'Recargar',
   victory: { heading: 'Nivel completado', continue: 'Continuar', continueHint: 'Enter', announce: 'Nivel completado' },
-  transition: { prologue: 'Prólogo', stageNumber: 'Nivel {n}' },
+  transition: { stageNumber: 'Nivel {n}' },
   clock: { label: 'Reloj del sol y la luna', window: 'Horario permitido: de {from} a {to}' },
   hints: {
     available: 'Pista disponible',
@@ -178,166 +177,16 @@ export default {
     reunionLive: 'El pequeño sol baja para encontrarse contigo.',
   },
   stages: {
-    'first-shade': {
-      name: 'La primera sombra',
-      chapter: 'ISLA I · EL COMIENZO',
-      area: 'Gira la sombra. Llega al estandarte al otro lado de la isla.',
+    'leaving-the-cave': {
+      name: 'Saliendo de la cueva',
+      chapter: 'CAPÍTULO I · LA CUEVA',
+      area: 'Quédate en la oscuridad. La luz del sol de afuera es peligrosa.',
       canvas:
-        'Una isla flotante de hierba con un árbol central y un estandarte caído. Quédate en la sombra y toca el estandarte para llegar a la isla del bosque. Usa WASD o las flechas para moverte. Mantén Mayús derecha para retroceder el tiempo o Mayús izquierda para avanzar, incluso mientras te mueves. La cámara es fija.',
+        'Una cueva acogedora se abre a un claro del bosque. Sal por la boca de la cueva y sigue la sombra continua de los árboles y arbustos hasta el sendero del bosque. Usa WASD o las flechas para moverte. La cámara es fija.',
       hints: [
-        'La sombra del árbol sigue al sol.',
-        'Quédate dentro de la sombra mientras gira. Da un paso y deja pasar el tiempo hasta que apunte al este.',
+        'El suelo oscuro es seguro. El suelo claro, no.',
+        'Sal por la boca de la cueva y quédate en las sombras de los árboles y arbustos hasta llegar al sendero del bosque.',
       ],
-    },
-    'forest-entrance': {
-      name: 'Entrada del bosque',
-      chapter: 'ISLA II · EL CAMINO AL CASTILLO',
-      area: 'Quédate en la sombra. Tu primera isla está abajo.',
-      canvas:
-        'Un claro low-poly con un árbol central. Sal de la cueva y sigue la sombra hasta la puerta del castillo. Usa WASD o las flechas para moverte. Mantén Mayús derecha para retroceder el tiempo o Mayús izquierda para avanzar, incluso mientras te mueves. La cámara es fija.',
-      hints: [
-        'Las largas sombras del amanecer no duran.',
-        'Sal de la cueva antes de mover el sol y sigue la larga sombra del roble por el camino hasta el arco de la puerta. Si la sombra ya no está, vuelve al amanecer o pulsa R.',
-      ],
-    },
-    gatehouse: {
-      name: 'La puerta fortificada',
-      chapter: 'ISLA III · EL CASTILLO INFERIOR',
-      area: 'Quédate en la sombra. Cruza el rastrillo mientras esté levantado.',
-      canvas:
-        'Un patio de castillo low-poly ante una puerta fortificada con un rastrillo que sigue un horario. Sal del nicho, espera en la sombra y cruza cuando el rastrillo esté levantado. Usa WASD o las flechas para moverte, Mayús derecha para retroceder y Mayús izquierda para avanzar el tiempo, incluso mientras te mueves. La cámara es fija.',
-      hints: [
-        'La puerta tiene sus propios horarios. ¿Dónde esperarás?',
-        'Cruza el patio de inmediato, mientras la sombra de la puerta fortificada es larga. Espera junto a su pared y cruza cuando el rastrillo suba a las 09:00.',
-      ],
-    },
-    'lower-courtyard': {
-      name: 'Patio inferior',
-      chapter: 'ISLA III · EL CASTILLO INFERIOR',
-      area: 'Quédate en la sombra. Llega a la trampilla al pie de los arcos.',
-      canvas:
-        'Un patio de castillo low-poly con arcadas de piedra y un obelisco alto en el jardín. Sal del claustro y sigue la sombra hasta la trampilla. Usa WASD o las flechas para moverte. Mantén Mayús derecha para retroceder el tiempo o Mayús izquierda para avanzar, incluso mientras te mueves. La cámara es fija.',
-      hints: [
-        'La sombra del obelisco recorre la arcada como la aguja de un reloj.',
-        'Hacia las 08:42, sal del claustro y entra en la sombra del obelisco al pie de los arcos. Avanza el tiempo poco a poco y camina al este con la sombra hasta llegar a la trampilla.',
-      ],
-    },
-    arcade: {
-      name: 'La arcada',
-      chapter: 'ISLA III · EL CASTILLO INFERIOR',
-      area: 'Quédate en la sombra. Llega a la sala del norte después de los arcos.',
-      canvas:
-        'Un patio de castillo low-poly junto a un muro de arcada alto con arcos bajos y altos. Sal del porche sur y llega a la sala del norte por la sombra. Usa WASD o las flechas para moverte, Mayús derecha para retroceder y Mayús izquierda para avanzar el tiempo, incluso mientras te mueves. La cámara es fija.',
-      hints: [
-        'Los arcos bajos y altos dejan pasar la luz a distintas horas. Una sola hora no sirve para todo el recorrido.',
-        'Avanza hasta las 16:30 aproximadamente y pasa los parterres hasta el pie del gran pilar central. Luego retrocede hasta las 14:00 aproximadamente y sigue bajo los arcos altos hasta la sala del norte.',
-      ],
-    },
-    'covered-walk': {
-      name: 'Pasaje cubierto',
-      chapter: 'ISLA III · EL CASTILLO INFERIOR',
-      area: 'Quédate en la sombra. Sigue los tejados y toldos hasta la trampilla.',
-      canvas:
-        'Un pasaje de castillo low-poly con tejados de mercado y toldos a rayas que se abren a horas determinadas. Sal de la capilla y sigue la sombra hasta la trampilla. Usa WASD o las flechas para moverte, Mayús derecha para retroceder y Mayús izquierda para avanzar el tiempo, incluso mientras te mueves. La cámara es fija.',
-      hints: [
-        'La sombra de un tejado no se queda debajo de él. Mira al norte.',
-        'Avanza hasta después de las 10:00 para desplegar el toldo oeste, cruza hasta la mitad del pasaje y retrocede hasta las 09:15 aproximadamente, mientras el toldo este está desplegado.',
-      ],
-    },
-    'kitchen-garden': {
-      name: 'Huerto del castillo',
-      chapter: 'ISLA IV · LOS JARDINES INTERIORES',
-      area: 'Quédate en la sombra. Tras la puesta de sol, la luna es igual de mortal.',
-      canvas:
-        'Un huerto de castillo low-poly con dos palomares y un molino cuyas aspas giran con las horas. Sal del cobertizo por las sombras de los palomares, sobrevive a la puesta de sol y sigue la sombra lunar de un aspa hasta la trampilla de la bodega. Usa WASD o las flechas para moverte, Mayús derecha para retroceder y Mayús izquierda para avanzar el tiempo, incluso mientras te mueves. La cámara es fija.',
-      hints: [
-        'Los palomares dan sombra al huerto de día, pero tras la puesta de sol la luna proyecta todas las sombras hacia el otro lado.',
-        'Espera en el cobertizo hasta las 17:20 aproximadamente y sigue la larga sombra del primer palomar hasta el hueco entre el segundo y el molino. Quédate allí hasta después de la puesta de sol o retrocede hasta las 16:00 aproximadamente y entra en el molino. Hacia las 20:00 un aspa apunta casi hacia arriba: sigue su sombra lunar hasta la trampilla de la bodega.',
-      ],
-    },
-    'noon-terrace': {
-      name: 'Terraza del mediodía',
-      chapter: 'ISLA IV · LOS JARDINES INTERIORES',
-      area: 'Quédate en la sombra. Las sombras de la mañana y de la tarde caen en lados opuestos.',
-      canvas:
-        'Una terraza de castillo low-poly dividida por un muro largo, con un claustro en el centro. Sigue el carril sombreado, espera en el claustro y toma el otro carril hasta la salida. Usa WASD o las flechas para moverte, Mayús derecha para retroceder y Mayús izquierda para avanzar el tiempo, incluso mientras te mueves. La cámara es fija.',
-      hints: [
-        'Las sombras de la mañana y de la tarde caen en lados opuestos del muro.',
-        'Recorre el carril oeste de inmediato, espera dentro del claustro hasta las 14:45 aproximadamente y luego toma el carril este.',
-      ],
-    },
-    'sundial-court': {
-      name: 'Patio del reloj de sol',
-      chapter: 'ISLA IV · LOS JARDINES INTERIORES',
-      area: 'Quédate en la sombra. Cruza por la sombra de la aguja cuando apunte hacia ti.',
-      canvas:
-        'Un patio de castillo low-poly con una torre de reloj cuya enorme aguja proyecta un puente giratorio de sombra entre dos alcobas. Sal de la alcoba oeste por la sombra de la aguja, espera en el rincón al pie de la torre y vuelve a cruzar hasta la alcoba este. Usa WASD o las flechas para moverte, Mayús derecha para retroceder y Mayús izquierda para avanzar el tiempo, incluso mientras te mueves. La cámara es fija.',
-      hints: [
-        'La aguja gira el doble de rápido que el sol. Su sombra solo forma un puente a ciertas horas.',
-        'Cruza por la sombra de la aguja hacia las 08:00. Espera en el rincón al pie de la torre y vuelve a cruzar hacia las 16:00, cuando la sombra apunte a la alcoba este.',
-      ],
-    },
-    battlements: {
-      name: 'Las almenas',
-      chapter: 'ISLA V · LAS MURALLAS',
-      area: 'Quédate en la sombra. Al anochecer sale la luna y la sombra cambia de lado.',
-      canvas:
-        'Un adarve de castillo low-poly entre dos abismos, con un parapeto almenado, un bastión cubierto y dos torres en islas rocosas. Cruza el hueco oeste por la sombra de la torre del ocaso, espera en el bastión hasta anochecer y cruza el hueco este por la sombra de la torre de la salida de la luna hasta la sala de la torre sur. Usa WASD o las flechas para moverte, Mayús derecha para retroceder y Mayús izquierda para avanzar el tiempo, incluso mientras te mueves. La cámara es fija.',
-      hints: [
-        'Cuando el sol se pone, la luna sale por el otro lado. La sombra cambia de lado al anochecer.',
-        'Cruza el hueco oeste hacia las 17:00, mientras lo cubre la sombra de la torre lejana. Espera en el bastión hasta después de las 18:00 y cruza el hueco este hacia las 19:00.',
-      ],
-    },
-    'lamplit-bridge': {
-      name: 'Puente de los faroles',
-      chapter: 'ISLA V · LAS MURALLAS',
-      area: 'Quédate en la sombra. Los faroles también queman: apágalos junto al poste, pero retroceder el tiempo los enciende.',
-      canvas:
-        'Un puente nocturno low-poly entre dos abismos, con un muro alto, dos torres al otro lado y dos faroles junto a pilares más altos. Apaga el farol este, cruza el hueco este por la sombra lunar de la torre este, retrocede el tiempo junto al farol oeste, apágalo y cruza el hueco oeste hasta la sala de la torre oeste. Usa WASD o las flechas para moverte, Mayús derecha para retroceder, Mayús izquierda para avanzar y E junto a un poste con el tiempo detenido para encender o apagar el farol. La cámara es fija.',
-      hints: [
-        'Los faroles también queman. Pulsa {interact} junto a un poste para apagarlo, pero retroceder el tiempo lo enciende.',
-        'Apaga el farol este y cruza el hueco este hacia las 02:00. En el farol oeste, retrocede hasta las 21:00 aproximadamente antes de pulsar {interact}.',
-      ],
-    },
-    'tower-interior': {
-      name: 'Interior de la torre',
-      chapter: 'ISLA VI · LA GRAN TORRE',
-      area: 'Quédate en la sombra. Una ventana solo es peligrosa mientras la luz está de su lado.',
-      canvas:
-        'Un salón de torre low-poly dividido por un muro largo, con un anexo estrecho cuyas ventanas este y sur tienen postigos nocturnos. Cruza el salón durante el intervalo de la tarde, espera en la puerta del anexo hasta después de la puesta de sol y la salida de la luna y entra con los postigos cerrados para llegar a la trampilla. Usa WASD o las flechas para moverte, Mayús derecha para retroceder y Mayús izquierda para avanzar el tiempo, incluso mientras te mueves. La cámara es fija.',
-      hints: [
-        'Cada ventana sirve a alguien: al sol por la tarde y a la luna por la noche. Espera la hora en que las ventanas del anexo se queden ciegas.',
-        'Cruza el salón inferior hacia las 16:30 y espera en la puerta del anexo. Entra entre las 20:00 y las 23:00, mientras los postigos nocturnos están cerrados.',
-      ],
-    },
-    'summit-approach': {
-      name: 'Camino a la cima',
-      chapter: 'ISLA VII · LA CIMA',
-      area: 'Quédate en la sombra. El farol, la puerta y el amanecer necesitan horas distintas.',
-      canvas:
-        'Una entrada de castillo low-poly de noche, dividida por una muralla cuyo único paso es una torre con un rastrillo que sigue un horario. Apaga el farol del patio desde detrás del pilar, espera en la torre hasta que suba el rastrillo, refúgiate en el nicho hasta que se ponga la luna y corre por la sombra del amanecer del torreón hasta la escalera de la cima. Usa WASD o las flechas para moverte, Mayús derecha para retroceder, Mayús izquierda para avanzar y E junto a un poste con el tiempo detenido para encender o apagar el farol. La cámara es fija.',
-      hints: [
-        'El farol, la puerta y el amanecer necesitan horas distintas. Síguelos en ese orden y nunca retrocedas hasta antes de apagar un farol.',
-        'Antes de las 02:00, pasa detrás del pilar del farol y pulsa {interact}. Espera dentro de la torre de la puerta hasta las 04:00 aproximadamente, cruza hasta el nicho y corre hacia la sombra del torreón después de las 06:00.',
-      ],
-    },
-    summit: {
-      name: 'La cima',
-      chapter: 'ISLA VII · LA CIMA',
-      area: 'Quédate en la sombra. El pequeño sol espera después del campanario.',
-      canvas:
-        'La cima de un castillo low-poly al final de la noche, con una cabaña cubierta, un campanario alto y un largo parapeto al este. Espera en la cabaña hasta que se ponga la luna, avanza hasta poco después del amanecer y sigue las largas sombras del campanario y del parapeto hasta el pequeño sol. Usa WASD o las flechas para moverte, Mayús derecha para retroceder y Mayús izquierda para avanzar el tiempo, incluso mientras te mueves. La cámara es fija.',
-      hints: [
-        'La luna baja todavía quema la cima. Deja que el sol salga detrás del campanario y sigue las sombras largas antes de que se alejen.',
-        'Avanza hasta las 06:15 aproximadamente. Sal por el lado norte de la cabaña, camina al este dentro de la sombra del campanario y rodea el lado norte de la torre por la sombra del parapeto hasta llegar al pequeño sol.',
-      ],
-    },
-    'castle-courtyard': {
-      name: 'Patio soleado',
-      chapter: 'EL CASTILLO INFERIOR',
-      area: 'Quédate en la sombra. La luz del sol hace que te desmorones.',
-      canvas:
-        'Un patio de castillo low-poly con arcadas de piedra, jardines y una criatura de sombra. Usa WASD o las flechas para moverte. Mantén Mayús derecha para retroceder el tiempo o Mayús izquierda para avanzar, incluso mientras te mueves.',
     },
   },
 };

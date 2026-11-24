@@ -95,20 +95,7 @@ export const LEVEL_TEST_BUDGET_MS = Object.freeze({ start: 1000, replay: 3000, s
 export const DEFAULT_START_POLICY = Object.freeze({ safety: 'window', requireCover: true });
 
 /** Start policy exceptions by level id. Every key must be a registered level. */
-export const START_POLICIES = Object.freeze({
-  'first-shade': Object.freeze({
-    safety: 'min-only',
-    requireCover: false,
-    reason: 'Stage 0 starts in real projected tree shade with no roof; it is only guaranteed at min (see CLAUDE.md).',
-  }),
-  'castle-courtyard': Object.freeze({
-    safety: 'until-moonrise',
-    requireCover: true,
-    reason:
-      'The preserved courtyard start was designed against the sun and must stay intact; under the default moon its ' +
-      'cloister start is exposed from about 21:40 to 02:15. Its moonlit start safety awaits a design decision.',
-  }),
-});
+export const START_POLICIES = Object.freeze({});
 
 /** Registered levels outside the campaign, alphabetically. */
 export const EXTRA_LEVEL_IDS = Object.freeze(

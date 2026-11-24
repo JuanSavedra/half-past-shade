@@ -320,11 +320,6 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     if (document.visibilityState === 'visible') quality = holdQuality(quality, QUALITY.warmupSeconds);
   }
 
-  function onWheel(event) {
-    event.preventDefault();
-    current()?.view.cameraRig.wheel(event.deltaY);
-  }
-
   /** @param {import('../types.js').PlayerState} state */
   function resetPresentation(state) {
     splashEffects.reset();
@@ -918,7 +913,6 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     /** @param {string | null} [directStageId] Explicit development preview, applied only after activation. */
     start(directStageId = null) {
       window.addEventListener('resize', resize);
-      canvas.addEventListener('wheel', onWheel, { passive: false });
       window.addEventListener('blur', resetFrameTiming);
       window.addEventListener('focus', resetFrameTiming);
       document.addEventListener('visibilitychange', onVisibilityChange);
@@ -988,7 +982,6 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       unsubscribeSettings();
       renderer.setAnimationLoop(null);
       window.removeEventListener('resize', resize);
-      canvas.removeEventListener('wheel', onWheel);
       window.removeEventListener('blur', resetFrameTiming);
       window.removeEventListener('focus', resetFrameTiming);
       document.removeEventListener('visibilitychange', onVisibilityChange);
