@@ -265,5 +265,16 @@ export default {
         'Mantén {timeAdvance} hasta que se cierre el primer postigo y camina hasta el primer descanso. Mantén {timeRewind} para el segundo postigo y sigue hasta el siguiente descanso. Luego mantén {timeAdvance} más allá de ambos para el tercero.',
       ],
     },
+    'two-window-hall': {
+      name: 'El salón de las dos ventanas',
+      chapter: 'CAPÍTULO I · EL CASTILLO',
+      area: 'Las ventanas pueden dejar entrar el peligro en una sala cómoda.',
+      canvas:
+        'Un salón cerrado de piedra con dos ventanas con postigos, un hueco resguardado y un rastrillo antes de la salida. Adelanta el tiempo hasta que se cierre el primer postigo, cruza hasta el hueco y adelanta hasta que se cierre el segundo postigo con la puerta abierta. Usa WASD o las flechas para moverte y mantén Shift izquierdo para adelantar el tiempo. La cámara es fija.',
+      hints: [
+        'Las ventanas pueden dejar entrar el peligro en una sala cómoda.',
+        'Mantén {timeAdvance} hasta que se cierre el primer postigo y camina hasta el hueco. Quédate allí y mantén {timeAdvance} hasta que el segundo postigo esté cerrado y la puerta siga abierta.',
+      ],
+    },
   },
 };

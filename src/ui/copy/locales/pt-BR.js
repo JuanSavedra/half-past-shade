@@ -265,5 +265,16 @@ export default {
         'Segure {timeAdvance} até a primeira veneziana fechar e caminhe até o primeiro descanso. Segure {timeRewind} para a segunda veneziana e siga até o próximo descanso. Depois segure {timeAdvance} além das duas para a terceira.',
       ],
     },
+    'two-window-hall': {
+      name: 'O salão das duas janelas',
+      chapter: 'CAPÍTULO I · O CASTELO',
+      area: 'Janelas podem deixar o perigo entrar em uma sala confortável.',
+      canvas:
+        'Um salão fechado de pedra com duas janelas de veneziana, um recesso abrigado e um portcullis antes da saída. Avance o tempo até a primeira veneziana fechar, atravesse até o recesso e avance até a segunda veneziana fechar enquanto o portão está aberto. Use WASD ou as setas para mover e segure Shift esquerdo para avançar o tempo. A câmera é fixa.',
+      hints: [
+        'Janelas podem deixar o perigo entrar em uma sala confortável.',
+        'Segure {timeAdvance} até a primeira veneziana fechar e caminhe até o recesso. Fique lá e segure {timeAdvance} até a segunda veneziana estar fechada e o portão ainda aberto.',
+      ],
+    },
   },
 };
