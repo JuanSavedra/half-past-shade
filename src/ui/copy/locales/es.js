@@ -392,5 +392,16 @@ export default {
         'Mantén {timeAdvance} en el porche hasta que la sombra de la aguja se extienda por el rellano, en el alojamiento hasta que la sábana dé sombra a la terraza y, en la sala del interruptor, más allá del ocaso hasta que la contraventana se cierre y la puerta se abra. Suelta el tiempo detrás del pilar y pulsa {interact} para apagar el farol; luego, en la sala de vigía, mantén {timeAdvance} hasta que un par de aspas tendido dé sombra al patio.',
       ],
     },
+    'royal-service-suite': {
+      name: 'La suite de servicio real',
+      chapter: 'CAPÍTULO II · LA CORTE',
+      area: 'Sábanas, contraventanas, puertas, una aguja y un molino deben alinearse, y una luz puede volver a encenderse sin peligro.',
+      canvas:
+        'Una ruta del castillo con cuatro sectores sobre el vacío: un porche techado, una terraza de suministros bajo una sábana que se despliega desde la casa de suministros, una galería solar con una ventana de contraventana y un rastrillo, una sala del interruptor con un pilar alto junto a un farol encendido, un rellano del reloj junto a una torre cuya aguja gigante flota en lo alto, un alojamiento de ropa techado, una terraza de ropa bajo una segunda sábana, una galería lunar con una ventana de contraventana y un segundo rastrillo, una sala de vigía techada, un patio junto a un molino y una salida cubierta. La cámara sigue a la criatura. La luna es tan mortal como el sol, y el farol encendido también. Adelanta el tiempo hasta que la sábana, la contraventana cerrada y la puerta abierta se alineen; adelanta más allá del ocaso hasta que la sombra lunar de la aguja se extienda por el rellano y apaga el farol detrás del pilar; en el alojamiento, retrocede el tiempo hasta que la segunda sábana, la contraventana y la puerta se alineen, dejando que el farol se vuelva a encender detrás de ti; luego adelanta hasta que un par de aspas quede tendido sobre el patio. Usa WASD o las flechas para moverte, mantén Shift izquierdo para adelantar el tiempo, mantén Shift derecho para retrocederlo y usa la acción de interactuar cerca del farol para encenderlo o apagarlo.',
+      hints: [
+        'Una luz que apagaste vuelve a encenderse si retrocedes el tiempo a antes de apagarla. Cuando esa luz ya quedó muy atrás, dejar que se encienda de nuevo no hace daño.',
+        'Mantén {timeAdvance} en el porche hasta que la sábana dé sombra a la terraza, la contraventana se cierre y la puerta se abra. En la sala del interruptor, mantén {timeAdvance} más allá del ocaso hasta que la sombra lunar de la aguja se extienda por el rellano; suelta el tiempo detrás del pilar y pulsa {interact}. En el alojamiento de ropa, mantén {timeRewind} hasta que la segunda sábana, la contraventana y la puerta se alineen de nuevo; el farol se vuelve a encender detrás de ti. En la sala de vigía, mantén {timeAdvance} hasta que un par de aspas tendido dé sombra al patio.',
+      ],
+    },
   },
 };

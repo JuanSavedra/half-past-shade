@@ -392,5 +392,16 @@ export default {
         'Segure {timeAdvance} na varanda até a sombra do ponteiro se estender pelo patamar, no alojamento até o lençol sombrear o terraço e, na sala do interruptor, além do pôr do sol até a veneziana fechar e o portão abrir. Solte o tempo atrás do pilar e aperte {interact} para apagar o lampião; depois, na sala de vigia, segure {timeAdvance} até um par de velas deitado sombrear o pátio.',
       ],
     },
+    'royal-service-suite': {
+      name: 'A suíte de serviço real',
+      chapter: 'CAPÍTULO II · A CORTE',
+      area: 'Lençóis, venezianas, portões, um ponteiro e um moinho precisam se alinhar, e uma luz pode voltar a acender sem perigo.',
+      canvas:
+        'Uma rota do castelo com quatro setores sobre o vazio: uma varanda coberta, um terraço de suprimentos sob um lençol que se desenrola da casa de suprimentos, uma galeria solar com uma janela de veneziana e um portcullis, uma sala do interruptor com um pilar alto ao lado de um lampião aceso, um patamar do relógio ao lado de uma torre cujo ponteiro gigante flutua no alto, um alojamento de roupa coberto, um terraço de roupa sob um segundo lençol, uma galeria lunar com uma janela de veneziana e um segundo portcullis, uma sala de vigia coberta, um pátio ao lado de um moinho e uma saída coberta. A câmera segue a criatura. A lua é tão mortal quanto o sol, e o lampião aceso também. Avance o tempo até o lençol, a veneziana fechada e o portão aberto se alinharem; avance além do pôr do sol até a sombra lunar do ponteiro se estender pelo patamar e apague o lampião atrás do pilar; no alojamento, volte o tempo até o segundo lençol, a veneziana e o portão se alinharem, deixando o lampião reacender atrás de você; depois avance até um par de velas ficar deitado sobre o pátio. Use WASD ou as setas para mover, segure Shift esquerdo para avançar o tempo, segure Shift direito para voltar e use a ação de interagir perto do lampião para acendê-lo ou apagá-lo.',
+      hints: [
+        'Uma luz que você apagou volta a acender se você voltar o tempo para antes de apagá-la. Quando essa luz já ficou bem para trás, deixá-la acender de novo não faz mal.',
+        'Segure {timeAdvance} na varanda até o lençol sombrear o terraço, a veneziana fechar e o portão abrir. Na sala do interruptor, segure {timeAdvance} além do pôr do sol até a sombra lunar do ponteiro se estender pelo patamar; solte o tempo atrás do pilar e aperte {interact}. No alojamento de roupa, segure {timeRewind} até o segundo lençol, a veneziana e o portão se alinharem de novo; o lampião reacende atrás de você. Na sala de vigia, segure {timeAdvance} até um par de velas deitado sombrear o pátio.',
+      ],
+    },
   },
 };
