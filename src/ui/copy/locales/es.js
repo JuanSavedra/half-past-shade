@@ -232,5 +232,16 @@ export default {
         'Mantén {timeAdvance} hasta que se abra la primera puerta y entra en la sala de guardia. Quédate allí, mantén {timeRewind} hasta que se abra la segunda puerta y cruza.',
       ],
     },
+    'awning-terrace': {
+      name: 'La terraza de los toldos',
+      chapter: 'CAPÍTULO I · EL CASTILLO',
+      area: 'La tela lleva sombra adonde la piedra no llega.',
+      canvas:
+        'Una terraza pavimentada del castillo con tres refugios techados y dos toldos retráctiles en su fachada norte. Adelanta el tiempo hasta que el primer toldo dé sombra al camino hacia el refugio del medio y adelanta otra vez para el segundo toldo. Usa WASD o las flechas para moverte y mantén Shift izquierdo para adelantar el tiempo. La cámara es fija.',
+      hints: [
+        'La tela lleva sombra adonde la piedra no llega.',
+        'Mantén {timeAdvance} hasta que la sombra del primer toldo alcance el refugio del medio y camina hasta allí. Quédate dentro y mantén {timeAdvance} otra vez hasta que el segundo toldo dé sombra al camino hacia la salida.',
+      ],
+    },
   },
 };

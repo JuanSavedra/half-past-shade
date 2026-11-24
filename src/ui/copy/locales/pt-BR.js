@@ -232,5 +232,16 @@ export default {
         'Segure {timeAdvance} até o primeiro portão abrir e entre na sala da guarda. Fique lá, segure {timeRewind} até o segundo portão abrir e atravesse.',
       ],
     },
+    'awning-terrace': {
+      name: 'O terraço dos toldos',
+      chapter: 'CAPÍTULO I · O CASTELO',
+      area: 'O tecido leva sombra aonde a pedra não leva.',
+      canvas:
+        'Um terraço pavimentado do castelo com três abrigos cobertos e dois toldos retráteis na fachada norte. Avance o tempo até o primeiro toldo sombrear o caminho para o abrigo do meio e avance de novo para o segundo toldo. Use WASD ou as setas para mover e segure Shift esquerdo para avançar o tempo. A câmera é fixa.',
+      hints: [
+        'O tecido leva sombra aonde a pedra não leva.',
+        'Segure {timeAdvance} até a sombra do primeiro toldo alcançar o abrigo do meio e caminhe até lá. Fique dentro e segure {timeAdvance} de novo até o segundo toldo sombrear o caminho para a saída.',
+      ],
+    },
   },
 };
