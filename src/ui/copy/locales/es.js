@@ -254,5 +254,16 @@ export default {
         'Mantén {timeAdvance} hasta que el primer toldo y el muro bajo den sombra al camino por la puerta abierta y entra en el alojamiento. Quédate allí, mantén {timeRewind} hasta que el segundo toldo y la puerta se alineen y camina hasta la salida.',
       ],
     },
+    'three-window-gallery': {
+      name: 'La galería de las tres ventanas',
+      chapter: 'CAPÍTULO I · EL CASTILLO',
+      area: 'La hora segura cambia de una sala a otra.',
+      canvas:
+        'Una galería techada y sinuosa con tres ventanas con postigos y dos salas de descanso resguardadas. Adelanta el tiempo para la primera ventana, retrocédelo para la segunda y adelanta otra vez para la tercera. Usa WASD o las flechas para moverte, mantén Shift izquierdo para adelantar el tiempo y Shift derecho para retrocederlo. La cámara es fija.',
+      hints: [
+        'La hora segura cambia de una sala a otra.',
+        'Mantén {timeAdvance} hasta que se cierre el primer postigo y camina hasta el primer descanso. Mantén {timeRewind} para el segundo postigo y sigue hasta el siguiente descanso. Luego mantén {timeAdvance} más allá de ambos para el tercero.',
+      ],
+    },
   },
 };

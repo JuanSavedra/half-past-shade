@@ -254,5 +254,16 @@ export default {
         'Segure {timeAdvance} até o primeiro toldo e a parede baixa sombrearem o caminho pelo portão aberto e entre no alojamento. Fique lá, segure {timeRewind} até o segundo toldo e o portão se alinharem e caminhe até a saída.',
       ],
     },
+    'three-window-gallery': {
+      name: 'A galeria das três janelas',
+      chapter: 'CAPÍTULO I · O CASTELO',
+      area: 'A hora segura muda de uma sala para outra.',
+      canvas:
+        'Uma galeria coberta e sinuosa com três janelas de veneziana e duas salas de descanso abrigadas. Avance o tempo para a primeira janela, volte para a segunda e avance de novo para a terceira. Use WASD ou as setas para mover, segure Shift esquerdo para avançar o tempo e Shift direito para voltar. A câmera é fixa.',
+      hints: [
+        'A hora segura muda de uma sala para outra.',
+        'Segure {timeAdvance} até a primeira veneziana fechar e caminhe até o primeiro descanso. Segure {timeRewind} para a segunda veneziana e siga até o próximo descanso. Depois segure {timeAdvance} além das duas para a terceira.',
+      ],
+    },
   },
 };

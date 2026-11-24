@@ -1,0 +1,454 @@
+{
+  "schemaVersion": 1,
+  "id": "three-window-gallery",
+  "theme": "castle",
+  "camera": {
+    "focus": {
+      "x": 1,
+      "y": -6,
+      "z": 0
+    },
+    "verticalSpan": 62,
+    "horizontalSpan": 76
+  },
+  "bounds": {
+    "minX": -22,
+    "maxX": 24,
+    "minY": -34,
+    "maxY": 23
+  },
+  "start": {
+    "x": -17.5,
+    "y": -29.5
+  },
+  "exit": {
+    "x": 15.8,
+    "y": 18,
+    "w": 3,
+    "d": 3
+  },
+  "time": {
+    "min": 8.1,
+    "max": 10.75
+  },
+  "sun": {
+    "azimuthOffsetDegrees": 0,
+    "maxElevationDegrees": 22
+  },
+  "moon": null,
+  "rules": {
+    "lethalLight": true
+  },
+  "solution": [
+    {
+      "advanceTo": 9.4
+    },
+    {
+      "walkTo": [
+        -17,
+        -29
+      ]
+    },
+    {
+      "walkTo": [
+        -17,
+        -4
+      ]
+    },
+    {
+      "rewindTo": 8.6
+    },
+    {
+      "walkTo": [
+        -4,
+        -4
+      ]
+    },
+    {
+      "walkTo": [
+        16.8,
+        -4
+      ]
+    },
+    {
+      "advanceTo": 10.2
+    },
+    {
+      "walkTo": [
+        16.8,
+        18
+      ]
+    }
+  ],
+  "structures": [
+    {
+      "id": "west-wall",
+      "type": "wall",
+      "x": -20.25,
+      "y": -16.5,
+      "w": 0.5,
+      "d": 32.5,
+      "h": 4
+    },
+    {
+      "id": "entry-north",
+      "type": "wall",
+      "x": -18,
+      "y": -32.25,
+      "w": 5,
+      "d": 0.5,
+      "h": 4
+    },
+    {
+      "id": "entry-east",
+      "type": "wall",
+      "x": -15.35,
+      "y": -29.4,
+      "w": 0.5,
+      "d": 6.2,
+      "h": 4
+    },
+    {
+      "id": "entry-divider",
+      "type": "wall",
+      "x": -19.3,
+      "y": -26.25,
+      "w": 1.4,
+      "d": 0.5,
+      "h": 4
+    },
+    {
+      "id": "entry-roof",
+      "type": "roof",
+      "cutaway": true,
+      "x": -17.95,
+      "y": -21.25,
+      "w": 5.1,
+      "d": 22.5,
+      "z0": 3.7,
+      "z1": 4
+    },
+    {
+      "id": "first-window",
+      "type": "window-wall",
+      "cutaway": true,
+      "x": -15.35,
+      "y": -18.25,
+      "w": 0.5,
+      "d": 16.5,
+      "h": 4,
+      "openings": [
+        {
+          "offset": -0.75,
+          "width": 4,
+          "sill": 0.15,
+          "lintel": 3.55
+        }
+      ]
+    },
+    {
+      "id": "rest1-north",
+      "type": "wall",
+      "x": -12.65,
+      "y": -10.25,
+      "w": 5.4,
+      "d": 0.5,
+      "h": 4
+    },
+    {
+      "id": "rest1-south",
+      "type": "wall",
+      "x": -15,
+      "y": -0.75,
+      "w": 10.5,
+      "d": 0.5,
+      "h": 4,
+      "cutaway": true
+    },
+    {
+      "id": "rest1-east-north",
+      "type": "wall",
+      "x": -9.75,
+      "y": -8.5,
+      "w": 0.5,
+      "d": 3,
+      "h": 4
+    },
+    {
+      "id": "rest1-east-south",
+      "type": "wall",
+      "x": -9.75,
+      "y": -1.8,
+      "w": 0.5,
+      "d": 1.6,
+      "h": 4,
+      "cutaway": true
+    },
+    {
+      "id": "rest1-roof",
+      "type": "roof",
+      "cutaway": true,
+      "x": -15,
+      "y": -5.5,
+      "w": 10.5,
+      "d": 9.5,
+      "z0": 3.7,
+      "z1": 4
+    },
+    {
+      "id": "b-north",
+      "type": "wall",
+      "x": 1,
+      "y": -7.25,
+      "w": 21.5,
+      "d": 0.5,
+      "h": 4
+    },
+    {
+      "id": "second-window",
+      "type": "window-wall",
+      "cutaway": true,
+      "x": 1,
+      "y": -2.35,
+      "w": 21.5,
+      "d": 0.5,
+      "h": 4,
+      "openings": [
+        {
+          "offset": -5,
+          "width": 4,
+          "sill": 0.15,
+          "lintel": 3.55
+        }
+      ]
+    },
+    {
+      "id": "b-divider",
+      "type": "wall",
+      "x": -6.75,
+      "y": -6.3,
+      "w": 0.5,
+      "d": 1.4,
+      "h": 4
+    },
+    {
+      "id": "b-roof",
+      "type": "roof",
+      "cutaway": true,
+      "x": 1,
+      "y": -4.8,
+      "w": 21.5,
+      "d": 5.2,
+      "z0": 3.7,
+      "z1": 4
+    },
+    {
+      "id": "rest2-west-north",
+      "type": "wall",
+      "x": 11.75,
+      "y": -8.5,
+      "w": 0.5,
+      "d": 3,
+      "h": 4
+    },
+    {
+      "id": "rest2-west-south",
+      "type": "wall",
+      "x": 11.75,
+      "y": -1.8,
+      "w": 0.5,
+      "d": 1.6,
+      "h": 4
+    },
+    {
+      "id": "rest2-north",
+      "type": "wall",
+      "x": 17,
+      "y": -10.25,
+      "w": 10.5,
+      "d": 0.5,
+      "h": 4
+    },
+    {
+      "id": "rest2-east",
+      "type": "wall",
+      "x": 22.25,
+      "y": -5.5,
+      "w": 0.5,
+      "d": 10,
+      "h": 4
+    },
+    {
+      "id": "rest2-south-west",
+      "type": "wall",
+      "x": 12.7,
+      "y": -0.75,
+      "w": 1.8,
+      "d": 0.5,
+      "h": 4
+    },
+    {
+      "id": "rest2-south-east",
+      "type": "wall",
+      "x": 20.1,
+      "y": -0.75,
+      "w": 4.2,
+      "d": 0.5,
+      "h": 4,
+      "cutaway": true
+    },
+    {
+      "id": "rest2-roof",
+      "type": "roof",
+      "cutaway": true,
+      "x": 17,
+      "y": -5.5,
+      "w": 10.5,
+      "d": 9.5,
+      "z0": 3.7,
+      "z1": 4
+    },
+    {
+      "id": "c-west",
+      "type": "wall",
+      "x": 13.35,
+      "y": 7,
+      "w": 0.5,
+      "d": 16,
+      "h": 4
+    },
+    {
+      "id": "third-window",
+      "type": "window-wall",
+      "cutaway": true,
+      "x": 18.25,
+      "y": 7,
+      "w": 0.5,
+      "d": 16,
+      "h": 4,
+      "openings": [
+        {
+          "offset": 1.5,
+          "width": 4,
+          "sill": 0.15,
+          "lintel": 3.55
+        }
+      ]
+    },
+    {
+      "id": "c-divider",
+      "type": "wall",
+      "x": 14.3,
+      "y": 2,
+      "w": 1.4,
+      "d": 0.5,
+      "h": 4
+    },
+    {
+      "id": "c-roof",
+      "type": "roof",
+      "cutaway": true,
+      "x": 15.8,
+      "y": 7,
+      "w": 5.4,
+      "d": 16,
+      "z0": 3.7,
+      "z1": 4
+    },
+    {
+      "id": "exit-west",
+      "type": "wall",
+      "x": 13.35,
+      "y": 18,
+      "w": 0.5,
+      "d": 6.5,
+      "h": 4
+    },
+    {
+      "id": "exit-east",
+      "type": "wall",
+      "x": 18.25,
+      "y": 18,
+      "w": 0.5,
+      "d": 6.5,
+      "h": 4,
+      "cutaway": true
+    },
+    {
+      "id": "exit-south",
+      "type": "wall",
+      "x": 15.8,
+      "y": 21.25,
+      "w": 5.4,
+      "d": 0.5,
+      "h": 4,
+      "cutaway": true
+    },
+    {
+      "id": "exit-roof",
+      "type": "roof",
+      "cutaway": true,
+      "x": 15.8,
+      "y": 18,
+      "w": 5.4,
+      "d": 6.5,
+      "z0": 3.7,
+      "z1": 4
+    },
+    {
+      "id": "gallery-bench",
+      "type": "block",
+      "x": -19.5,
+      "y": -3,
+      "w": 0.7,
+      "d": 2.6,
+      "h": 0.5
+    },
+    {
+      "id": "supply-barrel",
+      "type": "barrel",
+      "x": 21,
+      "y": -9,
+      "radius": 0.55,
+      "h": 1.1
+    }
+  ],
+  "mechanisms": [
+    {
+      "id": "first-shutter",
+      "type": "shutter",
+      "wallId": "first-window",
+      "opening": 0,
+      "closeFrom": 9.05,
+      "closeTo": 9.75
+    },
+    {
+      "id": "second-shutter",
+      "type": "shutter",
+      "wallId": "second-window",
+      "opening": 0,
+      "closeFrom": 8.25,
+      "closeTo": 8.95
+    },
+    {
+      "id": "third-shutter",
+      "type": "shutter",
+      "wallId": "third-window",
+      "opening": 0,
+      "closeFrom": 9.85,
+      "closeTo": 10.6
+    }
+  ],
+  "lanterns": [
+    {
+      "x": -15.8,
+      "y": -12,
+      "z": 2.2
+    },
+    {
+      "x": 13.8,
+      "y": 12,
+      "z": 2.2
+    }
+  ]
+}
