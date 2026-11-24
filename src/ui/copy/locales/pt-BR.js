@@ -315,5 +315,16 @@ export default {
         'Segure {timeAdvance} para o pátio externo e depois {timeRewind} para o salão da guarda. No alojamento, segure {timeAdvance} para a loggia e, na última alcova, segure {timeRewind} para o salão interno.',
       ],
     },
+    'moonlit-terrace': {
+      name: 'O terraço ao luar',
+      chapter: 'CAPÍTULO II · O TERRAÇO',
+      area: 'As torres de vigia guardam as pistas do luar.',
+      canvas:
+        'Um longo terraço do castelo com três setores sobre o vazio, ligados por um pórtico coberto, dois patamares cobertos e um pórtico de saída, com uma torre de vigia acima de cada pista aberta. A câmera segue a criatura. A lua é tão mortal quanto o sol. Avance o tempo além do pôr do sol até as sombras de lua das torres cobrirem as pistas e então percorra as três com o tempo parado. Use WASD ou as setas para mover, segure Shift esquerdo para avançar o tempo e Shift direito para voltar.',
+      hints: [
+        'Depois do pôr do sol, a lua nasce e também queima. Observe onde caem as sombras das torres de vigia.',
+        'No pórtico, segure {timeAdvance} um pouco além do pôr do sol até a sombra da torre cobrir a pista inteira. Depois solte e siga as três pistas sombreadas pelos dois patamares. O chão escuro ao lado das sombras não é seguro; se passar da hora, segure {timeRewind} dentro de um patamar.',
+      ],
+    },
   },
 };

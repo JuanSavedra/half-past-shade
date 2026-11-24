@@ -315,5 +315,16 @@ export default {
         'Mantén {timeAdvance} para el patio exterior y luego {timeRewind} para la sala de guardia. En el alojamiento, mantén {timeAdvance} para la logia y, en la última alcoba, mantén {timeRewind} para la sala interior.',
       ],
     },
+    'moonlit-terrace': {
+      name: 'La terraza a la luz de la luna',
+      chapter: 'CAPÍTULO II · LA TERRAZA',
+      area: 'Las torres de vigía protegen los pasillos de la luz de la luna.',
+      canvas:
+        'Una larga terraza del castillo con tres sectores sobre el vacío, unidos por un pórtico techado, dos rellanos techados y un pórtico de salida, con una torre de vigía sobre cada pasillo abierto. La cámara sigue a la criatura. La luna es tan mortal como el sol. Adelanta el tiempo más allá del atardecer hasta que las sombras de luna de las torres cubran los pasillos y luego recorre los tres con el tiempo detenido. Usa WASD o las flechas para moverte, mantén Shift izquierdo para adelantar el tiempo y Shift derecho para retrocederlo.',
+      hints: [
+        'Después del atardecer sale la luna, y también quema. Observa dónde caen las sombras de las torres de vigía.',
+        'Desde el pórtico, mantén {timeAdvance} un poco más allá del atardecer hasta que la sombra de la torre cubra todo el pasillo. Luego suelta y sigue los tres pasillos sombreados por los dos rellanos. El suelo oscuro junto a las sombras no es seguro; si te pasas, mantén {timeRewind} dentro de un rellano.',
+      ],
+    },
   },
 };
