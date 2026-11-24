@@ -381,5 +381,16 @@ export default {
         'No vestíbulo, segure {timeAdvance} até a veneziana da galeria solar fechar e o seu portão abrir, e então atravesse. No alojamento, segure {timeAdvance} além do pôr do sol até a veneziana da galeria noturna fechar e o seu portão abrir, e então atravesse. No abrigo de vigia, segure {timeAdvance} um pouco mais, até a sombra da lua da torre de vigia cruzar o pátio até a saída.',
       ],
     },
+    'upper-service-rooms': {
+      name: 'As salas de serviço superiores',
+      chapter: 'CAPÍTULO II · A CORTE',
+      area: 'Um ponteiro de relógio, um lençol, uma veneziana e um moinho dão sombra cada um em sua hora.',
+      canvas:
+        'Uma rota do castelo com quatro setores sobre o vazio: uma varanda coberta ao lado de uma torre de relógio cujo ponteiro gigante flutua sobre o patamar do relógio, um alojamento coberto, um terraço de roupa de cama sob um lençol que se desenrola da casa de roupa, uma sala do interruptor com um pilar alto ao lado de um lampião aceso, uma galeria de serviço com uma janela e uma abertura com veneziana, um portcullis, uma sala de vigia coberta, um pátio ao lado de um moinho e uma saída coberta. A câmera segue a criatura. A lua é tão mortal quanto o sol, e o lampião aceso também. Avance o tempo até a sombra do ponteiro se estender pelo patamar, até o lençol sombrear o terraço e, depois do pôr do sol, até a veneziana fechar e o portão abrir; apague o lampião atrás do pilar e então avance até um par de velas ficar deitado e sombrear o pátio. Use WASD ou as setas para mover, segure Shift esquerdo para avançar o tempo, segure Shift direito para voltar e use a ação de interagir perto do lampião para acendê-lo ou apagá-lo.',
+      hints: [
+        'As sombras do ponteiro do relógio e das velas do moinho só se movem enquanto o tempo se move. Quando você para o relógio, elas param junto.',
+        'Segure {timeAdvance} na varanda até a sombra do ponteiro se estender pelo patamar, no alojamento até o lençol sombrear o terraço e, na sala do interruptor, além do pôr do sol até a veneziana fechar e o portão abrir. Solte o tempo atrás do pilar e aperte {interact} para apagar o lampião; depois, na sala de vigia, segure {timeAdvance} até um par de velas deitado sombrear o pátio.',
+      ],
+    },
   },
 };

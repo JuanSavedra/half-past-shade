@@ -381,5 +381,16 @@ export default {
         'En el vestíbulo, mantén {timeAdvance} hasta que la contraventana de la galería solar se cierre y su puerta se abra, y luego crúzala. En el alojamiento, mantén {timeAdvance} más allá del ocaso hasta que la contraventana de la galería nocturna se cierre y su puerta se abra, y luego crúzala. En el refugio de vigía, mantén {timeAdvance} un poco más, hasta que la sombra de la luna de la torre de vigía cruce el patio hasta la salida.',
       ],
     },
+    'upper-service-rooms': {
+      name: 'Las salas de servicio superiores',
+      chapter: 'CAPÍTULO II · LA CORTE',
+      area: 'Una aguja de reloj, una sábana, una contraventana y un molino dan sombra cada uno a su hora.',
+      canvas:
+        'Una ruta del castillo con cuatro sectores sobre el vacío: un porche techado junto a una torre de reloj cuya aguja gigante flota sobre el rellano del reloj, un alojamiento techado, una terraza de ropa blanca bajo una sábana que se despliega desde la casa de la ropa, una sala del interruptor con un pilar alto junto a un farol encendido, una galería de servicio con una ventana y una abertura con contraventana, un rastrillo, una sala de vigía techada, un patio junto a un molino y una salida cubierta. La cámara sigue a la criatura. La luna es tan mortal como el sol, y el farol encendido también. Adelanta el tiempo hasta que la sombra de la aguja se extienda por el rellano, hasta que la sábana dé sombra a la terraza y, después del ocaso, hasta que la contraventana se cierre y la puerta se abra; apaga el farol detrás del pilar y luego adelanta hasta que un par de aspas quede tendido y dé sombra al patio. Usa WASD o las flechas para moverte, mantén Shift izquierdo para adelantar el tiempo, mantén Shift derecho para retrocederlo y usa la acción de interactuar cerca del farol para encenderlo o apagarlo.',
+      hints: [
+        'Las sombras de la aguja del reloj y de las aspas del molino solo se mueven mientras el tiempo se mueve. Cuando detienes el reloj, se detienen con él.',
+        'Mantén {timeAdvance} en el porche hasta que la sombra de la aguja se extienda por el rellano, en el alojamiento hasta que la sábana dé sombra a la terraza y, en la sala del interruptor, más allá del ocaso hasta que la contraventana se cierre y la puerta se abra. Suelta el tiempo detrás del pilar y pulsa {interact} para apagar el farol; luego, en la sala de vigía, mantén {timeAdvance} hasta que un par de aspas tendido dé sombra al patio.',
+      ],
+    },
   },
 };
