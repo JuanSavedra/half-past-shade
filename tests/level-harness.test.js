@@ -270,6 +270,20 @@ describe('level harness solution replay', () => {
     expect(() => assertReplayDeterministic(yard)).not.toThrow();
   });
 
+  it('continues from a returned session exactly as the whole solution replays', () => {
+    const solution = [{ walkTo: [-2, 0] }, { advanceTo: 9.5 }, { rewindTo: 7.25 }, { walkTo: [8, 0] }];
+    const yard = corridorYard({ solution });
+    const whole = replaySolution(yard);
+    const prefix = replaySolution(yard, { solution: solution.slice(0, 2) });
+    const rest = replaySolution(yard, { solution: solution.slice(2), session: prefix.session });
+    expect(whole.completed).toBe(true);
+    expect(rest.completed).toBe(true);
+    expect(rest.final).toEqual(whole.final);
+    expect(prefix.hourTrace.concat(rest.hourTrace)).toEqual(whole.hourTrace);
+    // The prefix session is never mutated, so it can branch again.
+    expect(replaySolution(yard, { solution: solution.slice(2), session: prefix.session }).final).toEqual(whole.final);
+  });
+
   it('keeps every replayed hour on the fixed-tick grid at 30 and 144 frames per second', () => {
     const yard = corridorYard();
     const solution = [{ advanceTo: 9.5 }, { rewindTo: 6.25 }, { walkTo: [8, 0] }];

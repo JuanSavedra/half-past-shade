@@ -828,9 +828,10 @@ const describeStep = (step) => JSON.stringify(step);
 /**
  * Drives stepSession one fixed step at a time from the level solution (or options.solution).
  * With frameSeconds other than one step, each frame goes through the fixed-step accumulator and one
- * intent is decided per frame, as the real loop does.
+ * intent is decided per frame, as the real loop does. With options.session, the replay continues from a session that
+ * an earlier replay of the same fixture returned (sessions are immutable, so one prefix can branch into many).
  * @param {LevelFixture} fixture
- * @param {{ solution?: SolutionStep[], frameSeconds?: number, maxTicks?: number }} [options]
+ * @param {{ solution?: SolutionStep[], frameSeconds?: number, maxTicks?: number, session?: any }} [options]
  * @returns {ReplayResult}
  */
 export function replaySolution(fixture, options = {}) {
@@ -842,7 +843,7 @@ export function replaySolution(fixture, options = {}) {
   const { world, window } = fixture;
   const fixedMode = frameSeconds === FIXED_STEP_SECONDS;
   const stepDistance = PLAYER.speed * FIXED_STEP_SECONDS;
-  let session = createSession(world);
+  let session = options.session ?? createSession(world);
   let acc = 0;
   let ticks = 0;
   let index = 0;
