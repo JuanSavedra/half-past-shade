@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "awning-terrace",
   "theme": "castle",
-  "camera": { "focus": { "x": -1, "y": -2, "z": 0 }, "verticalSpan": 38, "horizontalSpan": 58 },
+  "camera": {"focus": {"x": -1, "y": 0.7, "z": 0.5}, "verticalSpan": 38, "horizontalSpan": 58},
   "bounds": { "minX": -20, "maxX": 20, "minY": -8, "maxY": 9 },
   "start": { "x": -16, "y": -2.5 },
   "exit": { "x": 13.5, "y": 1.5, "w": 3, "d": 3 },

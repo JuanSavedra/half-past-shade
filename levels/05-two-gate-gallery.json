@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "two-gate-gallery",
   "theme": "castle",
-  "camera": { "focus": { "x": 0, "y": -3.5, "z": 0 }, "verticalSpan": 42, "horizontalSpan": 52 },
+  "camera": {"focus": {"x": 1, "y": 0.7, "z": -3.5}, "verticalSpan": 42, "horizontalSpan": 52},
   "bounds": { "minX": -14, "maxX": 16, "minY": -18, "maxY": 11 },
   "start": { "x": -8, "y": -9 },
   "exit": { "x": 10.5, "y": 5, "w": 3, "d": 3 },

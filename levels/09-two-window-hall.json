@@ -2,15 +2,7 @@
   "schemaVersion": 1,
   "id": "two-window-hall",
   "theme": "castle",
-  "camera": {
-    "focus": {
-      "x": -2,
-      "y": -14,
-      "z": 0
-    },
-    "verticalSpan": 48,
-    "horizontalSpan": 58
-  },
+  "camera": {"focus": {"x": -2, "y": 0.7, "z": -16}, "verticalSpan": 50, "horizontalSpan": 58},
   "bounds": {
     "minX": -22,
     "maxX": 18,
