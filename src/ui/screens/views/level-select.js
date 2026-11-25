@@ -152,6 +152,7 @@ export function mount(root, props, api) {
       h('span', { class: 'castle-map-number', 'aria-hidden': 'true' }, node.number),
       h('span', { class: 'castle-map-node-name', 'aria-hidden': 'true' }, stageCopy(node.id).name),
     );
+    if (node.id === CASTLE_MAP_FINAL_NODE) button.dataset.final = 'true';
     button.style.left = `${node.x}%`;
     button.style.top = `${(node.y / 140) * 100}%`;
     const onClick = () => focus(node.id);

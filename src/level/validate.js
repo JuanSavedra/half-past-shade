@@ -16,8 +16,9 @@ import { collectMarks, mechanismRegistry, prepareMechanisms, validateMechanisms 
  *   schemaVersion  required  1
  *   id             required  kebab-case stage id; also the key of COPY.stages
  *   theme          required  one of LEVEL_THEMES
- *   camera         optional  { focus: {x,y,z}, offset?: {x, y > 0, z}, verticalSpan > 0, horizontalSpan > 0 };
- *                            absent = the default fixed overview
+ *   camera         optional  { mode?: fixed|follow, focus: {x,y,z}, offset?: {x, y > 0, z}, verticalSpan > 0, horizontalSpan > 0 };
+ *                            absent = the default fixed overview; zones?: [{ minX < maxX, minY < maxY, verticalSpan > 0,
+ *                            horizontalSpan > 0, shift?: {x, y} }] reframe a follow camera while the creature is inside
  *   island         optional  { radiusX > 0, radiusY > 0, depth > 0, seed } (decorative)
  *   bounds         required  { minX, maxX, minY, maxY }, each span > 2 * PLAYER.radius
  *   start          required  { x, y }: inside bounds by PLAYER.radius and clear of colliders
@@ -325,7 +326,32 @@ export function validateLevel(level, { kit = KIT, mechanisms = mechanismRegistry
 
   const camera = objectAt('camera', false);
   if (camera) {
-    checkKeys(camera, ['mode', 'focus', 'offset', 'verticalSpan', 'horizontalSpan'], 'camera');
+    checkKeys(camera, ['mode', 'focus', 'offset', 'verticalSpan', 'horizontalSpan', 'zones'], 'camera');
+    if (camera.zones !== undefined) {
+      if (!Array.isArray(camera.zones)) {
+        report('camera.zones', `camera.zones must be an array (got ${describeValue(camera.zones)})`);
+      } else {
+        camera.zones.forEach((zone, index) => {
+          const base = `camera.zones[${index}]`;
+          if (!isPlainObject(zone)) {
+            report(base, `${base} must be an object (got ${describeValue(zone)})`);
+            return;
+          }
+          checkKeys(zone, ['minX', 'maxX', 'minY', 'maxY', 'verticalSpan', 'horizontalSpan', 'shift'], base);
+          const check = checker(zone, base);
+          for (const key of ['minX', 'maxX', 'minY', 'maxY']) check.number(key);
+          check.number('verticalSpan', { gt: 0 });
+          check.number('horizontalSpan', { gt: 0 });
+          point(zone, 'shift', base, ['x', 'y'], true);
+          if (isFiniteNumber(zone.minX) && isFiniteNumber(zone.maxX) && zone.minX >= zone.maxX) {
+            report(join(base, 'maxX'), `${base}: maxX must be greater than minX`);
+          }
+          if (isFiniteNumber(zone.minY) && isFiniteNumber(zone.maxY) && zone.minY >= zone.maxY) {
+            report(join(base, 'maxY'), `${base}: maxY must be greater than minY`);
+          }
+        });
+      }
+    }
     point(camera, 'focus', 'camera', ['x', 'y', 'z']);
     point(camera, 'offset', 'camera', ['x', 'y', 'z'], true);
     if (isPlainObject(camera.offset) && Number.isFinite(camera.offset.y)) {

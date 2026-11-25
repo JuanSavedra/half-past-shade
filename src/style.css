@@ -1299,7 +1299,7 @@ kbd {
   pointer-events: none;
 }
 .castle-map-node:is(:hover:where(html[data-ui-pointer='mouse'] *), [data-ui-focus]) .castle-map-node-name,
-.castle-map-node[data-stage-id='summit'] .castle-map-node-name {
+.castle-map-node[data-final='true'] .castle-map-node-name {
   display: block;
 }
 .castle-map-node[data-align='left'] .castle-map-node-name {
@@ -1320,10 +1320,10 @@ kbd {
   width: 100%;
   height: 100%;
 }
-.castle-map-node[data-stage-id='summit'] .castle-map-number {
+.castle-map-node[data-final='true'] .castle-map-number {
   display: none;
 }
-.castle-map-node[data-stage-id='summit'] .castle-map-node-name {
+.castle-map-node[data-final='true'] .castle-map-node-name {
   top: 50%;
   bottom: auto;
   left: calc(100% + 8px);

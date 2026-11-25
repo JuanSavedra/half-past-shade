@@ -1,22 +1,28 @@
 // Awning view: striped faceted fabric drawn from awningSlab (the same rectangle that casts the analytical shadow),
 // a thin cosmetic roll along the anchor edge, and wooden posts. Nothing hangs below z0, and the roll never shades.
+// The fabric fades while it hides the creature from the camera; the analytical slab alone casts the shadow.
 import * as THREE from 'three';
 import { AWNING_VIEW, CASTLE } from '../../config.js';
 import { AWNING_POST_ROLE, awningSlab, resolveAwning } from '../../mechanisms/awning.js';
+import { createSightline } from '../sightline.js';
 
-export function createAwningView(spec) {
+export function createAwningView(spec, context) {
   const root = new THREE.Group();
   const fabric = new THREE.Group();
   root.add(fabric);
   const box = new THREE.BoxGeometry(1, 1, 1);
   const stripeMaterials = AWNING_VIEW.stripeColors.map(
-    (color) => new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.9 }),
+    (color) => new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.9, transparent: true }),
   );
   const hemMaterial = new THREE.MeshStandardMaterial({
     color: AWNING_VIEW.hemColor,
     flatShading: true,
     roughness: 0.9,
+    transparent: true,
   });
+  const fabricMaterials = [...stripeMaterials, hemMaterial];
+  const sightline = createSightline(context?.level);
+  const slabBox = new THREE.Box3();
   const woodMaterial = new THREE.MeshStandardMaterial({ color: CASTLE.wood, flatShading: true, roughness: 0.85 });
   const rollGeometry = new THREE.CylinderGeometry(AWNING_VIEW.rollDiameter / 2, AWNING_VIEW.rollDiameter / 2, 1, 7);
 
@@ -57,38 +63,24 @@ export function createAwningView(spec) {
   root.add(roll);
 
   let previousState;
+  let slab = null;
 
   return {
     root,
-    update(state) {
-      if (state === previousState) return;
-      previousState = state;
-      const slab = state ? awningSlab(spec, state.extent) : null;
-      fabric.visible = slab !== null;
-      if (!slab) return;
-      const length = alongX ? slab.d : slab.w;
-      const centerY = spec.z0 + thickness / 2;
-      // A darker hem fills the free end of the slab; the stripes fill the rest, so nothing overlaps or leaves z0..z1.
-      const hemDepth = Math.min(AWNING_VIEW.hemDepth, length / 2);
-      const stripeLength = length - hemDepth;
-      const stripeShift = edgeSign * (hemDepth / 2);
-      const hemShift = -edgeSign * (length / 2 - hemDepth / 2);
-      for (const { mesh, offset } of stripes) {
-        if (alongX) {
-          mesh.scale.set(stripeSize, thickness, stripeLength);
-          mesh.position.set(slab.x + offset, centerY, slab.y + stripeShift);
-        } else {
-          mesh.scale.set(stripeLength, thickness, stripeSize);
-          mesh.position.set(slab.x + stripeShift, centerY, slab.y + offset);
+    update(state, _frame, view) {
+      if (state !== previousState) {
+        previousState = state;
+        slab = state ? awningSlab(spec, state.extent) : null;
+        fabric.visible = slab !== null;
+        if (slab) {
+          slabBox.min.set(slab.x - slab.w / 2, spec.z0, slab.y - slab.d / 2);
+          slabBox.max.set(slab.x + slab.w / 2, spec.z1, slab.y + slab.d / 2);
+          layout(slab);
         }
       }
-      if (alongX) {
-        hem.scale.set(slab.w, thickness, hemDepth);
-        hem.position.set(slab.x, centerY, slab.y + hemShift);
-      } else {
-        hem.scale.set(hemDepth, thickness, slab.d);
-        hem.position.set(slab.x + hemShift, centerY, slab.y);
-      }
+      if (!view?.player) return;
+      const target = slab && sightline.hidesPlayer([slabBox], view.player) ? CASTLE.occluderCutawayOpacity : 1;
+      for (const material of fabricMaterials) sightline.fade(material, target, view.deltaSeconds, view.instant);
     },
     dispose() {
       box.dispose();
@@ -97,6 +89,33 @@ export function createAwningView(spec) {
       root.removeFromParent();
     },
   };
+
+  /** @param {{ x: number, y: number, w: number, d: number }} slab */
+  function layout(slab) {
+    const length = alongX ? slab.d : slab.w;
+    const centerY = spec.z0 + thickness / 2;
+    // A darker hem fills the free end of the slab; the stripes fill the rest, so nothing overlaps or leaves z0..z1.
+    const hemDepth = Math.min(AWNING_VIEW.hemDepth, length / 2);
+    const stripeLength = length - hemDepth;
+    const stripeShift = edgeSign * (hemDepth / 2);
+    const hemShift = -edgeSign * (length / 2 - hemDepth / 2);
+    for (const { mesh, offset } of stripes) {
+      if (alongX) {
+        mesh.scale.set(stripeSize, thickness, stripeLength);
+        mesh.position.set(slab.x + offset, centerY, slab.y + stripeShift);
+      } else {
+        mesh.scale.set(stripeLength, thickness, stripeSize);
+        mesh.position.set(slab.x + stripeShift, centerY, slab.y + offset);
+      }
+    }
+    if (alongX) {
+      hem.scale.set(slab.w, thickness, hemDepth);
+      hem.position.set(slab.x, centerY, slab.y + hemShift);
+    } else {
+      hem.scale.set(hemDepth, thickness, slab.d);
+      hem.position.set(slab.x + hemShift, centerY, slab.y);
+    }
+  }
 }
 
 export default { type: 'awning', create: createAwningView };

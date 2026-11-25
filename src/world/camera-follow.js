@@ -16,6 +16,26 @@ export function followTarget(player, bounds, inset) {
   };
 }
 
+/**
+ * Local framing for a follow camera: the first zone that contains the creature's ground position (inclusive edges)
+ * replaces the stage spans and shifts the target; outside every zone the stage spans apply with no shift.
+ * @param {{ x: number, y: number }} player
+ * @param {readonly import('../types.js').CameraZone[] | undefined} zones
+ * @param {{ verticalSpan: number, horizontalSpan: number }} base
+ * @returns {{ verticalSpan: number, horizontalSpan: number, shift: { x: number, y: number } }}
+ */
+export function followFraming(player, zones, base) {
+  const zone = zones?.find(
+    (item) => player.x >= item.minX && player.x <= item.maxX && player.y >= item.minY && player.y <= item.maxY,
+  );
+  if (!zone) return { verticalSpan: base.verticalSpan, horizontalSpan: base.horizontalSpan, shift: { x: 0, y: 0 } };
+  return {
+    verticalSpan: zone.verticalSpan,
+    horizontalSpan: zone.horizontalSpan,
+    shift: { x: zone.shift?.x ?? 0, y: zone.shift?.y ?? 0 },
+  };
+}
+
 /** @param {number} value @param {number} min @param {number} max @param {number} inset */
 function clampAxis(value, min, max, inset) {
   const low = min + inset;
