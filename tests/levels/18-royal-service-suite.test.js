@@ -419,6 +419,20 @@ describe('Stage 18: The Royal Service Suite', () => {
   );
 
   it(
+    'cannot finish the whole stage forward-only with the lamp out for good, while rewinding can',
+    () => {
+      // One search over the whole stage and window, not just per sector, in the all-lamps-off relaxation.
+      const stage = fixture();
+      expect(searchTimeExpanded(stage, { ...SEARCH, lampMask: OFF, forwardOnly: true }).found).toBe(false);
+      const relaxed = searchTimeExpanded(stage, { ...SEARCH, lampMask: OFF });
+      expect(relaxed.found).toBe(true);
+      // The rewinding control does turn the clock back somewhere on its way to the exit.
+      expect(relaxed.path.some((node, index) => index > 0 && node.hour < relaxed.path[index - 1].hour)).toBe(true);
+    },
+    SEARCH_BUDGET_MS,
+  );
+
+  it(
     'cannot finish in daylight only or at night only, even with the lamp out for good',
     () => {
       const { a, b, c, d } = legs(fixture());

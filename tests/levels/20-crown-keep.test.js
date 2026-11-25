@@ -55,8 +55,6 @@ const H_C = 3.35;
 // The hand lines up with the landing at 04:15 and the sails with the mill lane at 03:24.
 const HAND_ALIGNED = 4.25;
 const SAILS_ALIGNED = 3.4;
-// Before sunrise only: dawn detours exist for the sails, observatory shutter, and moon keep ablations (reported).
-const NIGHT = { hourMax: 6 - 1 / 60 };
 const H_D = 7;
 const H_E = 5.55;
 const H_F = 9.35;
@@ -89,32 +87,32 @@ const START = { x: -6.5, y: -2.25 };
 // R1 and R3 are the switch nooks: shielded from their lamps by the pillars and within reach of their posts.
 const R1 = { x: 48.3, y: -1.8 };
 const R2 = { x: 93.5, y: -3 };
-const R3 = { x: 140.3, y: -1.8 };
-const R4 = { x: 184.5, y: -3 };
+const R3 = { x: 144.3, y: -1.8 };
+const R4 = { x: 188.5, y: -3 };
 const R5 = BATTLEMENT_WALK.at(-1);
 const EXIT = COURT_WALK.at(-1);
 // The covered meeting pad's back wall, away from its north doorway.
 const X_INSIDE = { x: EXIT.x, y: EXIT.y + 6.8 };
 const SUMMIT_PORCH = { minX: BATTLEMENT_WALK[2].x, maxX: R5.x + 1.5, minY: R5.y - 1.5, maxY: R5.y + 4.5 };
 const POST_1 = { x: 50.5, y: -1.8 };
-const POST_2 = { x: 142.5, y: -1.8 };
+const POST_2 = { x: 146.5, y: -1.8 };
 // The dark galleries end just west of each gate, where its pushes land.
 const LANDING_A = { x: 39.4, y: -1.5 };
-const LANDING_C = { x: 131.4, y: -1.5 };
+const LANDING_C = { x: 135.4, y: -1.5 };
 // Required checkpoints on each crossing, lit outside their own condition.
 const ON_A = { x: 14, y: -1.5 };
 const IN_BEAM_A = { x: 27, y: -3.2 };
 const IN_POOL_1 = { x: 54, y: 1.25 };
 const ON_B = { x: 68, y: 1.25 };
-const ON_C = { x: 101, y: -2.5 };
-const IN_BEAM_C = { x: 119, y: -3.2 };
-const IN_POOL_2 = { x: 146, y: 1.25 };
-const ON_D = { x: 160, y: 1.25 };
+const ON_C = { x: 102, y: -2.5 };
+const IN_BEAM_C = { x: 123, y: -3.2 };
+const IN_POOL_2 = { x: 150, y: 1.25 };
+const ON_D = { x: 164, y: 1.25 };
 const ON_E = middle(BATTLEMENT_WALK[1], BATTLEMENT_WALK[2]);
 const ON_F = { x: COURT_WALK[2].x, y: 6 };
 // The mill lane runs under the horizontal sails' moon shadow; the last two lanes run along their keeps' shadows.
 const C_FROM = { x: 96, y: -1.5 };
-const C_TO = { x: 104, y: -1.5 };
+const C_TO = { x: 108, y: -1.5 };
 const E_FROM = BATTLEMENT_WALK[1];
 const E_TO = BATTLEMENT_WALK[2];
 const F_FROM = COURT_WALK[1];
@@ -128,9 +126,9 @@ const sector = (leg, bounds) => variantOf(leg, 'sector', { start: leg.level.star
 const SECTORS = {
   a: { minX: -8.5, maxX: 53.5, minY: -10, maxY: 5 },
   b: { minX: 40, maxX: 95.5, minY: -5, maxY: 6.5 },
-  c: { minX: 82.5, maxX: 145, minY: -5, maxY: 6 },
-  d: { minX: 132, maxX: 187.5, minY: -5, maxY: 7 },
-  e: { minX: 174.5, maxX: R5.x + 8, minY: -40, maxY: 5 },
+  c: { minX: 82.5, maxX: 149, minY: -5, maxY: 6 },
+  d: { minX: 136, maxX: 191.5, minY: -5, maxY: 7 },
+  e: { minX: 178.5, maxX: R5.x + 8, minY: -45, maxY: 5 },
   f: { minX: EXIT.x - 12, maxX: R5.x + 8, minY: R5.y - 2.5, maxY: EXIT.y + 9 },
 }
 const legs = (stage) => ({
@@ -204,23 +202,23 @@ const toGateC = walk([
   [93.5, -1.5],
   [C_FROM.x, C_FROM.y],
   [C_TO.x, C_TO.y],
-  [105, -1.5],
+  [109, -1.5],
   [LANDING_C.x, LANDING_C.y],
 ]);
 const toR3 = walk([
   [93.5, -1.5],
   [C_FROM.x, C_FROM.y],
   [C_TO.x, C_TO.y],
-  [105, -1.5],
-  [134, -1.5],
-  [136, -1.5],
+  [109, -1.5],
+  [138, -1.5],
+  [140, -1.5],
   [R3.x, R3.y],
 ]);
 const toR4 = walk([
-  [140.3, 1.25],
+  [144.3, 1.25],
   [IN_POOL_2.x, IN_POOL_2.y],
-  [173.5, 1.25],
-  [176.5, 1.25],
+  [177.5, 1.25],
+  [180.5, 1.25],
   [R4.x, R4.y],
 ]);
 const toR5 = BATTLEMENT_WALK.map(({ x, y }) => ({ walkTo: [x, y] }));
@@ -866,19 +864,43 @@ describe('Stage 20: The Crown Keep', () => {
   });
 
   it(
+    'cannot finish the whole stage forward-only or without any essential shadow caster, even rewinding, lamps out',
+    () => {
+      // Whole-stage, whole-window searches in the all-lamps-off relaxation, beside the per-sector ones.
+      const stage = fixture();
+      const whole = (variant, options = {}) => searchTimeExpanded(variant, { ...SEARCH, lampMask: OFF, ...options }).found;
+      expect(whole(stage, { forwardOnly: true })).toBe(false);
+      expect(whole(stage)).toBe(true);
+      for (const [name, variant] of [
+        ['hand', withoutMechanisms(stage, 'no-hand', [HAND])],
+        ['drying fabric', withoutMechanisms(stage, 'no-drying-fabric', [AWNING_B])],
+        ['sails', withoutSails(stage)],
+        ['roof-walk fabric', withoutMechanisms(stage, 'no-roof-walk-fabric', [AWNING_D])],
+        ['moon keep', withoutKeepShade(stage, [K1])],
+        ['sun keep', withoutKeepShade(stage, [K2])],
+        ['chamber shutter', withoutMechanisms(stage, 'chamber-open', [SHUTTER_A])],
+        ['observatory shutter', withoutMechanisms(stage, 'observatory-open', [SHUTTER_C])],
+      ]) {
+        expect(whole(variant), name).toBe(false);
+      }
+    },
+    SEARCH_BUDGET_MS,
+  );
+
+  it(
     'needs the hand slab, both fabrics, the sails, and both keep shadows: removing each closes its leg and the route',
     () => {
       const stage = fixture();
-      for (const [variant, key, target, from, steps, mask, window = {}] of [
+      for (const [variant, key, target, from, steps, mask] of [
         [withoutMechanisms(stage, 'no-hand', [HAND]), 'a', H_A, START, toR1, ALL],
         [withoutMechanisms(stage, 'no-drying-fabric', [AWNING_B]), 'b', H_B, R1, toR2, L2_ONLY],
-        [withoutSails(stage), 'c', H_C, R2, toR3, ALL, NIGHT],
+        [withoutSails(stage), 'c', H_C, R2, toR3, ALL],
         [withoutMechanisms(stage, 'no-roof-walk-fabric', [AWNING_D]), 'd', H_D, R3, toR4, L1_ONLY],
-        [withoutKeepShade(stage, [K1]), 'e', H_E, R4, toR5, ALL, NIGHT],
+        [withoutKeepShade(stage, [K1]), 'e', H_E, R4, toR5, ALL],
         [withoutKeepShade(stage, [K2]), 'f', H_F, R5, toExit, ALL],
       ]) {
         const leg = legs(variant)[key];
-        expect(searchTimeExpanded(leg, { ...SEARCH, ...window, lampMask: OFF }).found, key).toBe(false);
+        expect(searchTimeExpanded(leg, { ...SEARCH, lampMask: OFF }).found, key).toBe(false);
         expect(routeOpen(legs(stage)[key], target, mask), `${key} control`).toBe(true);
         // Support colliders stay: the clock tower, the facades, the mill mast, and the keep footprints.
         expect(sampleWorld(leg, target).colliders.length, key).toBe(sampleWorld(legs(stage)[key], target).colliders.length);
@@ -931,11 +953,11 @@ describe('Stage 20: The Crown Keep', () => {
   });
 
   it.each([
-    ['chamber', 'a', SHUTTER_A, GATE_A, WINDOW_A, IN_BEAM_A, H_A, START, toR1, ALL, {}],
-    ['observatory', 'c', SHUTTER_C, GATE_C, WINDOW_C, IN_BEAM_C, H_C, R2, toR3, ALL, NIGHT],
+    ['chamber', 'a', SHUTTER_A, GATE_A, WINDOW_A, IN_BEAM_A, H_A, START, toR1, ALL],
+    ['observatory', 'c', SHUTTER_C, GATE_C, WINDOW_C, IN_BEAM_C, H_C, R2, toR3, ALL],
   ])(
     'needs the %s shutter: forced open, its beam blocks the leg through the whole gate opening and the search',
-    (_name, key, shutterId, gateId, windowId, beam, target, from, steps, mask, window) => {
+    (_name, key, shutterId, gateId, windowId, beam, target, from, steps, mask) => {
       const stage = fixture();
       const gate = spec(stage, gateId);
       const forced = legs(withoutMechanisms(stage, 'forced', [shutterId, gateId]))[key];
@@ -943,7 +965,7 @@ describe('Stage 20: The Crown Keep', () => {
         expect(routeOpen(forced, hour, OFF), `${hour}`).toBe(false);
       }
       const open = withoutMechanisms(stage, 'open', [shutterId]);
-      expect(searchTimeExpanded(legs(open)[key], { ...SEARCH, ...window, lampMask: OFF }).found).toBe(false);
+      expect(searchTimeExpanded(legs(open)[key], { ...SEARCH, lampMask: OFF }).found).toBe(false);
       const lampOff = variantOf(open, 'from', { start: from, lamps: lampsOff(stage, [L1, L2]) });
       expect(replaySolution(lampOff, { solution: [{ advanceTo: target }, ...steps] }).died).toBe(true);
       // The beam is lit while the shutter is open; an opaque wall instead opens the leg as soon as the gate opens.
@@ -1012,12 +1034,12 @@ describe('Stage 20: The Crown Keep', () => {
     [
       'observatory',
       'advancing',
-      [...toShelter2, { rewindTo: H_C }, ...toGateC, { walkTo: [132.25, -1.5] }, { advanceTo: 4, expectPush: true }],
+      [...toShelter2, { rewindTo: H_C }, ...toGateC, { walkTo: [136.25, -1.5] }, { advanceTo: 4, expectPush: true }],
     ],
     [
       'observatory',
       'rewinding',
-      [...toShelter2, { rewindTo: H_C }, ...toGateC, { walkTo: [132.25, -1.5] }, { rewindTo: 2.92, expectPush: true }],
+      [...toShelter2, { rewindTo: H_C }, ...toGateC, { walkTo: [136.25, -1.5] }, { rewindTo: 2.92, expectPush: true }],
     ],
   ])('pushes once to the sheltered landing when the %s gate closes on the creature %s', (_gate, _name, solution) => {
     const result = replayCanonical(solution);
@@ -1057,14 +1079,14 @@ describe('Stage 20: The Crown Keep', () => {
     ['drying terrace', 'x', [54, 81], [-2, 4], H_B, L2_ONLY],
     ['drying lodge west doorway', 'x', [80, 85], [-0.75, 4], H_B, L2_ONLY],
     ['drying lodge east doorway', 'x', [93, 97], [-3.8, 0.8], H_C, ALL],
-    ['mill lane', 'x', [96, 104], [-4, 1], H_C, ALL],
-    ['mill lane to observatory junction', 'x', [103, 106], [-3.5, 0.5], H_C, ALL],
-    ['lunar observatory gallery', 'x', [105, 131], [-3.3, 0.3], H_C, ALL],
-    ['second gate doorway', 'x', [130, 135], [-3.7, 0.7], H_C, ALL],
-    ['observatory switch room to roof walk door', 'x', [141, 148], [-0.5, 4.5], H_D, L1_ONLY],
-    ['roof walk', 'x', [146, 173], [-2, 4], H_D, L1_ONLY],
-    ['dawn lodge west doorway', 'x', [172, 177], [-0.75, 4], H_D, L1_ONLY],
-    ['dawn lodge east doorway', 'x', [185, 190], [-4, 0.5], H_E, ALL],
+    ['mill lane', 'x', [96, 108], [-4, 1], H_C, ALL],
+    ['mill lane to observatory junction', 'x', [107, 110], [-3.5, 0.5], H_C, ALL],
+    ['lunar observatory gallery', 'x', [109, 135], [-3.3, 0.3], H_C, ALL],
+    ['second gate doorway', 'x', [134, 139], [-3.7, 0.7], H_C, ALL],
+    ['observatory switch room to roof walk door', 'x', [145, 152], [-0.5, 4.5], H_D, L1_ONLY],
+    ['roof walk', 'x', [150, 177], [-2, 4], H_D, L1_ONLY],
+    ['dawn lodge west doorway', 'x', [176, 181], [-0.75, 4], H_D, L1_ONLY],
+    ['dawn lodge east doorway', 'x', [189, 194], [-4, 0.5], H_E, ALL],
     ['summit porch south doorway', 'y', [F_FROM.y - 3.5, F_FROM.y + 0.5], [F_FROM.x - 2.25, F_FROM.x + 2.25], H_F, ALL],
     ['meeting pad north doorway', 'y', [F_TO.y - 1.5, F_TO.y + 2.5], [F_TO.x - 3.25, F_TO.x + 3.25], H_F, ALL],
   ])('keeps the %s 3 units wide, shaded, and clear at the target and its margins', (_name, axis, span, across, h, mask) => {
@@ -1073,12 +1095,12 @@ describe('Stage 20: The Crown Keep', () => {
     }
   });
 
-  it('keeps the summit porch west door clear for the whole footprint and shaded through the E target margins', () => {
-    // A shelter door may be narrower than the open corridor; its real footprint clearance and shaded approach hold.
+  it('keeps the summit porch west door 3 units wide, clear, and shaded through the E target margins', () => {
+    // The door is only as wide as its 3-unit clear band: the jambs leave the creature's whole footprint free.
     for (const at of [H_E - 0.25, H_E, H_E + 0.25]) {
       const sample = sampleWorld(fixture(), at, ALL);
       const width = crossingWidth(sample, 'x', [E_TO.x - 2, E_TO.x + 4], [E_TO.y - 2.2, E_TO.y + 2.2]);
-      expect(width, `${at}`).toBeGreaterThanOrEqual(2.5);
+      expect(width, `${at}`).toBeGreaterThanOrEqual(3);
     }
   });
 

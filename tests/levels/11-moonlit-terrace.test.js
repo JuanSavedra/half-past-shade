@@ -55,6 +55,29 @@ const toExit = walk([
 ]);
 const solutionAt = (hour) => [{ advanceTo: hour }, ...toQ1, ...toQ2, ...toExit];
 const withoutTowers = (stage, ids) => withoutPieces(stage, `without-${ids.join('-')}`, ids);
+// The north walls of the porch and both landings run 2.5 past their east faces over the next lane head, and each
+// stub casts a narrow edge strip of shade down that lane: it shades the doorstep between the shelter door and the
+// tower shadow. One checkpoint per strip, shaded at the target.
+const STUBS = [
+  ['porch-north', -5.5, { x: -4.5, y: 3 }],
+  ['landing-1-north', 9.5, { x: 10.5, y: 28 }],
+  ['landing-2-north', 24.5, { x: 25.5, y: 58 }],
+];
+// A wall with its stub turned into a shadowless collider of the same footprint: no strip, same collision.
+function withoutStubShade(stage, wallId) {
+  return variantOf(stage, `no-${wallId}-stub-shade`, {
+    structures: stage.level.structures.flatMap((item) => {
+      const stub = STUBS.find(([id]) => id === item.id && id === wallId);
+      if (!stub) return [item];
+      const [, edge] = stub;
+      const [x0, x1] = [item.x - item.w / 2, item.x + item.w / 2];
+      return [
+        { ...item, x: (x0 + edge) / 2, w: edge - x0 },
+        { id: `${item.id}-stub`, type: 'chasm', x: (edge + x1) / 2, y: item.y, w: x1 - edge, d: item.d },
+      ];
+    }),
+  });
+}
 const isOn = (band, hour) => band.some((value) => Math.abs(value - hour) < 1e-6);
 
 function walkingPoints(level) {
@@ -193,6 +216,27 @@ describe('Stage 11: The Moonlit Terrace', () => {
         expect(searchTimeExpanded(leg, SEARCH).found, TOWERS[index]).toBe(false);
         expect(searchTimeExpanded(legs(stage)[key], SEARCH).found, `${key} control`).toBe(true);
       }
+    },
+    SEARCH_BUDGET_MS,
+  );
+
+  it.each(STUBS.map(([id, , point], index) => [id, ['a', 'b', 'c'][index], TOWERS[index], point]))(
+    'needs the %s stub only at its doorstep: without its shade leg %s has no band, and its strip never replaces %s',
+    (id, key, tower, point) => {
+      const stage = fixture();
+      // The stub's strip is real shade at the target, cast by the stub alone.
+      const bare = withoutStubShade(stage, id);
+      expect(sampleWorld(stage, H_N).isSafe(point)).toBe(true);
+      expect(sampleWorld(bare, H_N).isSafe(point)).toBe(false);
+      expect(sampleWorld(bare, H_N).colliders.length).toBe(sampleWorld(stage, H_N).colliders.length + 1);
+      // Without that shade the doorstep between the shelter door and the tower shadow is lit at the frozen target
+      // clock: the leg has no static band, while the other legs keep theirs.
+      expect(openHours(legs(bare)[key], 0.1)).toEqual([]);
+      for (const other of ['a', 'b', 'c'].filter((name) => name !== key)) {
+        expect(openHours(legs(bare)[other], 0.1), other).toEqual(openHours(legs(stage)[other], 0.1));
+      }
+      // With the strip and without the tower, no route exists at any hour, even rewinding: the strip is no bypass.
+      expect(searchTimeExpanded(legs(withoutTowers(stage, [tower]))[key], SEARCH).found).toBe(false);
     },
     SEARCH_BUDGET_MS,
   );
