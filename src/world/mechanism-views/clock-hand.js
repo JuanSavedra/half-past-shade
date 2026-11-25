@@ -24,6 +24,24 @@ export function createClockHandView(spec, context = {}) {
   root.add(slab);
 
   const tower = (context.level?.structures ?? []).find((s) => s.id === spec.towerId && s.type === 'tower');
+  // A gilded spindle rises from the spire apex to the hand's underside and a boss caps the pivot, so the hand visibly
+  // turns on its tower however far above the apex it floats. Cosmetic: thin enough that no analytical part is needed.
+  const spindleGeometries = [];
+  if (tower) {
+    const apex = tower.h + tower.roofHeight;
+    const pieces = [
+      [V.spindleRadius, apex, spec.z0],
+      [V.bossRadius, spec.z1, spec.z1 + V.bossHeight],
+    ];
+    for (const [radius, z0, z1] of pieces) {
+      if (!(z1 > z0)) continue;
+      const geometry = new THREE.CylinderGeometry(radius, radius, z1 - z0, 8);
+      spindleGeometries.push(geometry);
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(spec.pivot.x, (z0 + z1) / 2, spec.pivot.y);
+      root.add(mesh);
+    }
+  }
   let minute;
   let minuteGeometry;
   if (spec.cosmeticMinuteHand === true && tower) {
@@ -65,6 +83,7 @@ export function createClockHandView(spec, context = {}) {
     dispose() {
       geometry.dispose();
       minuteGeometry?.dispose();
+      for (const geometry of spindleGeometries) geometry.dispose();
       material.dispose();
       root.removeFromParent();
     },

@@ -7,6 +7,7 @@ import { createPartFrame } from './part-frame.js';
 import { createSightline } from './sightline.js';
 import { drawMurals } from './mural-view.js';
 import { drawGardens } from './garden-view.js';
+import { drawLanternMount, lanternMount } from './lantern-mount.js';
 
 function wedgeGeometry(vertices) {
   const geometry = new THREE.BufferGeometry();
@@ -181,7 +182,9 @@ export function createCastleModels(layout) {
     kit.box(x, z - scale * 0.15, y + 0.13, scale * 0.2, scale * 0.4, 0.03, C.cloth);
   }
 
-  for (const { x, y, z } of layout.level.lanterns) {
+  for (const lantern of layout.level.lanterns) {
+    const { x, y, z } = lantern;
+    drawLanternMount(kit, lantern, lanternMount(lantern, layout.parts));
     kit.box(x, z, y, 0.8, 0.16, 0.8, C.metal);
     kit.box(x, z + 0.51, y, 0.56, 0.85, 0.56, C.lantern, 'glow');
     for (const dx of [-0.3, 0.3])

@@ -241,12 +241,13 @@
     {
       "id": "guard-gatehouse-north",
       "type": "block",
-      "x": 30.0,
+      "x": 30.25,
       "y": -3.75,
-      "w": 20,
+      "w": 19.5,
       "d": 0.5,
       "h": 2.6
     },
+    { "id": "guard-gatehouse-north-step", "type": "block", "x": 20.25, "y": -3.75, "w": 0.5, "d": 0.5, "h": 1.85 },
     {
       "id": "guard-gatehouse-south-1",
       "type": "block",
@@ -274,17 +275,18 @@
       "y": -3.0,
       "w": 0.5,
       "d": 1.0,
-      "h": 2.6
+      "h": 1.85
     },
     {
       "id": "guard-gatehouse-west-2",
       "type": "block",
       "x": 20.25,
-      "y": 3.25,
+      "y": 4,
       "w": 0.5,
-      "d": 4.5,
+      "d": 3,
       "h": 2.6
     },
+    { "id": "guard-gatehouse-west-2-step", "type": "block", "x": 20.25, "y": 1.75, "w": 0.5, "d": 1.5, "h": 1.85 },
     {
       "id": "guard-gatehouse-east",
       "type": "block",
@@ -920,8 +922,8 @@
       "flowers": true
     },
     {
-      "x": 88.5,
-      "y": 12.75,
+      "x": 89.35,
+      "y": 11.9,
       "radius": 1.1,
       "seed": 52,
       "flowers": true
@@ -958,27 +960,27 @@
     {
       "x": -9,
       "y": -1,
-      "z": 2
+      "z": 0.8
     },
     {
       "x": 39,
       "y": -3,
-      "z": 2
+      "z": 0.8
     },
     {
       "x": 50,
       "y": 25,
-      "z": 2
+      "z": 0.8
     },
     {
       "x": 90,
       "y": 22.5,
-      "z": 2
+      "z": 0.8
     },
     {
       "x": 94,
       "y": 58,
-      "z": 2
+      "z": 0.8
     }
   ],
   "ivy": [

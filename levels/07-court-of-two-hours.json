@@ -23,11 +23,12 @@
     { "id": "entry-west", "type": "wall", "x": -13.25, "y": -13.75, "w": 0.5, "d": 5.5, "h": 4 },
     { "id": "crossing-west", "type": "wall", "x": -13.25, "y": -5.4, "w": 0.5, "d": 11.3, "h": 0.8 },
     { "id": "lodge-west", "type": "wall", "x": -13.25, "y": 4.25, "w": 0.5, "d": 8.5, "h": 5 },
-    { "id": "entry-east", "type": "wall", "x": -6.75, "y": -13.5, "w": 0.5, "d": 5.5, "h": 4 },
+    { "id": "entry-east", "type": "wall", "x": -6.75, "y": -13.625, "w": 0.5, "d": 5.25, "h": 4 },
     { "id": "entry-north", "type": "wall", "x": -10, "y": -16.25, "w": 7, "d": 0.5, "h": 4 },
     { "id": "entry-roof", "type": "roof", "cutaway": true, "x": -10, "y": -13.5, "w": 7, "d": 5.5, "z0": 3.7, "z1": 4 },
     { "id": "curb-east", "type": "wall", "x": -6.75, "y": -8, "w": 0.5, "d": 5.5, "h": 0.5 },
-    { "id": "low-wall", "type": "wall", "x": -6.75, "y": -2.6, "w": 0.5, "d": 5.2, "h": 4.2 },
+    { "id": "low-wall", "type": "wall", "x": -6.75, "y": -2.5, "w": 0.5, "d": 5, "h": 4.2 },
+    { "id": "low-wall-step", "type": "block", "x": -6.75, "y": -5.1, "w": 0.5, "d": 0.2, "h": 3.25 },
     { "id": "t1-facade", "type": "wall", "x": 0, "y": -8, "w": 0.5, "d": 8, "h": 3.5 },
     { "id": "g1-wall-west", "type": "wall", "x": -11.75, "y": 0, "w": 2.5, "d": 0.5, "h": 5 },
     { "id": "g1-wall-east", "type": "wall", "x": -7, "y": 0, "w": 1, "d": 0.5, "h": 5 },
@@ -39,16 +40,16 @@
     { "id": "curb-north", "type": "wall", "x": 7.75, "y": 2.25, "w": 6.5, "d": 0.5, "h": 0.5 },
     { "id": "curb-south", "type": "wall", "x": 3.25, "y": 7.75, "w": 15.5, "d": 0.5, "h": 0.5 },
     { "id": "t2-facade", "type": "wall", "x": 7.5, "y": -0.25, "w": 9.5, "d": 0.5, "h": 4.8 },
-    { "id": "g2-wall-north", "type": "wall", "x": 11, "y": 3, "w": 0.5, "d": 1, "h": 4.8 },
+    { "id": "g2-wall-north", "type": "block", "x": 11, "y": 3, "w": 0.5, "d": 1, "h": 4.45 },
     { "id": "g2-wall-south", "type": "wall", "x": 11, "y": 7, "w": 0.5, "d": 1, "h": 4.8 },
-    { "id": "exit-north", "type": "wall", "x": 13.75, "y": 2.25, "w": 5.5, "d": 0.5, "h": 4.6 },
-    { "id": "exit-south", "type": "wall", "cutaway": true, "x": 13.75, "y": 7.75, "w": 5.5, "d": 0.5, "h": 4.6 },
+    { "id": "exit-north", "type": "wall", "x": 14.25, "y": 2.25, "w": 4.5, "d": 0.5, "h": 4.6 },
+    { "id": "exit-south", "type": "wall", "cutaway": true, "x": 14.25, "y": 7.75, "w": 4.5, "d": 0.5, "h": 4.6 },
     { "id": "exit-east", "type": "wall", "x": 16.25, "y": 5, "w": 0.5, "d": 6, "h": 4.6 },
-    { "id": "exit-roof", "type": "roof", "cutaway": true, "x": 13.75, "y": 5, "w": 5.5, "d": 6, "z0": 4.3, "z1": 4.6 },
+    { "id": "exit-roof", "type": "roof", "cutaway": true, "x": 14.25, "y": 5, "w": 4.5, "d": 6, "z0": 4.3, "z1": 4.6 },
     { "id": "guard-bench", "type": "block", "x": -12.5, "y": 3, "w": 0.7, "d": 2.4, "h": 0.5 }
   ],
   "mechanisms": [
-    { "id": "first-awning", "type": "awning", "x": -4.15, "y": -8, "w": 7.9, "d": 6, "z0": 3.4, "z1": 3.5, "anchor": "east", "openFrom": 14, "openTo": 15.95, "transitionHours": 0.25, "posts": "none" },
+    { "id": "first-awning", "type": "awning", "x": -4.175, "y": -8, "w": 7.85, "d": 6, "z0": 3.4, "z1": 3.5, "anchor": "east", "openFrom": 14, "openTo": 15.95, "transitionHours": 0.25, "posts": "none" },
     { "id": "second-awning", "type": "awning", "x": 7.5, "y": 2.4, "w": 9, "d": 4.8, "z0": 4.6, "z1": 4.75, "anchor": "north", "openFrom": 8.5, "openTo": 12.5, "transitionHours": 0.5, "posts": "none" },
     { "id": "first-gate", "type": "gate", "x": -9, "y": 0, "w": 3, "d": 0.3, "h": 4.6, "openFrom": 10, "openTo": 15.6, "pushTo": "-y" },
     { "id": "second-gate", "type": "gate", "x": 11, "y": 5, "w": 0.3, "d": 3, "h": 4.6, "openFrom": 10.25, "openTo": 12.75, "pushTo": "-x" }
@@ -61,7 +62,7 @@
     { "x": 15.5, "y": 0, "w": 5, "d": 2, "seed": 62, "flowers": true },
     { "x": -5, "y": -2.5, "w": 2, "d": 3, "seed": 69, "flowers": true },
     { "x": -5, "y": -12, "radius": 1, "seed": 48, "flowers": true },
-    { "x": 2, "y": 0, "radius": 1, "seed": 36, "flowers": true }
+    { "x": 1.7, "y": 0, "radius": 1, "seed": 36, "flowers": true }
   ],
   "banners": [
     { "x": -10, "y": -15.96, "z": 2.75, "w": 1.1, "h": 1.5 },

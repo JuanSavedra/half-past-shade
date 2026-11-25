@@ -49,6 +49,9 @@ export const CLOCK_HAND_VIEW = {
   minuteHandWidth: 0.18,
   minuteHandThickness: 0.04,
   minuteHandGap: 0.02, // below the hour hand's underside
+  spindleRadius: 0.16, // cosmetic gilded spindle from the spire apex up to the hand's underside
+  bossRadius: 0.42, // cosmetic cap on top of the hand at its pivot
+  bossHeight: 0.14,
 };
 
 // Rotors: clock-driven parts that turn continuously with the unwrapped stage hour (the windmill).

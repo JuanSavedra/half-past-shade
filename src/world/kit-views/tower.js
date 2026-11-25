@@ -36,14 +36,17 @@ export function build(s, ctx) {
     kit.place('cone', C.gold, [s.x, s.h + s.roofHeight + 0.4, s.y], [0.13, 0.9, 0.13], [0, 0, 0], key);
     kit.place('leaf', C.gold, [s.x, s.h + s.roofHeight + 0.83, s.y], [0.16, 0.25, 0.16], [0, 0, 0], key);
   }
-  for (const angle of [0.7, 1.6]) {
+  // Two lit windows sit on the masonry at 3.2; a tower too short to hold the 1.6-high frame below its spire (such as
+  // a small clock tower) gets none, so no window floats above it or runs into its spire.
+  const windowZ = 3.2;
+  for (const angle of s.h >= windowZ + 1 ? [0.7, 1.6] : []) {
     const x = s.x + Math.cos(angle) * (s.radius + 0.08);
     const y = s.y + Math.sin(angle) * (s.radius + 0.08);
-    kit.place('box', C.metal, [x, 3.2, y], [0.95, 1.6, 0.16], [0, Math.PI / 2 - angle, 0], key);
+    kit.place('box', C.metal, [x, windowZ, y], [0.95, 1.6, 0.16], [0, Math.PI / 2 - angle, 0], key);
     kit.place(
       'box',
       C.lantern,
-      [x + Math.cos(angle) * 0.05, 3.2, y + Math.sin(angle) * 0.05],
+      [x + Math.cos(angle) * 0.05, windowZ, y + Math.sin(angle) * 0.05],
       [0.65, 1.25, 0.17],
       [0, Math.PI / 2 - angle, 0],
       ctx.occluderKey(s.id, true),
@@ -51,7 +54,7 @@ export function build(s, ctx) {
     kit.place(
       'box',
       C.stone[3],
-      [x + Math.cos(angle) * 0.15, 3.2, y + Math.sin(angle) * 0.15],
+      [x + Math.cos(angle) * 0.15, windowZ, y + Math.sin(angle) * 0.15],
       [0.11, 1.4, 0.16],
       [0, Math.PI / 2 - angle, 0],
       key,
