@@ -212,18 +212,14 @@ export const SCREENS_COPY = {
           'The little shadow reaches the delighted friendly sun on the summit, with the tall castle rising behind them.',
       },
       page2: {
-        text: 'A hug in full sunshine, and the shadow is still all there. Every last little piece, accounted for.',
-        image: 'Hugging the sun, the shadow glances down in relief at all of its pieces, still whole.',
-      },
-      page3: {
-        text: 'One step into the sunlight becomes another, and then a perfectly ordinary walk.',
+        text: 'A hug in full sunshine, and the shadow is still all there. Every last little piece, accounted for. One step into the sunlight becomes another, and then a perfectly ordinary walk.',
         image: 'The shadow tests the sunlight with one foot, then strolls along with exaggerated calm.',
       },
-      page4: {
+      page3: {
         text: 'The old legend was right. And the sun found a friend too.',
         image: 'A simple echo of the cave drawing, now showing the two new friends side by side.',
       },
-      page5: {
+      page4: {
         text: "Their next walk doesn't need a roof anymore.",
         image: 'The pair faces a small sunny path while a portable shelter sits unused nearby, just in case.',
       },

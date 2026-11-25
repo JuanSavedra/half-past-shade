@@ -61,6 +61,36 @@ const loaded = (stageId) => [
 ];
 
 describe('official ending: campaign mapping', () => {
+  it('lets the four illustrated ending pages go backward without saving or starting the immunity lap', () => {
+    expect(PAGES).toBe(4);
+    const save = apply(cleared(), 'markReunionSeen');
+    let state = {
+      ...createFlowState(),
+      screen: 'storyPages',
+      storySet: 'ending',
+      storyPage: PAGES - 1,
+      stageId: FINAL,
+    };
+    for (let page = PAGES - 2; page >= 0; page--) {
+      const result = reduce(state, { type: 'previousPage' }, context(save));
+      expect(result.state).toMatchObject({ screen: 'storyPages', storySet: 'ending', storyPage: page });
+      expect(result.effects).toEqual([]);
+      expect(isSimulationRunning(result.state)).toBe(false);
+      state = result.state;
+    }
+    expect(reduce(state, { type: 'previousPage' }, context(save)).state).toBe(state);
+    expect(endingResumeOf(getActiveProfile(save))).toBe('pages');
+    const almost = play(state, save, confirms(PAGES - 1));
+    expect(getFlag(getActiveProfile(almost.save), PROFILE_FLAGS.finalPagesSeen)).toBe(false);
+    const last = play(almost.state, almost.save, confirms(1));
+    expect(types(last.effects)).toEqual(['markFinalPagesSeen', 'persistSave']);
+    expect(last.state.cover.to.kind).toBe('lap');
+    expect(reduce(last.state, { type: 'previousPage' }, context(last.save)).state).toBe(last.state);
+    const lap = play(last.state, last.save, COVERED);
+    expect(lap.state.screen).toBe('immunityLap');
+    expect(types(lap.effects)).toContain('beginImmunityLap');
+  });
+
   it('maps crown-keep as the only final stage, last in the campaign order, and the only one with ending data', () => {
     expect(FINAL).toBe('crown-keep');
     expect(ORDER.at(-1)).toBe(FINAL);

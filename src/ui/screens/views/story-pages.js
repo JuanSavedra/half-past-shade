@@ -11,11 +11,16 @@ import chapterPage2 from '../../../assets/story/chapter-interlude/page-02.png';
 import chapterPage3 from '../../../assets/story/chapter-interlude/page-03.png';
 import chapterPage4 from '../../../assets/story/chapter-interlude/page-04.png';
 import chapterPage5 from '../../../assets/story/chapter-interlude/page-05.png';
+import endingPage1 from '../../../assets/story/ending/page-01.png';
+import endingPage2 from '../../../assets/story/ending/page-02.png';
+import endingPage3 from '../../../assets/story/ending/page-03.png';
+import endingPage4 from '../../../assets/story/ending/page-04.png';
 
 const OPENING_IMAGES = Object.freeze([openingPage1, openingPage2, openingPage3, openingPage4, openingPage5]);
 const STORY_IMAGES = Object.freeze({
   opening: OPENING_IMAGES,
   chapterInterlude: Object.freeze([chapterPage1, chapterPage2, chapterPage3, chapterPage4, chapterPage5]),
+  ending: Object.freeze([endingPage1, endingPage2, endingPage3, endingPage4]),
 });
 
 function createStoryArrow() {
@@ -28,8 +33,7 @@ export const screens = ['storyPages'];
 export const presentation = { hud: 'hidden' };
 
 /**
- * Illustrated story pages selected by storySet. The opening and Chapter 1 interlude use supplied art;
- * the ending retains its placeholders.
+ * Illustrated story pages selected by storySet. Every set uses the user's supplied art and cinematic presentation.
  */
 export function mount(root, props, api) {
   let copy = props.copy.story;
