@@ -53,12 +53,17 @@ import { collectMarks, mechanismRegistry, prepareMechanisms, validateMechanisms 
  *   banners        optional  [{ x, y, z, w > 0, h > 0 }] (decorative)
  *   lanterns       optional  [{ x, y, z }] (decorative; not gameplay lights)
  *   ivy            optional  [{ x, y, z, length > 0 }] (decorative)
+ *   murals         optional  [{ x, y, z, w > 0, h > 0, motif: one of MURAL_MOTIFS }] (decorative): a flat painting
+ *                            in the vertical x-z plane facing +y, centered at (x, y) and height z, with z >= h / 2;
+ *                            never compiled into parts, colliders, covers, or voids
  *
  * Structures, trees, rocks, bushes, lamps and mechanisms share one id space. Every number must be finite.
  */
 
 export const LEVEL_SCHEMA_VERSION = 1;
 export const LEVEL_THEMES = Object.freeze(['meadow', 'forest', 'castle']);
+/** Drawings a level may paint on a wall; each is modeled in code by src/world/mural-view.js. */
+export const MURAL_MOTIFS = Object.freeze(['shadow-and-sun']);
 
 const TOP_LEVEL_KEYS = Object.freeze([
   'schemaVersion',
@@ -86,6 +91,7 @@ const TOP_LEVEL_KEYS = Object.freeze([
   'banners',
   'lanterns',
   'ivy',
+  'murals',
 ]);
 const STRUCTURE_COMMON_KEYS = Object.freeze([
   'id',
@@ -578,6 +584,18 @@ export function validateLevel(level, { kit = KIT, mechanisms = mechanismRegistry
     const check = checker(ivy, itemPath);
     for (const key of ['x', 'y', 'z']) check.number(key);
     check.number('length', { gt: 0 });
+  });
+
+  listAt('murals', false, (mural, itemPath) => {
+    checkKeys(mural, ['x', 'y', 'z', 'w', 'h', 'motif'], itemPath);
+    const check = checker(mural, itemPath);
+    for (const key of ['x', 'y', 'z']) check.number(key);
+    check.number('w', { gt: 0 });
+    check.number('h', { gt: 0 });
+    check.oneOf('motif', MURAL_MOTIFS);
+    if (isFiniteNumber(mural.z) && isFiniteNumber(mural.h) && mural.h > 0 && mural.z < mural.h / 2) {
+      check.fail('z', `z must be at least h / 2 so the mural stays above the ground (got ${mural.z})`);
+    }
   });
 
   for (const ref of refs) {

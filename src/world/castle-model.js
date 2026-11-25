@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { CASTLE as C, CUTAWAY, PLAYER } from '../config.js';
+import { CASTLE as C, CUTAWAY, GARDEN_VIEW as G, PLAYER } from '../config.js';
 import { createCastleKit, variation } from './castle-kit.js';
 import { createKitDecor } from './kit-decor.js';
 import { getKitView } from './kit-views/index.js';
 import { createPartFrame } from './part-frame.js';
 import { createSightline } from './sightline.js';
+import { drawMurals } from './mural-view.js';
 
 function wedgeGeometry(vertices) {
   const geometry = new THREE.BufferGeometry();
@@ -152,6 +153,38 @@ export function createCastleModels(layout) {
     const view = getKitView(s.type)?.build(s, ctx);
     if (view) views.push(view);
   }
+
+  // Garden beds on castle paving: a soil patch with a shrub ring and flowers. The forest model draws its own.
+  if (layout.level.theme === 'castle')
+    for (const garden of layout.level.gardens ?? []) {
+      const { x, y, radius, seed } = garden;
+      for (let index = 0; index < 3; index++) {
+        const angle = seed + index * 2.1;
+        const offset = index === 0 ? 0 : radius * 0.35;
+        kit.box(
+          x + Math.cos(angle) * offset,
+          0.02,
+          y + Math.sin(angle) * offset,
+          radius * (index === 0 ? 1.7 : 1.1),
+          0.06,
+          radius * (index === 0 ? 1.4 : 1),
+          G.soil[index % G.soil.length],
+        );
+      }
+      for (let index = 0; index < 7; index++) {
+        const angle = (index / 7) * Math.PI * 2 + seed;
+        kit.place(
+          'leaf',
+          C.leaves[(index + seed) % C.leaves.length],
+          [x + Math.cos(angle) * radius * 0.75, 0.28, y + Math.sin(angle) * radius * 0.6],
+          [0.45, 0.32 + variation(index + seed) * 0.15, 0.4],
+          [0, angle, 0],
+        );
+      }
+      if (garden.flowers !== false) flowers(x, y, 0, radius * 1.3, radius * 1.1, seed % C.flowers.length, seed * 7);
+    }
+
+  drawMurals(kit, layout.level.murals);
 
   for (const b of layout.level.banners) {
     const { x, y, z, w, h } = b;

@@ -44,7 +44,9 @@
     { "x": 18.5, "y": 6.8, "radius": 1.1, "seed": 2, "flowers": true },
     { "x": 8, "y": 8.3, "radius": 1.2, "seed": 5, "flowers": true },
     { "x": -2, "y": 8.4, "radius": 1.1, "seed": 11, "flowers": true },
-    { "x": -12, "y": 8.3, "radius": 1.3, "seed": 17, "flowers": false }
+    { "x": -12, "y": 8.3, "radius": 1.3, "seed": 17, "flowers": false },
+    { "x": 11.2, "y": -3.1, "radius": 0.5, "seed": 21, "flowers": false },
+    { "x": 17.1, "y": -3.1, "radius": 0.5, "seed": 23, "flowers": true }
   ],
   "banners": [],
   "lanterns": [
@@ -54,6 +56,9 @@
   "ivy": [
     { "x": 11, "y": 2.6, "z": 5.2, "length": 1.9 },
     { "x": 13.4, "y": 2.6, "z": 5.6, "length": 1.2 },
-    { "x": 17, "y": 2.6, "z": 5.4, "length": 2.2 }
-  ]
+    { "x": 17, "y": 2.6, "z": 5.4, "length": 2.2 },
+    { "x": 16.4, "y": -3.5, "z": 4.6, "length": 2 },
+    { "x": 17.2, "y": -3.5, "z": 4.8, "length": 1.5 }
+  ],
+  "murals": [{ "x": 12.9, "y": -3.47, "z": 2.1, "w": 3.6, "h": 2.6, "motif": "shadow-and-sun" }]
 }

@@ -15,7 +15,7 @@
   "solution": [{ "walkTo": [12.5, 3.4] }, { "advanceTo": 9.25 }, { "walkTo": [-17, 3.4] }],
   "structures": [
     { "id": "shelter-north", "type": "wall", "appearance": "cave", "x": 15.5, "y": -0.2, "w": 11, "d": 0.8, "h": 4.6 },
-    { "id": "shelter-south", "type": "wall", "cutaway": true, "x": 15.5, "y": 7, "w": 11, "d": 0.8, "h": 4.6 },
+    { "id": "shelter-south", "type": "wall", "appearance": "cave", "cutaway": true, "x": 15.5, "y": 7, "w": 11, "d": 0.8, "h": 4.6 },
     { "id": "shelter-back", "type": "wall", "appearance": "cave", "x": 20.6, "y": 3.4, "w": 0.8, "d": 6.4, "h": 4.6 },
     { "id": "shelter-roof", "type": "roof", "appearance": "cave", "x": 15.5, "y": 3.4, "w": 11, "d": 8, "z0": 4.2, "z1": 4.6 }
   ],
@@ -35,9 +35,15 @@
   "gardens": [
     { "x": 5, "y": 8.2, "radius": 1.1, "seed": 3, "flowers": true },
     { "x": -6, "y": 8.3, "radius": 1.2, "seed": 9, "flowers": true },
-    { "x": -15, "y": 8.2, "radius": 1, "seed": 13, "flowers": false }
+    { "x": -15, "y": 8.2, "radius": 1, "seed": 13, "flowers": false },
+    { "x": 11.5, "y": -6.8, "radius": 1.2, "seed": 21, "flowers": true },
+    { "x": -1, "y": -7.4, "radius": 1.1, "seed": 25, "flowers": false },
+    { "x": 19.8, "y": 8.4, "radius": 0.8, "seed": 27, "flowers": true }
   ],
   "banners": [],
   "lanterns": [],
-  "ivy": []
+  "ivy": [
+    { "x": 12, "y": 0.45, "z": 4.5, "length": 1.8 },
+    { "x": 18.4, "y": 0.45, "z": 4.4, "length": 1.4 }
+  ]
 }

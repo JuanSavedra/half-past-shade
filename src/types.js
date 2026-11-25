@@ -278,6 +278,7 @@
  * @property {{ x: number, y: number, z: number, w: number, h: number }[]} [banners]
  * @property {Point3[]} [lanterns]
  * @property {{ x: number, y: number, z: number, length: number }[]} [ivy]
+ * @property {{ x: number, y: number, z: number, w: number, h: number, motif: string }[]} [murals] Presentation only.
  */
 
 /**

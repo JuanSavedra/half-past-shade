@@ -60,3 +60,18 @@ export const WINDOW_VIEW = {
   shutterThickness: 0.12, // panel thickness, centered in the wall thickness
   shutterGap: 0.03, // gap between planks and between the two leaves
 };
+
+// Wall paintings from level `murals` and castle garden beds (prototype palette; presentation only).
+export const MURAL = {
+  slab: [0xd8c3a0, 0xcdb592, 0xe2cfae],
+  shadow: 0x2c2633,
+  eye: 0xf4dcb8,
+  sun: 0xe9a93c,
+  ray: 0xd98a32,
+  ochre: 0xb4553a,
+  ink: 0x5a3a2e,
+};
+export const GARDEN_VIEW = {
+  soil: [0x6b4f3a, 0x7a5a40],
+  rim: 0xb99a84,
+};

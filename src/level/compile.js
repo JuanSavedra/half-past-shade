@@ -15,6 +15,7 @@ const DEFAULTED_ARRAYS = /** @type {const} */ ([
   'banners',
   'lanterns',
   'ivy',
+  'murals',
   'lamps',
   'mechanisms',
 ]);

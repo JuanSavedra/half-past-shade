@@ -20,11 +20,11 @@
   ],
   "structures": [
     { "id": "shelter-north", "type": "wall", "appearance": "cave", "x": 15.5, "y": -0.2, "w": 11, "d": 0.8, "h": 4.6 },
-    { "id": "shelter-south", "type": "wall", "cutaway": true, "x": 15.5, "y": 7, "w": 11, "d": 0.8, "h": 4.6 },
+    { "id": "shelter-south", "type": "wall", "appearance": "cave", "cutaway": true, "x": 15.5, "y": 7, "w": 11, "d": 0.8, "h": 4.6 },
     { "id": "shelter-back", "type": "wall", "appearance": "cave", "x": 20.6, "y": 3.4, "w": 0.8, "d": 6.4, "h": 4.6 },
     { "id": "shelter-roof", "type": "roof", "appearance": "cave", "x": 15.5, "y": 3.4, "w": 11, "d": 8, "z0": 4.2, "z1": 4.6 },
     { "id": "rest-north", "type": "wall", "appearance": "cave", "x": -1, "y": 0.2, "w": 6, "d": 0.7, "h": 4 },
-    { "id": "rest-south", "type": "wall", "cutaway": true, "x": -1, "y": 6.6, "w": 6, "d": 0.7, "h": 4 },
+    { "id": "rest-south", "type": "wall", "appearance": "cave", "cutaway": true, "x": -1, "y": 6.6, "w": 6, "d": 0.7, "h": 4 },
     { "id": "rest-roof", "type": "roof", "appearance": "cave", "x": -1, "y": 3.4, "w": 6, "d": 7, "z0": 3.7, "z1": 4 },
     { "id": "gate-north", "type": "wall", "x": -17.5, "y": -0.8, "w": 7.7, "d": 0.7, "h": 4.6 },
     { "id": "gate-south", "type": "wall", "cutaway": true, "x": -17.5, "y": 7.6, "w": 7.7, "d": 0.7, "h": 4.6 },
@@ -50,9 +50,18 @@
     { "id": "first-crossing-rock-3", "x": 8.7, "y": 7.3, "z": 0.5, "rx": 1.8, "ry": 1.9, "rz": 0.7, "seed": 11 }
   ],
   "gardens": [
-    { "x": -8, "y": 8.3, "radius": 1.2, "seed": 12, "flowers": true }
+    { "x": -8, "y": 8.3, "radius": 1.2, "seed": 12, "flowers": true },
+    { "x": 13, "y": -6, "radius": 1.2, "seed": 21, "flowers": true },
+    { "x": 1, "y": -5.5, "radius": 1, "seed": 29, "flowers": false }
   ],
   "banners": [],
-  "lanterns": [],
-  "ivy": []
+  "lanterns": [
+    { "x": -13.1, "y": 1.0, "z": 2.2 },
+    { "x": -13.1, "y": 5.8, "z": 2.2 }
+  ],
+  "ivy": [
+    { "x": 12.5, "y": 0.45, "z": 4.5, "length": 1.7 },
+    { "x": -2.6, "y": 0.8, "z": 3.9, "length": 1.4 },
+    { "x": 0.8, "y": 0.8, "z": 3.9, "length": 1.1 }
+  ]
 }
