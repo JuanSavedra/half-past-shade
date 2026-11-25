@@ -42,26 +42,16 @@ export const SPLASH_FX = {
   groundOffset: 0.018,
 };
 
-export const EXIT_BEACON = {
-  color: 0xf6e3b4,
-  ringHeight: 0.03,
-  ringWidth: 0.14,
-  ringOpacity: 0.55,
-  ringPulseAmplitude: 0.2,
-  ringPulseSeconds: 2.2,
-  markerHeight: 3.4,
-  markerSize: 0.42,
-  bobAmplitude: 0.18,
-  bobSeconds: 2.6,
-  spinRadiansPerSecond: 0.9,
-  beamRadius: 0.32,
-  beamHeight: 3.2,
-  beamOpacity: 0.16,
-  reachedRiseHeight: 0.9,
-  reachedSeconds: 0.6,
-  reachedScale: 0.4,
-  renderOrder: 10,
-  circleSegments: 32,
+export const SHADOW_PORTAL = {
+  spawnSeconds: 0.85,
+  exitSeconds: 1.1,
+  entranceRadius: 1.15,
+  height: 0.045,
+  ink: 0x100f1b,
+  rim: 0x9b82aa,
+  ripple: 0x675374,
+  pulseSeconds: 2.4,
+  segments: 48,
 };
 
 export const TIME_VIGNETTE = {

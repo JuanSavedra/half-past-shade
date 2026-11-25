@@ -64,6 +64,57 @@ function exposedSession(world) {
   return { ...initial, player: { ...initial.player, x: 3 } };
 }
 
+describe('shadow portal entry lifecycle', () => {
+  it('holds the clock, player, lamp log, and mechanisms until entry finishes; only an alive step accepts actions', () => {
+    const world = testWorld();
+    let session = createSession(world, { spawnSeconds: 0.85, spawnDelaySeconds: 0.3 });
+    const initial = session;
+    const input = { ...shiftInput, movement: { x: 1, y: 0, timeMode: true }, interact: true };
+    expect(session.phase).toBe('spawning');
+    for (let i = 0; i < 69; i++) {
+      const result = stepSession(session, input, SIM.stepSeconds, world);
+      expect(result.events).toEqual([]);
+      session = result.session;
+      expect(session.player).toBe(initial.player);
+      expect(session.clock).toBe(initial.clock);
+      expect(session.lampLog).toBe(initial.lampLog);
+      expect(session.mechanisms).toBe(initial.mechanisms);
+    }
+    expect(session.phase).toBe('alive');
+    expect(session.spawnElapsed).toBeCloseTo(0.85);
+    const moved = stepSession(session, input, SIM.stepSeconds, world).session;
+    expect(moved.player.x).toBeGreaterThan(initial.player.x);
+    expect(moved.clock.step).toBeGreaterThan(initial.clock.step);
+  });
+
+  it('repeats entry after death and manual restart, preserving runtime rules and resetting the world', () => {
+    const world = testWorld();
+    const initial = createSession(world, { spawnSeconds: 0.85, ruleOverrides: { lethalLight: false } });
+    const dying = { ...initial, phase: 'dying', deathElapsed: DEATH.durationSeconds - SIM.stepSeconds };
+    for (const [session, input, cause] of [
+      [dying, idleInput, 'death'],
+      [initial, { ...idleInput, restart: true }, 'restart'],
+    ]) {
+      const result = stepSession(session, input, SIM.stepSeconds, world);
+      expect(result.events).toEqual([{ type: 'reset', cause }]);
+      expect(result.session).toMatchObject({ phase: 'spawning', spawnElapsed: 0, spawnSeconds: 0.85, deathElapsed: 0 });
+      expect(result.session.clock.step).toBe(0);
+      expect(result.session.player).toEqual(initial.player);
+      expect(result.session.rules.lethalLight).toBe(false);
+    }
+  });
+
+  it('does not evaluate exposure or complete inside an exit during entry, and supports instant reduced-motion entry', () => {
+    const world = testWorld(() => [], { exit: { x: 0, y: 0, w: 2, d: 2 } });
+    const session = createSession(world, { spawnSeconds: 0.85 });
+    const entered = stepSession(session, idleInput, 0.85, world);
+    expect(entered.events).toEqual([]);
+    expect(entered.session.phase).toBe('alive');
+    expect(stepSession(entered.session, idleInput, SIM.stepSeconds, world).events).toEqual([{ type: 'died' }]);
+    expect(createSession(world, { spawnSeconds: 0 }).phase).toBe('alive');
+  });
+});
+
 describe('simultaneous movement and time changes', () => {
   function walkingInput(shift) {
     const actions = resolveActions({ keys: { down: new Set([shift, 'KeyD']) } });

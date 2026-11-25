@@ -28,7 +28,7 @@ const DT = 1 / 60;
  * A lifecycle over a real memory-backed save store, with a fake stage loader and curtain. The shared log records
  * storage writes, stage loads, and curtain calls in the order they happen.
  */
-function setup({ profile = true, failOn = null, hasView, ports = {} } = {}) {
+function setup({ profile = true, failOn = null, hasView, ports = {}, portalExitSeconds = 0 } = {}) {
   const log = [];
   const adapter = createMemoryStorageAdapter();
   const write = adapter.write;
@@ -48,6 +48,7 @@ function setup({ profile = true, failOn = null, hasView, ports = {} } = {}) {
     store,
     order: ORDER,
     finalStageId: FINAL,
+    portalExitSeconds,
     hasView,
     closeSeconds: FLOW.curtainCloseSeconds,
     curtain: {
@@ -85,6 +86,31 @@ function setup({ profile = true, failOn = null, hasView, ports = {} } = {}) {
   const kinds = (kind) => log.filter((entry) => entry[0] === kind);
   return { lifecycle, store, log, frame, until, savedProfile, kinds, loaded: () => loaded };
 }
+
+describe('stage lifecycle: portal departure', () => {
+  it('persists completion before departure, drops queued restart/interact, and loads only after victory confirmation', () => {
+    const { lifecycle, until, frame, savedProfile, kinds } = setup({ hasView: () => true, portalExitSeconds: 1.1 });
+    lifecycle.boot('first-shade');
+    until('playing');
+    frame({ completed: true });
+    expect(lifecycle.state.screen).toBe('departing');
+    expect(savedProfile().stages['first-shade'].completed).toBe(true);
+    expect(lifecycle.stepping).toBe(false);
+    lifecycle.dispatch({ type: 'confirm' });
+    frame({ seconds: 0.5, actions: { restart: true, interact: true } });
+    expect(lifecycle.state.screen).toBe('departing');
+    expect(kinds('load')).toHaveLength(1);
+    until('victory');
+    frame({ seconds: 10 });
+    expect(lifecycle.state.screen).toBe('victory');
+    expect(kinds('load')).toHaveLength(1);
+    lifecycle.dispatch({ type: 'confirm' });
+    until('playing');
+    expect(lifecycle.takeEdges()).toEqual(NO_EDGES);
+    expect(kinds('load')).toHaveLength(2);
+    lifecycle.dispose();
+  });
+});
 
 describe('stage lifecycle: entering a stage', () => {
   it('opens gameplay hints before mounting pause, without revealing, loading, saving, or retaining simulation edges', () => {

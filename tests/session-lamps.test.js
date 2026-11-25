@@ -52,6 +52,20 @@ function run(session, input, count, world) {
 const step = (session, input, world) => stepSession(session, input, SIM.stepSeconds, world);
 
 describe('lamp interaction in the session', () => {
+  it('drops an interaction during portal entry rather than toggling a lamp or replaying it after emergence', () => {
+    const world = lampWorld({ start: WEDGE_SPOT });
+    const initial = createSession(world, { spawnSeconds: 0.85 });
+    const blocked = step(initial, press, world);
+    expect(blocked.events).toEqual([]);
+    expect(blocked.session.lamps[0].active).toBe(false);
+    expect(blocked.session.lampLog).toEqual([]);
+    const entered = run(blocked.session, idle, 50, world);
+    expect(entered.session.phase).toBe('alive');
+    expect(entered.events).toEqual([]);
+    expect(step(entered.session, idle, world).session.lamps[0].active).toBe(false);
+    expect(step(entered.session, press, world).events[0].type).toBe('lampToggled');
+  });
+
   it('toggles the nearest lamp in range and emits lampToggled', () => {
     const world = lampWorld({ start: WEDGE_SPOT });
     const atStep = run(createSession(world), advance, 90, world).session;

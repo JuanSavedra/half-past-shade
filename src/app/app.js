@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { CLOCK, FLOW, QUALITY, VIEW, SIM, CRT, ENDING } from '../config.js';
+import { CLOCK, FLOW, QUALITY, VIEW, SIM, CRT, ENDING, SHADOW_PORTAL } from '../config.js';
+import { applyPortalPose } from '../fx/shadow-portals.js';
 import { resetAccumulator } from './fixed-step.js';
 import { frameSteps } from './pause.js';
 import { createQualityState, holdQuality, parseQualityMode, sampleFrame } from './quality.js';
@@ -348,7 +349,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     const target = Math.min(Math.max(requested ?? min, min), max);
     let next = base;
     if (target > min) {
-      const advanced = fastForwardSession(base, world, target);
+      const advanced = fastForwardSession({ ...base, phase: 'alive' }, world, target);
       if (advanced.ok) next = advanced.session;
       else
         console.warn(
@@ -358,7 +359,15 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     const position = devStart.position;
     const positionKept = position !== undefined && isPositionClear(position, world, clockHour(next.clock, world.time));
     // createPlayer clears transient flags left by the fast-forward, such as timeMode.
-    return { session: { ...next, player: createPlayer(positionKept ? position : next.player) }, positionKept };
+    return {
+      session: {
+        ...next,
+        phase: base.phase,
+        spawnElapsed: base.spawnElapsed,
+        player: createPlayer(positionKept ? position : next.player),
+      },
+      positionKept,
+    };
   }
 
   /**
@@ -383,7 +392,11 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     session =
       options?.ending === true && stage.world.ending
         ? createEndingSession(stage.world)
-        : createSession(stage.world, { ruleOverrides: stageRuleOverrides(options) });
+        : createSession(stage.world, {
+            ruleOverrides: stageRuleOverrides(options),
+            spawnSeconds: reducedMotion ? 0 : SHADOW_PORTAL.spawnSeconds,
+            spawnDelaySeconds: reducedMotion ? 0 : FLOW.curtainOpenSeconds,
+          });
     rewindPrompt = createRewindPrompt(stage.level, {
       seen: progress.getFlag(progress.getActiveProfile(saveStore.get()), REWIND_CARD_FLAG),
     });
@@ -482,6 +495,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     closeSeconds: reducedMotion ? 0 : FLOW.curtainCloseSeconds,
     reducedMotion,
     hasView: hasScreenView,
+    portalExitSeconds: reducedMotion ? 0 : SHADOW_PORTAL.exitSeconds,
     curtain,
     loadLevel: (stageId, options) => loadLevel(stageId, undefined, options),
     ports: {
@@ -617,7 +631,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     applyRecovery({ type: 'restored' });
   }
 
-  const FEEDBACK_SCREENS = ['victory', 'reunion'];
+  const FEEDBACK_SCREENS = ['departing', 'victory', 'reunion'];
 
   /** @param {AppFrame} frame */
   function notifyFrame(frame) {
@@ -649,7 +663,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
   function frameBody(rawSeconds) {
     const renderSeconds = Math.min(rawSeconds, VIEW.maxFrameDelta);
     // Flow timers, then the stage loader, which swaps stages only behind the closed curtain.
-    lifecycle.beginFrame(renderSeconds);
+    lifecycle.beginFrame(document.hidden ? 0 : renderSeconds);
     const stage = current();
     // Menu input remains available after Title unloads the active stage.
     const keys = keyboard.snapshot();
@@ -760,6 +774,14 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       lifecycle.state.screen === 'reunion'
         ? THREE.MathUtils.clamp(lifecycle.state.elapsed / FLOW.reunionSeconds, 0, 1)
         : null;
+    const returning =
+      reunionProgress === null ? null : Math.min(1, lifecycle.state.elapsed / SHADOW_PORTAL.spawnSeconds);
+    const departure =
+      phase === 'complete' && reunionProgress === null
+        ? lifecycle.state.screen === 'departing'
+          ? Math.min(1, lifecycle.state.elapsed / SHADOW_PORTAL.exitSeconds)
+          : 1
+        : null;
     elapsedSeconds += presentationSeconds;
     daylight.update(lighting);
     stage.view.update({
@@ -768,8 +790,12 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       instant: resetThisFrame,
       shadowStyle,
       reunionProgress,
+      departure,
+      returning,
+      ending: reunionProgress !== null,
       exit: activeWorld.exit,
-      feedbackSeconds: frameRunning || FEEDBACK_SCREENS.includes(lifecycle.state.screen) ? renderSeconds : 0,
+      feedbackSeconds:
+        !document.hidden && (frameRunning || FEEDBACK_SCREENS.includes(lifecycle.state.screen)) ? renderSeconds : 0,
     });
     nightSky.update(lighting, camera, daylight.skyColor);
     creature.root.visible = alive;
@@ -787,6 +813,15 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       squash: reducedMotion ? 0 : Math.sin(meetingProgress * Math.PI) * ENDING.reunion.squash,
     });
     creature.update(state, elapsedSeconds, presentationSeconds);
+    applyPortalPose(creature.root, {
+      player: state,
+      spawning: phase === 'spawning',
+      spawnProgress: session.spawnSeconds > 0 ? session.spawnElapsed / session.spawnSeconds : 1,
+      departure,
+      returning,
+      exit: activeWorld.exit,
+      reducedMotion,
+    });
     audio?.handle(
       mapFootsteps(
         previousDistance,

@@ -10,7 +10,7 @@ import { createMechanismViews } from './mechanism-views/index.js';
 import { createLampLightView } from './lamp-light-view.js';
 import { createDialStage } from '../ui/clock-dial.js';
 import { createEndingView } from './ending-view.js';
-import { createExitBeacon } from '../fx/exit-beacon.js';
+import { createShadowPortals } from '../fx/shadow-portals.js';
 
 function createStageBackdrop(stage) {
   if (stage.inCampaign) return createIslandBackdrop(stage.history);
@@ -31,8 +31,7 @@ export function buildLevelView(
   const root = new THREE.Group();
   let scenery, backdrop, shadowRenderer, cameraRig, mechanismViews, lampLight;
   let ending = null;
-  let exitBeacon = null,
-    beaconExit = stage.world.exit;
+  let portals;
   try {
     scenery = createStageScenery(stage.world);
     backdrop = createStageBackdrop(stage);
@@ -42,10 +41,8 @@ export function buildLevelView(
       voids: stage.world.voids ?? [],
     });
     root.add(scenery.root, backdrop.root, shadowRenderer.root);
-    if (beaconExit) {
-      exitBeacon = createExitBeacon(beaconExit, { reducedMotion });
-      root.add(exitBeacon.root);
-    }
+    portals = createShadowPortals(stage.world, { reducedMotion });
+    root.add(portals.root);
     if (stage.world.ending) {
       ending = createEndingView(stage.world.ending, { camera, reducedMotion });
       root.add(ending.root);
@@ -91,11 +88,15 @@ export function buildLevelView(
     update(frame) {
       const { session, deltaSeconds, instant } = frame;
       const exit = frame.exit ?? stage.world.exit;
-      if (exit !== beaconExit) {
-        exitBeacon?.setExit(exit);
-        beaconExit = exit;
-      }
-      exitBeacon?.update({ phase: session.phase, deltaSeconds: frame.feedbackSeconds ?? deltaSeconds, instant });
+      portals.update({
+        session,
+        exit,
+        instant,
+        deltaSeconds: frame.feedbackSeconds ?? deltaSeconds,
+        departure: frame.departure ?? null,
+        returning: frame.returning ?? null,
+        ending: frame.ending ?? false,
+      });
       ending?.update({ player: session.player, deltaSeconds, instant, reunionProgress: frame.reunionProgress });
       shadowRenderer.setStyle(frame.shadowStyle);
       shadowRenderer.update(session.field, getActiveDirectional(session));

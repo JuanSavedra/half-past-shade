@@ -23,6 +23,7 @@ export const SCREENS = Object.freeze([
   'playing',
   'paused',
   'options',
+  'departing',
   'victory',
   'storyPages',
   'transition',
@@ -32,7 +33,7 @@ export const SCREENS = Object.freeze([
 ]);
 
 /** Screens whose timers keep running and that ignore `pause`. @type {readonly FlowScreen[]} */
-export const TIMED_SCREENS = Object.freeze(['transition', 'reunion']);
+export const TIMED_SCREENS = Object.freeze(['transition', 'reunion', 'departing']);
 
 /** Screens whose state advances with `tick`; every other screen returns the same state for it. @type {readonly FlowScreen[]} */
 export const TICKING_SCREENS = Object.freeze([...TIMED_SCREENS, 'immunityLap']);
@@ -474,9 +475,17 @@ function onPlaying(state, event, ctx) {
   const hasProfile = ctx.activeProfileId !== null;
   return finish(
     state,
-    { screen: 'victory' },
+    { screen: (ctx.portalExitSeconds ?? 0) > 0 ? 'departing' : 'victory' },
     { profile: hasProfile ? profile : [], persist: hasProfile, announce: 'stageCleared' },
   );
+}
+
+/** @type {ScreenHandler} */
+function onDeparting(state, event, ctx) {
+  if (event.type !== 'tick') return unhandled(state);
+  const elapsed = state.elapsed + tickSeconds(event.seconds);
+  if (elapsed + 1e-9 >= (ctx.portalExitSeconds ?? 0)) return finish(state, { screen: 'victory' });
+  return elapsed === state.elapsed ? unhandled(state) : finish(state, { elapsed });
 }
 
 /** @type {ScreenHandler} */
@@ -689,6 +698,7 @@ const HANDLERS = {
   profileCreate: onProfileCreate,
   levelSelect: onLevelSelect,
   playing: onPlaying,
+  departing: onDeparting,
   paused: onPaused,
   options: onOptions,
   victory: onVictory,

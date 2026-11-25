@@ -47,7 +47,7 @@ const solidColliders = (world, frame) => (world.mechanisms ? frame.solidCollider
  * places the clock at the nearest step of that hour inside the window; the state there is the same deterministic
  * function of the step that advancing would reach, with an empty lamp log. Resets always return to the window start.
  * @param {World} world
- * @param {{ ruleOverrides?: RuleOverrides | null, startHour?: number }} [options]
+ * @param {{ ruleOverrides?: RuleOverrides | null, startHour?: number, spawnSeconds?: number, spawnDelaySeconds?: number }} [options]
  * @returns {Session}
  */
 export function createSession(world, options = {}) {
@@ -61,6 +61,7 @@ export function createSession(world, options = {}) {
   const field = world.lightField.update(lighting, mechanisms.parts);
   const player = createPlayer(world.start);
   const rules = resolveRules(world.rules, ruleOverrides);
+  const spawnSeconds = Math.max(0, options.spawnSeconds ?? 0);
   return {
     player,
     clock,
@@ -68,15 +69,17 @@ export function createSession(world, options = {}) {
     field,
     sun: lighting.sun,
     shadows: field.directionalShadows,
-    phase: 'alive',
+    phase: spawnSeconds > 0 ? 'spawning' : 'alive',
     deathElapsed: 0,
+    spawnSeconds,
+    spawnElapsed: 0 - Math.max(0, options.spawnDelaySeconds ?? 0),
     mechanisms,
     lampLog,
     lamps,
     rules,
     ruleOverrides,
     // createSession never emits events: an edge lit at the start warns only after it leaves the light and returns.
-    exposure: sessionExposure(player, field, rules),
+    exposure: spawnSeconds > 0 ? NO_EXPOSURE : sessionExposure(player, field, rules),
   };
 }
 
@@ -84,7 +87,8 @@ export function createSession(world, options = {}) {
  * Resets belong to the current stage load, so they keep its runtime rule overrides.
  * @param {Session} session @param {World} world
  */
-const resetSession = (session, world) => createSession(world, { ruleOverrides: session.ruleOverrides });
+const resetSession = (session, world) =>
+  createSession(world, { ruleOverrides: session.ruleOverrides, spawnSeconds: session.spawnSeconds });
 
 /**
  * @param {Session} session
@@ -98,6 +102,13 @@ export function stepSession(session, input, deltaSeconds, world) {
   const delta = Math.max(0, deltaSeconds);
 
   if (session.phase === 'complete') return { session, events: [] };
+
+  // Entry is outside clock time: no movement, interaction, exposure, or mechanism evaluation can run until it ends.
+  if (session.phase === 'spawning') {
+    const spawnElapsed = Math.min(session.spawnSeconds, session.spawnElapsed + delta);
+    const phase = spawnElapsed + 1e-9 >= session.spawnSeconds ? 'alive' : 'spawning';
+    return { session: { ...session, spawnElapsed, phase }, events: [] };
+  }
 
   if (session.phase === 'dying') {
     const deathElapsed = session.deathElapsed + delta;
@@ -187,6 +198,8 @@ export function stepSession(session, input, deltaSeconds, world) {
       shadows: field.directionalShadows,
       phase: died ? 'dying' : complete ? 'complete' : 'alive',
       deathElapsed: 0,
+      spawnSeconds: session.spawnSeconds,
+      spawnElapsed: session.spawnElapsed,
       mechanisms,
       lampLog,
       lamps,

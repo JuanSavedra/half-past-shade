@@ -193,26 +193,6 @@ export function createCastleModels(layout) {
     kit.place('leaf', C.metal, [x, z + 1.4, y], [0.12, 0.2, 0.12]);
   }
 
-  // A castle stage's exit rectangle reads as a wooden trapdoor set into the paving.
-  const exit = layout.level.exit;
-  if (exit && exit.kind !== 'flag') {
-    const size = Math.min(exit.w, exit.d) * C.hatchScale;
-    kit.box(exit.x, 0.015, exit.y, size + 0.24, 0.05, size + 0.24, C.trim);
-    const planks = 4;
-    for (let index = 0; index < planks; index++)
-      kit.box(
-        exit.x - size / 2 + ((index + 0.5) * size) / planks,
-        0.05,
-        exit.y,
-        size / planks - C.stoneGap,
-        0.06,
-        size,
-        index % 2 ? C.wood : C.woodLight,
-      );
-    for (const offset of [-0.3, 0.3]) kit.box(exit.x, 0.09, exit.y + offset * size, size + 0.04, 0.03, 0.09, C.metal);
-    kit.segment([exit.x - 0.14, 0.1, exit.y + 0.05], [exit.x + 0.14, 0.1, exit.y + 0.05], 0.035, C.gold);
-  }
-
   for (const [vineIndex, vine] of layout.level.ivy.entries())
     for (let strand = 0; strand < 4; strand++) {
       const length = vine.length * (0.65 + variation(strand + vineIndex * 7) * 0.35);

@@ -82,6 +82,43 @@ const toLap = (ctx = makeCtx()) =>
     ctx,
   ).state;
 
+describe('shadow portal departure', () => {
+  it('saves immediately, freezes simulation, rejects early input, then waits indefinitely at victory', () => {
+    const ctx = makeCtx({ portalExitSeconds: 1.1 });
+    const completed = step(toPlaying(), { type: 'stageCompleted', stageId: 'first' }, ctx);
+    expect(completed.state.screen).toBe('departing');
+    expect(isSimulationRunning(completed.state)).toBe(false);
+    expect(completed.effects).toEqual([
+      { type: 'recordCompletion', stageId: 'first' },
+      { type: 'persistSave' },
+      ...SIM_EDGES,
+      { type: 'announce', key: 'stageCleared' },
+    ]);
+    const halfway = step(completed.state, { type: 'tick', seconds: 0.55 }, ctx).state;
+    for (const type of ['confirm', 'pause', 'restart', 'skip', 'back', 'stageCompleted']) {
+      expect(step(halfway, { type, stageId: 'first' }, ctx).state).toBe(halfway);
+    }
+    expect(step(halfway, { type: 'tick', seconds: 0 }, ctx).state).toBe(halfway);
+    const victory = step(halfway, { type: 'tick', seconds: 0.55 }, ctx);
+    expect(victory.state.screen).toBe('victory');
+    expect(victory.effects).toEqual([]);
+    expect(step(victory.state, { type: 'tick', seconds: 1000 }, ctx).state).toBe(victory.state);
+    expect(step(victory.state, { type: 'confirm' }, ctx).state.screen).toBe('transition');
+  });
+
+  it('finishes the final portal before the saved victory and the single reunion, including no-profile play', () => {
+    for (const activeProfileId of ['p1', null]) {
+      const ctx = makeCtx({ portalExitSeconds: 1.1, activeProfileId });
+      const result = step(toPlaying('summit'), { type: 'stageCompleted', stageId: 'summit' }, ctx);
+      expect(result.state.screen).toBe('departing');
+      expect(result.effects.some((e) => e.type === 'markCampaignComplete')).toBe(activeProfileId !== null);
+      const victory = step(result.state, { type: 'tick', seconds: 1.1 }, ctx).state;
+      expect(victory.screen).toBe('victory');
+      expect(step(victory, { type: 'confirm' }, ctx).effects).toEqual([{ type: 'playReunion', stageId: 'summit' }]);
+    }
+  });
+});
+
 describe('app flow: boot and title', () => {
   it('keeps the chosen empty slot through creation and rejects an occupied or invalid slot', () => {
     const ctx = makeCtx({ isProfileSlotEmpty: (slot) => slot === 2 });
@@ -667,8 +704,8 @@ describe('app flow: general rules', () => {
   });
 
   it('simulation runs only while playing or in the immunity lap', () => {
-    expect(SCREENS).toHaveLength(15);
-    expect(TIMED_SCREENS).toEqual(['transition', 'reunion']);
+    expect(SCREENS).toHaveLength(16);
+    expect(TIMED_SCREENS).toEqual(['transition', 'reunion', 'departing']);
     for (const screen of SCREENS) {
       expect(isSimulationRunning({ ...createFlowState(), screen })).toBe(
         screen === 'playing' || screen === 'immunityLap',

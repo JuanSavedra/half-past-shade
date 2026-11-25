@@ -61,6 +61,7 @@ const SAVE_EFFECTS = new Set([
  * @property {LifecycleCurtain} curtain
  * @property {number} closeSeconds Curtain closing time (0 with reduced motion).
  * @property {boolean} [reducedMotion] Instant curtain cuts.
+ * @property {number} [portalExitSeconds] Frozen portal departure before showing victory.
  * @property {LifecyclePorts} [ports]
  * @property {(screen: FlowScreen) => boolean} [hasView] Implemented menu screens suspend the background simulation.
  * @typedef {{ restart: boolean, interact: boolean }} SimulationEdges
@@ -225,6 +226,7 @@ export function createStageLifecycle(deps) {
         order,
         finalStageId,
         coverSeconds: deps.closeSeconds,
+        portalExitSeconds: deps.portalExitSeconds ?? 0,
         ...profileFlowContext(store.get(), order),
       }),
     });

@@ -141,7 +141,7 @@
  */
 
 /**
- * @typedef {'alive' | 'dying' | 'complete'} SessionPhase
+ * @typedef {'spawning' | 'alive' | 'dying' | 'complete'} SessionPhase
  * @typedef {object} Session
  * @property {PlayerState} player
  * @property {ClockState} clock
@@ -151,13 +151,15 @@
  * @property {ShadowPolygon[]} shadows Alias of field.directionalShadows (presentation compatibility).
  * @property {SessionPhase} phase
  * @property {number} deathElapsed Seconds since death started.
+ * @property {number} spawnSeconds Entry duration; zero for simulation-only hosts.
+ * @property {number} spawnElapsed Entry timer; negative while the opening curtain clears.
  * @property {MechanismFrame} mechanisms Mechanism frame evaluated at the current clock hour.
  * @property {readonly LampLogEntry[]} lampLog Toggles at or before the current clock step; empty after a reset.
  * @property {LampState[]} lamps Lamp states at the current clock step, in level order (derived from lampLog).
  * @property {Readonly<LevelRules>} rules Effective rules (src/game/rules.js): world.rules under ruleOverrides; the death rule reads only this.
  * @property {Readonly<RuleOverrides> | null} ruleOverrides Runtime overrides of this stage load, kept by R and death resets
  *   and independent of the clock (rewinding never revokes them); null when there are none.
- * @property {Exposure} exposure Edge exposure after the last step; NO_EXPOSURE while dying, complete, or when light
+ * @property {Exposure} exposure Edge exposure after the last step; NO_EXPOSURE while spawning, dying, complete, or when light
  *   is not lethal. A rule switch between steps takes effect on the next step.
  */
 
@@ -458,7 +460,7 @@
 /**
  * App screen flow (src/app/flow.js). The reducer owns which screen is active; an impure controller runs its effects.
  * @typedef {'boot' | 'fatal' | 'title' | 'profiles' | 'profileCreate' | 'levelSelect' | 'playing' | 'paused'
- *   | 'options' | 'victory' | 'storyPages' | 'transition' | 'reunion' | 'immunityLap' | 'credits'} FlowScreen
+ *   | 'options' | 'departing' | 'victory' | 'storyPages' | 'transition' | 'reunion' | 'immunityLap' | 'credits'} FlowScreen
  * @typedef {'webgl' | 'contextLost' | 'stageLoad'} FatalReason
  * @typedef {'paused' | 'stageCleared' | 'locked' | 'profilesFull' | 'invalidName'} AnnounceKey
  */
@@ -506,6 +508,7 @@
  * @property {string | null} activeProfileId
  * @property {number} profileCount
  * @property {number} maxProfiles
+ * @property {number} [portalExitSeconds] Frozen departure before victory; zero for hosts without portal animation.
  * @property {(name: string) => boolean} isValidName True for the empty name (a default name is applied later).
  * @property {number} [coverSeconds] Curtain closing time before a covered handoff completes (default
  *   FLOW.curtainCloseSeconds; 0 with reduced motion, which still waits for one tick).
