@@ -5,7 +5,7 @@ export const screens = ['storyPages'];
 export const presentation = { hud: 'hidden' };
 
 /**
- * Illustrated story pages: the Chapter 1 interlude or the ending, chosen by the flow's storySet. The art frame is a
+ * Illustrated story pages: the opening story, the Chapter 1 interlude, or the ending, chosen by the flow's storySet. The art frame is a
  * placeholder until the approved illustrations are supplied.
  */
 export function mount(root, props, api) {
@@ -37,14 +37,14 @@ export function mount(root, props, api) {
 
   function render(state) {
     const page = state.storyPage;
-    const ending = state.storySet === 'ending';
-    const set = ending ? copy.ending : copy.chapterOne;
+    const set =
+      state.storySet === 'ending' ? copy.ending : state.storySet === 'opening' ? copy.opening : copy.chapterOne;
     const total = storyPageCount(state.storySet);
     const content = set[`page${page + 1}`];
     art.setAttribute('aria-label', content.image);
     text.textContent = content.text;
     label.textContent = copy.pageLabel.replace('{page}', String(page + 1)).replace('{total}', String(total));
-    nextLabel.textContent = page === total - 1 ? (ending ? set.finish : copy.finish) : copy.next;
+    nextLabel.textContent = page === total - 1 ? (set.finish ?? copy.finish) : copy.next;
   }
   const confirm = () => api.dispatch({ type: 'confirm' });
   const leave = () => api.dispatch({ type: 'back' });

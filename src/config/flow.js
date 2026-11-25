@@ -8,6 +8,8 @@ export const FLOW = {
   curtainCloseSeconds: 0.25, // the stage is swapped only once the curtain fully covers the screen
   curtainOpenSeconds: 0.3,
   stageCardFadeSeconds: 0.4,
+  // Illustrated opening story shown once to a new profile before Stage 1 loads; text in COPY.story.opening.
+  openingPages: { pages: 5 },
   // Illustrated pages after the Chapter 1 finale; the page text lives in COPY.story.
   chapterInterlude: { stageId: 'clockwork-keep', pages: 5 },
   // Illustrated pages between the reunion and the immunity lap after the final stage; text in COPY.story.ending.

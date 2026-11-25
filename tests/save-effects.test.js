@@ -107,11 +107,11 @@ describe('save effects', () => {
     expect(applySaveEffect(noProfile, { type: 'recordCompletion', stageId: 'summit' }, T0)).toBe(noProfile);
   });
 
-  it('runs a real flow profile creation and saves before the stage starts', () => {
+  it('runs a real flow profile creation and saves before the opening story', () => {
     const { store, adapter } = loadedStore();
     const state = { ...createFlowState(), screen: 'profileCreate' };
     const { effects } = reduce(state, { type: 'submitName', name: '  Ana ' }, flowContext(store.get()));
-    expect(effects.map((effect) => effect.type).slice(0, 3)).toEqual(['createProfile', 'persistSave', 'startStage']);
+    expect(effects.map((effect) => effect.type)).toEqual(['createProfile', 'persistSave']);
     expect(runSaveEffects(store, effects)).toEqual([{ ok: true }]);
     const written = JSON.parse(adapter.dump()[saveKeys('fx').main]);
     expect(written.activeSlot).toBe(0);

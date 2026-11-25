@@ -2,7 +2,7 @@
 import { withRuleOverrides } from './rules.js';
 import { NO_EXPOSURE } from './exposure.js';
 import { createSession } from './session.js';
-/** @import {World, Session} from '../types.js' */
+/** @import {Level, World, Session} from '../types.js' */
 
 /** @param {World} world @returns {World} */
 export function createLapWorld(world) {
@@ -28,12 +28,31 @@ export function beginImmunityLap(session, world) {
 }
 
 /**
- * A resumed first ending: the final stage's completed session at its reunion point (ending.lapStart, the exit pad) at
- * the window start, the same state an immune lap restart returns to. Light rules stay lethal until beginImmunityLap.
+ * The hour a resumed ending shows: the last clock target of the level's canonical solution (where completing the
+ * stage leaves the clock), or null when the solution never moves the clock. Derived from level data, never saved.
+ * @param {Level | undefined} level
+ * @returns {number | null}
+ */
+export function endingResumeHour(level) {
+  const steps = level?.solution ?? [];
+  for (let index = steps.length - 1; index >= 0; index--) {
+    const step = steps[index];
+    if (typeof step.advanceTo === 'number') return step.advanceTo;
+    if (typeof step.rewindTo === 'number') return step.rewindTo;
+  }
+  return null;
+}
+
+/**
+ * A resumed first ending: the final stage's completed session at its reunion point (ending.lapStart, the exit pad),
+ * with the clock at the solution's final target hour so the reunion and the lap keep the daylight of a real completion
+ * (the window start when the solution has none). Light rules stay lethal until beginImmunityLap; an immune lap
+ * restart still returns to the window start.
  * @param {World} world
  * @returns {Session}
  */
 export function createEndingSession(world) {
-  const session = createSession(createLapWorld(world));
+  const hour = endingResumeHour(world.level);
+  const session = createSession(createLapWorld(world), hour === null ? {} : { startHour: hour });
   return { ...session, phase: 'complete', exposure: NO_EXPOSURE };
 }

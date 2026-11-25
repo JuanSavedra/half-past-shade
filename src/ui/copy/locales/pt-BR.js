@@ -146,6 +146,31 @@ export default {
     finish: 'Continuar a subida',
     back: 'Voltar ao título',
     pageLabel: 'Página {page} de {total}',
+    opening: {
+      finish: 'Sair da caverna',
+      page1: {
+        text: 'Desde que a pequena sombra se lembrava, o lar era o fundo de uma caverna: escuro, fresco e cheio de pedras excelentes para não fazer absolutamente nada.',
+        image: 'Uma caverna escura e aconchegante onde a pequena sombra e sua família descansam sobre pedras lisas.',
+      },
+      page2: {
+        text: 'Na parede, um desenho antigo mostra uma sombra de mãos dadas com um pequeno sol. Diz a lenda que uma sombra abraçada pelo sol nunca mais precisa fugir da luz. A parte que explicava como está coberta de musgo.',
+        image: 'Um antigo desenho na caverna de uma sombra e um pequeno sol de mãos dadas, meio escondido sob o musgo.',
+      },
+      page3: {
+        text: 'Um dia, uma luz estranha piscou na entrada da caverna. Lá fora: um céu enorme, uma escadaria de ilhas flutuantes e um castelo alto demais para ter sido uma ideia sensata.',
+        image: 'Da boca escura da caverna, a sombra espia ilhas flutuantes que sobem até um castelo altíssimo.',
+      },
+      page4: {
+        text: 'Lá no alto, um pequeno sol acenava. A sombra olhou para o desenho, depois para o castelo, e acenou de volta. O pequeno sol ficou tão contente que quase caiu da muralha.',
+        image:
+          'Um sol pequenino acena animado do parapeito mais alto do castelo, quase caindo, enquanto a sombra acena de volta.',
+      },
+      page5: {
+        text: 'Talvez a lenda fosse verdadeira. A sombra partiu rumo ao castelo, de sombra em sombra, para buscar aquele abraço e conhecer seu novo amigo.',
+        image:
+          'A pequena sombra dá um passo em direção a um caminho sombreado que sai da caverna, olhando para o castelo distante.',
+      },
+    },
     chapterOne: {
       page1: {
         text: 'A torre ficou para trás, mas o castelo continua subindo. E ainda parece desnecessariamente alto.',
@@ -226,7 +251,7 @@ export default {
     reunionCard: 'O sol agora é seu amigo.',
     skipHint: 'Pressione {key} para pular',
     lapStatus: 'O sol não pode mais te machucar',
-    lapGoal: 'Volte até a cabana',
+    lapGoal: 'Caminhe até a varanda do cume',
     reunionLive: 'O pequeno sol desce para encontrar você.',
   },
   stages: {

@@ -20,7 +20,8 @@ import {
 /**
  * Profile flag names written by the game. New names need no save migration.
  * @type {Readonly<{ reunionSeen: 'reunionSeen', campaignComplete: 'campaignComplete', endingSeen: 'endingSeen',
- *   rewindCardSeen: 'rewindCardSeen', chapterInterludeSeen: 'chapterInterludeSeen', finalPagesSeen: 'finalPagesSeen' }>}
+ *   rewindCardSeen: 'rewindCardSeen', chapterInterludeSeen: 'chapterInterludeSeen', finalPagesSeen: 'finalPagesSeen',
+ *   openingSeen: 'openingSeen' }>}
  */
 export const PROFILE_FLAGS = Object.freeze({
   reunionSeen: 'reunionSeen', // watched the reunion animation fully; allows skipping it afterwards
@@ -29,6 +30,7 @@ export const PROFILE_FLAGS = Object.freeze({
   rewindCardSeen: 'rewindCardSeen', // reserved for the one-time rewind card
   chapterInterludeSeen: 'chapterInterludeSeen', // confirmed the last page of the Chapter 1 interlude
   finalPagesSeen: 'finalPagesSeen', // confirmed the last page of the illustrated ending
+  openingSeen: 'openingSeen', // confirmed the last page of the opening story before Stage 1
 });
 
 /**
@@ -344,4 +346,23 @@ export function markChapterInterludeSeen(save, now) {
  */
 export function markFinalPagesSeen(save, now) {
   return setFlag(save, PROFILE_FLAGS.finalPagesSeen, true, now);
+}
+
+/** Set only by confirming the last opening story page; never by opening it.
+ * @param {SaveData} save @param {string} now @returns {SaveData}
+ */
+export function markOpeningSeen(save, now) {
+  return setFlag(save, PROFILE_FLAGS.openingSeen, true, now);
+}
+
+/**
+ * The opening story is pending only for a profile that has never entered a stage: no completion, no map cursor, and
+ * no confirmed opening. A new profile meets it before Stage 1 loads; older profiles that already played never do,
+ * so no save migration is needed.
+ * @param {Profile | null | undefined} profile
+ * @returns {boolean}
+ */
+export function isOpeningPending(profile) {
+  if (!profile || getFlag(profile, PROFILE_FLAGS.openingSeen)) return false;
+  return profile.lastStageId === null && !Object.values(profile.stages).some((record) => record?.completed === true);
 }

@@ -12,6 +12,11 @@ import {
 
 const ORDER = Object.freeze(['first', 'second', 'third', 'summit']);
 const SIM_EDGES = [{ type: 'clearInput' }, { type: 'resetFrameTiming' }];
+/** A covered handoff: the frame that starts drawing the closing curtain, then the frame after it finished closing. */
+const COVERED = [
+  { type: 'tick', seconds: 0 },
+  { type: 'tick', seconds: FLOW.curtainCloseSeconds },
+];
 
 function makeCtx(overrides = {}) {
   return {
@@ -69,11 +74,11 @@ const toFinalVictory = (ctx = makeCtx()) =>
   step(toPlaying('summit'), { type: 'stageCompleted', stageId: 'summit' }, ctx).state;
 const toReunion = (ctx = makeCtx()) => step(toFinalVictory(ctx), { type: 'confirm' }, ctx).state;
 const toEndingPages = (ctx = makeCtx()) =>
-  step(toReunion(ctx), { type: 'tick', seconds: FLOW.reunionSeconds }, ctx).state;
+  run(toReunion(ctx), [{ type: 'tick', seconds: FLOW.reunionSeconds }, ...COVERED], ctx).state;
 const toLap = (ctx = makeCtx()) =>
   run(
     toEndingPages(ctx),
-    Array.from({ length: FLOW.endingPages.pages }, () => ({ type: 'confirm' })),
+    [...Array.from({ length: FLOW.endingPages.pages }, () => ({ type: 'confirm' })), ...COVERED],
     ctx,
   ).state;
 
@@ -84,12 +89,9 @@ describe('app flow: boot and title', () => {
     const creation = step(profiles, { type: 'newProfile', slotIndex: 2 }, ctx).state;
     expect(creation).toMatchObject({ screen: 'profileCreate', profileSlot: 2 });
     const submitted = step(creation, { type: 'submitName', name: '' }, ctx);
-    expect(submitted.state).toMatchObject({ screen: 'transition', stageId: 'first', profileSlot: null });
-    expect(submitted.effects.slice(0, 3)).toEqual([
-      { type: 'createProfile', slotIndex: 2, name: '' },
-      { type: 'persistSave' },
-      { type: 'startStage', stageId: 'first', immune: false },
-    ]);
+    expect(submitted.state).toMatchObject({ screen: 'profileCreate', cover: { to: { kind: 'pages' } } });
+    expect(submitted.effects).toEqual([{ type: 'createProfile', slotIndex: 2, name: '' }, { type: 'persistSave' }]);
+    expect(run(submitted.state, COVERED, ctx).state).toMatchObject({ screen: 'storyPages', profileSlot: null });
     for (const slotIndex of [0, -1, 3, 1.5, '2', null]) {
       expect(step(profiles, { type: 'newProfile', slotIndex }, ctx).state).toBe(profiles);
     }
@@ -224,17 +226,13 @@ describe('app flow: profiles', () => {
     expect(step(profiles(), { type: 'back' }).state.screen).toBe('title');
   });
 
-  it('creates a valid profile, persists it and starts the first stage directly', () => {
+  it('creates a valid profile, persists it, and covers the screen for the opening story', () => {
     const ctx = makeCtx({ activeProfileId: null, profileCount: 0 });
     const create = step(toTitle(ctx), { type: 'play' }, ctx).state;
     for (const name of ['Ink', '']) {
       const { state, effects } = step(create, { type: 'submitName', name }, ctx);
-      expect(state).toMatchObject({ screen: 'transition', stageId: 'first', stageReady: false, elapsed: 0 });
-      expect(effects).toEqual([
-        { type: 'createProfile', name },
-        { type: 'persistSave' },
-        { type: 'startStage', stageId: 'first', immune: false },
-      ]);
+      expect(state).toMatchObject({ screen: 'profileCreate', cover: { elapsed: 0, to: { kind: 'pages' } } });
+      expect(effects).toEqual([{ type: 'createProfile', name }, { type: 'persistSave' }]);
     }
   });
 
@@ -406,12 +404,12 @@ describe('app flow: victory, transition, and progress', () => {
     const reunion = step(final.state, { type: 'confirm' }, ctx);
     expect(reunion.state.screen).toBe('reunion');
     expect(reunion.effects).toEqual([{ type: 'playReunion', stageId: 'summit' }]);
-    const pages = step(reunion.state, { type: 'tick', seconds: FLOW.reunionSeconds }, ctx);
+    const pages = run(reunion.state, [{ type: 'tick', seconds: FLOW.reunionSeconds }, ...COVERED], ctx);
     expect(pages.state).toMatchObject({ screen: 'storyPages', storySet: 'ending' });
     expect(pages.effects).toEqual([]);
     const lap = run(
       pages.state,
-      Array.from({ length: FLOW.endingPages.pages }, () => ({ type: 'confirm' })),
+      [...Array.from({ length: FLOW.endingPages.pages }, () => ({ type: 'confirm' })), ...COVERED],
       ctx,
     );
     expect(lap.state.screen).toBe('immunityLap');
@@ -563,7 +561,10 @@ describe('app flow: timed screens and ending', () => {
     const ctx = makeCtx({ activeProfileId: null, profileCount: 0 });
     const almost = step(toReunion(ctx), { type: 'tick', seconds: FLOW.reunionSeconds - 0.01 }, ctx);
     expect(almost.state.screen).toBe('reunion');
-    const pages = step(almost.state, { type: 'tick', seconds: 0.01 }, ctx);
+    const covering = step(almost.state, { type: 'tick', seconds: 0.01 }, ctx);
+    expect(covering.state).toMatchObject({ screen: 'reunion', cover: { to: { kind: 'pages', storySet: 'ending' } } });
+    expect(covering.effects).toEqual([]);
+    const pages = run(covering.state, COVERED, ctx);
     expect(pages.state).toMatchObject({ screen: 'storyPages', storySet: 'ending', storyPage: 0, stageId: 'summit' });
     expect(pages.effects).toEqual([]);
     expect(isSimulationRunning(pages.state)).toBe(false);
@@ -574,7 +575,11 @@ describe('app flow: timed screens and ending', () => {
       expect(turned.effects).toEqual([]);
       state = turned.state;
     }
-    const lap = step(state, { type: 'confirm' }, ctx);
+    const last = step(state, { type: 'confirm' }, ctx);
+    expect(last.state).toMatchObject({ screen: 'storyPages', cover: { to: { kind: 'lap' } } });
+    expect(last.effects).toEqual([]);
+    expect(isSimulationRunning(last.state)).toBe(false);
+    const lap = run(last.state, COVERED, ctx);
     expect(lap.state).toMatchObject({ screen: 'immunityLap', stageId: 'summit', elapsed: 0, storySet: null });
     expect(lap.effects).toEqual([{ type: 'beginImmunityLap', stageId: 'summit' }, ...SIM_EDGES]);
     expect(isSimulationRunning(lap.state)).toBe(true);
@@ -585,7 +590,7 @@ describe('app flow: timed screens and ending', () => {
     const refused = step(reunion, { type: 'skip' });
     expect(refused.state).toBe(reunion);
     expect(refused.effects).toEqual([]);
-    const allowed = step(reunion, { type: 'skip' }, makeCtx({ canSkipReunion: true }));
+    const allowed = run(reunion, [{ type: 'skip' }, ...COVERED], makeCtx({ canSkipReunion: true }));
     expect(allowed.state).toMatchObject({ screen: 'storyPages', storySet: 'ending', storyPage: 0 });
     expect(allowed.effects).toEqual([]);
     expect(FLOW).not.toHaveProperty('reunionSkippable');

@@ -8,7 +8,7 @@ import { isSlotIndex } from '../save/schema.js';
 import { FATAL_REASONS } from './fatal.js';
 
 /**
- * @import { AnnounceKey, EndingResume, FlowContext, FlowEffect, FlowEvent, FlowResult, FlowScreen,
+ * @import { AnnounceKey, CoverTarget, EndingResume, FlowContext, FlowEffect, FlowEvent, FlowResult, FlowScreen,
  *   FlowState, StorySet } from '../types.js'
  */
 
@@ -55,6 +55,7 @@ export function createFlowState() {
     storyPage: 0,
     storySet: null,
     afterLoad: null,
+    cover: null,
     confirm: null,
     profileSlot: null,
     boot: { ready: false, activated: false, directStageId: null },
@@ -64,9 +65,10 @@ export function createFlowState() {
 
 /**
  * @param {StorySet | null | undefined} storySet
- * @returns {number} Pages in that illustrated set; anything but the ending is the Chapter 1 interlude.
+ * @returns {number} Pages in that illustrated set; anything but the opening and the ending is the Chapter 1 interlude.
  */
 export function storyPageCount(storySet) {
+  if (storySet === 'opening') return FLOW.openingPages.pages;
   return storySet === 'ending' ? FLOW.endingPages.pages : FLOW.chapterInterlude.pages;
 }
 
@@ -92,6 +94,14 @@ export function isTimedScreen(screen) {
  */
 export function screenTicks(screen) {
   return TICKING_SCREENS.includes(screen);
+}
+
+/**
+ * @param {FlowState} state
+ * @returns {boolean} True when a `tick` can change this state: a ticking screen or a covered handoff in progress.
+ */
+export function stateTicks(state) {
+  return state.cover !== null || screenTicks(state.screen);
 }
 
 /**
@@ -126,6 +136,7 @@ function finish(prev, patch, plan = {}) {
   if (next.screen !== 'profileCreate') next.profileSlot = null;
   if (next.screen !== 'storyPages') next.storySet = null;
   if (next.screen !== 'transition') next.afterLoad = null;
+  if (next.screen !== prev.screen && !('cover' in patch)) next.cover = null;
   /** @type {FlowEffect[]} */
   const stageEffects = [];
   if (next.screen !== prev.screen) {
@@ -193,6 +204,61 @@ function startTransition(state, stageId, plan = {}, afterLoad = null) {
 }
 
 /**
+ * Starts a covered handoff: the curtain closes over the current screen, which stays mounted and ignores input, and
+ * only once it covers the screen does the flow mount the target. Save effects run now.
+ * @param {FlowState} state
+ * @param {CoverTarget} to
+ * @param {EffectPlan} [plan]
+ * @returns {FlowResult}
+ */
+function coverTo(state, to, plan = {}) {
+  return finish(state, { cover: { elapsed: 0, started: false, to } }, plan);
+}
+
+/**
+ * @param {FlowState} state
+ * @param {StorySet} storySet
+ * @param {EffectPlan} [plan]
+ * @returns {FlowResult} The first page of that set, mounted behind the closed curtain.
+ */
+function coverToPages(state, storySet, plan = {}) {
+  return coverTo(state, { kind: 'pages', storySet }, plan);
+}
+
+/**
+ * The covered handoff in progress: only ticks count. The first tick is the frame that starts drawing the closing
+ * curtain, so its seconds (time spent before the cover began) never count; the target is entered on a later tick
+ * that reaches the curtain's closing time. With an instant curtain, that is the second tick: the closed curtain is
+ * drawn for at least one frame and never in the event that started the cover.
+ * @param {FlowState} state
+ * @param {FlowEvent} event
+ * @param {FlowContext} ctx
+ * @returns {FlowResult}
+ */
+function onCover(state, event, ctx) {
+  const cover = /** @type {NonNullable<FlowState['cover']>} */ (state.cover);
+  if (event.type !== 'tick') return unhandled(state);
+  if (!cover.started) return finish(state, { cover: { ...cover, started: true } });
+  const elapsed = cover.elapsed + tickSeconds(event.seconds);
+  const seconds = Math.max(0, ctx.coverSeconds ?? FLOW.curtainCloseSeconds);
+  if (elapsed < seconds) {
+    return elapsed === cover.elapsed ? unhandled(state) : finish(state, { cover: { ...cover, elapsed } });
+  }
+  /** @type {FlowState} */
+  const from = { ...state, cover: null, storyPage: 0 };
+  switch (cover.to.kind) {
+    case 'pages':
+      return finish(from, { screen: 'storyPages', storySet: cover.to.storySet, storyPage: 0, cover: null });
+    case 'stage':
+      return startTransition(from, cover.to.stageId);
+    case 'lap':
+      return startImmunityLap(from, []);
+    default:
+      return finish(from, { screen: 'title', cover: null });
+  }
+}
+
+/**
  * Resumes a pending first ending without replaying the final stage: the reunion again when it was never fully watched,
  * otherwise the ending pages from page one.
  * @param {FlowState} state
@@ -241,8 +307,13 @@ export function reduce(state, event, ctx) {
   if (state.screen === 'fatal' || !event || typeof event !== 'object') return unhandled(state);
   if (event.type === 'fatal') {
     if (!FATAL_REASONS.includes(event.reason)) return unhandled(state);
-    return { state: { ...state, boot: { ...state.boot }, screen: 'fatal', fatalReason: event.reason }, effects: [] };
+    return {
+      state: { ...state, boot: { ...state.boot }, screen: 'fatal', fatalReason: event.reason, cover: null },
+      effects: [],
+    };
   }
+  // While the curtain closes over a handoff, the covered screen stays mounted but takes no input.
+  if (state.cover !== null) return onCover(state, event, ctx);
   const handler = HANDLERS[state.screen];
   return handler ? handler(state, event, ctx) : unhandled(state);
 }
@@ -294,8 +365,8 @@ function onTitle(state, event, ctx) {
     case 'levels':
       if (ctx.activeProfileId === null) return finish(state, { screen: profileEntry(ctx) });
       if (ctx.endingResume && canResumeEnding(ctx)) return resumeEnding(state, ctx, ctx.endingResume);
-      if (ctx.interludePending === true)
-        return finish(state, { screen: 'storyPages', storySet: 'chapterInterlude', storyPage: 0 });
+      if (ctx.interludePending === true) return coverToPages(state, 'chapterInterlude');
+      if (ctx.openingPending === true) return coverToPages(state, 'opening');
       return finish(state, { screen: 'levelSelect', returnTo: 'title' });
     case 'options':
       return finish(state, { screen: 'options', returnTo: 'title' });
@@ -330,14 +401,11 @@ function onProfiles(state, event, ctx) {
       // An interrupted first ending resumes before the map, without replaying the final stage.
       const ending = ctx.endingResumeFor?.(event.profileId) ?? null;
       if (ending !== null && canResumeEnding(ctx)) return resumeEnding(state, ctx, ending, plan);
-      // A first viewing of the chapter pages that was interrupted resumes before the map, from page one.
-      return finish(
-        state,
-        ctx.isInterludePendingFor?.(event.profileId) === true
-          ? { screen: 'storyPages', storySet: 'chapterInterlude', storyPage: 0 }
-          : { screen: 'levelSelect', returnTo: 'title' },
-        plan,
-      );
+      // An interrupted first viewing of the chapter pages or of the opening story resumes before the map, from
+      // page one.
+      if (ctx.isInterludePendingFor?.(event.profileId) === true) return coverToPages(state, 'chapterInterlude', plan);
+      if (ctx.isOpeningPendingFor?.(event.profileId) === true) return coverToPages(state, 'opening', plan);
+      return finish(state, { screen: 'levelSelect', returnTo: 'title' }, plan);
     }
     case 'newProfile':
       if (ctx.profileCount >= ctx.maxProfiles) return announceOnly(state, 'profilesFull');
@@ -366,12 +434,13 @@ function onProfileCreate(state, event, ctx) {
   if (state.profileSlot !== null && ctx.isProfileSlotEmpty?.(state.profileSlot) === false) return unhandled(state);
   const first = firstStageId(ctx.order);
   if (first === null) return unhandled(state);
-  // A new profile starts the first stage directly; the name is passed on unchanged for the save layer to normalize.
+  // A new profile meets the opening story, behind the curtain, before the first stage loads; the name is passed on
+  // unchanged for the save layer to normalize.
   const effect =
     state.profileSlot === null
       ? { type: /** @type {const} */ ('createProfile'), name: event.name }
       : { type: /** @type {const} */ ('createProfile'), name: event.name, slotIndex: state.profileSlot };
-  return startTransition(state, first, { profile: [effect], persist: true });
+  return coverToPages(state, 'opening', { profile: [effect], persist: true });
 }
 
 /** @type {ScreenHandler} */
@@ -456,8 +525,7 @@ function advanceFromVictory(state, ctx, patch = {}) {
 /** @type {ScreenHandler} */
 function onVictory(state, event, ctx) {
   if (event.type !== 'confirm') return unhandled(state);
-  if (state.stageId === FLOW.chapterInterlude.stageId)
-    return finish(state, { screen: 'storyPages', storySet: 'chapterInterlude', storyPage: 0 });
+  if (state.stageId === FLOW.chapterInterlude.stageId) return coverToPages(state, 'chapterInterlude');
   // The final stage's confirmed victory starts the single animated reunion over the same frozen, completed scene.
   if (state.stageId !== null && state.stageId === ctx.finalStageId) return startReunion(state, state.stageId);
   return advanceFromVictory(state, ctx);
@@ -474,23 +542,34 @@ function startReunion(state, stageId) {
 
 /**
  * Illustrated pages turn one per confirmation; no timer or skip turns them. Only the last confirmation marks a set
- * seen; leaving earlier keeps its first viewing pending. The Chapter 1 interlude never touches the ending flags, and
- * the ending pages lead to the immunity lap of the same completed session.
+ * seen; leaving earlier keeps its first viewing pending. Every way out closes the curtain over the page first. The
+ * opening leads to the first stage's normal load, the Chapter 1 interlude never touches the ending flags, and the
+ * ending pages lead to the immunity lap of the same completed session.
  * @type {ScreenHandler}
  */
 function onStoryPages(state, event, ctx) {
-  if (event.type === 'back') return finish(state, { screen: 'title', storyPage: 0 });
+  if (event.type === 'back') return coverTo(state, { kind: 'title' });
   if (event.type !== 'confirm') return unhandled(state);
   if (state.storyPage < storyPageCount(state.storySet) - 1) return finish(state, { storyPage: state.storyPage + 1 });
+  const hasProfile = ctx.activeProfileId !== null;
   if (state.storySet === 'ending') {
     if (state.stageId === null) return unhandled(state);
-    return startImmunityLap(state, ctx.activeProfileId !== null ? [{ type: 'markFinalPagesSeen' }] : []);
+    return coverTo(
+      state,
+      { kind: 'lap' },
+      hasProfile ? { profile: [{ type: 'markFinalPagesSeen' }], persist: true } : {},
+    );
+  }
+  if (state.storySet === 'opening') {
+    const first = firstStageId(ctx.order);
+    /** @type {EffectPlan} */
+    const opening = hasProfile ? { profile: [{ type: 'markOpeningSeen' }], persist: true } : {};
+    return coverTo(state, first === null ? { kind: 'title' } : { kind: 'stage', stageId: first }, opening);
   }
   /** @type {EffectPlan} */
-  const plan = ctx.activeProfileId !== null ? { profile: [{ type: 'markChapterInterludeSeen' }], persist: true } : {};
+  const plan = hasProfile ? { profile: [{ type: 'markChapterInterludeSeen' }], persist: true } : {};
   const next = nextStageId(ctx.order, FLOW.chapterInterlude.stageId);
-  if (next !== null) return startTransition({ ...state, storyPage: 0 }, next, plan);
-  return finish(state, { screen: 'title', storyPage: 0 }, plan);
+  return coverTo(state, next === null ? { kind: 'title' } : { kind: 'stage', stageId: next }, plan);
 }
 
 /** @type {ScreenHandler} */
@@ -516,21 +595,17 @@ function onTransition(state, event) {
 function enterLoadedStage(state, patch = {}) {
   const stageId = /** @type {string} */ (state.stageId);
   if (state.afterLoad === 'reunion') return startReunion({ ...state, ...patch }, stageId);
-  if (state.afterLoad === 'endingPages') return toEndingPages({ ...state, ...patch }, []);
+  // The loader's curtain still covers the screen, so the first page mounts behind it.
+  if (state.afterLoad === 'endingPages') return toEndingPages({ ...state, ...patch });
   return finish(state, { ...patch, screen: 'playing' });
 }
 
 /**
  * @param {FlowState} state
- * @param {FlowEffect[]} profile
  * @returns {FlowResult} The first illustrated ending page, over the frozen completed scene.
  */
-function toEndingPages(state, profile) {
-  return finish(
-    state,
-    { screen: 'storyPages', storySet: 'ending', storyPage: 0 },
-    { profile, persist: profile.length > 0 },
-  );
+function toEndingPages(state) {
+  return finish(state, { screen: 'storyPages', storySet: 'ending', storyPage: 0 });
 }
 
 /**
@@ -551,11 +626,15 @@ function startImmunityLap(state, profile) {
 function onReunion(state, event, ctx) {
   if (state.stageId === null) return unhandled(state);
   // Skipping an already watched reunion still leads to the ending pages, never straight to the lap.
-  if (event.type === 'skip') return ctx.canSkipReunion === true ? toEndingPages(state, []) : unhandled(state);
+  if (event.type === 'skip') return ctx.canSkipReunion === true ? coverToPages(state, 'ending') : unhandled(state);
   if (event.type !== 'tick') return unhandled(state);
   const elapsed = state.elapsed + tickSeconds(event.seconds);
   if (elapsed >= FLOW.reunionSeconds) {
-    return toEndingPages(state, ctx.activeProfileId !== null ? [{ type: 'markReunionSeen' }] : []);
+    return coverToPages(
+      { ...state, elapsed },
+      'ending',
+      ctx.activeProfileId !== null ? { profile: [{ type: 'markReunionSeen' }], persist: true } : {},
+    );
   }
   return elapsed === state.elapsed ? unhandled(state) : finish(state, { elapsed });
 }

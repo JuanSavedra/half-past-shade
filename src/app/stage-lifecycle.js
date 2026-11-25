@@ -6,7 +6,7 @@
 // Menu screens with a registered view suspend the stage. Hosts that register no view for a held screen (such as
 // tests) keep a fallback: the loaded stage stays on screen and keeps stepping (so a completed stage stays frozen),
 // the flow's timer is held, and unloadStage is deferred.
-import { createFlowState, isSimulationRunning, reduce, screenTicks } from './flow.js';
+import { createFlowState, isSimulationRunning, reduce, stateTicks } from './flow.js';
 import { applySaveEffect, profileFlowContext } from './save-effects.js';
 import { createStageLoader } from './stage-loader.js';
 import { isCampaignStage } from '../game/campaign.js';
@@ -30,13 +30,15 @@ const SAVE_EFFECTS = new Set([
   'deleteProfile',
   'markChapterInterludeSeen',
   'markFinalPagesSeen',
+  'markOpeningSeen',
   'recordCompletion',
   'markCampaignComplete',
   'markReunionSeen',
 ]);
 
 /**
- * @typedef {{ close(options?: { instant?: boolean }): void, open(options?: { instant?: boolean }): void }} LifecycleCurtain
+ * @typedef {{ close(options?: { instant?: boolean, card?: boolean }): void,
+ *   open(options?: { instant?: boolean }): void }} LifecycleCurtain
  * @typedef {object} LifecyclePorts Presentation callbacks; every one is optional.
  * @property {(state: FlowState) => void} [screenChanged] After every change of screen, including boot.
  * @property {(stageId: string) => void} [stageEntering] A stage load was requested (set the curtain card).
@@ -172,6 +174,18 @@ export function createStageLifecycle(deps) {
     if (event.type === 'stageReady' && next.screen === 'immunityLap' && event.stageId === next.stageId) {
       curtain.open({ instant: reducedMotion });
     }
+    // A covered handoff (story pages in or out, the lap after the ending pages) closes the curtain without a stage
+    // card over the screen it leaves, and opens it on the new screen unless a stage load keeps it closed.
+    if (prev.cover === null && next.cover !== null) curtain.close({ instant: reducedMotion, card: false });
+    if (
+      prev.cover !== null &&
+      next.cover === null &&
+      next.screen !== 'transition' &&
+      next.screen !== 'fatal' &&
+      !loader.busy
+    ) {
+      curtain.open({ instant: reducedMotion });
+    }
     if (next.screen !== prev.screen) {
       if (prev.screen === 'transition' && next.screen !== 'fatal') {
         // Gameplay, or a resumed ending's reunion or first page, over the stage that was just drawn.
@@ -207,7 +221,12 @@ export function createStageLifecycle(deps) {
       reduce,
       runner,
       afterDispatch,
-      getContext: () => ({ order, finalStageId, ...profileFlowContext(store.get(), order) }),
+      getContext: () => ({
+        order,
+        finalStageId,
+        coverSeconds: deps.closeSeconds,
+        ...profileFlowContext(store.get(), order),
+      }),
     });
   }
   let controller = makeController();
@@ -270,7 +289,7 @@ export function createStageLifecycle(deps) {
      */
     beginFrame(seconds) {
       // Other screens return the same state for a tick; skipping it avoids rebuilding the flow context every frame.
-      if (screenTicks(controller.getState().screen)) dispatch({ type: 'tick', seconds });
+      if (stateTicks(controller.getState())) dispatch({ type: 'tick', seconds });
       loader.update(seconds);
     },
     /**

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { FLOW, SIM } from '../src/config.js';
 import { createFlowState, isSimulationRunning, reduce } from '../src/app/flow.js';
 import { applySaveEffect, endingResumeOf, profileFlowContext, profileIdOf } from '../src/app/save-effects.js';
-import { beginImmunityLap, createEndingSession } from '../src/game/ending.js';
+import { beginImmunityLap, createEndingSession, endingResumeHour } from '../src/game/ending.js';
+import { hourToClockStep } from '../src/time/clock.js';
 import { stepSession } from '../src/game/session.js';
 import { levelRegistry } from '../src/level/registry.js';
 import {
@@ -14,7 +15,7 @@ import {
   selectProfile,
 } from '../src/game/progress.js';
 import { createDefaultSave } from '../src/save/schema.js';
-import { loadRegisteredLevel } from './helpers/level-harness.js';
+import { loadRegisteredLevel, replaySolution } from './helpers/level-harness.js';
 
 const NOW = '2026-11-24T12:00:00.000Z';
 const ORDER = levelRegistry.order;
@@ -49,6 +50,11 @@ function play(state, save, events) {
 }
 const playing = (stageId) => ({ ...createFlowState(), screen: 'playing', stageId, stageReady: true });
 const confirms = (count) => Array.from({ length: count }, () => ({ type: 'confirm' }));
+/** A covered handoff: the frame that starts drawing the closing curtain, then the frame after it finished closing. */
+const COVERED = [
+  { type: 'tick', seconds: 0 },
+  { type: 'tick', seconds: FLOW.curtainCloseSeconds },
+];
 const loaded = (stageId) => [
   { type: 'stageReady', stageId },
   { type: 'tick', seconds: FLOW.transitionSeconds },
@@ -63,8 +69,8 @@ describe('official ending: campaign mapping', () => {
 
   it('never opens or flags the ending from any other stage or the Chapter 1 interlude', () => {
     for (const stageId of ORDER.filter((id) => id !== FINAL)) {
-      const events = [{ type: 'stageCompleted', stageId }, ...confirms(1)];
-      if (stageId === FLOW.chapterInterlude.stageId) events.push(...confirms(FLOW.chapterInterlude.pages));
+      const events = [{ type: 'stageCompleted', stageId }, ...confirms(1), ...COVERED];
+      if (stageId === FLOW.chapterInterlude.stageId) events.push(...confirms(FLOW.chapterInterlude.pages), ...COVERED);
       const run = play(playing(stageId), fresh(), events);
       for (const type of ENDING_EFFECTS) expect(types(run.effects), stageId).not.toContain(type);
       expect(endingResumeOf(getActiveProfile(run.save)), stageId).toBeNull();
@@ -89,7 +95,7 @@ describe('official ending: first viewing', () => {
     const reunion = play(done.state, done.save, confirms(1));
     expect(reunion.state.screen).toBe('reunion');
     expect(types(reunion.effects)).toEqual(['playReunion']);
-    const pages = play(reunion.state, reunion.save, [{ type: 'tick', seconds: FLOW.reunionSeconds }]);
+    const pages = play(reunion.state, reunion.save, [{ type: 'tick', seconds: FLOW.reunionSeconds }, ...COVERED]);
     expect(pages.state).toMatchObject({ screen: 'storyPages', storySet: 'ending', storyPage: 0 });
     expect(getFlag(getActiveProfile(pages.save), PROFILE_FLAGS.reunionSeen)).toBe(true);
     expect(endingResumeOf(getActiveProfile(pages.save))).toBe('pages');
@@ -108,7 +114,12 @@ describe('official ending: first viewing', () => {
     expect(almost.state).toMatchObject({ screen: 'storyPages', storyPage: PAGES - 1 });
     expect(types(almost.effects)).toEqual([]);
     expect(getFlag(getActiveProfile(almost.save), PROFILE_FLAGS.finalPagesSeen)).toBe(false);
-    const lap = play(almost.state, almost.save, confirms(1));
+    const last = play(almost.state, almost.save, confirms(1));
+    // The curtain closes over the last page; the lap starts only once it covers the screen.
+    expect(last.state).toMatchObject({ screen: 'storyPages', cover: { to: { kind: 'lap' } } });
+    expect(isSimulationRunning(last.state)).toBe(false);
+    const lap = play(last.state, last.save, [...COVERED]);
+    lap.effects = [...last.effects, ...lap.effects];
     expect(lap.state).toMatchObject({ screen: 'immunityLap', stageId: FINAL });
     expect(types(lap.effects).slice(0, 3)).toEqual(['markFinalPagesSeen', 'persistSave', 'beginImmunityLap']);
     expect(isSimulationRunning(lap.state)).toBe(true);
@@ -130,7 +141,9 @@ describe('official ending: first viewing', () => {
       { type: 'stageCompleted', stageId: FINAL },
       ...confirms(1),
       { type: 'tick', seconds: FLOW.reunionSeconds },
+      ...COVERED,
       ...confirms(PAGES),
+      ...COVERED,
     ]);
     expect(run.state.screen).toBe('immunityLap');
     expect(types(run.effects)).toEqual([
@@ -150,10 +163,10 @@ describe('official ending: first viewing', () => {
     expect(endingResumeOf(getActiveProfile(seen))).toBeNull();
     const reunion = play(playing(FINAL), seen, [{ type: 'stageCompleted', stageId: FINAL }, ...confirms(1)]);
     expect(reunion.state.screen).toBe('reunion');
-    const skipped = play(reunion.state, reunion.save, [{ type: 'skip' }]);
+    const skipped = play(reunion.state, reunion.save, [{ type: 'skip' }, ...COVERED]);
     expect(skipped.state).toMatchObject({ screen: 'storyPages', storySet: 'ending', storyPage: 0 });
     expect(types(skipped.effects)).toEqual([]);
-    expect(play(skipped.state, skipped.save, confirms(PAGES)).state.screen).toBe('immunityLap');
+    expect(play(skipped.state, skipped.save, [...confirms(PAGES), ...COVERED]).state.screen).toBe('immunityLap');
   });
 });
 
@@ -176,7 +189,7 @@ describe('official ending: interrupted first viewing', () => {
     const fromMap = play(title, save, [{ type: 'levels' }, ...loaded(FINAL)]);
     expect(fromMap.state).toMatchObject({ screen: 'storyPages', storySet: 'ending', storyPage: 0, stageId: FINAL });
     expect(types(fromMap.effects)).toEqual(['startStage']);
-    const left = play(fromMap.state, fromMap.save, [...confirms(3), { type: 'back' }]);
+    const left = play(fromMap.state, fromMap.save, [...confirms(3), { type: 'back' }, ...COVERED]);
     expect(left.state).toMatchObject({ screen: 'title', stageId: null });
     expect(endingResumeOf(getActiveProfile(left.save))).toBe('pages');
     const profiles = { ...left.state, screen: 'profiles' };
@@ -189,7 +202,8 @@ describe('official ending: interrupted first viewing', () => {
 
   it('keeps every profile independent', () => {
     // Slot 0 has a pending ending; slot 1 is active and has none.
-    const save = selectProfile(createProfile(cleared(), 1, 'Bia', NOW), 1, NOW);
+    // Slot 1 already left the cave: its opening story is done.
+    const save = apply(selectProfile(createProfile(cleared(), 1, 'Bia', NOW), 1, NOW), 'markOpeningSeen');
     expect(context(save).endingResume).toBeNull();
     expect(context(save).endingResumeFor(profileIdOf(0))).toBe('reunion');
     expect(context(save).endingResumeFor(profileIdOf(1))).toBeNull();
@@ -215,13 +229,26 @@ describe('official ending: interrupted first viewing', () => {
 });
 
 describe('official ending: resumed session', () => {
-  it('builds the completed final stage at its reunion point, which the immune lap restart also uses', () => {
-    const { world, level } = loadRegisteredLevel(FINAL);
+  it('resumes at the reunion point in the daylight of a real completion, and the immune lap restart still works', () => {
+    const fixture = loadRegisteredLevel(FINAL);
+    const { world, level } = fixture;
+    const hour = endingResumeHour(level);
+    expect(hour).toBe(level.solution.filter((step) => 'advanceTo' in step || 'rewindTo' in step).at(-1).advanceTo);
     const session = createEndingSession(world);
     expect(session.phase).toBe('complete');
     expect(session.rules.lethalLight).toBe(true);
     expect({ x: session.player.x, y: session.player.y }).toEqual(level.ending.lapStart);
-    expect(session.clock.step).toBe(0);
+    // Not the night of the window start: the same clock, sky, lamps, and mechanisms the real solution ends with.
+    expect(session.clock.step).toBe(hourToClockStep(hour, world.time));
+    expect(session.clock.step).toBeGreaterThan(0);
+    expect(session.lighting.sun.isDaytime).toBe(true);
+    const replay = replaySolution(fixture, { exact: true });
+    expect(replay.completed).toBe(true);
+    expect(session.clock.step).toBe(replay.session.clock.step);
+    expect(session.lighting).toEqual(replay.session.lighting);
+    expect(session.lamps).toEqual(replay.session.lamps);
+    expect(session.mechanisms.states).toEqual(replay.session.mechanisms.states);
+    expect(replay.session.lampLog).toEqual([]);
     // Frozen: a completed session never steps or emits events.
     expect(stepSession(session, { ...STILL, timeDirection: 1 }, SIM.stepSeconds, world)).toEqual({
       session,
@@ -229,9 +256,22 @@ describe('official ending: resumed session', () => {
     });
     const lap = beginImmunityLap(session, world);
     expect(lap.session.rules.lethalLight).toBe(false);
+    expect(lap.session.clock).toEqual(session.clock);
+    // R in the lap returns to lapStart at the window start and stays immune.
     const restarted = stepSession(lap.session, { ...STILL, restart: true }, SIM.stepSeconds, lap.world).session;
-    expect(restarted.player).toEqual(lap.session.player);
-    expect(restarted.clock).toEqual(lap.session.clock);
+    expect({ x: restarted.player.x, y: restarted.player.y }).toEqual(level.ending.lapStart);
+    expect(restarted.clock.step).toBe(0);
     expect(restarted.rules.lethalLight).toBe(false);
+  });
+
+  it('derives the resume hour from the last clock target of the solution, never from the save', () => {
+    expect(
+      endingResumeHour({ solution: [{ advanceTo: 8 }, { walkTo: [1, 2] }, { rewindTo: 7.5 }, { walkTo: [3, 4] }] }),
+    ).toBe(7.5);
+    expect(endingResumeHour({ solution: [{ walkTo: [1, 2] }] })).toBeNull();
+    expect(endingResumeHour({})).toBeNull();
+    expect(endingResumeHour(undefined)).toBeNull();
+    const save = cleared();
+    expect(JSON.stringify(save)).not.toMatch(/clock|hour|step/i);
   });
 });

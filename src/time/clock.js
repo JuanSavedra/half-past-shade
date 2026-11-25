@@ -62,6 +62,17 @@ export function createClock() {
 }
 
 /**
+ * A clock at the nearest step to an unwrapped hour, clamped to the window, with no bound signal.
+ * @param {number} hour
+ * @param {TimeWindow} [window]
+ * @returns {ClockState}
+ */
+export function createClockAt(hour, window = CLOCK.defaultWindow) {
+  if (!Number.isFinite(hour)) return createClock();
+  return { step: Math.min(Math.max(hourToClockStep(hour, window), 0), getClockMaxStep(window)), limit: null };
+}
+
+/**
  * Moves the clock by whole steps, clamped to the window without wrapping.
  * @param {ClockState} state
  * @param {TimeDirection | unknown} timeDirection

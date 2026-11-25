@@ -17,6 +17,21 @@ const saved = (complete = true) => {
 };
 const onScreen = (screen, patch = {}) => ({ ...createFlowState(), screen, stageId: CHAPTER_END, ...patch });
 const types = (result) => result.effects.map((effect) => effect.type);
+/** A covered handoff: the frame that starts drawing the closing curtain, then the frame after it finished closing. */
+const COVERED = [
+  { type: 'tick', seconds: 0 },
+  { type: 'tick', seconds: FLOW.curtainCloseSeconds },
+];
+/** Reduces an event, then the frame that completes its covered handoff; effects of both are kept in order. */
+function covered(state, event, ctx) {
+  const first = reduce(state, event, ctx);
+  let second = { state: first.state, effects: [] };
+  for (const tick of COVERED) {
+    const next = reduce(second.state, tick, ctx);
+    second = { state: next.state, effects: [...second.effects, ...next.effects] };
+  }
+  return { first, state: second.state, effects: [...first.effects, ...second.effects] };
+}
 
 function turnPages(state, ctx) {
   let current = state;
@@ -27,8 +42,10 @@ function turnPages(state, ctx) {
 describe('Chapter 1 interlude', () => {
   it('opens after the finale victory is confirmed and never for another stage', () => {
     const ctx = context(saved());
-    const result = reduce(onScreen('victory'), { type: 'confirm' }, ctx);
-    expect(result.state).toMatchObject({ screen: 'storyPages', storyPage: 0 });
+    const result = covered(onScreen('victory'), { type: 'confirm' }, ctx);
+    // The curtain closes over the victory card first; the page mounts only behind it.
+    expect(result.first.state).toMatchObject({ screen: 'victory', cover: { to: { kind: 'pages' } } });
+    expect(result.state).toMatchObject({ screen: 'storyPages', storySet: 'chapterInterlude', storyPage: 0 });
     expect(isSimulationRunning(result.state)).toBe(false);
     const other = reduce(onScreen('victory', { stageId: 'before' }), { type: 'confirm' }, ctx);
     expect(other.state.screen).toBe('transition');
@@ -57,7 +74,8 @@ describe('Chapter 1 interlude', () => {
 
   it('returns to the title when Chapter 2 has no stage, without any ending effect', () => {
     const ctx = context(saved());
-    const result = reduce(turnPages(onScreen('storyPages'), ctx), { type: 'confirm' }, ctx);
+    const result = covered(turnPages(onScreen('storyPages'), ctx), { type: 'confirm' }, ctx);
+    expect(result.first.state).toMatchObject({ screen: 'storyPages', cover: { to: { kind: 'title' } } });
     expect(result.state.screen).toBe('title');
     for (const type of ['markCampaignComplete', 'markReunionSeen', 'playReunion', 'beginImmunityLap']) {
       expect(types(result)).not.toContain(type);
@@ -66,7 +84,9 @@ describe('Chapter 1 interlude', () => {
 
   it('loads the next stage when Chapter 2 exists', () => {
     const ctx = context(saved(), Object.freeze([CHAPTER_END, 'moonlit-terrace']));
-    const result = reduce(turnPages(onScreen('storyPages'), ctx), { type: 'confirm' }, ctx);
+    const result = covered(turnPages(onScreen('storyPages'), ctx), { type: 'confirm' }, ctx);
+    expect(result.first.state).toMatchObject({ screen: 'storyPages', cover: { to: { kind: 'stage' } } });
+    expect(types(result.first)).not.toContain('startStage');
     expect(result.state).toMatchObject({ screen: 'transition', stageId: 'moonlit-terrace' });
     expect(types(result)).toContain('startStage');
   });
@@ -74,13 +94,13 @@ describe('Chapter 1 interlude', () => {
   it('keeps the first viewing pending when the player leaves early, and resumes from page one', () => {
     const save = saved();
     const ctx = context(save);
-    const left = reduce(onScreen('storyPages', { storyPage: 3 }), { type: 'back' }, ctx);
+    const left = covered(onScreen('storyPages', { storyPage: 3 }), { type: 'back' }, ctx);
     expect(left.state.screen).toBe('title');
     expect(types(left)).not.toContain('markChapterInterludeSeen');
-    const fromMap = reduce(left.state, { type: 'levels' }, ctx);
+    const fromMap = covered(left.state, { type: 'levels' }, ctx);
     expect(fromMap.state).toMatchObject({ screen: 'storyPages', storyPage: 0 });
     const profiles = { ...left.state, screen: 'profiles' };
-    const selected = reduce(profiles, { type: 'selectProfile', profileId: profileIdOf(0) }, ctx);
+    const selected = covered(profiles, { type: 'selectProfile', profileId: profileIdOf(0) }, ctx);
     expect(selected.state).toMatchObject({ screen: 'storyPages', storyPage: 0 });
   });
 

@@ -155,6 +155,31 @@ export const SCREENS_COPY = {
     finish: 'Continue the climb',
     back: 'Back to title',
     pageLabel: 'Page {page} of {total}',
+    opening: {
+      finish: 'Leave the cave',
+      page1: {
+        text: 'For as long as the little shadow could remember, home was the back of a cave: dark, cool, and full of excellent rocks for doing absolutely nothing.',
+        image: 'A cozy, dark cave where the little shadow and its family lounge on smooth rocks.',
+      },
+      page2: {
+        text: 'On the wall, an old drawing shows a shadow holding hands with a little sun. Legend says a shadow hugged by the sun never has to run from the light again. The part explaining how is covered in moss.',
+        image: 'An ancient cave drawing of a shadow and a small sun holding hands, half hidden under moss.',
+      },
+      page3: {
+        text: 'One day, a strange light blinked at the cave mouth. Outside: an enormous sky, a staircase of floating islands, and a castle far too tall to have been a sensible idea.',
+        image: 'From the dark cave mouth, the shadow peeks at floating islands climbing toward a very tall castle.',
+      },
+      page4: {
+        text: 'At the very top, a little sun was waving. The shadow looked at the drawing, then at the castle, and waved back. The little sun was so happy it nearly fell off the wall.',
+        image:
+          "A tiny sun waves wildly from the castle's highest parapet, almost toppling over, as the shadow waves back.",
+      },
+      page5: {
+        text: 'Maybe the legend was true. The shadow set off toward the castle, from shade to shade, to find that hug and meet its new friend.',
+        image:
+          'The little shadow steps toward a shaded path leading out of the cave, looking up at the distant castle.',
+      },
+    },
     chapterOne: {
       page1: {
         text: 'The keep is behind you, but the castle goes on climbing. It still looks unnecessarily tall.',

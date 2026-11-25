@@ -482,7 +482,14 @@
  * @property {StorySet | null} storySet Page set shown on storyPages; null on every other screen.
  * @property {null | 'reunion' | 'endingPages'} afterLoad Where a transition goes once its stage is ready instead of
  *   playing: a pending first ending resumed without replaying the final stage. Null outside transition.
- * @typedef {'chapterInterlude' | 'ending'} StorySet
+ * @property {FlowCover | null} cover While set, the parchment curtain is closing over the current screen, which stays
+ *   mounted and handles only `tick`; once the curtain covers the screen, the flow moves to the target.
+ * @typedef {'opening' | 'chapterInterlude' | 'ending'} StorySet
+ * @typedef {{ kind: 'pages', storySet: StorySet } | { kind: 'stage', stageId: string } | { kind: 'lap' }
+ *   | { kind: 'title' }} CoverTarget Where a covered handoff goes: the first page of a set, a curtain-covered stage
+ *   load, the immunity lap of the same completed session, or the title.
+ * @typedef {{ elapsed: number, started: boolean, to: CoverTarget }} FlowCover `started` turns true on the first tick
+ *   after the cover began; only later ticks add to `elapsed`.
  * @typedef {null | 'reunion' | 'pages'} EndingResume Where a pending first ending resumes; null when none is pending.
  */
 
@@ -496,6 +503,10 @@
  * @property {number} profileCount
  * @property {number} maxProfiles
  * @property {(name: string) => boolean} isValidName True for the empty name (a default name is applied later).
+ * @property {number} [coverSeconds] Curtain closing time before a covered handoff completes (default
+ *   FLOW.curtainCloseSeconds; 0 with reduced motion, which still waits for one tick).
+ * @property {boolean} [openingPending] The active profile has a new game whose opening story is not finished.
+ * @property {(profileId: string) => boolean} [isOpeningPendingFor] The same question for a profile being selected.
  * @property {boolean} [interludePending] The active profile cleared the Chapter 1 finale but has not finished its pages.
  * @property {(profileId: string) => boolean} [isInterludePendingFor] The same question for a profile being selected.
  * @property {EndingResume} [endingResume] The active profile's pending first ending (cleared the final stage without
@@ -537,6 +548,7 @@
  * @typedef {{ type: 'markReunionSeen' }} MarkReunionSeenEffect
  * @typedef {{ type: 'markChapterInterludeSeen' }} MarkChapterInterludeSeenEffect
  * @typedef {{ type: 'markFinalPagesSeen' }} MarkFinalPagesSeenEffect
+ * @typedef {{ type: 'markOpeningSeen' }} MarkOpeningSeenEffect
  * @typedef {{ type: 'createProfile', name: string, slotIndex?: SlotIndex }} CreateProfileEffect Also makes the new profile active.
  * @typedef {{ type: 'selectProfile', profileId: string }} SelectProfileEffect
  * @typedef {{ type: 'deleteProfile', profileId: string }} DeleteProfileEffect
@@ -548,7 +560,8 @@
  * @typedef {{ type: 'resetFrameTiming' }} ResetFrameTimingEffect Fixed-step accumulator and previous frame time.
  * @typedef {{ type: 'announce', key: AnnounceKey }} AnnounceEffect Screen-reader message; its text lives in ui/copy.
  * @typedef {StartStageEffect | RestartStageEffect | UnloadStageEffect | RecordCompletionEffect
- *   | MarkCampaignCompleteEffect | MarkReunionSeenEffect | MarkChapterInterludeSeenEffect | MarkFinalPagesSeenEffect | CreateProfileEffect | SelectProfileEffect
+ *   | MarkCampaignCompleteEffect | MarkReunionSeenEffect | MarkChapterInterludeSeenEffect | MarkFinalPagesSeenEffect | MarkOpeningSeenEffect
+ *   | CreateProfileEffect | SelectProfileEffect
  *   | DeleteProfileEffect | PersistSaveEffect | ShowHintEffect | PlayReunionEffect | ClearInputEffect
  *   | ResetFrameTimingEffect | AnnounceEffect | BeginImmunityLapEffect} FlowEffect
  * @typedef {{ state: FlowState, effects: FlowEffect[] }} FlowResult

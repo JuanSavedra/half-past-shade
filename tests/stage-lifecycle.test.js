@@ -51,7 +51,7 @@ function setup({ profile = true, failOn = null, hasView, ports = {} } = {}) {
     hasView,
     closeSeconds: FLOW.curtainCloseSeconds,
     curtain: {
-      close: () => log.push(['curtain', 'close']),
+      close: (options) => log.push(options?.card === false ? ['curtain', 'close', 'no-card'] : ['curtain', 'close']),
       open: (options) => log.push(['curtain', 'open', options?.instant === true]),
     },
     loadLevel(stageId, options) {
@@ -73,9 +73,9 @@ function setup({ profile = true, failOn = null, hasView, ports = {} } = {}) {
     lifecycle.afterRender();
     return edges;
   }
-  /** Runs frames until the flow reaches screen (at most ten seconds). */
+  /** Runs frames until the flow reaches screen (at most twenty seconds). */
   function until(screen, options) {
-    for (let i = 0; i < 600 && lifecycle.state.screen !== screen; i += 1) frame(options);
+    for (let i = 0; i < 1200 && lifecycle.state.screen !== screen; i += 1) frame(options);
     expect(lifecycle.state.screen).toBe(screen);
   }
   const savedProfile = () => {
@@ -320,7 +320,7 @@ describe('stage lifecycle: completion', () => {
 });
 
 describe('stage lifecycle: the final stage and the ending', () => {
-  const confirmPages = (lifecycle, frame) => {
+  const confirmPages = (lifecycle, frame, until) => {
     for (let page = 0; page < FLOW.endingPages.pages; page++) {
       expect(lifecycle.state).toMatchObject({ screen: 'storyPages', storySet: 'ending', storyPage: page });
       // Held or repeated presses and long waits never turn a page.
@@ -328,6 +328,9 @@ describe('stage lifecycle: the final stage and the ending', () => {
       expect(lifecycle.state.storyPage).toBe(page);
       lifecycle.dispatch({ type: 'confirm' });
     }
+    // The curtain closes over the last page before the lap starts.
+    expect(lifecycle.state).toMatchObject({ screen: 'storyPages', cover: { to: { kind: 'lap' } } });
+    until('immunityLap');
   };
 
   it('saves the ending before the victory card, then plays the reunion, the pages, and the lap in place once', () => {
@@ -363,7 +366,7 @@ describe('stage lifecycle: the final stage and the ending', () => {
     until('storyPages');
     expect(savedProfile().flags.reunionSeen).toBe(true);
     expect(savedProfile().flags.finalPagesSeen).toBeUndefined();
-    confirmPages(lifecycle, frame);
+    confirmPages(lifecycle, frame, until);
     expect(lifecycle.state.screen).toBe('immunityLap');
     expect(starts).toBe(1);
     expect(reunions).toEqual([FINAL]);
@@ -405,14 +408,14 @@ describe('stage lifecycle: the final stage and the ending', () => {
     lifecycle.dispatch({ type: 'confirm' });
     lifecycle.dispatch({ type: 'confirm' });
     lifecycle.dispatch({ type: 'back' });
-    expect(lifecycle.state.screen).toBe('title');
+    until('title');
     expect(savedProfile().flags.finalPagesSeen).toBeUndefined();
     log.length = 0;
     lifecycle.dispatch({ type: 'levels' });
     until('storyPages');
     expect(kinds('load')).toEqual([['load', FINAL, { immune: false, ending: true }]]);
     expect(reunions).toHaveLength(2);
-    confirmPages(lifecycle, frame);
+    confirmPages(lifecycle, frame, until);
     expect(lifecycle.state.screen).toBe('immunityLap');
     expect(starts).toBe(1);
     expect(savedProfile().flags.finalPagesSeen).toBe(true);
@@ -452,5 +455,88 @@ describe('stage lifecycle: development stage switch', () => {
     until('playing');
     expect(kinds('load').map(([, id]) => id)).toEqual(['first-shade', 'castle-courtyard']);
     expect(lifecycle.state.stageId).toBe('castle-courtyard');
+  });
+});
+
+describe('stage lifecycle: the opening story', () => {
+  it('covers profile creation, shows the five pages, and only then loads the first stage through the curtain', () => {
+    const screens = [];
+    let cleared = 0;
+    const { lifecycle, frame, until, log, kinds, savedProfile, loaded } = setup({
+      profile: false,
+      hasView: () => true,
+      ports: { screenChanged: (state) => screens.push(state.screen), clearInput: () => cleared++ },
+    });
+    lifecycle.prepare();
+    lifecycle.dispatch({ type: 'activate' });
+    lifecycle.dispatch({ type: 'play' });
+    expect(lifecycle.state.screen).toBe('profileCreate');
+    log.length = 0;
+    screens.length = 0;
+    lifecycle.dispatch({ type: 'submitName', name: 'Ana' });
+    // The profile is saved at once; the curtain closes over the creation screen, without a stage card, before the
+    // first page mounts, and no stage loads.
+    expect(log).toEqual([
+      ['write', saveKeys('test').main],
+      ['curtain', 'close', 'no-card'],
+    ]);
+    expect(lifecycle.state).toMatchObject({ screen: 'profileCreate', cover: { to: { kind: 'pages' } } });
+    expect(screens).toEqual([]);
+    // Input during the cover is dropped.
+    lifecycle.dispatch({ type: 'back' });
+    lifecycle.dispatch({ type: 'submitName', name: 'Bia' });
+    expect(lifecycle.state.screen).toBe('profileCreate');
+    until('storyPages');
+    expect(lifecycle.state).toMatchObject({ storySet: 'opening', storyPage: 0, cover: null });
+    expect(log.at(-1)).toEqual(['curtain', 'open', false]);
+    expect(screens).toEqual(['storyPages']);
+    expect(savedProfile().name).toBe('Ana');
+    expect(savedProfile().flags.openingSeen).toBeUndefined();
+    for (let page = 0; page < FLOW.openingPages.pages; page++) {
+      expect(lifecycle.state).toMatchObject({ screen: 'storyPages', storySet: 'opening', storyPage: page });
+      // Long waits and held gameplay presses never turn a page or start the stage.
+      for (let i = 0; i < 30; i++) expect(frame({ seconds: 1, actions: { restart: true, interact: true } })).toBeNull();
+      expect(lifecycle.state.storyPage).toBe(page);
+      expect(kinds('load')).toEqual([]);
+      lifecycle.dispatch({ type: 'confirm' });
+    }
+    // Confirming the last page saves the flag, then the curtain closes over that page before the stage loads.
+    expect(savedProfile().flags.openingSeen).toBe(true);
+    expect(lifecycle.state).toMatchObject({
+      screen: 'storyPages',
+      cover: { to: { kind: 'stage', stageId: ORDER[0] } },
+    });
+    expect(log.slice(-2)).toEqual([
+      ['write', saveKeys('test').main],
+      ['curtain', 'close', 'no-card'],
+    ]);
+    const before = cleared;
+    until('playing');
+    expect(kinds('load')).toEqual([['load', ORDER[0], { immune: false }]]);
+    expect(loaded()).toBe(ORDER[0]);
+    expect(cleared).toBeGreaterThan(before);
+    expect(lifecycle.takeEdges()).toEqual(NO_EDGES);
+    expect(screens).toEqual(['storyPages', 'transition', 'playing']);
+  });
+
+  it('never shows the pages again for that profile: R, death, replays, and the castle map', () => {
+    const { lifecycle, frame, until, kinds } = setup({ profile: false, hasView: () => true });
+    lifecycle.prepare();
+    lifecycle.dispatch({ type: 'activate' });
+    lifecycle.dispatch({ type: 'play' });
+    lifecycle.dispatch({ type: 'submitName', name: '' });
+    until('storyPages');
+    for (let page = 0; page < FLOW.openingPages.pages; page++) lifecycle.dispatch({ type: 'confirm' });
+    until('playing');
+    expect(frame({ actions: { restart: true, interact: false } })).toEqual({ restart: true, interact: false });
+    for (let i = 0; i < 30; i++) frame();
+    expect(lifecycle.state.screen).toBe('playing');
+    lifecycle.prepare();
+    lifecycle.dispatch({ type: 'activate' });
+    lifecycle.dispatch({ type: 'levels' });
+    expect(lifecycle.state.screen).toBe('levelSelect');
+    lifecycle.dispatch({ type: 'chooseStage', stageId: ORDER[0] });
+    until('playing');
+    expect(kinds('load')).toHaveLength(2);
   });
 });

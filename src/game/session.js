@@ -4,6 +4,7 @@ import { createPlayer, stepPlayer } from '../player/movement.js';
 import {
   clockHour,
   createClock,
+  createClockAt,
   getTimeLimitReached,
   hourCrossings,
   secondsToClockSteps,
@@ -42,14 +43,16 @@ const solidColliders = (world, frame) => (world.mechanisms ? frame.solidCollider
 
 /**
  * Fresh session at the window start. Runtime rule overrides (for example the post-reunion immunity) only change
- * session.rules; they never change the start, clock, lights, lamps, or mechanisms.
+ * session.rules; they never change the start, clock, lights, lamps, or mechanisms. `startHour` (a resumed ending only)
+ * places the clock at the nearest step of that hour inside the window; the state there is the same deterministic
+ * function of the step that advancing would reach, with an empty lamp log. Resets always return to the window start.
  * @param {World} world
- * @param {{ ruleOverrides?: RuleOverrides | null }} [options]
+ * @param {{ ruleOverrides?: RuleOverrides | null, startHour?: number }} [options]
  * @returns {Session}
  */
 export function createSession(world, options = {}) {
   const ruleOverrides = normalizeRuleOverrides(options.ruleOverrides);
-  const clock = createClock();
+  const clock = options.startHour === undefined ? createClock() : createClockAt(options.startHour, world.time);
   const hour = clockHour(clock, world.time);
   const lampLog = EMPTY_LAMP_LOG;
   const lamps = getLampStates(lampsOf(world), lampLog, clock.step);

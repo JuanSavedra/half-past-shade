@@ -15,8 +15,10 @@ import {
   markChapterInterludeSeen,
   markFinalPagesSeen,
   markReunionSeen,
+  isOpeningPending,
   isStageCompleted,
   isStageUnlocked,
+  markOpeningSeen,
   recordStageComplete,
   selectProfile,
   setLastStage,
@@ -75,6 +77,11 @@ export function profileFlowContext(save, order) {
     isStageCompleted(candidate, FLOW.chapterInterlude.stageId) &&
     !getFlag(candidate, PROFILE_FLAGS.chapterInterludeSeen);
   return {
+    openingPending: isOpeningPending(profile),
+    isOpeningPendingFor(profileId) {
+      const slot = slotOfProfileId(profileId);
+      return slot !== null && isOpeningPending(save.slots[slot]);
+    },
     interludePending: interludePending(profile),
     isInterludePendingFor(profileId) {
       const slot = slotOfProfileId(profileId);
@@ -104,6 +111,7 @@ export function profileFlowContext(save, order) {
  * - markReunionSeen: the reunionSeen flag, which allows skipping the reunion afterwards.
  * - markChapterInterludeSeen: the flag set only by confirming the interlude's last page.
  * - markFinalPagesSeen: the flag set only by confirming the last illustrated ending page.
+ * - markOpeningSeen: the flag set only by confirming the last page of the opening story.
  * @param {SaveData} save
  * @param {FlowEffect} effect
  * @param {string} now
@@ -133,6 +141,8 @@ export function applySaveEffect(save, effect, now) {
       return markChapterInterludeSeen(save, now);
     case 'markFinalPagesSeen':
       return markFinalPagesSeen(save, now);
+    case 'markOpeningSeen':
+      return markOpeningSeen(save, now);
     default:
       return save;
   }

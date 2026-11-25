@@ -146,6 +146,32 @@ export default {
     finish: 'Seguir subiendo',
     back: 'Volver al título',
     pageLabel: 'Página {page} de {total}',
+    opening: {
+      finish: 'Salir de la cueva',
+      page1: {
+        text: 'Desde que la pequeña sombra podía recordar, su hogar era el fondo de una cueva: oscura, fresca y llena de piedras excelentes para no hacer absolutamente nada.',
+        image: 'Una cueva oscura y acogedora donde la pequeña sombra y su familia descansan sobre piedras lisas.',
+      },
+      page2: {
+        text: 'En la pared, un dibujo antiguo muestra una sombra de la mano de un pequeño sol. Dice la leyenda que una sombra abrazada por el sol nunca más tiene que huir de la luz. La parte que explicaba cómo está cubierta de musgo.',
+        image: 'Un antiguo dibujo en la cueva de una sombra y un pequeño sol de la mano, medio oculto bajo el musgo.',
+      },
+      page3: {
+        text: 'Un día, una luz extraña parpadeó en la entrada de la cueva. Afuera: un cielo enorme, una escalera de islas flotantes y un castillo demasiado alto para haber sido una idea sensata.',
+        image:
+          'Desde la boca oscura de la cueva, la sombra se asoma a unas islas flotantes que suben hacia un castillo altísimo.',
+      },
+      page4: {
+        text: 'Allá en lo alto, un pequeño sol saludaba. La sombra miró el dibujo, luego el castillo, y le devolvió el saludo. El pequeño sol se puso tan contento que casi se cae de la muralla.',
+        image:
+          'Un sol diminuto saluda con entusiasmo desde el parapeto más alto del castillo, casi cayéndose, mientras la sombra le devuelve el saludo.',
+      },
+      page5: {
+        text: 'Quizá la leyenda era cierta. La sombra partió hacia el castillo, de sombra en sombra, para buscar ese abrazo y conocer a su nuevo amigo.',
+        image:
+          'La pequeña sombra da un paso hacia un camino sombreado que sale de la cueva, mirando el castillo lejano.',
+      },
+    },
     chapterOne: {
       page1: {
         text: 'La torre quedó atrás, pero el castillo sigue subiendo. Y todavía parece innecesariamente alto.',
@@ -226,7 +252,7 @@ export default {
     reunionCard: 'Ahora el sol es tu amigo.',
     skipHint: 'Pulsa {key} para saltar',
     lapStatus: 'El sol ya no puede hacerte daño',
-    lapGoal: 'Vuelve a la cabaña',
+    lapGoal: 'Camina hasta el porche de la cima',
     reunionLive: 'El pequeño sol baja para encontrarse contigo.',
   },
   stages: {
