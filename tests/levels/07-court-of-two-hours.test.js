@@ -141,6 +141,17 @@ describe('Stage 7: The Court of Two Hours', () => {
     }
   });
 
+  it('needs the buttress hood, which bridges the buttress shadow and the fabric where the buttress steps down', () => {
+    const stage = fixture();
+    const noHood = variantOf(stage, 'no-hood', {
+      structures: stage.level.structures.filter((item) => item.id !== 'buttress-hood'),
+    });
+    for (const hour of [H_R - 0.25, H_R, H_R + 0.25]) {
+      expect(crossingWidth(sampleWorld(noHood, hour), 'x', [-4, 10], [3, 7]), `${hour}`).toBeLessThan(3);
+    }
+    expect(replaySolution(noHood).completed).toBe(false);
+  });
+
   it.each([
     ['first', H_F - 0.25, 'y', [-10.5, -1], [-12.5, -7.5]],
     ['first', H_F, 'y', [-10.5, -1], [-12.5, -7.5]],

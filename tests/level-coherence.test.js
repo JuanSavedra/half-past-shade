@@ -3,9 +3,14 @@ import { compileLevel } from '../src/level/compile.js';
 import { levelRegistry } from '../src/level/registry.js';
 import { awningSlab, resolveAwning } from '../src/mechanisms/awning.js';
 import { resolveGate } from '../src/mechanisms/gate.js';
+import { CLOCK_HAND } from '../src/config.js';
+import { resolveClockHand } from '../src/mechanisms/clock-hand.js';
+import { mechanismRegistry, prepareMechanisms } from '../src/mechanisms/registry.js';
+import { resolveTimeWindow } from '../src/time/clock.js';
 
 // Physical coherence of the official stages' compiled geometry: an awning hangs from a facade and no solid passes
-// through its fabric, and a closed portcullis never rises through the slab over its gateway. These read only level
+// through its fabric, a closed portcullis never rises through the slab over its gateway, and a clock hand never
+// sweeps through masonry or another mechanism at any hour of its stage. These read only level
 // data and compiled parts (no rendering), so a level edit that makes a mechanism float or cut through masonry fails
 // here instead of in play.
 
@@ -18,10 +23,9 @@ const gates = stages.flatMap(({ id, level }) =>
   (level.mechanisms ?? []).filter((spec) => spec.type === 'gate').map((spec) => ({ id, level, spec })),
 );
 
-// The Court of Two Hours buttress: the 8-unit block whose east end sits under the second awning's west strip. Both
-// shadows are essential to the second crossing (removing either strip breaks the stage's measured bands), so this is
-// the only solid allowed through a fabric; the part inside the buttress casts no shade beyond the buttress itself.
-const ALLOWED_THROUGH_FABRIC = new Set(['court-of-two-hours/second-awning/buttress']);
+const hands = stages.flatMap(({ id, level }) =>
+  (level.mechanisms ?? []).filter((spec) => spec.type === 'clock-hand').map((spec) => ({ id, level, spec })),
+);
 
 /** Axis-aligned box of a compiled part (the stages' structures are all axis-aligned). */
 const boxOf = (part) => ({
@@ -37,6 +41,97 @@ const overlapping = (a, b) =>
   Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > EPS &&
   Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0) > EPS;
 const solids = (level) => compileLevel(level).parts.filter((part) => part.role !== 'chasm' && !part.vertices);
+
+/**
+ * Ground-plan polygon of the part of a solid between heights low and high, or null when it lies outside that layer.
+ * Boxes give their rectangle; convex volumes (arch wedges, pitched roofs, spires, other mechanisms' slabs) give the
+ * hull of their vertices inside the layer plus every vertex-to-vertex segment cut at its two planes, which is exactly
+ * the layer's slice of a convex solid.
+ */
+function sliceOf(part, low, high) {
+  if (Math.min(part.z1, high) - Math.max(part.z0, low) <= EPS) return null;
+  if (!part.vertices) {
+    const box = boxOf(part);
+    return [
+      { x: box.x0, y: box.y0 },
+      { x: box.x1, y: box.y0 },
+      { x: box.x1, y: box.y1 },
+      { x: box.x0, y: box.y1 },
+    ];
+  }
+  const points = part.vertices.filter((v) => v.z >= low - 1e-9 && v.z <= high + 1e-9);
+  for (const a of part.vertices)
+    for (const b of part.vertices)
+      for (const plane of [low, high])
+        if ((a.z - plane) * (b.z - plane) < 0) {
+          const t = (plane - a.z) / (b.z - a.z);
+          points.push({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) });
+        }
+  return points.length >= 3 ? points : null;
+}
+
+/** Separating-axis depth of two convex point sets in the plane: > 0 when they overlap by that much on every axis. */
+function overlapDepth(a, b) {
+  let depth = Infinity;
+  for (const polygon of [a, b]) {
+    // Hull edges are among all point pairs; testing every pair's normal is a superset of the hull's edge normals.
+    for (let i = 0; i < polygon.length; i++)
+      for (let j = i + 1; j < polygon.length; j++) {
+        const nx = polygon[i].y - polygon[j].y;
+        const ny = polygon[j].x - polygon[i].x;
+        const length = Math.hypot(nx, ny);
+        if (length < 1e-9) continue;
+        const project = (points) => points.map((p) => (p.x * nx + p.y * ny) / length);
+        const pa = project(a);
+        const pb = project(b);
+        const overlap = Math.min(Math.max(...pa), Math.max(...pb)) - Math.max(Math.min(...pa), Math.min(...pb));
+        // Only a separating axis can make the depth negative; non-hull pair normals never separate convex sets
+        // that overlap, so the minimum over all normals is still a lower bound of the true penetration.
+        depth = Math.min(depth, overlap);
+      }
+  }
+  return depth;
+}
+
+/**
+ * Hours to check for one clock hand: every quarter hour of the stage window plus each hour at which the hand's
+ * centerline, either long edge, or its tip edge passes a vertex of a nearby solid (where contact can start or end).
+ */
+function handHours(spec, window, polygons) {
+  const rate = spec.degreesPerHour ?? CLOCK_HAND.defaultDegreesPerHour;
+  const hours = new Set();
+  for (let hour = window.min; hour <= window.max + 1e-9; hour += 0.25) hours.add(Number(hour.toFixed(6)));
+  const addAngle = (degrees) => {
+    const base = (degrees - spec.angleAtMidnightDegrees) / rate;
+    const period = 360 / Math.abs(rate);
+    for (let k = Math.ceil((window.min - base) / period); base + k * period <= window.max; k++) {
+      for (const nudge of [-1e-4, 0, 1e-4]) {
+        const hour = base + k * period + nudge;
+        if (hour >= window.min && hour <= window.max) hours.add(hour);
+      }
+    }
+  };
+  for (const polygon of polygons)
+    for (const { x, y } of polygon) {
+      const dx = x - spec.pivot.x;
+      const dy = y - spec.pivot.y;
+      const r = Math.hypot(dx, dy);
+      if (r > Math.hypot(spec.length, spec.width / 2) + 1 || r < 1e-9) continue;
+      const bearing = (Math.atan2(dy, dx) * 180) / Math.PI;
+      addAngle(bearing);
+      if (r > spec.width / 2) {
+        const side = (Math.asin(spec.width / 2 / r) * 180) / Math.PI;
+        addAngle(bearing + side);
+        addAngle(bearing - side);
+      }
+      if (r > spec.length) {
+        const tip = (Math.acos(spec.length / r) * 180) / Math.PI;
+        addAngle(bearing + tip);
+        addAngle(bearing - tip);
+      }
+    }
+  return [...hours].sort((a, b) => a - b);
+}
 
 describe('official stage coherence', () => {
   it('has awnings and gates to check', () => {
@@ -77,9 +172,53 @@ describe('official stage coherence', () => {
       const fabric = { ...boxOf({ ...slab, z0: spec.z0, z1: spec.z1 }) };
       const through = solids(level)
         .filter((part) => overlapping(fabric, boxOf(part)))
-        .map((part) => part.structureId)
-        .filter((structureId) => !ALLOWED_THROUGH_FABRIC.has(`${name}/${structureId}`));
-      expect(through).toEqual([]);
+        .map((part) => part.structureId);
+      expect(through, name).toEqual([]);
+    },
+  );
+
+  it.each(hands.map((item) => [`${item.id}/${item.spec.id}`, item]))(
+    'keeps %s clear of every other solid at every sampled hour of its window',
+    (_name, { level, spec }) => {
+      const window = resolveTimeWindow(level.time);
+      const reach = Math.hypot(spec.length, spec.width / 2);
+      // Prefilter: the polygon's bounding box comes within the hand's reach of the pivot.
+      const near = (polygon) => {
+        const xs = polygon.map((p) => p.x);
+        const ys = polygon.map((p) => p.y);
+        const dx = Math.max(Math.min(...xs) - spec.pivot.x, 0, spec.pivot.x - Math.max(...xs));
+        const dy = Math.max(Math.min(...ys) - spec.pivot.y, 0, spec.pivot.y - Math.max(...ys));
+        return Math.hypot(dx, dy) <= reach;
+      };
+      const staticSlices = compileLevel(level)
+        .parts.filter((part) => part.role !== 'chasm')
+        .map((part) => ({ id: part.structureId, polygon: sliceOf(part, spec.z0, spec.z1) }))
+        .filter(({ polygon }) => polygon && near(polygon));
+      const others = prepareMechanisms(
+        (level.mechanisms ?? []).filter((other) => other.id !== spec.id),
+        level,
+      );
+      const movingAt = (hour) =>
+        others
+          .flatMap((other) => mechanismRegistry.get(other.type).evaluate(other, hour).parts)
+          .map((part) => ({ id: part.structureId, polygon: sliceOf(part, spec.z0, spec.z1) }))
+          .filter(({ polygon }) => polygon && near(polygon));
+      /** @type {Map<string, number[]>} Hours at which the hand cuts into each structure. */
+      const hits = new Map();
+      for (const hour of handHours(
+        spec,
+        window,
+        staticSlices.map(({ polygon }) => polygon),
+      )) {
+        const hand = resolveClockHand(spec, hour).parts[0].vertices.slice(0, 4);
+        for (const { id, polygon } of [...staticSlices, ...movingAt(hour)]) {
+          if (overlapDepth(hand, polygon) > EPS) hits.set(id, [...(hits.get(id) ?? []), hour]);
+        }
+      }
+      const report = [...hits].map(
+        ([id, hours]) => `${id} ${Math.min(...hours).toFixed(2)}..${Math.max(...hours).toFixed(2)} h`,
+      );
+      expect(report, report.join('; ')).toEqual([]);
     },
   );
 
