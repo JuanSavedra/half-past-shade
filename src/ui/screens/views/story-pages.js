@@ -1,16 +1,31 @@
 import { storyPageCount } from '../../../app/flow.js';
 import { h, ornament } from '../dom.js';
+import openingPage1 from '../../../assets/story/opening/page-01.png';
+import openingPage2 from '../../../assets/story/opening/page-02.png';
+import openingPage3 from '../../../assets/story/opening/page-03.png';
+import openingPage4 from '../../../assets/story/opening/page-04.png';
+import openingPage5 from '../../../assets/story/opening/page-05.png';
+
+const OPENING_IMAGES = Object.freeze([openingPage1, openingPage2, openingPage3, openingPage4, openingPage5]);
 
 export const screens = ['storyPages'];
 export const presentation = { hud: 'hidden' };
 
 /**
- * Illustrated story pages: the opening story, the Chapter 1 interlude, or the ending, chosen by the flow's storySet. The art frame is a
- * placeholder until the approved illustrations are supplied.
+ * Illustrated story pages selected by storySet. The opening uses the supplied art;
+ * the Chapter 1 interlude and ending retain their placeholders.
  */
 export function mount(root, props, api) {
   let copy = props.copy.story;
   const art = h('div', { class: 'story-art', role: 'img' }, ornament('creditsSun'));
+  const illustration = h('img', {
+    class: 'story-illustration',
+    alt: '',
+    'aria-hidden': 'true',
+    draggable: 'false',
+    decoding: 'async',
+  });
+  let currentImage = null;
   const text = h('p', { class: 'story-text', id: 'story-text' });
   const label = h('p', { class: 'story-page-label' });
   const nextLabel = h('span', {});
@@ -41,6 +56,17 @@ export function mount(root, props, api) {
       state.storySet === 'ending' ? copy.ending : state.storySet === 'opening' ? copy.opening : copy.chapterOne;
     const total = storyPageCount(state.storySet);
     const content = set[`page${page + 1}`];
+    const image = state.storySet === 'opening' ? OPENING_IMAGES[page] : null;
+    if (image !== currentImage) {
+      if (image) {
+        illustration.setAttribute('src', image);
+        art.replaceChildren(illustration);
+      } else {
+        illustration.removeAttribute('src');
+        art.replaceChildren(ornament('creditsSun'));
+      }
+      currentImage = image;
+    }
     art.setAttribute('aria-label', content.image);
     text.textContent = content.text;
     label.textContent = copy.pageLabel.replace('{page}', String(page + 1)).replace('{total}', String(total));
