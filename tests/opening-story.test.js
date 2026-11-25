@@ -76,7 +76,7 @@ describe('opening story: new game', () => {
     expect(reduce(confirmed.state, { type: 'previousPage' }, context(confirmed.save)).state).toBe(confirmed.state);
   });
 
-  it.each(['chapterInterlude', 'ending'])('does not add reverse-page navigation to %s', (storySet) => {
+  it.each(['ending'])('does not add reverse-page navigation to %s', (storySet) => {
     const state = screen('storyPages', { storySet, storyPage: 2 });
     const result = reduce(state, { type: 'previousPage' }, context(createDefaultSave(NOW)));
     expect(result.state).toBe(state);

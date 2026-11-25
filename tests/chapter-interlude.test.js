@@ -40,6 +40,26 @@ function turnPages(state, ctx) {
 }
 
 describe('Chapter 1 interlude', () => {
+  it('returns through illustrated pages without saving, completing the chapter, or unfreezing gameplay', () => {
+    const save = saved();
+    const ctx = context(save, [CHAPTER_END, 'moonlit-terrace']);
+    let state = onScreen('storyPages', { storySet: 'chapterInterlude', storyPage: PAGES - 1 });
+    for (let page = PAGES - 2; page >= 0; page--) {
+      const result = reduce(state, { type: 'previousPage' }, ctx);
+      expect(result.state).toMatchObject({ screen: 'storyPages', storySet: 'chapterInterlude', storyPage: page });
+      expect(result.effects).toEqual([]);
+      expect(isSimulationRunning(result.state)).toBe(false);
+      state = result.state;
+    }
+    expect(reduce(state, { type: 'previousPage' }, ctx).state).toBe(state);
+    expect(context(save).interludePending).toBe(true);
+    const last = turnPages(state, ctx);
+    const finished = covered(last, { type: 'confirm' }, ctx);
+    expect(types(finished).slice(0, 2)).toEqual(['markChapterInterludeSeen', 'persistSave']);
+    expect(finished.state).toMatchObject({ screen: 'transition', stageId: 'moonlit-terrace' });
+    expect(reduce(finished.first.state, { type: 'previousPage' }, ctx).state).toBe(finished.first.state);
+  });
+
   it('opens after the finale victory is confirmed and never for another stage', () => {
     const ctx = context(saved());
     const result = covered(onScreen('victory'), { type: 'confirm' }, ctx);

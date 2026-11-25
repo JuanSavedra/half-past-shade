@@ -6,8 +6,17 @@ import openingPage2 from '../../../assets/story/opening/page-02.png';
 import openingPage3 from '../../../assets/story/opening/page-03.png';
 import openingPage4 from '../../../assets/story/opening/page-04.png';
 import openingPage5 from '../../../assets/story/opening/page-05.png';
+import chapterPage1 from '../../../assets/story/chapter-interlude/page-01.png';
+import chapterPage2 from '../../../assets/story/chapter-interlude/page-02.png';
+import chapterPage3 from '../../../assets/story/chapter-interlude/page-03.png';
+import chapterPage4 from '../../../assets/story/chapter-interlude/page-04.png';
+import chapterPage5 from '../../../assets/story/chapter-interlude/page-05.png';
 
 const OPENING_IMAGES = Object.freeze([openingPage1, openingPage2, openingPage3, openingPage4, openingPage5]);
+const STORY_IMAGES = Object.freeze({
+  opening: OPENING_IMAGES,
+  chapterInterlude: Object.freeze([chapterPage1, chapterPage2, chapterPage3, chapterPage4, chapterPage5]),
+});
 
 function createStoryArrow() {
   const arrow = ornament('storyArrow');
@@ -19,8 +28,8 @@ export const screens = ['storyPages'];
 export const presentation = { hud: 'hidden' };
 
 /**
- * Illustrated story pages selected by storySet. The opening uses the supplied art;
- * the Chapter 1 interlude and ending retain their placeholders.
+ * Illustrated story pages selected by storySet. The opening and Chapter 1 interlude use supplied art;
+ * the ending retains its placeholders.
  */
 export function mount(root, props, api) {
   let copy = props.copy.story;
@@ -74,8 +83,8 @@ export function mount(root, props, api) {
   );
   root.append(panel);
 
-  const isOpening = () => currentState.storySet === 'opening';
-  const isRevealing = () => isOpening() && revealed < characters.length;
+  const isIllustrated = () => Boolean(STORY_IMAGES[currentState.storySet]);
+  const isRevealing = () => isIllustrated() && revealed < characters.length;
 
   function cancelReveal() {
     if (frame !== null) cancelAnimationFrame(frame);
@@ -117,12 +126,13 @@ export function mount(root, props, api) {
   function render(state) {
     currentState = state;
     root.dataset.storySet = state.storySet;
+    root.dataset.storyPresentation = isIllustrated() ? 'cinematic' : 'parchment';
     const page = state.storyPage;
     const set =
       state.storySet === 'ending' ? copy.ending : state.storySet === 'opening' ? copy.opening : copy.chapterOne;
     const total = storyPageCount(state.storySet);
     const content = set[`page${page + 1}`];
-    const image = state.storySet === 'opening' ? OPENING_IMAGES[page] : null;
+    const image = STORY_IMAGES[state.storySet]?.[page] ?? null;
     if (image !== currentImage) {
       if (image) {
         illustration.setAttribute('src', image);
@@ -136,13 +146,13 @@ export function mount(root, props, api) {
     art.setAttribute('aria-label', content.image);
     const key = `${state.storySet}:${page}:${content.text}`;
     nextAction = page === total - 1 ? (set.finish ?? copy.finish) : copy.next;
-    const restoreNextFocus = document.activeElement === back && isOpening() && page === 0;
-    back.disabled = isOpening() && page === 0;
-    back.setAttribute('aria-label', isOpening() ? copy.previous : copy.back);
+    const restoreNextFocus = document.activeElement === back && isIllustrated() && page === 0;
+    back.disabled = isIllustrated() && page === 0;
+    back.setAttribute('aria-label', isIllustrated() ? copy.previous : copy.back);
     if (key !== captionKey) {
       cancelReveal();
       captionKey = key;
-      if (isOpening()) {
+      if (isIllustrated()) {
         characters = Array.from(segmenter.segment(content.text), (part) => part.segment);
         revealed = reducedMotion.matches ? characters.length : 0;
         elapsed = 0;
@@ -172,12 +182,12 @@ export function mount(root, props, api) {
   };
   const previous = () => {
     if (currentState.cover) return;
-    if (isOpening()) {
+    if (isIllustrated()) {
       if (currentState.storyPage > 0) api.dispatch({ type: 'previousPage' });
     } else leave();
   };
   const onSceneClick = (event) => {
-    if (isOpening() && !currentState.cover && !event.target.closest('button')) finishCaption();
+    if (isIllustrated() && !currentState.cover && !event.target.closest('button')) finishCaption();
   };
   const onVisibility = () => {
     if (document.hidden) cancelReveal();

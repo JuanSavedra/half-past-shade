@@ -559,7 +559,7 @@ function startReunion(state, stageId) {
 function onStoryPages(state, event, ctx) {
   if (event.type === 'back') return coverTo(state, { kind: 'title' });
   if (event.type === 'previousPage') {
-    return state.storySet === 'opening' && state.storyPage > 0
+    return (state.storySet === 'opening' || state.storySet === 'chapterInterlude') && state.storyPage > 0
       ? finish(state, { storyPage: state.storyPage - 1 })
       : unhandled(state);
   }
