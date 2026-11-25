@@ -2,7 +2,7 @@
 
 The user supplied and explicitly authorized these five opening-story images on November 25, 2026. They were moved unchanged from Downloads into this project. This approval covers these supplied story illustrations only. No image generation, retouching, cropping, or recompression was performed during integration.
 
-The opening appears before Stage 1 for a new profile. The shared view in `src/ui/screens/views/story-pages.js` imports the PNG URLs through Vite in page order. The illustrations use `object-fit: contain` to preserve their full composition; pages 1–2 are 2:1 and pages 3–5 are approximately 16:9. Narrative text and accessible image descriptions stay in the existing localized `COPY.story.opening` catalog. Chapter 1 interlude and ending art remain placeholders.
+The opening appears before Stage 1 for a new profile. The shared view in `src/ui/screens/views/story-pages.js` imports the PNG URLs through Vite in page order. By explicit user request, the opening now fills the viewport with `object-fit: cover`, preserving aspect ratio while cropping edges as needed for the viewport; the original files remain unchanged. Pages 1–2 are 2:1 and pages 3–5 are approximately 16:9. Narrative text and accessible image descriptions stay in the existing localized `COPY.story.opening` catalog. The opening uses outlined white cinematic subtitles with a cosmetic typewriter reveal and lower-corner previous/next arrows. Chapter 1 interlude and ending art remain placeholders and keep their parchment layout.
 
 | Opening page | Project file | Supplied filename | Dimensions | SHA-256 |
 | --- | --- | --- | --- | --- |

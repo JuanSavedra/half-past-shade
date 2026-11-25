@@ -525,7 +525,7 @@
  * @typedef {{ type: 'activate' }} ActivateEvent
  * @typedef {{ type: 'tick', seconds: number }} TickEvent Real frame seconds, dispatched every frame.
  * @typedef {{ type: 'play' | 'levels' | 'options' | 'profiles' | 'credits' }} MenuEvent
- * @typedef {{ type: 'back' | 'confirm' | 'resume' | 'restart' | 'quit' | 'hint' | 'pause' | 'skip' }} CommandEvent
+ * @typedef {{ type: 'back' | 'confirm' | 'previousPage' | 'resume' | 'restart' | 'quit' | 'hint' | 'pause' | 'skip' }} CommandEvent
  * @typedef {{ type: 'newProfile', slotIndex?: SlotIndex }} NewProfileEvent
  * @typedef {{ type: 'selectProfile', profileId: string }} SelectProfileEvent
  * @typedef {{ type: 'deleteProfile', profileId: string }} DeleteProfileEvent

@@ -143,6 +143,8 @@ export default {
   victory: { heading: 'Nivel completado', continue: 'Continuar', continueHint: 'Enter', announce: 'Nivel completado' },
   story: {
     next: 'Siguiente',
+    previous: 'Página anterior',
+    reveal: 'Mostrar subtítulo completo',
     finish: 'Seguir subiendo',
     back: 'Volver al título',
     pageLabel: 'Página {page} de {total}',

@@ -74,6 +74,130 @@
   width: 20px;
   margin: 0;
 }
+.story-arrow {
+  display: none;
+}
+.story-unwritten {
+  visibility: hidden;
+}
+
+#ui-root .screen[data-screen='storyPages'][data-story-set='opening'] {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  background: #080808;
+}
+.screen[data-story-set='opening'] .story-panel {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.screen[data-story-set='opening'] .story-panel::after {
+  position: absolute;
+  inset: 35% 0 0;
+  z-index: 1;
+  background: linear-gradient(transparent 25%, #0009 100%);
+  pointer-events: none;
+  content: '';
+}
+.screen[data-story-set='opening'] .story-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  background: #080808;
+}
+.screen[data-story-set='opening'] .story-illustration {
+  object-fit: cover;
+}
+.screen[data-story-set='opening'] .story-text {
+  position: absolute;
+  right: calc(max(20px, env(safe-area-inset-right)) + clamp(52px, 7vw, 96px));
+  bottom: max(32px, calc(env(safe-area-inset-bottom) + 24px));
+  left: calc(max(20px, env(safe-area-inset-left)) + clamp(52px, 7vw, 96px));
+  z-index: 2;
+  max-width: 1050px;
+  margin: 0 auto;
+  color: #fff;
+  font-family: system-ui, sans-serif;
+  font-size: clamp(1.05rem, 2.1vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: center;
+  text-shadow: 0 2px 4px #000;
+  -webkit-text-stroke: 3px #000;
+  paint-order: stroke fill;
+}
+.screen[data-story-set='opening'] .story-page-label,
+.screen[data-story-set='opening'] .story-action-label,
+.screen[data-story-set='opening'] .story-actions .screen-ornament {
+  display: none;
+}
+.screen[data-story-set='opening'] .story-actions {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: block;
+  pointer-events: none;
+}
+.screen[data-story-set='opening'] .story-actions .menu-button {
+  position: absolute;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: clamp(52px, 6vw, 72px);
+  height: clamp(52px, 6vw, 72px);
+  min-height: 0;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: #0004;
+  color: #fff;
+  box-shadow: none;
+  text-shadow: 0 2px 3px #000;
+  pointer-events: auto;
+  transform: none;
+  transition:
+    background 0.14s,
+    border-color 0.14s;
+}
+.screen[data-story-set='opening'] .story-back {
+  left: max(18px, env(safe-area-inset-left));
+}
+.screen[data-story-set='opening'] .story-next {
+  right: max(18px, env(safe-area-inset-right));
+}
+.screen[data-story-set='opening'] .story-arrow {
+  display: inline-block;
+  font-family: system-ui, sans-serif;
+  font-size: clamp(2rem, 4vw, 3.3rem);
+  line-height: 1;
+}
+.screen[data-story-set='opening']
+  .story-actions
+  .menu-button:not(:disabled):is(:hover:where(html[data-ui-pointer='mouse'] *), [data-ui-focus]) {
+  border-color: #fff;
+  background: #0009;
+}
+.screen[data-story-set='opening'] .story-actions .menu-button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen[data-story-set='opening'] .story-actions .menu-button {
+    transition: none;
+  }
+}
 @media (max-width: 560px), (max-height: 560px) {
   .panel.story-panel {
     padding: 18px 20px;

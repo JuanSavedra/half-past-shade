@@ -143,6 +143,8 @@ export default {
   victory: { heading: 'Fase concluída', continue: 'Continuar', continueHint: 'Enter', announce: 'Fase concluída' },
   story: {
     next: 'Próxima',
+    previous: 'Página anterior',
+    reveal: 'Mostrar legenda completa',
     finish: 'Continuar a subida',
     back: 'Voltar ao título',
     pageLabel: 'Página {page} de {total}',

@@ -49,6 +49,40 @@ const confirms = (count) => Array.from({ length: count }, () => ({ type: 'confir
 const newGame = () => play(screen('profileCreate'), createDefaultSave(NOW), [{ type: 'submitName', name: 'Ana' }]);
 
 describe('opening story: new game', () => {
+  it('returns to earlier opening pages without persisting, resuming, or going before page one', () => {
+    const created = newGame();
+    const first = play(created.state, created.save, COVERED);
+    expect(reduce(first.state, { type: 'previousPage' }, context(first.save)).state).toBe(first.state);
+    const later = play(first.state, first.save, confirms(3));
+    const previous = play(later.state, later.save, [{ type: 'previousPage' }, { type: 'previousPage' }]);
+    expect(previous.state).toMatchObject({ screen: 'storyPages', storySet: 'opening', storyPage: 1, cover: null });
+    expect(previous.effects).toEqual([]);
+    expect(previous.save).toBe(first.save);
+    expect(isSimulationRunning(previous.state)).toBe(false);
+    expect(stateTicks(previous.state)).toBe(false);
+    expect(getFlag(getActiveProfile(previous.save), PROFILE_FLAGS.openingSeen)).toBe(false);
+  });
+
+  it('requires final confirmation again after returning from the last page and ignores reversal during cover', () => {
+    const created = newGame();
+    const last = play(created.state, created.save, [...COVERED, ...confirms(PAGES - 1)]);
+    const previous = play(last.state, last.save, [{ type: 'previousPage' }]);
+    expect(previous.state.storyPage).toBe(PAGES - 2);
+    expect(previous.effects).toEqual([]);
+    expect(getFlag(getActiveProfile(previous.save), PROFILE_FLAGS.openingSeen)).toBe(false);
+    const confirmed = play(previous.state, previous.save, confirms(2));
+    expect(types(confirmed.effects)).toEqual(['markOpeningSeen', 'persistSave']);
+    expect(confirmed.state.cover.to).toEqual({ kind: 'stage', stageId: 'cave' });
+    expect(reduce(confirmed.state, { type: 'previousPage' }, context(confirmed.save)).state).toBe(confirmed.state);
+  });
+
+  it.each(['chapterInterlude', 'ending'])('does not add reverse-page navigation to %s', (storySet) => {
+    const state = screen('storyPages', { storySet, storyPage: 2 });
+    const result = reduce(state, { type: 'previousPage' }, context(createDefaultSave(NOW)));
+    expect(result.state).toBe(state);
+    expect(result.effects).toEqual([]);
+  });
+
   it('saves the new profile, covers the creation screen, and mounts page one only behind the curtain', () => {
     const created = newGame();
     expect(types(created.effects)).toEqual(['createProfile', 'persistSave']);

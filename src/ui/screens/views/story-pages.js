@@ -1,4 +1,5 @@
 import { storyPageCount } from '../../../app/flow.js';
+import { FLOW } from '../../../config.js';
 import { h, ornament } from '../dom.js';
 import openingPage1 from '../../../assets/story/opening/page-01.png';
 import openingPage2 from '../../../assets/story/opening/page-02.png';
@@ -17,6 +18,17 @@ export const presentation = { hud: 'hidden' };
  */
 export function mount(root, props, api) {
   let copy = props.copy.story;
+  let currentState = props.state;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+  let captionKey = null;
+  let characters = [];
+  let revealed = 0;
+  let elapsed = 0;
+  let lastFrame = null;
+  let frame = null;
+  let disposed = false;
+  let nextAction = '';
   const art = h('div', { class: 'story-art', role: 'img' }, ornament('creditsSun'));
   const illustration = h('img', {
     class: 'story-illustration',
@@ -27,18 +39,24 @@ export function mount(root, props, api) {
   });
   let currentImage = null;
   const text = h('p', { class: 'story-text', id: 'story-text' });
+  const accessibleText = h('span', { class: 'story-caption-accessible visually-hidden' });
+  const writtenText = h('span', { class: 'story-written' });
+  const remainingText = h('span', { class: 'story-unwritten' });
+  const visualText = h('span', { class: 'story-caption-visual', 'aria-hidden': 'true' }, writtenText, remainingText);
   const label = h('p', { class: 'story-page-label' });
-  const nextLabel = h('span', {});
+  const nextLabel = h('span', { class: 'story-action-label' });
   const next = h(
     'button',
     { type: 'button', class: 'menu-button story-next', dataset: { focusKey: 'next' } },
     nextLabel,
+    h('span', { class: 'story-arrow', 'aria-hidden': 'true' }, '→'),
   );
   const back = h(
     'button',
     { type: 'button', class: 'menu-button story-back', dataset: { focusKey: 'back' } },
     ornament('profileBack'),
-    h('span', {}, copy.back),
+    h('span', { class: 'story-action-label' }, copy.back),
+    h('span', { class: 'story-arrow', 'aria-hidden': 'true' }, '←'),
   );
   const panel = h(
     'div',
@@ -50,7 +68,49 @@ export function mount(root, props, api) {
   );
   root.append(panel);
 
+  const isOpening = () => currentState.storySet === 'opening';
+  const isRevealing = () => isOpening() && revealed < characters.length;
+
+  function cancelReveal() {
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = null;
+    lastFrame = null;
+  }
+
+  function paintCaption() {
+    writtenText.textContent = characters.slice(0, revealed).join('');
+    remainingText.textContent = characters.slice(revealed).join('');
+    next.setAttribute('aria-label', isRevealing() ? copy.reveal : nextAction);
+  }
+
+  function finishCaption() {
+    cancelReveal();
+    if (!isRevealing()) return;
+    revealed = characters.length;
+    paintCaption();
+  }
+
+  function scheduleReveal() {
+    if (disposed || frame !== null || document.hidden || currentState.cover || !isRevealing()) return;
+    frame = requestAnimationFrame(revealFrame);
+  }
+
+  function revealFrame(now) {
+    frame = null;
+    if (disposed || document.hidden || currentState.cover || !isRevealing()) return;
+    if (lastFrame !== null) elapsed += now - lastFrame;
+    lastFrame = now;
+    const count = Math.min(characters.length, Math.floor((elapsed * FLOW.openingPages.charactersPerSecond) / 1000));
+    if (count !== revealed) {
+      revealed = count;
+      paintCaption();
+    }
+    scheduleReveal();
+  }
+
   function render(state) {
+    currentState = state;
+    root.dataset.storySet = state.storySet;
     const page = state.storyPage;
     const set =
       state.storySet === 'ending' ? copy.ending : state.storySet === 'opening' ? copy.opening : copy.chapterOne;
@@ -68,12 +128,58 @@ export function mount(root, props, api) {
       currentImage = image;
     }
     art.setAttribute('aria-label', content.image);
-    text.textContent = content.text;
+    const key = `${state.storySet}:${page}:${content.text}`;
+    nextAction = page === total - 1 ? (set.finish ?? copy.finish) : copy.next;
+    const restoreNextFocus = document.activeElement === back && isOpening() && page === 0;
+    back.disabled = isOpening() && page === 0;
+    back.setAttribute('aria-label', isOpening() ? copy.previous : copy.back);
+    if (key !== captionKey) {
+      cancelReveal();
+      captionKey = key;
+      if (isOpening()) {
+        characters = Array.from(segmenter.segment(content.text), (part) => part.segment);
+        revealed = reducedMotion.matches ? characters.length : 0;
+        elapsed = 0;
+        accessibleText.textContent = content.text;
+        text.replaceChildren(accessibleText, visualText);
+        paintCaption();
+      } else {
+        characters = [];
+        revealed = 0;
+        text.textContent = content.text;
+      }
+    }
+    if (state.cover) cancelReveal();
+    else scheduleReveal();
     label.textContent = copy.pageLabel.replace('{page}', String(page + 1)).replace('{total}', String(total));
-    nextLabel.textContent = page === total - 1 ? (set.finish ?? copy.finish) : copy.next;
+    nextLabel.textContent = nextAction;
+    next.setAttribute('aria-label', isRevealing() ? copy.reveal : nextAction);
+    if (restoreNextFocus) next.focus({ preventScroll: true });
   }
-  const confirm = () => api.dispatch({ type: 'confirm' });
-  const leave = () => api.dispatch({ type: 'back' });
+  const confirm = () => {
+    if (currentState.cover) return;
+    if (isRevealing()) finishCaption();
+    else api.dispatch({ type: 'confirm' });
+  };
+  const leave = () => {
+    if (!currentState.cover) api.dispatch({ type: 'back' });
+  };
+  const previous = () => {
+    if (currentState.cover) return;
+    if (isOpening()) {
+      if (currentState.storyPage > 0) api.dispatch({ type: 'previousPage' });
+    } else leave();
+  };
+  const onSceneClick = (event) => {
+    if (isOpening() && !currentState.cover && !event.target.closest('button')) finishCaption();
+  };
+  const onVisibility = () => {
+    if (document.hidden) cancelReveal();
+    else scheduleReveal();
+  };
+  const onMotion = () => {
+    if (reducedMotion.matches) finishCaption();
+  };
   // Like the victory card: only a fresh Enter (or an explicit button activation) acts, wherever focus is; Space never
   // activates the focused button, and the handled Enter never reaches the menu navigation as a second confirm.
   const onKeydown = (event) => {
@@ -85,11 +191,14 @@ export function mount(root, props, api) {
     if (event.key !== 'Enter') return;
     event.preventDefault();
     event.stopPropagation();
-    if (!event.repeat) (event.target === back ? leave : confirm)();
+    if (!event.repeat) (event.target === back ? previous : confirm)();
   };
   next.addEventListener('click', confirm);
-  back.addEventListener('click', leave);
+  back.addEventListener('click', previous);
+  root.addEventListener('click', onSceneClick);
   document.addEventListener('keydown', onKeydown);
+  document.addEventListener('visibilitychange', onVisibility);
+  reducedMotion.addEventListener('change', onMotion);
   render(props.state);
   next.focus({ preventScroll: true });
   return {
@@ -98,15 +207,24 @@ export function mount(root, props, api) {
       render(nextProps.state);
     },
     nav(nav) {
+      if (currentState.cover) return true;
       if (nav.back) leave();
-      else if (nav.confirm) (document.activeElement === back ? leave : confirm)();
-      else if (nav.horizontal) (nav.horizontal < 0 ? back : next).focus({ preventScroll: true });
+      else if (nav.confirm) (document.activeElement === back ? previous : confirm)();
+      else if (nav.horizontal) {
+        const target = nav.horizontal < 0 ? back : next;
+        if (!target.disabled) target.focus({ preventScroll: true });
+      }
       return true;
     },
     unmount() {
+      disposed = true;
+      cancelReveal();
       next.removeEventListener('click', confirm);
-      back.removeEventListener('click', leave);
+      back.removeEventListener('click', previous);
+      root.removeEventListener('click', onSceneClick);
       document.removeEventListener('keydown', onKeydown);
+      document.removeEventListener('visibilitychange', onVisibility);
+      reducedMotion.removeEventListener('change', onMotion);
       panel.remove();
     },
   };

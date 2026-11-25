@@ -152,6 +152,8 @@ export const SCREENS_COPY = {
   },
   story: {
     next: 'Next',
+    previous: 'Previous page',
+    reveal: 'Show full caption',
     finish: 'Continue the climb',
     back: 'Back to title',
     pageLabel: 'Page {page} of {total}',
