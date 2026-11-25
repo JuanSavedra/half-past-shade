@@ -9,6 +9,12 @@ import openingPage5 from '../../../assets/story/opening/page-05.png';
 
 const OPENING_IMAGES = Object.freeze([openingPage1, openingPage2, openingPage3, openingPage4, openingPage5]);
 
+function createStoryArrow() {
+  const arrow = ornament('storyArrow');
+  arrow.classList.add('story-arrow');
+  return arrow;
+}
+
 export const screens = ['storyPages'];
 export const presentation = { hud: 'hidden' };
 
@@ -49,14 +55,14 @@ export function mount(root, props, api) {
     'button',
     { type: 'button', class: 'menu-button story-next', dataset: { focusKey: 'next' } },
     nextLabel,
-    h('span', { class: 'story-arrow', 'aria-hidden': 'true' }, '→'),
+    createStoryArrow(),
   );
   const back = h(
     'button',
     { type: 'button', class: 'menu-button story-back', dataset: { focusKey: 'back' } },
     ornament('profileBack'),
     h('span', { class: 'story-action-label' }, copy.back),
-    h('span', { class: 'story-arrow', 'aria-hidden': 'true' }, '←'),
+    createStoryArrow(),
   );
   const panel = h(
     'div',

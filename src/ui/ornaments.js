@@ -2,6 +2,8 @@ export const flourish = `<svg viewBox="0 0 300 18" fill="none" aria-hidden="true
 
 export const castleMark = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 21V9h4v4h3V7h2v6h3V9h4v12H4Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="3" r="2" fill="currentColor"/><path d="M10 21v-4a2 2 0 0 1 4 0v4" stroke="currentColor" stroke-width="1.5"/></svg>`;
 
+export const storyArrow = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M3 12h18m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
 // Static presentation only; independent of the playable world geometry.
 export const castleMap = `<svg viewBox="0 0 100 140" fill="none" aria-hidden="true">
   <g fill="#f8e7c8" opacity=".65"><path d="m2 53 7-3 10 2 5 4H2Zm68-25 6-3 9 2 10 5H70ZM2 113l6-4 11 2 6 5H2Zm64-30 7-4 10 2 12 5H64Z"/></g>
