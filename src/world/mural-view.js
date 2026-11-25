@@ -45,7 +45,14 @@ function shadowAndSun(kit, { x, y, z, w, h }, seed) {
   kit.place('cylinder', M.sun, [ux, uz, paint], [u * 0.42, 0.04, u * 0.42], [Math.PI / 2, 0, 0]);
   for (let ray = 0; ray < 8; ray++) {
     const angle = (ray / 8) * Math.PI * 2 + 0.2;
-    kit.box(ux + Math.cos(angle) * u * 0.62, uz + Math.sin(angle) * u * 0.62, paint, u * 0.07, u * 0.22, 0.03, M.ray);
+    // Each ray points away from the disc center.
+    kit.place(
+      'box',
+      M.ray,
+      [ux + Math.cos(angle) * u * 0.62, uz + Math.sin(angle) * u * 0.62, paint],
+      [u * 0.07, u * 0.22, 0.03],
+      [0, 0, angle - Math.PI / 2],
+    );
   }
   for (const side of [-1, 1]) {
     kit.place('leaf', M.ink, [ux + side * u * 0.14, uz + u * 0.1, detail], [u * 0.05, u * 0.06, 0.02]);

@@ -53,5 +53,22 @@
     { "id": "first-gate", "type": "gate", "x": -9, "y": 0, "w": 3, "d": 0.3, "h": 4.6, "openFrom": 10, "openTo": 15.6, "pushTo": "-y" },
     { "id": "second-gate", "type": "gate", "x": 11, "y": 5, "w": 0.3, "d": 3, "h": 4.6, "openFrom": 10.25, "openTo": 12.75, "pushTo": "-x" }
   ],
-  "lanterns": [{ "x": -5.2, "y": 2.8, "z": 2.4 }]
+  "lanterns": [{ "x": -5.2, "y": 2.8, "z": 2.4 }],
+  "gardens": [
+    { "x": 9.5, "y": -9.5, "w": 17, "d": 17, "seed": 41, "flowers": true },
+    { "x": -2.5, "y": -15.5, "w": 7, "d": 5, "seed": 48, "flowers": true },
+    { "x": -1.5, "y": -1, "w": 5, "d": 4, "seed": 55, "flowers": true },
+    { "x": 15.5, "y": 0, "w": 5, "d": 2, "seed": 62, "flowers": true },
+    { "x": -5, "y": -2.5, "w": 2, "d": 3, "seed": 69, "flowers": true },
+    { "x": -5, "y": -12, "radius": 1, "seed": 48, "flowers": true },
+    { "x": 2, "y": 0, "radius": 1, "seed": 36, "flowers": true }
+  ],
+  "banners": [
+    { "x": -10, "y": -15.96, "z": 2.75, "w": 1.1, "h": 1.5 },
+    { "x": 13.75, "y": 2.54, "z": 3.35, "w": 1.1, "h": 1.5 }
+  ],
+  "ivy": [
+    { "x": -11.2, "y": 0.27, "z": 4.95, "length": 2.2 },
+    { "x": 3.45, "y": 0.02, "z": 4.75, "length": 2.2 }
+  ]
 }

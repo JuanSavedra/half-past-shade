@@ -783,5 +783,19 @@
       "y": 95,
       "z": 1.6
     }
+  ],
+  "gardens": [
+    { "x": 27, "y": 88, "radius": 1, "seed": 146, "flowers": true },
+    { "x": 41, "y": 95, "radius": 1, "seed": 170, "flowers": true },
+    { "x": 27, "y": 79, "radius": 1, "seed": 143, "flowers": false },
+    { "x": 41, "y": 85, "radius": 1, "seed": 166, "flowers": true },
+    { "x": 34, "y": 95, "radius": 1, "seed": 172, "flowers": true },
+    { "x": 34, "y": 77, "radius": 1, "seed": 157, "flowers": false },
+    { "x": 27, "y": 95, "radius": 1, "seed": 171, "flowers": true },
+    { "x": 41, "y": 78, "radius": 1, "seed": 171, "flowers": true }
+  ],
+  "ivy": [
+    { "x": 3.3, "y": -7.48, "z": 4.55, "length": 2.2 },
+    { "x": 8.78, "y": 79.37, "z": 23.8, "length": 2.6 }
   ]
 }

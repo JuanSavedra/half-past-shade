@@ -49,7 +49,8 @@ import { collectMarks, mechanismRegistry, prepareMechanisms, validateMechanisms 
  *   rocks          optional  [{ id, x, y, z >= 0, rx, ry, rz > 0, seed, floating?, cutaway?, appearance?: 'cave' }]
  *   bushes         optional  [{ id, x, y, rx, ry, h > 0, seed }] (grounded foliage that collides and casts shade)
  *   path           optional  { from: {x,y}, to: {x,y}, halfWidth > 0 } (decorative)
- *   gardens        optional  [{ x, y, radius > 0, seed, flowers?: boolean }] (decorative)
+ *   gardens        optional  [{ x, y, radius > 0, seed, flowers?: boolean }] (decorative round clump) or
+ *                            [{ x, y, w > 0, d > 0, seed, flowers?: boolean }] (decorative rectangular garden bed)
  *   banners        optional  [{ x, y, z, w > 0, h > 0 }] (decorative)
  *   lanterns       optional  [{ x, y, z }] (decorative; not gameplay lights)
  *   ivy            optional  [{ x, y, z, length > 0 }] (decorative)
@@ -556,11 +557,17 @@ export function validateLevel(level, { kit = KIT, mechanisms = mechanismRegistry
   }
 
   listAt('gardens', false, (garden, itemPath) => {
-    checkKeys(garden, ['x', 'y', 'radius', 'seed', 'flowers'], itemPath);
+    checkKeys(garden, ['x', 'y', 'radius', 'w', 'd', 'seed', 'flowers'], itemPath);
     const check = checker(garden, itemPath);
     check.number('x');
     check.number('y');
-    check.number('radius', { gt: 0 });
+    // A round clump has a radius; a rectangular bed has w and d instead.
+    if (garden.w === undefined && garden.d === undefined) check.number('radius', { gt: 0 });
+    else {
+      if (garden.radius !== undefined) check.fail('radius', 'a garden has either radius or w and d, not both');
+      check.number('w', { gt: 0 });
+      check.number('d', { gt: 0 });
+    }
     check.number('seed');
     check.boolean('flowers', { optional: true });
   });

@@ -594,7 +594,18 @@
       "radius": 1.1,
       "seed": 23,
       "flowers": true
-    }
+    },
+    { "x": 3, "y": 18, "radius": 1, "seed": 52, "flowers": true },
+    { "x": -3, "y": 42, "radius": 1, "seed": 73, "flowers": true },
+    { "x": 37, "y": 43, "radius": 1, "seed": 117, "flowers": false },
+    { "x": 44, "y": 55, "radius": 1, "seed": 139, "flowers": true },
+    { "x": 41, "y": 34, "radius": 1, "seed": 118, "flowers": true },
+    { "x": 3, "y": -2, "radius": 1, "seed": 47, "flowers": false },
+    { "x": 51, "y": 49, "radius": 1, "seed": 149, "flowers": true },
+    { "x": 37, "y": 50, "radius": 1, "seed": 139, "flowers": true },
+    { "x": 51, "y": 42, "radius": 1, "seed": 148, "flowers": false },
+    { "x": 48, "y": 34, "radius": 1, "seed": 140, "flowers": true },
+    { "x": 37, "y": 57, "radius": 1, "seed": 155, "flowers": true }
   ],
   "lanterns": [
     {
@@ -617,5 +628,10 @@
       "y": 57,
       "z": 2
     }
+  ],
+  "ivy": [
+    { "x": 0, "y": -6.1, "z": 9.8, "length": 2.6 },
+    { "x": -11, "y": 42.4, "z": 10.8, "length": 2.6 },
+    { "x": 31.95, "y": 31.74, "z": 14.3, "length": 2.6 }
   ]
 }

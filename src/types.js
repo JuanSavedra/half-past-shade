@@ -274,7 +274,8 @@
  * @property {Rock[]} [rocks]
  * @property {Bush[]} [bushes]
  * @property {{ from: Point2, to: Point2, halfWidth: number }} [path]
- * @property {{ x: number, y: number, radius: number, seed: number, flowers?: boolean }[]} [gardens]
+ * @property {{ x: number, y: number, radius?: number, w?: number, d?: number, seed: number, flowers?: boolean }[]} [gardens]
+ *   A round clump (radius) or a rectangular bed (w and d); presentation only.
  * @property {{ x: number, y: number, z: number, w: number, h: number }[]} [banners]
  * @property {Point3[]} [lanterns]
  * @property {{ x: number, y: number, z: number, length: number }[]} [ivy]

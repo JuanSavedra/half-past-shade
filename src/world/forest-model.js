@@ -144,7 +144,8 @@ export function createForestModels(layout) {
         }
     }
   }
-  for (const garden of layout.level.gardens) shrub(garden.x, garden.y, garden.radius, garden.seed, garden.flowers);
+  for (const garden of layout.level.gardens)
+    shrub(garden.x, garden.y, garden.radius ?? Math.min(garden.w, garden.d) / 2, garden.seed, garden.flowers);
   for (const rock of layout.level.rocks) {
     if (rock.cutaway) continue;
     const key = rock.appearance === 'cave' ? `cover:${rock.id}` : 'stone';

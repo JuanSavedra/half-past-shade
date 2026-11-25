@@ -48,6 +48,16 @@
     { "id": "first-awning", "type": "awning", "x": -8.5, "y": -2.75, "w": 13, "d": 9.5, "z0": 4.6, "z1": 4.75, "anchor": "north", "openFrom": 8.5, "openTo": 11.5, "transitionHours": 0.5, "posts": "none" },
     { "id": "second-awning", "type": "awning", "x": 6.5, "y": -2.75, "w": 10.5, "d": 9.5, "z0": 4.6, "z1": 4.75, "anchor": "north", "openFrom": 12, "openTo": 15, "transitionHours": 0.5, "posts": "none" }
   ],
-  "banners": [{ "x": -8, "y": -7.45, "z": 3.2, "w": 1.5, "h": 2.2 }],
-  "lanterns": [{ "x": 1.4, "y": -0.6, "z": 2.4 }]
+  "banners": [{ "x": -8, "y": -7.45, "z": 3.2, "w": 1.5, "h": 2.2 },
+    { "x": 13.5, "y": -4.96, "z": 2.75, "w": 1.1, "h": 1.5 }
+  ],
+  "lanterns": [{ "x": 1.4, "y": -0.6, "z": 2.4 }],
+  "gardens": [
+    { "x": 0, "y": 7, "w": 40, "d": 2, "seed": 41, "flowers": true },
+    { "x": 18.5, "y": -0.5, "w": 3, "d": 13, "seed": 48, "flowers": true }
+  ],
+  "ivy": [
+    { "x": -13.45, "y": -4.98, "z": 3.95, "length": 2 },
+    { "x": -19.8, "y": -7.48, "z": 4.35, "length": 2.2 }
+  ]
 }

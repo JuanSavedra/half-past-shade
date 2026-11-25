@@ -73,5 +73,10 @@ export const MURAL = {
 };
 export const GARDEN_VIEW = {
   soil: [0x6b4f3a, 0x7a5a40],
-  rim: 0xb99a84,
+  rim: 0xd6b89b, // stone curb around a rectangular bed
+  curb: 0.22,
+  lawn: [0x8c9656, 0x939c5b, 0x87915a, 0x99a15f],
+  lawnTile: 2,
+  lawnTop: 0.003, // below SHADOW_VIEW.groundHeight so analytical shade still draws over the grass
+  plantSpacing: 2.2,
 };
