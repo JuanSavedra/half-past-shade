@@ -54,6 +54,7 @@ import { fatalCopyKey } from './fatal.js';
 import { createGraphicsNotice } from '../ui/graphics-notice.js';
 import { mountFatal } from '../ui/screens/fatal.js';
 import { createDebugOverlay } from '../debug/overlay.js';
+import { attachLightImmunityShortcut } from '../debug/temporary/light-immunity.js';
 import { createPerfProbe } from '../debug/perf-probe.js';
 import { formatDevHour, parseDevParams, resolveDevHour } from '../dev/params.js';
 import { fastForwardSession, isPositionClear } from '../dev/carry-over.js';
@@ -934,6 +935,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     console.info(`[level-hmr] ${id} reloaded at ${formatDevHour(hourOf())}${kept}`);
   }
 
+  let removeLightImmunityShortcut = () => {};
   const devTools = import.meta.env.DEV
     ? {
         // Enters a stage through the flow and the curtain, like the F1 stage buttons.
@@ -966,6 +968,23 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       canvas.addEventListener('webglcontextlost', onContextLost);
       canvas.addEventListener('webglcontextrestored', onContextRestored);
       if (devTools) globalThis.__halfPastShade = devTools;
+      if (import.meta.env.DEV) {
+        removeLightImmunityShortcut = attachLightImmunityShortcut({
+          target: window,
+          getGame: () =>
+            isGraphicsReady(recovery) &&
+            !document.hidden &&
+            lifecycle.state.screen === 'playing' &&
+            session &&
+            activeWorld
+              ? { session, world: activeWorld }
+              : null,
+          onChange(next) {
+            session = next;
+          },
+          log: (message) => console.info(message),
+        });
+      }
       resize();
       // The first island is a frozen backdrop until the click-to-play gesture and the title's Play action.
       try {
@@ -1036,6 +1055,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       canvas.removeEventListener('webglcontextrestored', onContextRestored);
       graphicsNotice.dispose();
       if (devTools && globalThis.__halfPastShade === devTools) delete globalThis.__halfPastShade;
+      removeLightImmunityShortcut();
       lifecycle.dispose();
       frameListeners.clear();
       curtain.dispose();

@@ -104,10 +104,13 @@ The creature remains procedural, with walking hops, arm motion, breathing, blink
 | Pause | Esc / P |
 | Open hints and pause (remappable on both devices) | H / controller north (button 3) |
 | Development overlay | F1 |
+| Temporary light immunity (development only) | Shift + 1 (top row) |
 
 F1 is available only in development. Its stage buttons switch directly between every registered stage (the twenty campaign stages; no extra level is registered). The current stage is highlighted. Switching creates fresh state at the window start at that stage's safe start, clears held input/effects and replaces any pending stage change, and keeps the overlay open. It enters the stage through the same curtain as a campaign advance. It does not change the launch URL or campaign order; a normal reload returns to the title.
 
 The overlay reads the live session and never changes it. On the ground it outlines each active light's shadow polygons in its own color (sun, moon, each lit lamp), every lamp's reach ring (lit or unlit) and the 2.6-unit interaction ring with the lamp E would toggle highlighted, a ray toward each directional light and from each lamp reaching the creature, the exit (a flag with its contact ring, where the creature center completes the stage, or the exit rectangle), and a straight-line sketch of the level's `solution` with crosses at clock and interact steps. Probes read `session.exposure`, the game's own query: green probes are safe under every active light, red are exposed, and gray means light cannot kill right now (no active light, crumbling, exit reached, or immunity). Edge probes never kill. The text panel lists the stage and its rules, position and state, the clock hour, step, window, and limit, each active light with its angles, polygon count, and result at the center, center safety by `isPointSafe` (a `MISMATCH` line would flag any disagreement with the per-light results or the session exposure), edge exposure, the exit, lamp states, the toggle log, and the interact target, mechanism states with their next change, recent events (repeats collapsed), the solution steps, and the save status (load status, version, persistent or memory-only, active slot, and unsaved changes); a section without data reads `not implemented`. Its formatting lives in the pure `src/debug/readout.js`. Keyboard state clears on focus loss or a hidden tab.
+
+Temporary testing shortcut: **Shift + 1** (top row, either Shift key) disables light death in the currently playable stage under `npm run dev`. It uses the existing runtime rule override, survives R for that stage, and resets on the next stage load. Menus, editable fields, and production builds ignore it. The code and removal instructions live in [src/debug/temporary/](src/debug/temporary/README.md), with its tests in `tests/debug/temporary/`; it does not alter save data or level rules.
 
 ## Agent skills
 
@@ -302,6 +305,7 @@ src/
   debug/overlay.js         # Development-only diagnostics
   debug/perf-probe.js      # ?perf console probe: frame times, renderer counters, quality level
   debug/readout.js         # Pure overlay data: typed debug segments, probe statuses, readout lines
+  debug/temporary/        # Removable development-only Shift+1 light immunity
   dev/params.js            # Pure development-only URL parameters (?hour=, ?unlockAll=, ?resetSave=)
   dev/carry-over.js        # Pure development-only clock fast-forward and free-position check
   dev/level-update.js      # Pure development-only level hot-reload check: JSON, id, registry, validation
