@@ -400,14 +400,14 @@
     },
     {
       "id": "c-lintel",
-      "type": "roof",
+      "type": "block",
       "cutaway": true,
       "x": 10.5,
       "y": -6.15,
       "w": 6,
       "d": 0.3,
       "z0": 2.9,
-      "z1": 3.7
+      "h": 3.7
     },
     {
       "id": "c-curb-west",

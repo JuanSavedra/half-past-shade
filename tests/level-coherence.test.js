@@ -9,10 +9,11 @@ import { mechanismRegistry, prepareMechanisms } from '../src/mechanisms/registry
 import { resolveTimeWindow } from '../src/time/clock.js';
 
 // Physical coherence of the official stages' compiled geometry: an awning hangs from a facade and no solid passes
-// through its fabric, a closed portcullis never rises through the slab over its gateway, and a clock hand never
-// sweeps through masonry or another mechanism at any hour of its stage. These read only level
-// data and compiled parts (no rendering), so a level edit that makes a mechanism float or cut through masonry fails
-// here instead of in play.
+// through its fabric, a closed portcullis never rises through the slab over its gateway and always has a head (a
+// lintel, roof, or vault over its whole gateway) to rise into, a clock hand never sweeps through masonry or another
+// mechanism at any hour of its stage, a wall under a pitched roof carries no battlements, and a floating block rests
+// on masonry. These read only level data and compiled parts (no rendering), so a level edit that makes a mechanism
+// or a block float or cut through masonry fails here instead of in play.
 
 const EPS = 0.02;
 const stages = levelRegistry.order.map((id) => ({ id, level: levelRegistry.getEntry(id).level }));
@@ -41,6 +42,8 @@ const overlapping = (a, b) =>
   Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > EPS &&
   Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0) > EPS;
 const solids = (level) => compileLevel(level).parts.filter((part) => part.role !== 'chasm' && !part.vertices);
+/** Every compiled part but chasms, with pitched roofs and other convex volumes by their x/y/w/d/z0/z1 box. */
+const masses = (level) => compileLevel(level).parts.filter((part) => part.role !== 'chasm');
 
 /**
  * Ground-plan polygon of the part of a solid between heights low and high, or null when it lies outside that layer.
@@ -132,6 +135,21 @@ function handHours(spec, window, polygons) {
     }
   return [...hours].sort((a, b) => a - b);
 }
+
+/**
+ * Gates without a head, pending the clock-hand to windmill rework of Stages 17–20 (out of this audit's scope).
+ * Each entry is `<stageId>/<gateId>`; remove it once that gate has a lintel or roof to rise into.
+ */
+const GATES_WITHOUT_HEAD = new Set(['upper-service-rooms/service-gate', 'royal-service-suite/lunar-gallery-gate']);
+
+/**
+ * Floating blocks held from the side instead of resting on masonry. The Court of Two Hours' stone hood is
+ * cantilevered from the tall buttress beside it (see the documented buttress exception in README.md).
+ */
+const SIDE_HELD_BLOCKS = new Set(['court-of-two-hours/buttress-hood']);
+
+/** Largest gap between a closed portcullis top and the underside of the head it rises into. */
+const MAX_HEAD_GAP = 0.5;
 
 describe('official stage coherence', () => {
   it('has awnings and gates to check', () => {
@@ -233,4 +251,65 @@ describe('official stage coherence', () => {
         for (const slab of slabs) if (overlapping(bar, slab)) expect(bar.z1).toBeLessThanOrEqual(slab.z1 + 1e-9);
     },
   );
+
+  it.each(gates.map((item) => [`${item.id}/${item.spec.id}`, item]))(
+    'gives %s a head over its whole gateway to rise into',
+    (name, { id, level, spec }) => {
+      if (GATES_WITHOUT_HEAD.has(`${id}/${spec.id}`)) return;
+      const alongY = spec.d >= spec.w;
+      const [from, to] = alongY
+        ? [spec.y - spec.d / 2, spec.y + spec.d / 2]
+        : [spec.x - spec.w / 2, spec.x + spec.w / 2];
+      const gateway = boxOf({ x: spec.x, y: spec.y, w: spec.w, d: spec.d, z0: 0, z1: spec.h });
+      // Heads: raised slabs over the gateway whose top reaches the bar top and whose underside sits at most
+      // MAX_HEAD_GAP above it.
+      const spans = masses(level)
+        .filter((part) => part.z0 > 0 && part.z1 >= spec.h - 1e-9 && part.z0 <= spec.h + MAX_HEAD_GAP)
+        .map(boxOf)
+        .filter((box) => overlapping({ ...box, z0: 0, z1: 1 }, { ...gateway, z0: 0, z1: 1 }))
+        .map((box) => (alongY ? [box.y0, box.y1] : [box.x0, box.x1]))
+        .sort((a, b) => a[0] - b[0]);
+      let reached = from;
+      for (const [low, high] of spans) if (low <= reached + 1e-9) reached = Math.max(reached, high);
+      expect(reached, `${name} head reaches`).toBeGreaterThanOrEqual(to - 1e-9);
+    },
+  );
+
+  it.each(stages.map(({ id, level }) => [id, level]))(
+    'keeps battlements off the walls under the pitched roofs of %s',
+    (_id, level) => {
+      const parts = compileLevel(level).parts;
+      const roofs = parts.filter((part) => part.role === 'roof' && part.vertices).map(boxOf);
+      const under = parts
+        .filter((part) => part.role === 'merlon')
+        .filter((merlon) =>
+          roofs.some(
+            (roof) =>
+              merlon.z0 >= roof.z0 - 1e-9 && overlapping({ ...boxOf(merlon), z0: 0, z1: 1 }, { ...roof, z0: 0, z1: 1 }),
+          ),
+        )
+        .map((merlon) => merlon.structureId);
+      expect(under).toEqual([]);
+    },
+  );
+
+  it.each(stages.map(({ id, level }) => [id, level]))('rests every floating block of %s on masonry', (id, level) => {
+    const parts = masses(level);
+    const unsupported = level.structures
+      .filter((s) => s.type === 'block' && (s.z0 ?? 0) > 0 && !SIDE_HELD_BLOCKS.has(`${id}/${s.id}`))
+      .filter((s) => {
+        const block = boxOf(parts.find((part) => part.structureId === s.id));
+        // A support is another solid below the block's underside that reaches it and shares a real plan area.
+        return !parts.some(
+          (part) =>
+            part.structureId !== s.id &&
+            part.role !== 'merlon' &&
+            part.z0 < block.z0 - EPS &&
+            part.z1 >= block.z0 - EPS &&
+            overlapping({ ...boxOf(part), z0: 0, z1: 1 }, { ...block, z0: 0, z1: 1 }),
+        );
+      })
+      .map((s) => s.id);
+    expect(unsupported).toEqual([]);
+  });
 });

@@ -53,6 +53,7 @@ export function compileLevel(level, { kit = KIT } = {}) {
     covers.push(...built.covers);
     voids.push(...(built.voids ?? []));
   }
+  dropRoofedMerlons(parts);
   const out = { parts, colliders };
   compileTrees(source.trees ?? [], out);
   compileRocks(source.rocks ?? [], out);
@@ -80,6 +81,27 @@ export function compileLevel(level, { kit = KIT } = {}) {
         })
       : null,
   };
+}
+
+/**
+ * A pitched roof rests on the walls under its eaves, so those walls carry no battlements there: every merlon whose
+ * footprint overlaps a pitched roof's footprint, and whose base (the wall top) is at or above the roof's base, is
+ * removed in place. Merlons never collide, so only occluders change; walls outside every pitched roof, and the parapets
+ * around flat vaults and cave roofs, keep their merlons.
+ * @param {Part[]} parts
+ */
+function dropRoofedMerlons(parts) {
+  const roofs = parts.filter((part) => part.role === 'roof' && part.vertices);
+  if (roofs.length === 0) return;
+  const roofed = (/** @type {Part} */ merlon) =>
+    roofs.some(
+      (roof) =>
+        merlon.z0 >= roof.z0 - 1e-9 &&
+        Math.abs(merlon.x - roof.x) < (merlon.w + roof.w) / 2 &&
+        Math.abs(merlon.y - roof.y) < (merlon.d + roof.d) / 2,
+    );
+  const kept = parts.filter((part) => part.role !== 'merlon' || part.appearance !== 'masonry' || !roofed(part));
+  parts.splice(0, parts.length, ...kept);
 }
 
 /**

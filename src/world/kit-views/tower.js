@@ -1,4 +1,4 @@
-import { CASTLE as C, CLOCK_HAND_VIEW as V } from '../../config.js';
+import { CASTLE as C, CLOCK_HAND_VIEW as V, TOWER_VIEW } from '../../config.js';
 
 export const types = ['tower'];
 
@@ -29,6 +29,7 @@ export function build(s, ctx) {
       key,
     );
   }
+  towerDoor(s, ctx, key);
   // A clock tower carries the hour hand above its spire, so it has no finial and gets hour marks on the eave instead.
   const hand = (ctx.level.mechanisms ?? []).find((m) => m.type === 'clock-hand' && m.towerId === s.id);
   if (hand) clockMarks(s, hand, ctx, key);
@@ -81,4 +82,24 @@ function clockMarks(s, hand, ctx, key) {
       key,
     );
   }
+}
+
+/**
+ * A plank door with a stone surround at the foot of the tower, facing the camera side, so the tower has a way in.
+ * It sits flush on the masonry (a few centimeters proud) and inside the tower's own analytical shadow footprint's
+ * edge, so it adds no gameplay shade.
+ */
+function towerDoor(s, ctx, key) {
+  const angle = TOWER_VIEW.doorAngle;
+  const height = Math.min(TOWER_VIEW.doorHeight, s.h * 0.6);
+  const width = Math.min(TOWER_VIEW.doorWidth, s.radius);
+  const facing = [0, Math.PI / 2 - angle, 0];
+  const at = (out) => [s.x + Math.cos(angle) * (s.radius + out), s.y + Math.sin(angle) * (s.radius + out)];
+  const [fx, fy] = at(0.04);
+  ctx.kit.place('box', C.trim, [fx, height / 2 + 0.05, fy], [width + 0.3, height + 0.1, 0.12], facing, key);
+  const [dx, dy] = at(0.09);
+  ctx.kit.place('box', C.wood, [dx, height / 2, dy], [width, height, 0.1], facing, key);
+  const [hx, hy] = at(0.15);
+  for (const fraction of [0.25, 0.75])
+    ctx.kit.place('box', C.metal, [hx, height * fraction, hy], [width * 0.9, 0.08, 0.04], facing, key);
 }

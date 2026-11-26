@@ -58,6 +58,19 @@ export const WINDOW_VIEW = {
   shutterPlanks: 3, // planks per leaf; a closed shutter has two leaves
   shutterThickness: 0.12, // panel thickness, centered in the wall thickness
   shutterGap: 0.03, // gap between planks and between the two leaves
+  glassColor: 0xcfe6ee, // glazed pane filling each opening (light passes through it, the creature does not)
+  glassOpacity: 0.28,
+  glassThickness: 0.03,
+  glassInset: 0.08, // distance from the indoor wall face to the pane, clear of a closed shutter
+  leadColor: 0x5b5560, // slim came frame and transom around the pane
+  leadWidth: 0.05,
+};
+
+// Tower dressing (presentation only): the plank door at the foot of every round tower.
+export const TOWER_VIEW = {
+  doorAngle: 1.12, // radians around the tower from +x, toward the camera side between the two lit windows
+  doorHeight: 1.9,
+  doorWidth: 1.1,
 };
 
 // Wall paintings from level `murals` and castle garden beds (prototype palette; presentation only).

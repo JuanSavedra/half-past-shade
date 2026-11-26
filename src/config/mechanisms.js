@@ -27,6 +27,14 @@ export const AWNING_VIEW = {
   rollDiameter: 0.22, // rolled fabric along the anchor edge
   hemDepth: 0.12, // darker hem strip along the free edge, inside the slab
   hemColor: 0x9c3f43,
+  hoodOverhang: 0.12, // cassette hood over the roll, against the facade
+  hoodRise: 0.16, // hood top above the roll
+  barSize: 0.12, // rigid front bar under the free edge
+  armThickness: 0.07, // folding lateral arms just under the fabric
+  armDrop: 0.08, // arm centerline below the fabric's underside
+  armSlack: 0.05, // each arm half is this much longer than half the full projection
+  armSpacing: 5, // about one arm per this length of anchor edge (always an even count, at least two)
+  armMargin: 0.35, // arm shoulders inset from the fabric's side edges
 };
 
 // Clock hand: the floating hour hand of a clock tower; an occluder only, never a collider.

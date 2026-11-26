@@ -44,6 +44,7 @@
     { "id": "t2-facade", "type": "wall", "x": 7.5, "y": -0.25, "w": 9.5, "d": 0.5, "h": 4.8 },
     { "id": "g2-wall-north", "type": "block", "x": 11, "y": 3, "w": 0.5, "d": 1, "h": 4.45 },
     { "id": "g2-wall-south", "type": "wall", "x": 11, "y": 7, "w": 0.5, "d": 1, "h": 4.8 },
+    { "id": "g2-lintel", "type": "block", "x": 11, "y": 5, "w": 0.5, "d": 4, "z0": 4.2, "h": 4.55 },
     { "id": "exit-north", "type": "wall", "x": 14.25, "y": 2.25, "w": 4.5, "d": 0.5, "h": 4.6 },
     { "id": "exit-south", "type": "wall", "cutaway": true, "x": 14.25, "y": 7.75, "w": 4.5, "d": 0.5, "h": 4.6 },
     { "id": "exit-east", "type": "wall", "x": 16.25, "y": 5, "w": 0.5, "d": 6, "h": 4.6 },
@@ -54,7 +55,7 @@
     { "id": "first-awning", "type": "awning", "x": -4.175, "y": -8, "w": 7.85, "d": 6, "z0": 3.4, "z1": 3.5, "anchor": "east", "openFrom": 14, "openTo": 15.95, "transitionHours": 0.25, "posts": "none" },
     { "id": "second-awning", "type": "awning", "x": 7.5, "y": 2.4, "w": 9, "d": 4.8, "z0": 4.6, "z1": 4.75, "anchor": "north", "openFrom": 8.5, "openTo": 12.5, "transitionHours": 0.5, "posts": "none" },
     { "id": "first-gate", "type": "gate", "x": -9, "y": 0, "w": 3, "d": 0.3, "h": 4.6, "openFrom": 10, "openTo": 15.6, "pushTo": "-y" },
-    { "id": "second-gate", "type": "gate", "x": 11, "y": 5, "w": 0.3, "d": 3, "h": 4.6, "openFrom": 10.25, "openTo": 12.75, "pushTo": "-x" }
+    { "id": "second-gate", "type": "gate", "x": 11, "y": 5, "w": 0.3, "d": 3, "h": 4.2, "openFrom": 10.25, "openTo": 12.75, "pushTo": "-x" }
   ],
   "lanterns": [{ "x": -5.2, "y": 2.8, "z": 2.4 }],
   "gardens": [
