@@ -79,6 +79,17 @@ function sliceOf(part, low, high) {
   return points.length >= 3 ? points : null;
 }
 
+/** Whether two convex plan point sets overlap by more than EPS, with a cheap bounding-box rejection first. */
+function plansOverlap(a, b) {
+  const range = (points, key) => [Math.min(...points.map((p) => p[key])), Math.max(...points.map((p) => p[key]))];
+  for (const key of ['x', 'y']) {
+    const [a0, a1] = range(a, key);
+    const [b0, b1] = range(b, key);
+    if (Math.min(a1, b1) - Math.max(a0, b0) <= EPS) return false;
+  }
+  return overlapDepth(a, b) > EPS;
+}
+
 /** Separating-axis depth of two convex point sets in the plane: > 0 when they overlap by that much on every axis. */
 function overlapDepth(a, b) {
   let depth = Infinity;
@@ -278,7 +289,7 @@ describe('official stage coherence', () => {
       const through = masses(level)
         .filter((part) => {
           const polygon = sliceOf(part, spec.z0, spec.z1);
-          return polygon && overlapDepth(fabric, polygon) > EPS;
+          return polygon && plansOverlap(fabric, polygon);
         })
         .map((part) => part.structureId);
       expect(through, name).toEqual([]);
@@ -407,7 +418,7 @@ describe('official stage coherence', () => {
         const plan = sliceOf(bar, bar.z0, bar.z1);
         for (const slab of slabs) {
           const polygon = sliceOf(slab, bar.z0, bar.z1);
-          if (polygon && overlapDepth(plan, polygon) > EPS)
+          if (polygon && plansOverlap(plan, polygon))
             expect(bar.z1, `${bar.structureId} under ${slab.structureId}`).toBeLessThanOrEqual(slab.z1 + 1e-9);
         }
       }
