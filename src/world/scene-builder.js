@@ -52,7 +52,7 @@ export function buildLevelView(
     // Views receive the prepared specs the simulation evaluates.
     const mechanismSpecs = stage.world.mechanisms?.specs ?? [];
     if (mechanismSpecs.length > 0) {
-      mechanismViews = createMechanismViews(mechanismSpecs, { level: stage.level });
+      mechanismViews = createMechanismViews(mechanismSpecs, { level: stage.level, reducedMotion });
       root.add(mechanismViews.root);
     }
     cameraRig = createCameraRig(camera, stage.level.camera, { bounds: stage.level.bounds, reducedMotion });

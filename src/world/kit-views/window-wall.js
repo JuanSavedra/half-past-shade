@@ -7,7 +7,7 @@ export const types = ['window-wall'];
 
 /**
  * Light stone lining inside each opening's reveal (jambs, head and sill board), across the whole thickness and inside
- * the wall footprint, and a clear glazed pane near the indoor face: the opening is a glazed window, which is why light
+ * the wall footprint, and a clear glazed pane near the face away from the shutter leaves (the indoor face unless they fold indoors): the opening is a glazed window, which is why light
  * passes through it while the creature cannot (one collider covers the whole wall). The pane is presentation only
  * and transparent to the analytical light, exactly like the opening it fills. The piers, sills and lintels are drawn
  * by the castle model from their masonry/trim appearance.
@@ -38,7 +38,10 @@ export function build(s, ctx) {
     for (const side of [-1, 1]) line(side * (length / 2 - t / 2), t, box.z0, box.z1);
     if (box.z0 > 0) line(0, length - 2 * t, box.z0, box.z0 + t);
     if (box.z1 < s.h) line(0, length - 2 * t, box.z1 - t, box.z1);
-    panes.push({ box, alongX, length, height, n: -windowSides(ctx.level, s, index, V.shutterThickness).outdoor });
+    // The pane sits near the face opposite a shutter's hinged leaves (the indoor face unless the leaves fold indoors),
+    // so a swinging leaf never meets the glass.
+    const sides = windowSides(ctx.level, s, index, V.shutterThickness);
+    panes.push({ box, alongX, length, height, n: -(sides.fold ?? sides.outdoor) });
   });
   if (panes.length === 0) return;
   const group = new THREE.Group();

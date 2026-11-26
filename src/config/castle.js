@@ -58,6 +58,13 @@ export const WINDOW_VIEW = {
   shutterPlanks: 3, // planks per leaf; a closed shutter has two leaves
   shutterThickness: 0.12, // panel thickness, centered in the wall thickness
   shutterGap: 0.03, // gap between planks and between the two leaves
+  // Leaf swing, driven by the stage hour (src/world/shutter-swing.js). Each swing lasts swingHours game hours (the
+  // clock runs 1 hour per second), clamped to half the closed interval; it ends exactly at closeFrom/closeTo.
+  shutterSwingHours: 0.45,
+  shutterSettleFraction: 0.2, // last part of the opening swing: the leaf knocks against the wall and rebounds
+  shutterSettleAmplitude: 0.035, // rebound, as a fraction of the 180-degree swing
+  shutterCatchUpPerSecond: 8, // max closure change per real second when the pose jumps (debug hour, rewinds)
+  shutterPintleColor: 0x3a3236, // iron pins fixed on the jamb where the straps turn
   glassColor: 0xcfe6ee, // glazed pane filling each opening (light passes through it, the creature does not)
   glassOpacity: 0.28,
   glassThickness: 0.03,

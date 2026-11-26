@@ -1,9 +1,10 @@
 // Visual registry for mechanism types: every other file in this folder default-exports
-// { type, create(spec, context) } whose `type` equals its file name; context is { level } (the raw level,
-// for views that dress a referenced structure); create returns
+// { type, create(spec, context) } whose `type` equals its file name; context is { level, reducedMotion } (the raw
+// level, for views that dress a referenced structure); create returns
 // { root, update(state, frame, view), dispose() }, where view is { player, deltaSeconds, instant } for occlusion
 // cutaways. Types without a view use the fallback.
-// Views draw the resolved frame only and never interpolate by real time.
+// Views draw the resolved frame (a pure function of the stage hour) and never animate on their own clock; the only
+// real-time smoothing allowed is a bounded catch-up toward the hour-driven pose after a jump, skipped when `instant`.
 import * as THREE from 'three';
 import fallbackView from './fallback.js';
 
@@ -23,11 +24,11 @@ const defaultViews = viewsFromGlob(import.meta.glob(['./*.js', '!./index.js', '!
 
 /**
  * @param {readonly { id: string, type: string }[]} specs
- * @param {{ level?: any, views?: Map<string, { create(spec: any, context: any): any }> }} [options]
+ * @param {{ level?: any, reducedMotion?: boolean, views?: Map<string, { create(spec: any, context: any): any }> }} [options]
  */
-export function createMechanismViews(specs, { level, views = defaultViews } = {}) {
+export function createMechanismViews(specs, { level, reducedMotion = false, views = defaultViews } = {}) {
   const root = new THREE.Group();
-  const context = { level };
+  const context = { level, reducedMotion };
   const instances = specs.map((spec) => {
     const instance = (views.get(spec.type) ?? fallbackView).create(spec, context);
     root.add(instance.root);
