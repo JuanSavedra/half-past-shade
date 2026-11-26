@@ -3,17 +3,18 @@ import { compileLevel } from '../src/level/compile.js';
 import { levelRegistry } from '../src/level/registry.js';
 import { awningSlab, resolveAwning } from '../src/mechanisms/awning.js';
 import { resolveGate } from '../src/mechanisms/gate.js';
-import { CLOCK_HAND, ROTOR } from '../src/config.js';
+import { CLOCK_HAND, PLAYER, ROTOR } from '../src/config.js';
 import { resolveClockHand } from '../src/mechanisms/clock-hand.js';
 import { resolveWindmill, windmillReach, WINDMILL_BLADE_ROLE } from '../src/mechanisms/windmill.js';
 import { mechanismRegistry, prepareMechanisms } from '../src/mechanisms/registry.js';
 import { resolveTimeWindow } from '../src/time/clock.js';
+import { findHeadroomViolations } from './helpers/headroom.js';
 
 // Physical coherence of the official stages' compiled geometry: an awning hangs from a facade and no solid passes
 // through its fabric, a closed portcullis never rises through the slab over its gateway and always has a head (a
 // lintel, roof, or vault over its whole gateway) to rise into, neither a clock hand nor a windmill sail ever sweeps
-// through masonry or another mechanism at any hour of its stage, a wall under a pitched roof carries no battlements, and a floating block rests
-// on masonry. These read only level data and compiled parts (no rendering), so a level edit that makes a mechanism
+// through masonry or another mechanism at any hour of its stage, a wall under a pitched roof carries no battlements, a floating block rests
+// on masonry, and nothing overhead comes down into the creature's headroom anywhere it can stand. These read only level data and compiled parts (no rendering), so a level edit that makes a mechanism
 // or a block float or cut through masonry fails here instead of in play.
 
 const EPS = 0.02;
@@ -227,6 +228,18 @@ function millHours(spec, window, polygons) {
     }
   return [...hours].sort((a, b) => a - b);
 }
+
+/**
+ * Stages whose overhead parts still come down into the creature's headroom, with the parts at fault. Their fix is in
+ * progress separately; empty this set as each stage is fixed. Every other stage must stay clear.
+ * @type {Readonly<Record<string, readonly string[]>>}
+ */
+const HEADROOM_PENDING = Object.freeze({
+  'upper-service-rooms': ['linen-awning/awning'],
+  'royal-service-suite': ['supply-awning/awning', 'linen-awning/awning'],
+  'royal-observatory': ['drying-awning/awning', 'roof-walk-awning/awning'],
+  'crown-keep': ['roof-walk-awning/awning', 'drying-awning/awning'],
+});
 
 describe('official stage coherence', () => {
   it('has awnings and gates to check', () => {
@@ -454,5 +467,35 @@ describe('official stage coherence', () => {
       })
       .map((s) => s.id);
     expect(unsupported).toEqual([]);
+  });
+
+  it('keeps the creature headroom above its visual height', () => {
+    // The 2.3-high body stretches about 7% and hops 0.22 while walking.
+    expect(PLAYER.headroom).toBeGreaterThanOrEqual(2.3 * 1.07 + 0.22 - 1e-9);
+  });
+
+  it.each(stages.map(({ id, level }) => [id, level]))(
+    'keeps every overhead part of %s at or above the creature headroom over every reachable center',
+    (id, level) => {
+      // Every center reachable from the start past the static colliders (closed gates and the clock ignored), and,
+      // for mechanism parts, every quarter hour of the window: roofs, slabs, lintels, awning fabric at any extent,
+      // sails, and bars must leave PLAYER.headroom clear over the creature's whole footprint.
+      const report = findHeadroomViolations(level)
+        .map(({ id: part, role, underside, at }) => ({
+          key: `${part}/${role}`,
+          text: `${part}/${role} underside ${underside.toFixed(2)} over (${at.x}, ${at.y})`,
+        }))
+        .filter(({ key }) => !(HEADROOM_PENDING[id] ?? []).includes(key))
+        .map(({ text }) => text);
+      expect(report, report.join('; ')).toEqual([]);
+    },
+  );
+
+  it.each(Object.entries(HEADROOM_PENDING))('still lists only real headroom findings for %s', (id, keys) => {
+    // A pending entry that no longer fails must leave the set, so the exception never outlives its fix.
+    const found = findHeadroomViolations(levelRegistry.getEntry(id).level).map(
+      ({ id: part, role }) => `${part}/${role}`,
+    );
+    for (const key of keys) expect(found, key).toContain(key);
   });
 });
