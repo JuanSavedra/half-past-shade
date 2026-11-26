@@ -3,15 +3,16 @@ import { compileLevel } from '../src/level/compile.js';
 import { levelRegistry } from '../src/level/registry.js';
 import { awningSlab, resolveAwning } from '../src/mechanisms/awning.js';
 import { resolveGate } from '../src/mechanisms/gate.js';
-import { CLOCK_HAND } from '../src/config.js';
+import { CLOCK_HAND, ROTOR } from '../src/config.js';
 import { resolveClockHand } from '../src/mechanisms/clock-hand.js';
+import { resolveWindmill, windmillReach, WINDMILL_BLADE_ROLE } from '../src/mechanisms/windmill.js';
 import { mechanismRegistry, prepareMechanisms } from '../src/mechanisms/registry.js';
 import { resolveTimeWindow } from '../src/time/clock.js';
 
 // Physical coherence of the official stages' compiled geometry: an awning hangs from a facade and no solid passes
 // through its fabric, a closed portcullis never rises through the slab over its gateway and always has a head (a
-// lintel, roof, or vault over its whole gateway) to rise into, a clock hand never sweeps through masonry or another
-// mechanism at any hour of its stage, a wall under a pitched roof carries no battlements, and a floating block rests
+// lintel, roof, or vault over its whole gateway) to rise into, neither a clock hand nor a windmill sail ever sweeps
+// through masonry or another mechanism at any hour of its stage, a wall under a pitched roof carries no battlements, and a floating block rests
 // on masonry. These read only level data and compiled parts (no rendering), so a level edit that makes a mechanism
 // or a block float or cut through masonry fails here instead of in play.
 
@@ -26,6 +27,10 @@ const gates = stages.flatMap(({ id, level }) =>
 
 const hands = stages.flatMap(({ id, level }) =>
   (level.mechanisms ?? []).filter((spec) => spec.type === 'clock-hand').map((spec) => ({ id, level, spec })),
+);
+
+const mills = stages.flatMap(({ id, level }) =>
+  (level.mechanisms ?? []).filter((spec) => spec.type === 'windmill').map((spec) => ({ id, level, spec })),
 );
 
 /** Axis-aligned box of a compiled part (the stages' structures are all axis-aligned). */
@@ -137,12 +142,6 @@ function handHours(spec, window, polygons) {
 }
 
 /**
- * Gates without a head, pending the clock-hand to windmill rework of Stages 17–20 (out of this audit's scope).
- * Each entry is `<stageId>/<gateId>`; remove it once that gate has a lintel or roof to rise into.
- */
-const GATES_WITHOUT_HEAD = new Set(['upper-service-rooms/service-gate', 'royal-service-suite/lunar-gallery-gate']);
-
-/**
  * Floating blocks held from the side instead of resting on masonry. The Court of Two Hours' stone hood is
  * cantilevered from the tall buttress beside it (see the documented buttress exception in README.md).
  */
@@ -150,6 +149,84 @@ const SIDE_HELD_BLOCKS = new Set(['court-of-two-hours/buttress-hood']);
 
 /** Largest gap between a closed portcullis top and the underside of the head it rises into. */
 const MAX_HEAD_GAP = 0.5;
+
+/** The eight corners of a compiled part: its vertices, or the corners of its box. */
+function cornersOf(part) {
+  if (part.vertices) return part.vertices;
+  const box = boxOf(part);
+  const corners = [];
+  for (const x of [box.x0, box.x1])
+    for (const y of [box.y0, box.y1]) for (const z of [box.z0, box.z1]) corners.push({ x, y, z });
+  return corners;
+}
+
+/**
+ * Slice of a convex solid between two vertical planes perpendicular to a windmill's horizontal axis (offsets low and
+ * high along the axis from the hub), as (u, v) points in the sail plane: u along `across`, v the height above the
+ * hub. Like sliceOf, the kept corners plus every corner-to-corner segment cut at the two planes span the slice.
+ */
+function sailPlaneSlice(corners, frame, low, high) {
+  const local = corners.map((p) => {
+    const dx = p.x - frame.hub.x;
+    const dy = p.y - frame.hub.y;
+    return {
+      a: dx * frame.axis.x + dy * frame.axis.y,
+      u: dx * frame.across.x + dy * frame.across.y,
+      v: p.z - frame.hub.z,
+    };
+  });
+  const points = local.filter((p) => p.a >= low - 1e-9 && p.a <= high + 1e-9).map(({ u, v }) => ({ x: u, y: v }));
+  for (const a of local)
+    for (const b of local)
+      for (const plane of [low, high])
+        if ((a.a - plane) * (b.a - plane) < 0) {
+          const t = (plane - a.a) / (b.a - a.a);
+          points.push({ x: a.u + t * (b.u - a.u), y: a.v + t * (b.v - a.v) });
+        }
+  return points.length >= 3 ? points : null;
+}
+
+/**
+ * Hours to check for one windmill: every quarter hour of the stage window plus each hour at which any sail's
+ * centerline, either long edge, its tip edge, or its inner edge passes a vertex of a nearby slice.
+ */
+function millHours(spec, window, polygons) {
+  const hours = new Set();
+  for (let hour = window.min; hour <= window.max + 1e-9; hour += 0.25) hours.add(Number(hour.toFixed(6)));
+  const { count, innerRadius, length, width } = spec.blades;
+  const addAngle = (degrees) => {
+    for (let blade = 0; blade < count; blade++) {
+      const base = (degrees - spec.phase0 - (blade * 360) / count) / spec.rate;
+      const period = 360 / Math.abs(spec.rate);
+      for (let k = Math.ceil((window.min - base) / period); base + k * period <= window.max; k++) {
+        for (const nudge of [-1e-4, 0, 1e-4]) {
+          const hour = base + k * period + nudge;
+          if (hour >= window.min && hour <= window.max) hours.add(hour);
+        }
+      }
+    }
+  };
+  for (const polygon of polygons)
+    for (const { x, y } of polygon) {
+      const r = Math.hypot(x, y);
+      if (r > windmillReach(spec) + 1 || r < 1e-9) continue;
+      const bearing = (Math.atan2(y, x) * 180) / Math.PI;
+      addAngle(bearing);
+      if (r > width / 2) {
+        const side = (Math.asin(width / 2 / r) * 180) / Math.PI;
+        addAngle(bearing + side);
+        addAngle(bearing - side);
+      }
+      for (const edge of [innerRadius, innerRadius + length]) {
+        if (r > edge) {
+          const corner = (Math.acos(edge / r) * 180) / Math.PI;
+          addAngle(bearing + corner);
+          addAngle(bearing - corner);
+        }
+      }
+    }
+  return [...hours].sort((a, b) => a - b);
+}
 
 describe('official stage coherence', () => {
   it('has awnings and gates to check', () => {
@@ -240,6 +317,73 @@ describe('official stage coherence', () => {
     },
   );
 
+  it.each(mills.map((item) => [`${item.id}/${item.spec.id}`, item]))(
+    'keeps the sails of %s clear of every other solid and its own body at every sampled hour of its window',
+    (_name, { level, spec }) => {
+      const window = resolveTimeWindow(level.time);
+      const alpha = (spec.axisDegrees * Math.PI) / 180;
+      const frame = {
+        hub: spec.hub,
+        axis: { x: Math.cos(alpha), y: Math.sin(alpha) },
+        across: { x: Math.sin(alpha), y: -Math.cos(alpha) },
+      };
+      // The sails' slab around the hub plane, with a small allowance so a solid merely touching them also fails.
+      const half = spec.blades.thickness / 2 + EPS;
+      const reach = windmillReach(spec);
+      // Prefilter: the slice's bounding box comes within the sails' reach of the hub.
+      const near = (polygon) => {
+        const us = polygon.map((p) => p.x);
+        const vs = polygon.map((p) => p.y);
+        return (
+          Math.hypot(Math.max(Math.min(...us), 0, -Math.max(...us)), Math.max(Math.min(...vs), 0, -Math.max(...vs))) <=
+          reach
+        );
+      };
+      const slice = (part) => {
+        const polygon = sailPlaneSlice(cornersOf(part), frame, -half, half);
+        return polygon && near(polygon) ? polygon : null;
+      };
+      // Every static solid, including this windmill's own body; the hub carries the sails and is excluded.
+      const staticSlices = [
+        ...compileLevel(level).parts.filter((part) => part.role !== 'chasm'),
+        ...resolveWindmill(spec, window.min).parts.filter((part) => part.role === 'windmill-body'),
+      ]
+        .map((part) => ({ id: part.structureId, polygon: slice(part) }))
+        .filter(({ polygon }) => polygon);
+      const others = prepareMechanisms(
+        (level.mechanisms ?? []).filter((other) => other.id !== spec.id),
+        level,
+      );
+      const movingAt = (hour) =>
+        others
+          .flatMap((other) => mechanismRegistry.get(other.type).evaluate(other, hour).parts)
+          .map((part) => ({ id: part.structureId, polygon: slice(part) }))
+          .filter(({ polygon }) => polygon);
+      /** @type {Map<string, number[]>} Hours at which a sail cuts into each structure. */
+      const hits = new Map();
+      for (const hour of millHours(
+        spec,
+        window,
+        staticSlices.map(({ polygon }) => polygon),
+      )) {
+        const sails = resolveWindmill(spec, hour)
+          .parts.filter((part) => part.role === WINDMILL_BLADE_ROLE)
+          .map((part) => sailPlaneSlice(part.vertices, frame, -half, half));
+        for (const { id, polygon } of [...staticSlices, ...movingAt(hour)]) {
+          if (sails.some((sail) => overlapDepth(sail, polygon) > EPS)) hits.set(id, [...(hits.get(id) ?? []), hour]);
+        }
+      }
+      const report = [...hits].map(
+        ([id, hours]) => `${id} ${Math.min(...hours).toFixed(2)}..${Math.max(...hours).toFixed(2)} h`,
+      );
+      expect(report, report.join('; ')).toEqual([]);
+      // The rotor clears the ground, and a body carries the hub on (or just behind) the sails' plane.
+      expect(spec.hub.z - reach).toBeGreaterThanOrEqual(ROTOR.minClearance - 1e-9);
+      expect(spec.body, 'a mill body carries the hub').toBeDefined();
+      expect(spec.body.h).toBeGreaterThan(spec.hub.z);
+    },
+  );
+
   it.each(gates.map((item) => [`${item.id}/${item.spec.id}`, item]))(
     'keeps the closed bars of %s under every slab above its gateway',
     (_name, { level, spec }) => {
@@ -254,8 +398,7 @@ describe('official stage coherence', () => {
 
   it.each(gates.map((item) => [`${item.id}/${item.spec.id}`, item]))(
     'gives %s a head over its whole gateway to rise into',
-    (name, { id, level, spec }) => {
-      if (GATES_WITHOUT_HEAD.has(`${id}/${spec.id}`)) return;
+    (name, { level, spec }) => {
       const alongY = spec.d >= spec.w;
       const [from, to] = alongY
         ? [spec.y - spec.d / 2, spec.y + spec.d / 2]

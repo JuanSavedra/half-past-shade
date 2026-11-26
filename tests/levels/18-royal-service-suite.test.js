@@ -4,7 +4,6 @@ import { findInteractableLamp } from '../../src/game/lamps.js';
 import { stepSession } from '../../src/game/session.js';
 import { levelRegistry } from '../../src/level/registry.js';
 import { awningExtent } from '../../src/mechanisms/awning.js';
-import { clockHandAngleDegrees } from '../../src/mechanisms/clock-hand.js';
 import { gatePushProbes, isGateOpen } from '../../src/mechanisms/gate.js';
 import { isShutterClosed } from '../../src/mechanisms/shutter.js';
 import { windmillBladeAnglesDegrees } from '../../src/mechanisms/windmill.js';
@@ -40,7 +39,7 @@ const H_D = 22.3;
 const ON = 1;
 const OFF = 0;
 const LAMP_ID = 'switch-lamp';
-const HAND = 'clock-hand';
+const LANDING_MILL = 'landing-mill';
 const MILL = 'mill';
 const PILLAR = 'switch-pillar';
 // Sector A (sun): supply terrace fabric, solar gallery window, first gate. Sector C (moon): the same chain again.
@@ -183,20 +182,31 @@ const toShelter1 = [{ advanceTo: H_A }, ...toR1];
 const toShelter2 = [...toShelter1, { advanceTo: H_B }, toggle, ...toR2];
 const toShelter3 = [...toShelter2, { rewindTo: H_C }, ...toR3];
 const spec = (stage, id) => stage.level.mechanisms.find((item) => item.id === id);
-// The rotor without its hub and sails: a plain block keeps the mill body's collider and shade.
-function withoutSails(stage) {
-  const { body } = spec(stage, MILL);
-  return variantOf(stage, 'no-sails', {
-    mechanisms: stage.level.mechanisms.filter((item) => item.id !== MILL),
-    structures: [...stage.level.structures, { id: 'mill-body', type: 'block', ...body }],
+// One rotor without its hub and sails: plain blocks keep that mill's collider and shade (a raised buck floats on its
+// post).
+function withoutSails(stage, id) {
+  const { x, y, w, d, h, z0, post } = spec(stage, id).body;
+  const pieces = post
+    ? [
+        { id: `${id}-buck`, type: 'block', x, y, w, d, z0, h },
+        { id: `${id}-post`, type: 'block', x, y, w: post, d: post, h: z0 },
+      ]
+    : [{ id: `${id}-body`, type: 'block', x, y, w, d, h }];
+  return variantOf(stage, `no-sails-${id}`, {
+    mechanisms: stage.level.mechanisms.filter((item) => item.id !== id),
+    structures: [...stage.level.structures, ...pieces],
   });
 }
-// Permanent geometry only: no hand slab, fabric, or sails, and both shutters forced open; callers exclude bar shade.
+// Permanent geometry only: no sails or fabric, and both shutters forced open; callers exclude bar shade.
 let bareFixture = null;
 const bare = () =>
   (bareFixture ??= withoutSails(
-    withoutMechanisms(fixture(), 'bare', [HAND, AWNING_A, AWNING_C, SHUTTER_A, SHUTTER_C]),
+    withoutSails(withoutMechanisms(fixture(), 'bare', [AWNING_A, AWNING_C, SHUTTER_A, SHUTTER_C]), LANDING_MILL),
+    MILL,
   ));
+/** Each sail's angle from the nearest horizontal, in degrees. */
+const offFlat = (stage, id, hour) =>
+  windmillBladeAnglesDegrees(spec(stage, id), hour).map((angle) => Math.min(angle % 90, 90 - (angle % 90)));
 // A plain opaque block on a window wall's footprint: a valid closure control without a shutter schedule.
 function withSolidWall(stage, windowId, shutterId) {
   const wall = stage.level.structures.find((item) => item.id === windowId);
@@ -244,7 +254,7 @@ const routeDiameter = (points) => Math.max(...points.flatMap((a) => points.map((
 const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
 describe('Stage 18: The Royal Service Suite', () => {
-  it('has exactly two gates, two awnings, two shuttered windows, a clock hand, a windmill, and one lit lamp', () => {
+  it('has exactly two gates, two awnings, two shuttered windows, two windmills, and one lit lamp', () => {
     const stage = fixture();
     const { level } = stage;
     expect(level.time).toEqual({ min: H0, max: H_MAX });
@@ -254,15 +264,21 @@ describe('Stage 18: The Royal Service Suite', () => {
       [AWNING_A, 'awning'],
       [SHUTTER_A, 'shutter'],
       [GATE_A, 'gate'],
-      [HAND, 'clock-hand'],
+      [LANDING_MILL, 'windmill'],
       [AWNING_C, 'awning'],
       [SHUTTER_C, 'shutter'],
       [GATE_C, 'gate'],
       [MILL, 'windmill'],
     ]);
-    const tower = level.structures.find((item) => item.id === spec(stage, HAND).towerId);
-    expect(tower.type).toBe('tower');
-    expect(spec(stage, HAND).z0).toBeGreaterThan(tower.h + tower.roofHeight);
+    // No clock hand (user decision, November 26, 2026): each mill's body carries its hub.
+    expect(level.mechanisms.some((item) => item.type === 'clock-hand')).toBe(false);
+    for (const id of [LANDING_MILL, MILL]) expect(spec(stage, id).body.h).toBeGreaterThan(spec(stage, id).hub.z);
+    // The landing mill is a post mill: its sails turn just south of the buck's face, and the buck rides on its post.
+    const landing = spec(stage, LANDING_MILL);
+    expect(landing.axisDegrees).toBe(90);
+    expect(Math.min(landing.body.w, landing.body.d)).toBeGreaterThanOrEqual(2.5);
+    expect(landing.body.z0 < landing.hub.z && landing.hub.z < landing.body.h).toBe(true);
+    expect(landing.hub.y - (landing.body.y + landing.body.d / 2)).toBeCloseTo(0.2, 9);
     for (const id of [AWNING_A, AWNING_C]) expect(spec(stage, id).posts).toBe('none');
     // Two axis-aligned, unrotated window walls with one opening each, each closed by its own shutter.
     const windows = level.structures.filter((item) => item.type === 'window-wall');
@@ -447,7 +463,7 @@ describe('Stage 18: The Royal Service Suite', () => {
   );
 
   it(
-    'needs the lamp off: held lit, the clock landing never opens even rewinding, while a real toggle opens it',
+    'needs the lamp off: held lit, the windmill landing never opens even rewinding, while a real toggle opens it',
     () => {
       const { b } = legs(fixture());
       // The lamp-off control is the forward-only landing search above; here the lamp stays lit at every hour.
@@ -573,19 +589,19 @@ describe('Stage 18: The Royal Service Suite', () => {
   });
 
   it(
-    'needs both fabrics, the hand slab, and the sails: removing each closes its leg and the real route',
+    'needs both fabrics and the sails of each mill: removing each closes its leg and the real route',
     () => {
       const stage = fixture();
       for (const [variant, key, target, from, steps] of [
         [withoutMechanisms(stage, 'no-supply-fabric', [AWNING_A]), 'a', H_A, START, toR1],
-        [withoutMechanisms(stage, 'no-hand', [HAND]), 'b', H_B, R1, toR2],
+        [withoutSails(stage, LANDING_MILL), 'b', H_B, R1, toR2],
         [withoutMechanisms(stage, 'no-linen-fabric', [AWNING_C]), 'c', H_C, R2, toR3],
-        [withoutSails(stage), 'd', H_D, R3, toExit],
+        [withoutSails(stage, MILL), 'd', H_D, R3, toExit],
       ]) {
         const leg = legs(variant)[key];
         expect(searchTimeExpanded(leg, { ...SEARCH, lampMask: OFF }).found, key).toBe(false);
         expect(routeOpen(legs(stage)[key], target, OFF), `${key} control`).toBe(true);
-        // Support colliders stay: the facades, the tower, and the mill body.
+        // Support colliders stay: the facades, the landing mill's post, and the court mill's body.
         expect(sampleWorld(leg, target).colliders.length, key).toBe(sampleWorld(legs(stage)[key], target).colliders.length);
         const lampOff = variantOf(variant, 'from', {
           start: from,
@@ -600,10 +616,13 @@ describe('Stage 18: The Royal Service Suite', () => {
 
   it('lets each rotating shadow cross its leg only around its own target, frozen with the clock', () => {
     const stage = fixture();
-    expect(clockHandAngleDegrees(spec(stage, HAND), H_B)).toBeCloseTo(0, 9);
-    const sails = (hour) => windmillBladeAnglesDegrees(spec(stage, MILL), hour).map((angle) => angle % 90);
-    expect(sails(H_D).every((angle) => Math.min(angle, 90 - angle) < 1e-9)).toBe(true);
-    expect(sails(H_B).every((angle) => Math.min(angle, 90 - angle) > 10)).toBe(true);
+    // The landing sails lie flat along the landing at hB and the court sails flat across the lane at hD; each pair
+    // stands well off flat at the other's target.
+    expect(offFlat(stage, LANDING_MILL, H_B).every((angle) => angle < 1e-9)).toBe(true);
+    expect(offFlat(stage, LANDING_MILL, H_D).every((angle) => angle > 10)).toBe(true);
+    expect(offFlat(stage, LANDING_MILL, H_C).every((angle) => angle > 10)).toBe(true);
+    expect(offFlat(stage, MILL, H_D).every((angle) => angle < 1e-9)).toBe(true);
+    expect(offFlat(stage, MILL, H_B).every((angle) => angle > 10)).toBe(true);
     // Each crossing checkpoint is lit with the lamp out at every other target hour.
     for (const [point, own] of [
       [ON_TERRACE_A, H_A],
@@ -736,7 +755,7 @@ describe('Stage 18: The Royal Service Suite', () => {
     ['the supply terrace before the fabric unrolls', [{ advanceTo: 14.5 }, ...toR1], 14.5, ['sun']],
     ['the solar beam before the shutter closes', [{ advanceTo: 15.05 }, ...toR1], 15.05, ['sun']],
     ['the lamp pool while the lamp is lit', [...toShelter1, { advanceTo: H_B }, ...toR2], H_B, ['moon']],
-    ['the clock landing before the hand arrives', [...toShelter1, { advanceTo: 20.1 }, toggle, ...toR2], 20.1, ['moon']],
+    ['the windmill landing before the sails lie flat', [...toShelter1, { advanceTo: 20.1 }, toggle, ...toR2], 20.1, ['moon']],
     ['the linen terrace without rewinding', [...toShelter2, ...toR3], H_B, ['moon']],
     ['the lunar beam before the shutter closes', [...toShelter2, { rewindTo: 19.35 }, ...toR3], 19.35, ['moon']],
     ['the mill court at the loggia hour', [...toShelter3, ...toExit], H_C, ['moon']],
@@ -754,8 +773,8 @@ describe('Stage 18: The Royal Service Suite', () => {
     ['supply terrace to solar gallery junction', 'x', [14, 19], [-3.3, 0.8], H_A, ON],
     ['solar gallery', 'x', [17, 33], [-3.3, 0.3], H_A, ON],
     ['first gate doorway', 'x', [32, 37], [-3.7, 0.7], H_A, ON],
-    ['switch room to clock landing door', 'x', [43, 50], [-3.3, 0.8], H_B, OFF],
-    ['clock landing', 'x', [48, 67], [-3.3, 0.8], H_B, OFF],
+    ['switch room to windmill landing door', 'x', [43, 50], [-3.3, 0.8], H_B, OFF],
+    ['windmill landing', 'x', [48, 67], [-3.3, 0.8], H_B, OFF],
     ['linen lodge west doorway', 'x', [66, 71], [-3.75, 1.25], H_B, OFF],
     ['linen lodge east doorway', 'x', [75, 79], [-2.5, 2.5], H_C, OFF],
     ['linen terrace', 'x', [79, 91], [-2.8, 1.8], H_C, OFF],
@@ -811,7 +830,7 @@ describe('Stage 18: The Royal Service Suite', () => {
     expect(result.died).toBe(false);
   });
 
-  it('resets the whole stage, its lamp, and its log after a restart on the clock landing side', () => {
+  it('resets the whole stage, its lamp, and its log after a restart on the windmill landing side', () => {
     const stage = fixture();
     let session = replaySolution(stage, { solution: toShelter2 }).session;
     expect(session.lampLog).toHaveLength(1);

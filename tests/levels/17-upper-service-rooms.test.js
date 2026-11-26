@@ -4,7 +4,6 @@ import { findInteractableLamp } from '../../src/game/lamps.js';
 import { stepSession } from '../../src/game/session.js';
 import { levelRegistry } from '../../src/level/registry.js';
 import { awningExtent } from '../../src/mechanisms/awning.js';
-import { clockHandAngleDegrees } from '../../src/mechanisms/clock-hand.js';
 import { gatePushProbes, isGateOpen } from '../../src/mechanisms/gate.js';
 import { isShutterClosed } from '../../src/mechanisms/shutter.js';
 import { windmillBladeAnglesDegrees } from '../../src/mechanisms/windmill.js';
@@ -40,7 +39,7 @@ const H_D = 21.5;
 const ON = 1;
 const OFF = 0;
 const LAMP_ID = 'gallery-lamp';
-const HAND = 'clock-hand';
+const LANDING_MILL = 'landing-mill';
 const AWNING = 'linen-awning';
 const SHUTTER = 'service-shutter';
 const GATE = 'service-gate';
@@ -60,7 +59,14 @@ const POST = { x: 47, y: 2 };
 // The roofed landing just west of the gate.
 const LANDING = { x: 65.5, y: -1.5 };
 // Required checkpoints on each crossing, lit outside its own condition.
-const ON_A = { x: 7, y: 0.5 };
+// The landing's checkpoints: the mill's buck and post shade sweep over each of them at some hours, never over all.
+const ON_A = [
+  { x: 1, y: 0.5 },
+  { x: 3, y: 0.5 },
+  { x: 7, y: 0.5 },
+  { x: 10, y: 0.5 },
+  { x: 12, y: 0.5 },
+];
 const ON_B = { x: 29, y: 0 };
 const IN_POOL = { x: 50, y: -1.5 };
 const IN_BEAM = { x: 57.5, y: -3.2 };
@@ -159,18 +165,29 @@ const solutionAt = (a, b, c, d) => [
 const toShelter2 = [{ advanceTo: H_A }, ...toR1, { advanceTo: H_B }, ...toR2];
 const toShelter3 = [...toShelter2, { advanceTo: H_C }, toggle, ...toR3];
 const spec = (stage, id) => stage.level.mechanisms.find((item) => item.id === id);
-// The rotor without its hub and sails: a plain block keeps the mill body's collider and shade.
-function withoutSails(stage) {
-  const { body } = spec(stage, MILL);
-  return variantOf(stage, 'no-sails', {
-    mechanisms: stage.level.mechanisms.filter((item) => item.id !== MILL),
-    structures: [...stage.level.structures, { id: 'mill-body', type: 'block', ...body }],
+// One rotor without its hub and sails: plain blocks keep that mill's collider and shade (a raised buck floats on its
+// post).
+function withoutSails(stage, id) {
+  const { x, y, w, d, h, z0, post } = spec(stage, id).body;
+  const pieces = post
+    ? [
+        { id: `${id}-buck`, type: 'block', x, y, w, d, z0, h },
+        { id: `${id}-post`, type: 'block', x, y, w: post, d: post, h: z0 },
+      ]
+    : [{ id: `${id}-body`, type: 'block', x, y, w, d, h }];
+  return variantOf(stage, `no-sails-${id}`, {
+    mechanisms: stage.level.mechanisms.filter((item) => item.id !== id),
+    structures: [...stage.level.structures, ...pieces],
   });
 }
-// Permanent geometry only: no hand slab, fabric, or sails, and the shutter forced open; callers exclude bar shade.
+// Permanent geometry only: no sails or fabric, and the shutter forced open; callers exclude bar shade.
 let bareFixture = null;
 /** Shared so every per-tick check on permanent geometry reuses the same sample cache. */
-const bare = () => (bareFixture ??= withoutSails(withoutMechanisms(fixture(), 'bare', [HAND, AWNING, SHUTTER])));
+const bare = () =>
+  (bareFixture ??= withoutSails(withoutSails(withoutMechanisms(fixture(), 'bare', [AWNING, SHUTTER]), LANDING_MILL), MILL));
+/** Each sail's angle from the nearest horizontal, in degrees. */
+const offFlat = (stage, id, hour) =>
+  windmillBladeAnglesDegrees(spec(stage, id), hour).map((angle) => Math.min(angle % 90, 90 - (angle % 90)));
 // A plain opaque block on the window wall's footprint: a valid closure control without a shutter schedule.
 function withSolidWall(stage) {
   const wall = stage.level.structures.find((item) => item.id === WINDOW);
@@ -218,22 +235,27 @@ const routeDiameter = (points) => Math.max(...points.flatMap((a) => points.map((
 const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
 describe('Stage 17: The Upper Service Rooms', () => {
-  it('has exactly one gate, awning, window shutter, clock hand, windmill, and initially lit lamp in four sectors', () => {
+  it('has exactly one gate, awning, window shutter, and initially lit lamp, and two windmills, in four sectors', () => {
     const { level } = fixture();
     expect(level.time).toEqual({ min: H0, max: H_MAX });
     expect(12 <= H0 && H0 < 18 && 18 < H_MAX && H_MAX < 24).toBe(true);
     expect(level.moon).toEqual(expect.objectContaining({ phase: 0.5 }));
     expect(level.mechanisms.map((item) => [item.id, item.type])).toEqual([
-      [HAND, 'clock-hand'],
+      [LANDING_MILL, 'windmill'],
       [AWNING, 'awning'],
       [SHUTTER, 'shutter'],
       [GATE, 'gate'],
       [MILL, 'windmill'],
     ]);
-    // The hand hangs from its own tower and floats above the spire; the fabric has no posts.
-    const tower = level.structures.find((item) => item.id === spec(fixture(), HAND).towerId);
-    expect(tower.type).toBe('tower');
-    expect(spec(fixture(), HAND).z0).toBeGreaterThan(tower.h + tower.roofHeight);
+    // No clock hand (user decision, November 26, 2026): each mill's body carries its hub, and the fabric has no posts.
+    expect(level.mechanisms.some((item) => item.type === 'clock-hand')).toBe(false);
+    for (const id of [LANDING_MILL, MILL]) expect(spec(fixture(), id).body.h).toBeGreaterThan(spec(fixture(), id).hub.z);
+    // The landing mill is a post mill: its sails turn just south of the buck's face, and the buck rides on its post.
+    const landing = spec(fixture(), LANDING_MILL);
+    expect(landing.axisDegrees).toBe(90);
+    expect(Math.min(landing.body.w, landing.body.d)).toBeGreaterThanOrEqual(2.5);
+    expect(landing.body.z0 < landing.hub.z && landing.hub.z < landing.body.h).toBe(true);
+    expect(landing.hub.y - (landing.body.y + landing.body.d / 2)).toBeCloseTo(0.2, 9);
     expect(spec(fixture(), AWNING).posts).toBe('none');
     // One axis-aligned, unrotated window wall with exactly one opening, closed by the only shutter.
     const windows = level.structures.filter((item) => item.type === 'window-wall');
@@ -298,7 +320,7 @@ describe('Stage 17: The Upper Service Rooms', () => {
     const stage = fixture();
     const [awning, shutter, gate] = [AWNING, SHUTTER, GATE].map((id) => spec(stage, id));
     expect([isGateOpen(gate, H0), awningExtent(awning, H0), isShutterClosed(shutter, H0)]).toEqual([false, 0, false]);
-    // The fabric hangs only in the afternoon, after the clock leg, with hB's margins inside its full plateau.
+    // The fabric hangs only in the afternoon, after the landing leg, with hB's margins inside its full plateau.
     const plateau = [awning.openFrom + awning.transitionHours, awning.openTo - awning.transitionHours];
     expect(plateau[0] <= H_B - 0.25 && H_B + 0.25 <= plateau[1] && awning.openTo < 18).toBe(true);
     expect(awning.openFrom).toBeGreaterThan(Math.max(...bands().a));
@@ -345,9 +367,9 @@ describe('Stage 17: The Upper Service Rooms', () => {
     'finds a forward-only route through the four sectors in order, toggling the lamp in the gallery',
     () => {
       const { a, b, c, d } = legs(fixture());
-      const clock = searchTimeExpanded(a, { ...SEARCH, forwardOnly: true, hourMax: 15 });
-      expect(clock.found).toBe(true);
-      const linen = searchTimeExpanded(b, { ...SEARCH, startHour: clock.path.at(-1).hour, forwardOnly: true, hourMax: 17 });
+      const landing = searchTimeExpanded(a, { ...SEARCH, forwardOnly: true, hourMax: 15 });
+      expect(landing.found).toBe(true);
+      const linen = searchTimeExpanded(b, { ...SEARCH, startHour: landing.path.at(-1).hour, forwardOnly: true, hourMax: 17 });
       expect(linen.found).toBe(true);
       expect(linen.path.at(-1).hour).toBeLessThan(18);
       const gallery = searchTimeExpanded(c, {
@@ -516,18 +538,18 @@ describe('Stage 17: The Upper Service Rooms', () => {
   });
 
   it(
-    'needs the hand slab, the fabric, and the sails: removing each closes its leg and the real route',
+    'needs the landing sails, the fabric, and the court sails: removing each closes its leg and the real route',
     () => {
       const stage = fixture();
       for (const [variant, key, target, mask, from, steps] of [
-        [withoutMechanisms(stage, 'no-hand', [HAND]), 'a', H_A, ON, START, toR1],
+        [withoutSails(stage, LANDING_MILL), 'a', H_A, ON, START, toR1],
         [withoutMechanisms(stage, 'no-fabric', [AWNING]), 'b', H_B, ON, R1, toR2],
-        [withoutSails(stage), 'd', H_D, OFF, R3, toExit],
+        [withoutSails(stage, MILL), 'd', H_D, OFF, R3, toExit],
       ]) {
         const leg = legs(variant)[key];
         expect(searchTimeExpanded(leg, { ...SEARCH, lampMask: mask }).found, key).toBe(false);
         expect(routeOpen(legs(stage)[key], target, mask), `${key} control`).toBe(true);
-        // Support colliders stay: the tower, the facade, and the mill body.
+        // Support colliders stay: the facade and both mill bodies.
         expect(sampleWorld(leg, target).colliders.length, key).toBe(sampleWorld(legs(stage)[key], target).colliders.length);
         // The real route dies on that leg, starting from the shelter it leaves.
         const result = replaySolution(variantOf(variant, 'from', { start: from }), {
@@ -541,23 +563,26 @@ describe('Stage 17: The Upper Service Rooms', () => {
 
   it('lets each rotating shadow cross its leg only around its own target, frozen with the clock', () => {
     const stage = fixture();
-    // The hand points along A at hA; the sails lie flat across D at hD and stand well off it at hC.
-    expect(clockHandAngleDegrees(spec(stage, HAND), H_A)).toBeCloseTo(0, 9);
-    const sails = (hour) => windmillBladeAnglesDegrees(spec(stage, MILL), hour).map((angle) => angle % 90);
-    expect(sails(H_D).every((angle) => Math.min(angle, 90 - angle) < 1e-9)).toBe(true);
-    expect(sails(H_C).every((angle) => Math.min(angle, 90 - angle) > 20)).toBe(true);
-    // The clock and linen checkpoints are lit at every sampled hour away from their own measured bands.
+    // The landing sails lie nearly flat along A at hA and the court sails flat across D at hD; each pair stands well
+    // off flat at every other target.
+    expect(offFlat(stage, LANDING_MILL, H_A).every((angle) => angle < 5)).toBe(true);
+    expect(offFlat(stage, MILL, H_D).every((angle) => angle < 1e-9)).toBe(true);
+    for (const hour of [H_B, H_C, H_D]) expect(offFlat(stage, LANDING_MILL, hour).every((angle) => angle > 20)).toBe(true);
+    expect(offFlat(stage, MILL, H_C).every((angle) => angle > 20)).toBe(true);
+    // The landing and linen checkpoints are lit at every sampled hour away from their own measured bands.
     const away = (band, hour) => hour < Math.min(...band) - 0.15 || hour > Math.max(...band) + 0.15;
     const { a, b } = bands();
     for (let index = 0; index <= (H_MAX - H0) * 10; index++) {
       const hour = Number((H0 + index * 0.1).toFixed(3));
       const sample = sampleWorld(stage, hour, ON);
-      if (away(a, hour)) expect(sample.isSafe(ON_A), `A ${hour}`).toBe(false);
+      if (away(a, hour)) expect(ON_A.every((point) => sample.isSafe(point)), `A ${hour}`).toBe(false);
       if (away(b, hour)) expect(sample.isSafe(ON_B), `B ${hour}`).toBe(false);
     }
-    // Each crossing checkpoint is lit at every other target hour.
+    // Each crossing checkpoint (at least one of the landing's) is lit at every other target hour.
+    for (const hour of [H_B, H_C, H_D]) {
+      expect(ON_A.every((point) => sampleWorld(stage, hour, OFF).isSafe(point)), `A@${hour}`).toBe(false);
+    }
     for (const [point, own] of [
-      [ON_A, H_A],
       [ON_B, H_B],
       [IN_BEAM, H_C],
       [ON_D, H_D],
@@ -668,7 +693,7 @@ describe('Stage 17: The Upper Service Rooms', () => {
   });
 
   it.each([
-    ['the clock landing before the hand arrives', [{ advanceTo: 13.6 }, ...toR1], 13.6, 'sun'],
+    ['the windmill landing before the sails lie flat', [{ advanceTo: 13.6 }, ...toR1], 13.6, 'sun'],
     ['the linen terrace before the fabric unrolls', [{ advanceTo: H_A }, ...toR1, ...toR2], H_A, 'sun'],
     ['the gallery beam before the shutter closes', [...toShelter2, { advanceTo: 19.1 }, toggle, ...toGate], 19.1, 'moon'],
     ['the mill court at the gallery hour', [...toShelter3, ...toExit], H_C, 'moon'],
@@ -681,7 +706,7 @@ describe('Stage 17: The Upper Service Rooms', () => {
   });
 
   it.each([
-    ['clock landing', 'x', [1, 12], [-2.5, 3.5], H_A, ON],
+    ['windmill landing', 'x', [1, 12], [-2.5, 3.5], H_A, ON],
     ['linen terrace', 'x', [22, 36], [-2.8, 1.8], H_B, ON],
     ['switch room to gallery junction', 'x', [43, 52], [-3.3, 0.1], H_C, OFF],
     ['service gallery', 'x', [50, 66], [-3.3, 0.3], H_C, OFF],

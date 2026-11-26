@@ -1,7 +1,8 @@
 // @ts-check
 // Windmill: an optional static body, a floating hub, and N sails that turn in a vertical plane around a horizontal
 // axis. Every angle is a pure function of the unwrapped stage hour. Each sail is a convex slab of real vertices that
-// casts an analytical shadow from every active light and never collides; only the axis-aligned body collides.
+// casts an analytical shadow from every active light and never collides. A grounded body (a tower) collides; a raised
+// body (z0 > 0, a post mill's buck) floats on a square post under its center, and only that post collides.
 import { ROTOR, WINDMILL } from '../config.js';
 import { rotorAngleDegrees, vertexBounds } from './lib/rotor.js';
 
@@ -9,12 +10,13 @@ import { rotorAngleDegrees, vertexBounds } from './lib/rotor.js';
 
 export const WINDMILL_TYPE = 'windmill';
 export const WINDMILL_BODY_ROLE = 'windmill-body';
+export const WINDMILL_POST_ROLE = 'windmill-post';
 export const WINDMILL_HUB_ROLE = 'windmill-hub';
 export const WINDMILL_BLADE_ROLE = 'windmill-blade';
 
 const KEYS = ['id', 'type', 'hub', 'axisDegrees', 'body', 'blades', 'phase0', 'rate'];
 const HUB_KEYS = ['x', 'y', 'z'];
-const BODY_KEYS = ['x', 'y', 'w', 'd', 'h'];
+const BODY_KEYS = ['x', 'y', 'w', 'd', 'h', 'z0', 'post'];
 const BLADE_KEYS = ['count', 'innerRadius', 'length', 'width', 'thickness'];
 
 /** @param {unknown} value @returns {value is number} */
@@ -145,8 +147,9 @@ function slabPart(def, role, vertices, index) {
 }
 
 /**
- * Pure. Every part at an hour, in a fixed order (body, hub, then sails by index), and the body collider. The body
- * and hub never depend on the hour; no sail ever becomes a collider.
+ * Pure. Every part at an hour, in a fixed order (post, body, hub, then sails by index), and the body's collider: the
+ * body's footprint when it stands on the ground, or the post's when it is raised. The post, body, and hub never
+ * depend on the hour; no sail ever becomes a collider.
  * @param {WindmillDef} def @param {number} hour
  * @returns {MechanismOutput & { state: WindmillState }}
  */
@@ -156,7 +159,22 @@ export function resolveWindmill(def, hour) {
   /** @type {Collider[]} */
   const colliders = [];
   if (def.body) {
-    const { x, y, w, d, h } = def.body;
+    const { x, y, w, d, h, z0 = 0, post } = def.body;
+    const raised = z0 > 0 && post !== undefined;
+    if (raised) {
+      parts.push({
+        structureId: def.id,
+        role: WINDMILL_POST_ROLE,
+        appearance: WINDMILL_POST_ROLE,
+        x,
+        y,
+        w: post,
+        d: post,
+        z0: 0,
+        z1: z0,
+        collidable: true,
+      });
+    }
     parts.push({
       structureId: def.id,
       role: WINDMILL_BODY_ROLE,
@@ -165,11 +183,11 @@ export function resolveWindmill(def, hour) {
       y,
       w,
       d,
-      z0: 0,
+      z0: raised ? z0 : 0,
       z1: h,
-      collidable: true,
+      collidable: !raised,
     });
-    colliders.push({ x, y, w, d });
+    colliders.push(raised ? { x, y, w: post, d: post } : { x, y, w, d });
   }
   parts.push(slabPart(def, WINDMILL_HUB_ROLE, windmillHubVertices(def)));
   const angles = windmillBladeAnglesDegrees(def, hour);
@@ -246,6 +264,16 @@ export function validateWindmill(def) {
       for (const key of ['w', 'd', 'h']) {
         if (!(isFiniteNumber(body[key]) && body[key] > 0)) {
           messages.push(`body.${key} must be a finite number greater than 0`);
+        }
+      }
+      if (body.z0 !== undefined || body.post !== undefined) {
+        // A raised body (a post mill's buck) needs both its bottom height and the square post that carries it.
+        if (!(isFiniteNumber(body.z0) && body.z0 > 0 && (!isFiniteNumber(body.h) || body.z0 < body.h))) {
+          messages.push('body.z0 must be a finite number greater than 0 and below body.h');
+        }
+        const side = Math.min(isFiniteNumber(body.w) ? body.w : 0, isFiniteNumber(body.d) ? body.d : 0);
+        if (!(isFiniteNumber(body.post) && body.post > 0 && body.post <= side)) {
+          messages.push('body.post must be a finite number greater than 0 and no wider than the body');
         }
       }
     }

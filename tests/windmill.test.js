@@ -7,6 +7,7 @@ import windmillType, {
   WINDMILL_BLADE_ROLE,
   WINDMILL_BODY_ROLE,
   WINDMILL_HUB_ROLE,
+  WINDMILL_POST_ROLE,
   resolveWindmill,
   validateWindmill,
   windmillBladeAnglesDegrees,
@@ -38,6 +39,9 @@ const REFERENCE = Object.freeze({
 const BODY = Object.freeze({ x: 1, y: 3.2, w: 2.4, d: 2, h: 4 });
 /** The reference rotor raised to clear the ground, with a body behind the hub. */
 const VALID = Object.freeze({ ...REFERENCE, hub: Object.freeze({ x: 1, y: 1.8, z: 5.7 }), body: BODY });
+/** A post mill: the same rotor with its body raised as a buck on a square post. */
+const BUCK = Object.freeze({ ...BODY, z0: 3, h: 6.2, post: 0.6 });
+const POST_MILL = Object.freeze({ ...VALID, body: BUCK });
 const BOUNDS = { minX: -16, maxX: 16, minY: -12, maxY: 12 };
 
 /** A minimal yard: a roofed start in a corner and the windmill in the middle. */
@@ -349,6 +353,59 @@ describe('windmill collision', () => {
     const blocked = walk({ x: BODY.x, y: -2 }, { x: 0, y: 1 }, steps);
     expect(blocked.y).toBeCloseTo(BODY.y - BODY.d / 2 - PLAYER.radius, 6);
   });
+
+  it('collides only through the post of a raised body and lets the creature walk under the buck', () => {
+    for (const hour of [0, 7.25, 12, 30.5]) {
+      const output = resolveWindmill(POST_MILL, hour);
+      expect(output.colliders).toEqual([{ x: BUCK.x, y: BUCK.y, w: BUCK.post, d: BUCK.post }]);
+      const [post, body] = output.parts;
+      expect([post.role, post.z0, post.z1, post.w, post.d, post.collidable]).toEqual([
+        WINDMILL_POST_ROLE,
+        0,
+        BUCK.z0,
+        BUCK.post,
+        BUCK.post,
+        true,
+      ]);
+      expect([body.role, body.z0, body.z1, body.w, body.d, body.collidable]).toEqual([
+        WINDMILL_BODY_ROLE,
+        BUCK.z0,
+        BUCK.h,
+        BUCK.w,
+        BUCK.d,
+        false,
+      ]);
+      assertMechanismOutput(output, POST_MILL);
+    }
+    const { world } = fixtureFromLevel(yard([POST_MILL]));
+    const colliders = world.mechanisms.frameAt(12).solidColliders;
+    const walk = (from, steps) => {
+      let player = createPlayer(from);
+      for (let step = 0; step < steps; step++) {
+        player = stepPlayer(player, { x: 0, y: 1, timeMode: false }, SIM.stepSeconds, colliders, BOUNDS);
+      }
+      return player;
+    };
+    // Under the buck beside the post: walks straight through its footprint; into the post: stops at its north face.
+    const beside = walk({ x: BUCK.x + BUCK.w / 2 - 0.2, y: -2 }, 120);
+    expect(beside.y).toBeCloseTo(-2 + PLAYER.speed * SIM.stepSeconds * 120, 6);
+    const blocked = walk({ x: BUCK.x, y: -2 }, 120);
+    expect(blocked.y).toBeCloseTo(BUCK.y - BUCK.post / 2 - PLAYER.radius, 6);
+  });
+
+  it('casts a detached buck shadow with lit ground between it and the post foot', () => {
+    // Light from the north at 45°: shadows fall toward +y by the casting height.
+    const light = { x: 0, y: -Math.SQRT1_2, z: Math.SQRT1_2 };
+    const raised = shadowsOf(resolveWindmill({ ...POST_MILL, blades: { ...POST_MILL.blades, count: 1 } }, 0), light);
+    const grounded = shadowsOf(resolveWindmill({ ...VALID, blades: { ...VALID.blades, count: 1 } }, 0), light);
+    // Beside the post, just south of the buck's footprint: under the grounded body's shadow, lit under the buck.
+    const gap = { x: BUCK.x + BUCK.w / 2 - 0.2, y: BUCK.y + BUCK.d / 2 + 0.5 };
+    expect(shaded(gap, grounded)).toBe(true);
+    expect(shaded(gap, raised)).toBe(false);
+    // The buck's own shadow starts z0 beyond its footprint, and the post shadow still reaches it.
+    expect(shaded({ x: gap.x, y: BUCK.y + BUCK.z0 + 0.5 }, raised)).toBe(true);
+    expect(shaded({ x: BUCK.x, y: BUCK.y + BUCK.post / 2 + 0.5 }, raised)).toBe(true);
+  });
 });
 
 describe('windmill validation', () => {
@@ -384,6 +441,13 @@ describe('windmill validation', () => {
     expectError({ ...VALID, collidable: false }, 'collidable is not allowed');
     expectError({ ...VALID, blades: { ...VALID.blades, collidable: false } }, 'blades.collidable is not allowed');
     expectError({ ...VALID, body: { ...BODY, collidable: true } }, 'body.collidable is not allowed');
+    // A raised body needs a bottom below its top and a post no wider than itself, and neither key alone.
+    expectError({ ...VALID, body: { ...BUCK, z0: BUCK.h } }, 'body.z0');
+    expectError({ ...VALID, body: { ...BUCK, z0: 0 } }, 'body.z0');
+    expectError({ ...VALID, body: { ...BUCK, post: BUCK.d + 0.1 } }, 'body.post');
+    expectError({ ...VALID, body: { ...BODY, z0: 2 } }, 'body.post');
+    expectError({ ...VALID, body: { ...BODY, post: 0.5 } }, 'body.z0');
+    expect(errorsFor(POST_MILL)).toEqual([]);
     expectError({ ...VALID, color: 'red' }, 'unknown key "color"');
     expectError({ ...VALID, hub: { ...VALID.hub, w: 1 } }, 'unknown key "hub.w"');
     // Clearance: the message names the lowest valid hub height.

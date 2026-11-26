@@ -368,8 +368,9 @@
  *   nextChangeHour is always null: the hand turns continuously and has no discrete change hour.
  * Windmill (src/mechanisms/windmill.js): sails turn in the vertical plane across the horizontal hub axis (axisDegrees
  * from +x toward +y). Sail i angle = phase0 + i·360/count + rate × hour (unwrapped), normalized to [0, 360);
- * 0° points along (sin axis, −cos axis) on the ground and 90° points up. Only the optional body collides.
- * @typedef {{ x: number, y: number, w: number, d: number, h: number }} WindmillBody
+ * 0° points along (sin axis, −cos axis) on the ground and 90° points up. Only the optional body collides: a grounded
+ * body (a tower) with its footprint, or a raised body (z0 > 0, a post mill's buck) through its square post only.
+ * @typedef {{ x: number, y: number, w: number, d: number, h: number, z0?: number, post?: number }} WindmillBody
  * @typedef {{ count: number, innerRadius: number, length: number, width: number, thickness: number }} WindmillBlades
  * @typedef {{ id: string, type: 'windmill', hub: Point3, axisDegrees: number, body?: WindmillBody, blades: WindmillBlades, phase0: number, rate: number }} WindmillDef
  * @typedef {{ type: 'windmill', hour: number, angleDegrees: number, nextChangeHour: null }} WindmillState

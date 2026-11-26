@@ -86,10 +86,18 @@ export function createWindmillView(spec, context = {}) {
   const geometries = [box];
 
   if (spec.body) {
-    const { x, y, w, d, h } = spec.body;
+    const { x, y, w, d, h, z0 = 0, post } = spec.body;
+    const bottom = z0 > 0 && post !== undefined ? z0 : 0;
+    if (bottom > 0) {
+      // A post mill: the wooden post carries the raised buck.
+      const mast = new THREE.Mesh(box, materials.frame);
+      mast.scale.set(post, bottom, post);
+      mast.position.set(x, bottom / 2, y);
+      root.add(mast);
+    }
     const body = new THREE.Mesh(box, materials.body);
-    body.scale.set(w, h, d);
-    body.position.set(x, h / 2, y);
+    body.scale.set(w, h - bottom, d);
+    body.position.set(x, (h + bottom) / 2, y);
     const trim = new THREE.Mesh(box, materials.trim);
     trim.scale.set(w + 0.08, V.trimHeight, d + 0.08);
     trim.position.set(x, h - V.trimHeight / 2 + 0.04, y);
