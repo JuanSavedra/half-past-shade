@@ -681,7 +681,7 @@ describe('Stage 18: The Royal Service Suite', () => {
 
   it.each([
     ['solar', 'a', SHUTTER_A, GATE_A, IN_BEAM_A, 15.05, 15.95],
-    ['lunar', 'c', SHUTTER_C, GATE_C, IN_BEAM_C, 19.35, 20.25],
+    ['lunar', 'c', SHUTTER_C, GATE_C, IN_BEAM_C, 19.35, 20.05],
   ])(
     'needs the %s gate: forced closed it blocks the leg; open-but-lit and closed-but-shaded witnesses',
     (_name, key, shutterId, gateId, beam, openLit, closedShaded) => {

@@ -230,16 +230,11 @@ function millHours(spec, window, polygons) {
 }
 
 /**
- * Stages whose overhead parts still come down into the creature's headroom, with the parts at fault. Their fix is in
- * progress separately; empty this set as each stage is fixed. Every other stage must stay clear.
+ * Stages whose overhead parts still come down into the creature's headroom, with the parts at fault, while a fix is in
+ * progress. Every official stage is clear, so the set is empty; every stage not listed must stay clear.
  * @type {Readonly<Record<string, readonly string[]>>}
  */
-const HEADROOM_PENDING = Object.freeze({
-  'upper-service-rooms': ['linen-awning/awning'],
-  'royal-service-suite': ['supply-awning/awning', 'linen-awning/awning'],
-  'royal-observatory': ['drying-awning/awning', 'roof-walk-awning/awning'],
-  'crown-keep': ['roof-walk-awning/awning', 'drying-awning/awning'],
-});
+const HEADROOM_PENDING = Object.freeze({});
 
 describe('official stage coherence', () => {
   it('has awnings and gates to check', () => {
