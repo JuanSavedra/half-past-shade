@@ -1,30 +1,39 @@
 import { COPY } from './copy.js';
 import { createClockDisplay } from './clock.js';
-import { flourish } from './ornaments.js';
 import { HUD_WIDGETS } from './hud-widgets.js';
 import { h } from './screens/dom.js';
 import { formatBinding } from '../input/binding-labels.js';
 import { resolveStageCopy } from './stage-copy.js';
+import { levelRegistry } from '../level/registry.js';
 
 export function createHud(canvas) {
   const hud = document.createElement('div');
   hud.className = 'hud';
+  // A compact parchment plaque cut from the clock dial's material: the campaign number on a hanging wine pennant,
+  // the chapter, and the stage name. The area note folds into the plaque on the player's first move or time change
+  // (never on a timer) and stays open during the immunity lap, where it carries the lap goal.
   hud.innerHTML = `
     <header class="heading">
-      <p class="eyebrow">${COPY.title}</p>
-      <h1 data-stage-subtitle></h1>
-      <div class="heading-flourish">${flourish}</div>
-      <p class="description" data-stage-area></p>
+      <span class="heading-pennant" aria-hidden="true" data-stage-number></span>
       <p class="chapter" data-stage-chapter></p>
+      <h1 data-stage-subtitle></h1>
+      <div class="heading-note"><div class="heading-note-body"><p class="description" data-stage-area></p></div></div>
     </header>`;
   document.body.append(hud);
   const field = (name) => hud.querySelector(`[data-${name}]`);
+  const heading = hud.querySelector('.heading');
+  const number = field('stage-number');
   const subtitle = field('stage-subtitle');
   const area = field('stage-area');
   const chapter = field('stage-chapter');
   const endingGoal = h('p', { class: 'description ending-goal', hidden: true }, COPY.ending.lapGoal);
-  hud.querySelector('.heading').append(endingGoal);
+  hud.querySelector('.heading-note-body').append(endingGoal);
   let endingMode = null;
+  /** Start position of the loaded stage; the note settles once the creature leaves it or time moves. */
+  let origin = null;
+  function setSettled(settled) {
+    heading.classList.toggle('is-settled', settled);
+  }
   const clockDisplay = createClockDisplay(hud);
   let widgets = [];
   let activeBindings;
@@ -33,6 +42,8 @@ export function createHud(canvas) {
 
   function unmountLevel() {
     activeContext = null;
+    origin = null;
+    setSettled(false);
     clockDisplay.unmountStage();
     for (const widget of widgets) widget.dispose();
     widgets = [];
@@ -83,6 +94,9 @@ export function createHud(canvas) {
       activeContext = ctx;
       const { stageCopy } = ctx;
       clockDisplay.mountStage(ctx.dial);
+      const stageNumber = levelRegistry.getEntry(ctx.levelId)?.number ?? null;
+      number.textContent = stageNumber === null ? '' : String(stageNumber);
+      heading.classList.toggle('has-number', stageNumber !== null);
       subtitle.textContent = stageCopy.name;
       area.textContent = stageCopy.area;
       chapter.textContent = stageCopy.chapter;
@@ -97,6 +111,11 @@ export function createHud(canvas) {
     unmountLevel,
     update(frame) {
       clockDisplay.update(frame.hour, frame.advancingTime, frame.events);
+      if (activeContext && frame.session && !heading.classList.contains('is-settled')) {
+        const { x, y } = frame.session.player;
+        if (!origin) origin = { x, y };
+        else if (frame.advancingTime || x !== origin.x || y !== origin.y) setSettled(true);
+      }
       for (const widget of widgets) widget.update(frame);
     },
     dispose() {

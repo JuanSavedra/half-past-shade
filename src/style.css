@@ -201,25 +201,7 @@ body {
   content: '';
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(ellipse at center, transparent 53%, #311e302a 100%),
-    linear-gradient(115deg, #352330a6 0, #35233058 15%, transparent 36%);
-}
-.heading {
-  position: absolute;
-  top: 28px;
-  left: 38px;
-  width: 315px;
-  text-shadow: 0 2px 8px #322330ad;
-}
-.eyebrow {
-  margin: 0 0 8px;
-  font:
-    600 10px/1.5 'Trebuchet MS',
-    sans-serif;
-  letter-spacing: 0.25em;
-  text-transform: uppercase;
-  color: #f3cc93;
+  background: radial-gradient(ellipse at center, transparent 53%, #311e302a 100%);
 }
 h1 {
   margin: 0;
@@ -228,32 +210,155 @@ h1 {
   font-weight: normal;
   letter-spacing: -0.025em;
 }
-.heading-flourish {
-  width: 100%;
-  height: 17px;
-  margin: 5px 0 4px;
-  color: #d4a56d;
+/* Stage plaque: the clock dial's parchment and rim, sized to its text and capped so any locale wraps inside it. */
+.heading {
+  --heading-max: min(23rem, 32vw);
+  --heading-name: clamp(19px, 1rem + 0.7vw, 27px);
+  position: absolute;
+  top: 18px;
+  left: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  box-sizing: border-box;
+  width: max-content;
+  min-width: min(18rem, var(--heading-max));
+  max-width: var(--heading-max);
+  padding: 10px 18px 11px;
+  border: 2px solid #8f6552;
+  border-radius: 12px;
+  color: #4b2c2a;
+  background: radial-gradient(ellipse at 30% 20%, #f8dfb6, #e9c6a0);
+  box-shadow:
+    inset 0 0 0 3px #edcba3,
+    inset 0 0 0 4px #c0956c99,
+    0 5px 12px #34202f4d;
 }
-.heading-flourish svg {
+.heading.has-number {
+  padding-left: 60px;
+}
+.heading-pennant {
+  display: none;
+}
+.heading.has-number .heading-pennant {
+  position: absolute;
+  top: -2px;
+  left: 14px;
   display: block;
-  width: 100%;
-  height: 100%;
+  box-sizing: border-box;
+  width: 32px;
+  height: 58px;
+  padding-top: 8px;
+  color: #f6d595;
+  font-size: 18px;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: lining-nums;
+  background: linear-gradient(90deg, #66293a, #85404f 55%, #6c2d3e);
+  box-shadow:
+    inset 2px 0 #c99a61,
+    inset -2px 0 #c99a61,
+    inset 0 3px #b07a4e;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 12px), 0 100%);
+  transition: height 420ms cubic-bezier(0.3, 0.7, 0.2, 1);
 }
-.description {
-  max-width: 290px;
-  margin: 4px 0 0;
-  color: #f2cf9d;
-  font-size: 14px;
-  font-style: italic;
-  line-height: 1.55;
+/* Once the note folds away, the pennant hangs just below the plaque like a bookmark ribbon. */
+.heading.has-number.is-settled .heading-pennant {
+  height: calc(100% + 14px);
 }
-.chapter {
-  margin: 16px 0 0;
+.hud[data-ending-mode='lap'] .heading.has-number.is-settled .heading-pennant {
+  height: 58px;
+}
+.heading .chapter {
+  margin: 0 0 2px;
+  color: #8a5a45;
   font:
-    9px/1.5 'Trebuchet MS',
+    600 10.5px/1.35 'Trebuchet MS',
     sans-serif;
-  letter-spacing: 0.23em;
-  opacity: 0.67;
+  letter-spacing: 0.06em;
+  overflow-wrap: break-word;
+}
+.heading h1 {
+  font-size: var(--heading-name);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+/* The area note folds into the plaque on the first move or time change; the lap keeps it open for the lap goal. */
+.heading-note {
+  display: grid;
+  grid-template-rows: 1fr;
+  /* The name sets the plaque width; the note wraps inside it, so folding never resizes the plaque. */
+  width: 0;
+  min-width: 100%;
+  transition:
+    grid-template-rows 420ms cubic-bezier(0.3, 0.7, 0.2, 1),
+    opacity 300ms ease-out;
+}
+/* Below the pennant the note reclaims the plaque's full width. */
+.heading.has-number .heading-note {
+  min-width: calc(100% + 44px);
+  margin-left: -44px;
+}
+.heading.is-settled .heading-note {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.hud[data-ending-mode='lap'] .heading.is-settled .heading-note {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.heading-note-body {
+  min-height: 0;
+  overflow: hidden;
+}
+.heading .description {
+  margin: 8px 0 0;
+  padding-top: 7px;
+  border-top: 2px dotted #c09670;
+  color: #5e4038;
+  font-size: 13.5px;
+  line-height: 1.42;
+  text-wrap: pretty;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+.heading .description.ending-goal {
+  margin-top: 3px;
+  padding-top: 0;
+  border-top: 0;
+  color: #783747;
+}
+@media (prefers-reduced-motion: reduce) {
+  .heading-note,
+  .heading.has-number .heading-pennant {
+    transition: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .heading {
+    border-color: #4b2c2a;
+  }
+  .heading .chapter,
+  .heading .description {
+    color: #3e2420;
+  }
+}
+@media (forced-colors: active) {
+  .heading {
+    border-color: CanvasText;
+    color: CanvasText;
+    background: Canvas;
+  }
+  .heading .chapter,
+  .heading .description {
+    color: CanvasText;
+  }
+  .heading.has-number .heading-pennant {
+    color: HighlightText;
+    background: Highlight;
+  }
 }
 
 .clock {
@@ -678,34 +783,14 @@ kbd {
   }
 }
 
-@media (max-width: 1100px) {
-  .heading {
-    left: 24px;
-    width: 260px;
-  }
-  .description {
-    max-width: 235px;
-    font-size: 12px;
-  }
-}
 @media (max-width: 720px) {
   .heading {
-    top: 22px;
+    --heading-max: min(19rem, calc(100vw - 150px));
+    top: 14px;
     left: 16px;
-    width: 175px;
   }
-  h1 {
-    font-size: 25px;
-  }
-  .eyebrow {
-    font-size: 8px;
-    letter-spacing: 0.16em;
-  }
-  .description {
-    font-size: 11px;
-  }
-  .chapter {
-    display: none;
+  .heading .description {
+    font-size: 12.5px;
   }
   .clock {
     left: auto;
@@ -727,7 +812,14 @@ kbd {
     transform-origin: top;
   }
   .heading {
-    top: 18px;
+    --heading-name: clamp(18px, 0.9rem + 0.6vw, 23px);
+    top: 12px;
+    padding-top: 8px;
+    padding-bottom: 9px;
+  }
+  .heading .description {
+    font-size: 12.5px;
+    line-height: 1.38;
   }
 }
 .screen[data-screen='reunion'] {
