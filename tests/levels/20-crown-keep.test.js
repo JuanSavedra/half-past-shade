@@ -7,7 +7,6 @@ import { findInteractableLamp } from '../../src/game/lamps.js';
 import { stepSession } from '../../src/game/session.js';
 import { levelRegistry } from '../../src/level/registry.js';
 import { awningExtent } from '../../src/mechanisms/awning.js';
-import { clockHandAngleDegrees } from '../../src/mechanisms/clock-hand.js';
 import { gatePushProbes, isGateOpen } from '../../src/mechanisms/gate.js';
 import { isShutterClosed } from '../../src/mechanisms/shutter.js';
 import { windmillBladeAnglesDegrees } from '../../src/mechanisms/windmill.js';
@@ -42,18 +41,17 @@ const pointsAfter = (clockStep) => {
   const end = SOLUTION.findIndex((step, index) => index >= start && !step.walkTo);
   return SOLUTION.slice(start, end < 0 ? undefined : end).map(({ walkTo: [x, y] }) => ({ x, y }));
 };
-const middle = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const BATTLEMENT_WALK = pointsAfter({ rewindTo: 5.55 });
 const COURT_WALK = pointsAfter({ advanceTo: 9.35 });
 const H0 = 2.9;
 const H_MAX = 10.2;
 const SUNRISE = 6;
 // Canonical clock: advance hA, advance hB (L1 off), rewind hC, advance hD (L2 off), rewind hE, advance hF.
-const H_A = 4.4;
+const H_A = 4.45;
 const H_B = 8.3;
 const H_C = 3.35;
-// The hand lines up with the landing at 04:15 and the sails with the mill lane at 03:24.
-const HAND_ALIGNED = 4.25;
+// The landing mill's sails line up with the landing at hA and the gallery mill's with the mill lane at 03:24.
+const LANDING_SAILS_ALIGNED = 4.43;
 const SAILS_ALIGNED = 3.4;
 const H_D = 7;
 const H_E = 5.55;
@@ -65,13 +63,14 @@ const L2_ONLY = 2;
 const OFF = 0;
 const L1 = 'chamber-lamp';
 const L2 = 'observatory-lamp';
-const HAND = 'clock-hand';
+// Two windmills: the landing mill's sails shade sector A, the court mill's sails sector C.
+const MILL_A = 'landing-mill';
 const MILL = 'mill';
 const K1 = 'moon-keep';
 const K2 = 'sun-keep';
 const PILLAR_1 = 'chamber-switch-pillar';
 const PILLAR_2 = 'observatory-switch-pillar';
-// Sector A: hand moon shadow, lunar chamber window and gate. Sector C: sail moon shadow, lunar gallery window and gate.
+// Sector A: landing sail moon shadow, lunar chamber window and gate. Sector C: sail moon shadow, lunar gallery window and gate.
 const SHUTTER_A = 'chamber-shutter';
 const GATE_A = 'chamber-gate';
 const WINDOW_A = 'chamber-window';
@@ -100,15 +99,19 @@ const POST_2 = { x: 146.5, y: -1.8 };
 const LANDING_A = { x: 39.4, y: -1.5 };
 const LANDING_C = { x: 135.4, y: -1.5 };
 // Required checkpoints on each crossing, lit outside their own condition.
-const ON_A = { x: 14, y: -1.5 };
-const IN_BEAM_A = { x: 27, y: -3.2 };
+const ON_A = { x: 5, y: -1.5 };
+const IN_BEAM_A = { x: 20, y: -3.2 };
 const IN_POOL_1 = { x: 54, y: 1.25 };
 const ON_B = { x: 68, y: 1.25 };
 const ON_C = { x: 102, y: -2.5 };
 const IN_BEAM_C = { x: 123, y: -3.2 };
 const IN_POOL_2 = { x: 150, y: 1.25 };
 const ON_D = { x: 164, y: 1.25 };
-const ON_E = middle(BATTLEMENT_WALK[1], BATTLEMENT_WALK[2]);
+// A fifth of the way down the battlement walk, past the reach of the landing mill's moon shadow at hA.
+const ON_E = {
+  x: BATTLEMENT_WALK[1].x + 0.2 * (BATTLEMENT_WALK[2].x - BATTLEMENT_WALK[1].x),
+  y: BATTLEMENT_WALK[1].y + 0.2 * (BATTLEMENT_WALK[2].y - BATTLEMENT_WALK[1].y),
+};
 const ON_F = { x: COURT_WALK[2].x, y: 6 };
 // The mill lane runs under the horizontal sails' moon shadow; the last two lanes run along their keeps' shadows.
 const C_FROM = { x: 96, y: -1.5 };
@@ -269,12 +272,12 @@ function replayCanonical(steps) {
 const spec = (stage, id) => stage.level.mechanisms.find((item) => item.id === id);
 const lampsOff = (stage, ids) =>
   stage.level.lamps.map((lamp) => (ids.includes(lamp.id) ? { ...lamp, initiallyOn: false } : lamp));
-// The rotor without its hub and sails: a plain block keeps the mill mast's collider and shade.
-function withoutSails(stage) {
-  const { body } = spec(stage, MILL);
-  return variantOf(stage, 'no-sails', {
-    mechanisms: stage.level.mechanisms.filter((item) => item.id !== MILL),
-    structures: [...stage.level.structures, { id: 'mill-body', type: 'block', ...body }],
+// A rotor without its hub and sails: a plain block keeps the mill body's collider and shade.
+function withoutSails(stage, millId) {
+  const { body } = spec(stage, millId);
+  return variantOf(stage, `no-sails-${millId}`, {
+    mechanisms: stage.level.mechanisms.filter((item) => item.id !== millId),
+    structures: [...stage.level.structures, { id: `${millId}-body`, type: 'block', ...body }],
   });
 }
 // A keep without its shade: a shadowless chasm on its footprint keeps a collider of the same size.
@@ -287,12 +290,12 @@ function withoutKeepShade(stage, ids) {
     }),
   });
 }
-// Permanent geometry only: no hand slab, fabric, sails, or keep shade, and both shutters forced open; callers
+// Permanent geometry only: no fabric, sails, or keep shade, and both shutters forced open; callers
 // exclude bar shade.
 let bareFixture = null;
 const bare = () =>
   (bareFixture ??= withoutKeepShade(
-    withoutSails(withoutMechanisms(fixture(), 'bare', [HAND, AWNING_B, AWNING_D, SHUTTER_A, SHUTTER_C])),
+    withoutSails(withoutSails(withoutMechanisms(fixture(), 'bare', [AWNING_B, AWNING_D, SHUTTER_A, SHUTTER_C]), MILL_A), MILL),
     [K1, K2],
   ));
 // A plain opaque block on a window wall's footprint: a valid closure control without a shutter schedule.
@@ -345,14 +348,14 @@ const routeDiameter = (points) => Math.max(...points.flatMap((a) => points.map((
 const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
 describe('Stage 20: The Crown Keep', () => {
-  it('has exactly two gates, two awnings, two shuttered windows, a clock hand, a windmill, and two lit lamps', () => {
+  it('has exactly two gates, two awnings, two shuttered windows, two windmills, no clock hand, and two lit lamps', () => {
     const stage = fixture();
     const { level } = stage;
     expect(level.time).toEqual({ min: H0, max: H_MAX });
     expect(0 <= H0 && H0 < SUNRISE && SUNRISE < H_MAX && H_MAX < 12).toBe(true);
     expect(level.moon).toEqual(expect.objectContaining({ phase: 0.5 }));
     expect(level.mechanisms.map((item) => [item.id, item.type])).toEqual([
-      [HAND, 'clock-hand'],
+      [MILL_A, 'windmill'],
       [SHUTTER_A, 'shutter'],
       [GATE_A, 'gate'],
       [AWNING_B, 'awning'],
@@ -361,9 +364,15 @@ describe('Stage 20: The Crown Keep', () => {
       [GATE_C, 'gate'],
       [AWNING_D, 'awning'],
     ]);
-    const tower = level.structures.find((item) => item.id === spec(stage, HAND).towerId);
-    expect(tower.type).toBe('tower');
-    expect(spec(stage, HAND).z0).toBeGreaterThan(tower.h + tower.roofHeight);
+    // Each mill carries its hub on its body: the hub sits on the body's south face, inside its width, below its top.
+    for (const id of [MILL_A, MILL]) {
+      const { hub, body } = spec(stage, id);
+      expect(spec(stage, id).axisDegrees).toBe(90);
+      expect(hub.y - (body.y + body.d / 2)).toBeLessThanOrEqual(1);
+      expect(hub.y).toBeGreaterThan(body.y + body.d / 2 - 1e-9);
+      expect(Math.abs(hub.x - body.x)).toBeLessThanOrEqual(body.w / 2);
+      expect(hub.z).toBeLessThan(body.h);
+    }
     for (const id of [AWNING_B, AWNING_D]) expect(spec(stage, id).posts).toBe('none');
     // Two axis-aligned, unrotated window walls with one opening each, each closed by its own shutter.
     const windows = level.structures.filter((item) => item.type === 'window-wall');
@@ -653,13 +662,16 @@ describe('Stage 20: The Crown Keep', () => {
     }
   }, SEARCH_BUDGET_MS);
 
-  it('keeps the porch door crossing 3 units wide through the A target only with the wing wall past its door', () => {
+  it('keeps the porch door crossing 3 units wide through the A target, at its early margin only with the wing wall', () => {
     const stage = fixture();
     const noWing = withoutPieces(stage, 'no-wing', ['porch-wing']);
     const width = (variant, hour) => crossingWidth(sampleWorld(variant, hour, ALL), 'x', [-3, 2], [-3.25, 1.5]);
     for (const hour of [H_A - 0.25, H_A, H_A + 0.25]) expect(width(stage, hour), `${hour}`).toBeGreaterThanOrEqual(3);
-    for (const hour of [H_A - 0.25, H_A]) expect(width(noWing, hour), `${hour}`).toBeLessThan(3);
-    expect(replaySolution(noWing, { solution: toShelter1 }).died).toBe(true);
+    // Before the landing mill's sails reach the doorstep, only the wing keeps the low moon off it.
+    expect(width(noWing, H_A - 0.25)).toBeLessThan(3);
+    const early = [{ advanceTo: H_A - 0.25 }, ...toR1];
+    expect(replaySolution(stage, { solution: early }).died).toBe(false);
+    expect(replaySolution(noWing, { solution: early }).died).toBe(true);
   });
 
   // The porch's real clock sweep is the shared level contract's start check.
@@ -872,9 +884,9 @@ describe('Stage 20: The Crown Keep', () => {
       expect(whole(stage, { forwardOnly: true })).toBe(false);
       expect(whole(stage)).toBe(true);
       for (const [name, variant] of [
-        ['hand', withoutMechanisms(stage, 'no-hand', [HAND])],
+        ['landing sails', withoutSails(stage, MILL_A)],
         ['drying fabric', withoutMechanisms(stage, 'no-drying-fabric', [AWNING_B])],
-        ['sails', withoutSails(stage)],
+        ['court sails', withoutSails(stage, MILL)],
         ['roof-walk fabric', withoutMechanisms(stage, 'no-roof-walk-fabric', [AWNING_D])],
         ['moon keep', withoutKeepShade(stage, [K1])],
         ['sun keep', withoutKeepShade(stage, [K2])],
@@ -888,13 +900,13 @@ describe('Stage 20: The Crown Keep', () => {
   );
 
   it(
-    'needs the hand slab, both fabrics, the sails, and both keep shadows: removing each closes its leg and the route',
+    'needs the sails of both mills, both fabrics, and both keep shadows: removing each closes its leg and the route',
     () => {
       const stage = fixture();
       for (const [variant, key, target, from, steps, mask] of [
-        [withoutMechanisms(stage, 'no-hand', [HAND]), 'a', H_A, START, toR1, ALL],
+        [withoutSails(stage, MILL_A), 'a', H_A, START, toR1, ALL],
         [withoutMechanisms(stage, 'no-drying-fabric', [AWNING_B]), 'b', H_B, R1, toR2, L2_ONLY],
-        [withoutSails(stage), 'c', H_C, R2, toR3, ALL],
+        [withoutSails(stage, MILL), 'c', H_C, R2, toR3, ALL],
         [withoutMechanisms(stage, 'no-roof-walk-fabric', [AWNING_D]), 'd', H_D, R3, toR4, L1_ONLY],
         [withoutKeepShade(stage, [K1]), 'e', H_E, R4, toR5, ALL],
         [withoutKeepShade(stage, [K2]), 'f', H_F, R5, toExit, ALL],
@@ -902,7 +914,7 @@ describe('Stage 20: The Crown Keep', () => {
         const leg = legs(variant)[key];
         expect(searchTimeExpanded(leg, { ...SEARCH, lampMask: OFF }).found, key).toBe(false);
         expect(routeOpen(legs(stage)[key], target, mask), `${key} control`).toBe(true);
-        // Support colliders stay: the clock tower, the facades, the mill mast, and the keep footprints.
+        // Support colliders stay: the facades, both mill bodies, and the keep footprints.
         expect(sampleWorld(leg, target).colliders.length, key).toBe(sampleWorld(legs(stage)[key], target).colliders.length);
         const lampOff = variantOf(variant, 'from', { start: from, lamps: lampsOff(stage, [L1, L2]) });
         const result = replaySolution(lampOff, { solution: [{ advanceTo: target }, ...steps] });
@@ -914,9 +926,11 @@ describe('Stage 20: The Crown Keep', () => {
 
   it('lets each rotating and static shadow cross its leg only around its own target, frozen with the clock', () => {
     const stage = fixture();
-    expect(clockHandAngleDegrees(spec(stage, HAND), HAND_ALIGNED)).toBeCloseTo(0, 9);
-    const sails = (hour) => windmillBladeAnglesDegrees(spec(stage, MILL), hour).map((angle) => angle % 90);
-    expect(sails(SAILS_ALIGNED).every((angle) => Math.min(angle, 90 - angle) < 1e-9)).toBe(true);
+    // Each mill's sails stand square (horizontal and vertical) when they line up with their lane.
+    const square = (id, hour) =>
+      windmillBladeAnglesDegrees(spec(stage, id), hour).every((angle) => Math.min(angle % 90, 90 - (angle % 90)) < 1e-9);
+    expect(square(MILL_A, LANDING_SAILS_ALIGNED)).toBe(true);
+    expect(square(MILL, SAILS_ALIGNED)).toBe(true);
     // Each crossing checkpoint is lit with the lamps out at every other target hour.
     const targets = [H_A, H_B, H_C, H_D, H_E, H_F];
     // The mill court lies in the late-morning shadow of the lodge at hF, while the observatory gate is shut.
@@ -977,7 +991,7 @@ describe('Stage 20: The Crown Keep', () => {
   );
 
   it.each([
-    ['chamber', 'a', SHUTTER_A, GATE_A, IN_BEAM_A, 4, 4.76],
+    ['chamber', 'a', SHUTTER_A, GATE_A, IN_BEAM_A, 4.07, 4.76],
     ['observatory', 'c', SHUTTER_C, GATE_C, IN_BEAM_C, 3, 3.69],
   ])(
     'needs the %s gate: forced closed it blocks the leg; open-but-lit and closed-but-shaded moon witnesses',
@@ -1050,7 +1064,7 @@ describe('Stage 20: The Crown Keep', () => {
   });
 
   it.each([
-    ['the clock landing before the hand arrives', [{ advanceTo: 3.9 }, ...toR1], 3.9, ['moon']],
+    ['the clock landing before the sails line up', [{ advanceTo: 3.9 }, ...toR1], 3.9, ['moon']],
     ['the chamber beam before the shutter closes', [{ advanceTo: 4 }, ...toR1], 4, ['moon']],
     ['the L1 pool while it is lit', [...toShelter1, { advanceTo: H_B }, ...toR2], H_B, ['sun']],
     ['the drying terrace before its fabric unrolls', [...toShelter1, { advanceTo: 7.6 }, toggle1, ...toR2], 7.6, ['sun']],

@@ -4,7 +4,6 @@ import { findInteractableLamp } from '../../src/game/lamps.js';
 import { stepSession } from '../../src/game/session.js';
 import { levelRegistry } from '../../src/level/registry.js';
 import { awningExtent } from '../../src/mechanisms/awning.js';
-import { clockHandAngleDegrees } from '../../src/mechanisms/clock-hand.js';
 import { gatePushProbes, isGateOpen } from '../../src/mechanisms/gate.js';
 import { isShutterClosed } from '../../src/mechanisms/shutter.js';
 import { windmillBladeAnglesDegrees } from '../../src/mechanisms/windmill.js';
@@ -47,12 +46,13 @@ const L2_ONLY = 2;
 const OFF = 0;
 const L1 = 'chamber-lamp';
 const L2 = 'observatory-lamp';
-const HAND = 'clock-hand';
+// Two windmills: the landing mill's sails shade sector A, the gallery mill's sails sector C.
+const MILL_A = 'landing-mill';
 const MILL = 'mill';
 const KEEP = 'dawn-keep';
 const PILLAR_1 = 'chamber-switch-pillar';
 const PILLAR_2 = 'observatory-switch-pillar';
-// Sector A: hand moon shadow, lunar chamber window and gate. Sector C: sail moon shadow, lunar gallery window and gate.
+// Sector A: landing sail moon shadow, lunar chamber window and gate. Sector C: sail moon shadow, lunar gallery window and gate.
 const SHUTTER_A = 'chamber-shutter';
 const GATE_A = 'chamber-gate';
 const WINDOW_A = 'chamber-window';
@@ -78,8 +78,8 @@ const POST_2 = { x: 133.5, y: 2 };
 const LANDING_A = { x: 39.4, y: -1.5 };
 const LANDING_C = { x: 122.4, y: -1.5 };
 // Required checkpoints on each crossing, lit outside their own condition.
-const ON_A = { x: 8, y: -1.5 };
-const IN_BEAM_A = { x: 20, y: -3.2 };
+const ON_A = { x: 12.5, y: -1 };
+const IN_BEAM_A = { x: 27, y: -3.2 };
 const IN_POOL_1 = { x: 54, y: -0.5 };
 const ON_B = { x: 64, y: -0.5 };
 const ON_C = { x: 89, y: -1.5 };
@@ -241,12 +241,12 @@ function replayCanonical(steps) {
 const spec = (stage, id) => stage.level.mechanisms.find((item) => item.id === id);
 const lampsOff = (stage, ids) =>
   stage.level.lamps.map((lamp) => (ids.includes(lamp.id) ? { ...lamp, initiallyOn: false } : lamp));
-// The rotor without its hub and sails: a plain block keeps the mill mast's collider and shade.
-function withoutSails(stage) {
-  const { body } = spec(stage, MILL);
-  return variantOf(stage, 'no-sails', {
-    mechanisms: stage.level.mechanisms.filter((item) => item.id !== MILL),
-    structures: [...stage.level.structures, { id: 'mill-body', type: 'block', ...body }],
+// A rotor without its hub and sails: a plain block keeps the mill body's collider and shade.
+function withoutSails(stage, millId) {
+  const { body } = spec(stage, millId);
+  return variantOf(stage, `no-sails-${millId}`, {
+    mechanisms: stage.level.mechanisms.filter((item) => item.id !== millId),
+    structures: [...stage.level.structures, { id: `${millId}-body`, type: 'block', ...body }],
   });
 }
 // The keep without its shade: a shadowless chasm on its footprint keeps a collider of the same size.
@@ -259,12 +259,12 @@ function withoutKeepShade(stage) {
     ),
   });
 }
-// Permanent geometry only: no hand slab, fabric, sails, or keep shade, and both shutters forced open; callers
+// Permanent geometry only: no fabric, sails, or keep shade, and both shutters forced open; callers
 // exclude bar shade.
 let bareFixture = null;
 const bare = () =>
   (bareFixture ??= withoutKeepShade(
-    withoutSails(withoutMechanisms(fixture(), 'bare', [HAND, AWNING_B, AWNING_D, SHUTTER_A, SHUTTER_C])),
+    withoutSails(withoutSails(withoutMechanisms(fixture(), 'bare', [AWNING_B, AWNING_D, SHUTTER_A, SHUTTER_C]), MILL_A), MILL),
   ));
 // A plain opaque block on a window wall's footprint: a valid closure control without a shutter schedule.
 function withSolidWall(stage, windowId, shutterId) {
@@ -316,14 +316,14 @@ const routeDiameter = (points) => Math.max(...points.flatMap((a) => points.map((
 const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
 describe('Stage 19: The Royal Observatory', () => {
-  it('has exactly two gates, two awnings, two shuttered windows, a clock hand, a windmill, and two lit lamps', () => {
+  it('has exactly two gates, two awnings, two shuttered windows, two windmills, no clock hand, and two lit lamps', () => {
     const stage = fixture();
     const { level } = stage;
     expect(level.time).toEqual({ min: H0, max: H_MAX });
     expect(18 < H0 && H0 < 24 && 30 < H_MAX && H_MAX < 36).toBe(true);
     expect(level.moon).toEqual(expect.objectContaining({ phase: 0.5 }));
     expect(level.mechanisms.map((item) => [item.id, item.type])).toEqual([
-      [HAND, 'clock-hand'],
+      [MILL_A, 'windmill'],
       [SHUTTER_A, 'shutter'],
       [GATE_A, 'gate'],
       [AWNING_B, 'awning'],
@@ -332,9 +332,15 @@ describe('Stage 19: The Royal Observatory', () => {
       [GATE_C, 'gate'],
       [AWNING_D, 'awning'],
     ]);
-    const tower = level.structures.find((item) => item.id === spec(stage, HAND).towerId);
-    expect(tower.type).toBe('tower');
-    expect(spec(stage, HAND).z0).toBeGreaterThan(tower.h + tower.roofHeight);
+    // Each mill carries its hub on its body: the hub sits on the body's south face, inside its width, below its top.
+    for (const id of [MILL_A, MILL]) {
+      const { hub, body } = spec(stage, id);
+      expect(spec(stage, id).axisDegrees).toBe(90);
+      expect(hub.y - (body.y + body.d / 2)).toBeLessThanOrEqual(1);
+      expect(hub.y).toBeGreaterThan(body.y + body.d / 2 - 1e-9);
+      expect(Math.abs(hub.x - body.x)).toBeLessThanOrEqual(body.w / 2);
+      expect(hub.z).toBeLessThan(body.h);
+    }
     for (const id of [AWNING_B, AWNING_D]) expect(spec(stage, id).posts).toBe('none');
     // Two axis-aligned, unrotated window walls with one opening each, each closed by its own shutter.
     const windows = level.structures.filter((item) => item.type === 'window-wall');
@@ -777,20 +783,20 @@ describe('Stage 19: The Royal Observatory', () => {
   });
 
   it(
-    'needs the hand slab, both fabrics, the sails, and the keep shade: removing each closes its leg and the route',
+    'needs the sails of both mills, both fabrics, and the keep shade: removing each closes its leg and the route',
     () => {
       const stage = fixture();
       for (const [variant, key, target, from, steps, off] of [
-        [withoutMechanisms(stage, 'no-hand', [HAND]), 'a', H_A, START, toR1, [L1, L2]],
+        [withoutSails(stage, MILL_A), 'a', H_A, START, toR1, [L1, L2]],
         [withoutMechanisms(stage, 'no-drying-fabric', [AWNING_B]), 'b', H_B, R1, toR2, [L1, L2]],
-        [withoutSails(stage), 'c', H_C, R2, toR3, [L1, L2]],
+        [withoutSails(stage, MILL), 'c', H_C, R2, toR3, [L1, L2]],
         [withoutMechanisms(stage, 'no-roof-walk-fabric', [AWNING_D]), 'd', H_D, R3, toR4, [L1, L2]],
         [withoutKeepShade(stage), 'e', H_E, R4, toExit, [L1, L2]],
       ]) {
         const leg = legs(variant)[key];
         expect(searchTimeExpanded(leg, { ...SEARCH, lampMask: OFF }).found, key).toBe(false);
         expect(routeOpen(legs(stage)[key], target, OFF), `${key} control`).toBe(true);
-        // Support colliders stay: the clock tower, the facades, the mill mast, and the keep footprint.
+        // Support colliders stay: the facades, both mill bodies, and the keep footprint.
         expect(sampleWorld(leg, target).colliders.length, key).toBe(sampleWorld(legs(stage)[key], target).colliders.length);
         const lampOff = variantOf(variant, 'from', { start: from, lamps: lampsOff(stage, off) });
         const result = replaySolution(lampOff, { solution: [{ advanceTo: target }, ...steps] });
@@ -811,9 +817,11 @@ describe('Stage 19: The Royal Observatory', () => {
 
   it('lets each rotating shadow cross its leg only around its own target, frozen with the clock', () => {
     const stage = fixture();
-    expect(clockHandAngleDegrees(spec(stage, HAND), H_A)).toBeCloseTo(0, 9);
-    const sails = (hour) => windmillBladeAnglesDegrees(spec(stage, MILL), hour).map((angle) => angle % 90);
-    expect(sails(H_C).every((angle) => Math.min(angle, 90 - angle) < 1e-9)).toBe(true);
+    // Each mill's sails stand square (horizontal and vertical) at its own target.
+    const square = (id, hour) =>
+      windmillBladeAnglesDegrees(spec(stage, id), hour).every((angle) => Math.min(angle % 90, 90 - (angle % 90)) < 1e-9);
+    expect(square(MILL_A, H_A)).toBe(true);
+    expect(square(MILL, H_C)).toBe(true);
     // Each crossing checkpoint is lit with the lamps out at every other target hour.
     for (const [point, own] of [
       [ON_A, H_A],
@@ -942,7 +950,7 @@ describe('Stage 19: The Royal Observatory', () => {
   });
 
   it.each([
-    ['the clock landing before the hand arrives', [{ advanceTo: 24.5 }, ...toR1], 24.5, ['moon']],
+    ['the clock landing before the sails line up', [{ advanceTo: 24.5 }, ...toR1], 24.5, ['moon']],
     ['the chamber beam before the shutter closes', [{ advanceTo: 25.15 }, ...toR1], 25.15, ['moon']],
     ['the L1 pool while it is lit', [...toShelter1, { rewindTo: H_B }, ...toR2], H_B, ['moon']],
     ['the drying loggia before its fabric unrolls', [...toShelter1, { rewindTo: 22.55 }, toggle1, ...toR2], 22.55, ['moon']],

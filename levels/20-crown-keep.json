@@ -13,6 +13,18 @@
     "horizontalSpan": 36,
     "zones": [
       {
+        "minX": -8.5,
+        "maxX": 12,
+        "minY": -6,
+        "maxY": 5,
+        "verticalSpan": 40,
+        "horizontalSpan": 36,
+        "shift": {
+          "x": 4,
+          "y": -22
+        }
+      },
+      {
         "minX": 84,
         "maxX": 110,
         "minY": -6,
@@ -94,7 +106,7 @@
   },
   "solution": [
     {
-      "advanceTo": 4.4
+      "advanceTo": 4.45
     },
     {
       "walkTo": [
@@ -376,20 +388,11 @@
       "h": 3.0
     },
     {
-      "id": "clock-tower",
-      "type": "tower",
-      "x": 4.8,
-      "y": -20.14,
-      "radius": 1.5,
-      "h": 0.8,
-      "roofHeight": 0.4
-    },
-    {
       "id": "chamber-south",
       "type": "block",
-      "x": 28.0,
+      "x": 25.5,
       "y": 1.25,
-      "w": 24,
+      "w": 29,
       "d": 0.5,
       "h": 5.6,
       "cutaway": true
@@ -397,14 +400,14 @@
     {
       "id": "chamber-window",
       "type": "window-wall",
-      "x": 28.0,
+      "x": 25.5,
       "y": -4.25,
-      "w": 24,
+      "w": 29,
       "d": 0.5,
       "h": 5.6,
       "openings": [
         {
-          "offset": -3.0,
+          "offset": -6.5,
           "width": 16,
           "sill": 0,
           "lintel": 5.2
@@ -415,9 +418,9 @@
       "id": "chamber-roof",
       "type": "roof",
       "cutaway": true,
-      "x": 28.0,
+      "x": 25.5,
       "y": -1.5,
-      "w": 24,
+      "w": 29,
       "d": 6.0,
       "z0": 5.4,
       "z1": 5.6
@@ -914,73 +917,73 @@
     {
       "id": "void-4",
       "type": "chasm",
-      "x": 1.375,
+      "x": 5.5,
       "y": -26.0,
-      "w": 2.75,
+      "w": 11.0,
       "d": 44.0
     },
     {
       "id": "void-5",
       "type": "chasm",
-      "x": 1.375,
+      "x": 5.5,
       "y": 8.5,
-      "w": 2.75,
+      "w": 11.0,
       "d": 14.0
     },
     {
       "id": "void-6",
       "type": "chasm",
-      "x": 4.75,
-      "y": -35.125,
-      "w": 4.0,
-      "d": 25.75
+      "x": 11.375,
+      "y": -26.25,
+      "w": 0.75,
+      "d": 43.5
     },
     {
       "id": "void-7",
       "type": "chasm",
-      "x": 4.75,
-      "y": -11.125,
-      "w": 4.0,
-      "d": 14.25
+      "x": 11.375,
+      "y": 8.5,
+      "w": 0.75,
+      "d": 14.0
     },
     {
       "id": "void-8",
       "type": "chasm",
-      "x": 4.75,
-      "y": 8.5,
-      "w": 4.0,
-      "d": 14.0
+      "x": 15.25,
+      "y": -43.875,
+      "w": 7.0,
+      "d": 8.25
     },
     {
       "id": "void-9",
       "type": "chasm",
-      "x": 11.375,
-      "y": -26.0,
-      "w": 9.25,
-      "d": 44.0
+      "x": 15.25,
+      "y": -19.0,
+      "w": 7.0,
+      "d": 29.0
     },
     {
       "id": "void-10",
       "type": "chasm",
-      "x": 11.375,
+      "x": 15.25,
       "y": 8.5,
-      "w": 9.25,
+      "w": 7.0,
       "d": 14.0
     },
     {
       "id": "void-11",
       "type": "chasm",
-      "x": 28.0,
+      "x": 29.375,
       "y": -26.25,
-      "w": 24.0,
+      "w": 21.25,
       "d": 43.5
     },
     {
       "id": "void-12",
       "type": "chasm",
-      "x": 28.0,
+      "x": 29.375,
       "y": 8.5,
-      "w": 24.0,
+      "w": 21.25,
       "d": 14.0
     },
     {
@@ -1834,26 +1837,37 @@
   ],
   "mechanisms": [
     {
-      "id": "clock-hand",
-      "type": "clock-hand",
-      "pivot": {
-        "x": 4.8,
-        "y": -20.14
+      "id": "landing-mill",
+      "type": "windmill",
+      "hub": {
+        "x": 15.36,
+        "y": -34.55,
+        "z": 9.85
       },
-      "z0": 5.7,
-      "z1": 6.0,
-      "length": 16.75,
-      "width": 18,
-      "angleAtMidnightDegrees": 232.5,
-      "degreesPerHour": 30,
-      "towerId": "clock-tower"
+      "axisDegrees": 90.0,
+      "body": {
+        "x": 15.36,
+        "y": -36.25,
+        "w": 3.0,
+        "d": 3.0,
+        "h": 11.05
+      },
+      "blades": {
+        "count": 4,
+        "innerRadius": 0.3,
+        "length": 6.8,
+        "width": 4.5,
+        "thickness": 0.2
+      },
+      "phase0": 45.7,
+      "rate": 10
     },
     {
       "id": "chamber-shutter",
       "type": "shutter",
       "wallId": "chamber-window",
       "opening": 0,
-      "closeFrom": 4.05,
+      "closeFrom": 4.1,
       "closeTo": 4.9
     },
     {
@@ -1864,8 +1878,8 @@
       "w": 0.3,
       "d": 4.4,
       "h": 5.0,
-      "openFrom": 3.95,
-      "openTo": 4.72,
+      "openFrom": 4.05,
+      "openTo": 4.71,
       "pushTo": "-x"
     },
     {
