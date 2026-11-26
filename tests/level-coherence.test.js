@@ -272,9 +272,14 @@ describe('official stage coherence', () => {
     'keeps merlons, walls, and roofs out of the fully extended fabric of %s',
     (name, { level, spec }) => {
       const slab = awningSlab(spec, 1);
-      const fabric = { ...boxOf({ ...slab, z0: spec.z0, z1: spec.z1 }) };
-      const through = solids(level)
-        .filter((part) => overlapping(fabric, boxOf(part)))
+      const fabric = sliceOf({ ...slab, z0: spec.z0, z1: spec.z1 }, spec.z0, spec.z1);
+      // Boxes and convex volumes alike (pitched roofs, arch wedges, spires): the solid's slice through the fabric's
+      // height must not overlap the fabric's plan.
+      const through = masses(level)
+        .filter((part) => {
+          const polygon = sliceOf(part, spec.z0, spec.z1);
+          return polygon && overlapDepth(fabric, polygon) > EPS;
+        })
         .map((part) => part.structureId);
       expect(through, name).toEqual([]);
     },
@@ -395,12 +400,17 @@ describe('official stage coherence', () => {
   it.each(gates.map((item) => [`${item.id}/${item.spec.id}`, item]))(
     'keeps the closed bars of %s under every slab above its gateway',
     (_name, { level, spec }) => {
-      const bars = resolveGate(spec, spec.openFrom - 1).parts.map(boxOf);
-      const slabs = solids(level)
-        .filter((part) => part.z0 > 0)
-        .map(boxOf);
-      for (const bar of bars)
-        for (const slab of slabs) if (overlapping(bar, slab)) expect(bar.z1).toBeLessThanOrEqual(slab.z1 + 1e-9);
+      const bars = resolveGate(spec, spec.openFrom - 1).parts;
+      // Boxes and convex volumes alike: any raised solid whose slice through a bar's height overlaps the bar's plan.
+      const slabs = masses(level).filter((part) => part.z0 > 0);
+      for (const bar of bars) {
+        const plan = sliceOf(bar, bar.z0, bar.z1);
+        for (const slab of slabs) {
+          const polygon = sliceOf(slab, bar.z0, bar.z1);
+          if (polygon && overlapDepth(plan, polygon) > EPS)
+            expect(bar.z1, `${bar.structureId} under ${slab.structureId}`).toBeLessThanOrEqual(slab.z1 + 1e-9);
+        }
+      }
     },
   );
 

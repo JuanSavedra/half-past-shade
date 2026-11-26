@@ -335,9 +335,9 @@
       "id": "guard-gatehouse-roof",
       "type": "roof",
       "cutaway": true,
-      "x": 30.0,
+      "x": 30.25,
       "y": 1.0,
-      "w": 20,
+      "w": 19.5,
       "d": 10,
       "z0": 2.7,
       "z1": 2.85
