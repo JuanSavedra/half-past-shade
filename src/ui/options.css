@@ -64,7 +64,7 @@
 }
 .options-layout {
   display: grid;
-  grid-template-columns: 205px minmax(0, 1fr);
+  grid-template-columns: 255px minmax(0, 1fr);
   flex: 1 1 auto;
   min-height: 0;
   gap: 16px;
@@ -104,7 +104,7 @@
 }
 .options-tab > span:last-child {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .options-tab .screen-ornament {
   flex: 0 0 26px;
@@ -305,7 +305,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  margin-left: 221px;
+  margin-left: 271px;
   padding: 18px 0 22px;
   border-top: 1px solid #d2a57888;
 }
@@ -327,7 +327,7 @@
 }
 @media (max-width: 900px) {
   .options-layout {
-    grid-template-columns: 170px minmax(0, 1fr);
+    grid-template-columns: 215px minmax(0, 1fr);
   }
   .options-tabs .options-tab {
     padding-inline: 12px;
@@ -338,7 +338,7 @@
     padding: 20px 16px;
   }
   .options-footer {
-    margin-left: 186px;
+    margin-left: 231px;
   }
   .binding-header,
   .options-page .binding-row {

@@ -78,6 +78,7 @@ export const TOWER_VIEW = {
   doorAngle: 1.12, // radians around the tower from +x, toward the camera side between the two lit windows
   doorHeight: 1.9,
   doorWidth: 1.1,
+  roofTierLift: 0.06, // each roof tier sits this much above the one below so the tiers never coincide
 };
 
 // Wall paintings from level `murals` and castle garden beds (prototype palette; presentation only).

@@ -18,12 +18,15 @@ export function build(s, ctx) {
         key,
       );
     }
+  // Every tier shares the roof's slope, so each one is lifted a little above the tier below. Without the lift, the
+  // tiers' surfaces would coincide and flicker (z-fighting); with it, each tier lays a thin shingle lip on the next.
   for (let tier = 0; tier < 5; tier++) {
     const fraction = tier / 5;
+    const lift = tier * TOWER_VIEW.roofTierLift;
     kit.place(
       'cone',
       C.roof[tier % C.roof.length],
-      [s.x, s.h + fraction * s.roofHeight + (s.roofHeight * (1 - fraction)) / 2, s.y],
+      [s.x, s.h + lift + fraction * s.roofHeight + (s.roofHeight * (1 - fraction)) / 2, s.y],
       [s.radius * 1.23 * (1 - fraction), s.roofHeight * (1 - fraction), s.radius * 1.23 * (1 - fraction)],
       [0, 0, 0],
       key,
