@@ -1,4 +1,5 @@
 import { h, ornament } from '../dom.js';
+import { AUDIO_CREDITS } from '../../credits-audio.js';
 
 export const screens = ['credits'];
 export const presentation = { hud: 'hidden' };
@@ -42,6 +43,34 @@ export function mount(root, props, api) {
       ornament('flourish'),
       h('p', { class: 'credits-jam' }, copy.jam),
     ),
+    h(
+      'section',
+      { class: 'credits-audio', 'aria-labelledby': 'credits-audio-heading' },
+      h('h2', { id: 'credits-audio-heading' }, copy.audioHeading),
+      h(
+        'ul',
+        {},
+        AUDIO_CREDITS.map((sound) =>
+          h(
+            'li',
+            {},
+            h('span', { class: 'credits-audio-name', lang: 'en-US' }, sound.name),
+            h(
+              'a',
+              {
+                href: sound.url,
+                target: '_blank',
+                rel: 'noopener noreferrer',
+                lang: 'en-US',
+                'aria-label': `${sound.name} — ${sound.author} · Freesound`,
+              },
+              sound.author,
+              h('span', { class: 'credits-audio-source' }, ' · Freesound ↗'),
+            ),
+          ),
+        ),
+      ),
+    ),
     back,
   );
   root.append(panel);
@@ -50,7 +79,11 @@ export function mount(root, props, api) {
     if (event.key !== 'Enter') return;
     event.preventDefault();
     event.stopPropagation();
-    if (!event.repeat) api.dispatch({ type: 'confirm' });
+    if (!event.repeat) {
+      const link = event.target.closest('a[href]');
+      if (link) link.click();
+      else api.dispatch({ type: 'confirm' });
+    }
   };
   back.addEventListener('click', onBack);
   root.addEventListener('keydown', onKeydown);
@@ -58,8 +91,12 @@ export function mount(root, props, api) {
   return {
     update() {},
     nav(nav) {
-      if (nav.back || nav.confirm) api.dispatch({ type: nav.back ? 'back' : 'confirm' });
-      else if (nav.vertical) root.scrollBy({ top: nav.vertical * 64 });
+      if (nav.back) api.dispatch({ type: 'back' });
+      else if (nav.confirm) {
+        const active = document.activeElement;
+        if (active instanceof HTMLAnchorElement && panel.contains(active)) active.click();
+        else api.dispatch({ type: 'confirm' });
+      } else if (nav.vertical) root.scrollBy({ top: nav.vertical * 64 });
       return true;
     },
     unmount() {

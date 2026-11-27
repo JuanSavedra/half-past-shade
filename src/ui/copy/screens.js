@@ -4,6 +4,7 @@ export const SCREENS_COPY = {
     heading: 'Jogo feito por',
     names: ['Juan Savedra', 'Vitor Savedra'],
     jam: 'Um jogo para: Game Off 2026',
+    audioHeading: 'Music and sound',
     back: 'Back to title',
   },
   gate: {

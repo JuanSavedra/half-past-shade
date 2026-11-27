@@ -136,6 +136,54 @@
   outline-offset: 4px;
   filter: brightness(1.03);
 }
+.credits-audio {
+  margin: 0 0 32px;
+  padding-top: 24px;
+  border-top: 1px solid #c58d3e77;
+  text-align: left;
+}
+.credits-panel .credits-audio h2 {
+  margin: 0 0 20px;
+  font-size: 26px;
+  text-align: center;
+}
+.credits-audio ul {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.credits-audio li {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  font-size: 17px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.credits-audio-name {
+  color: #583629;
+  font-size: 19px;
+}
+.credits-audio a {
+  justify-self: start;
+  max-width: 100%;
+  padding: 2px 4px;
+  border-radius: 4px;
+  color: #793e50;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.credits-audio-source {
+  color: #79563e;
+  font-size: 14px;
+}
+.credits-audio a:is(:hover:where(html[data-ui-pointer='mouse'] *), [data-ui-focus]) {
+  outline: 2px solid #b8824c;
+  outline-offset: 1px;
+  background: #fff0d4;
+}
 @media (max-width: 600px) {
   #ui-root .screen[data-screen='credits'] {
     padding: 80px 18px 28px;

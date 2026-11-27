@@ -290,3 +290,33 @@ the clock-feedback tier. Ducking is limited to -3 dB so music stays above the
 item/character tiers at the default settings. This updates runtime gain only:
 previous mastering assets, the clock's acceleration, gameplay timing, and the
 continuous music source are preserved.
+
+## Source attributions
+
+The user supplied these thirteen source mappings on November 27, 2026. They
+appear in both title and ending credits through `src/ui/credits-audio.js`.
+Sound labels remain in English; the section heading follows the UI language.
+`Clock Tick (Past)` corrects the supplied label `Clock Tick (Paste)` without
+renaming the preserved source file. Adding the Hint Sound attribution does
+not register or change any playback cue.
+
+The following license metadata was checked on the linked Freesound pages on
+November 27, 2026. Unavailable pages are marked explicitly rather than guessed.
+Existing edits, extracts, mastering, and playback-rate changes remain documented
+in the asset sections above.
+
+| In-game credit | Creator | Source | Published license |
+| --- | --- | --- | --- |
+| Next Level | yetiancai_audio | [Freesound 875915](https://freesound.org/people/yetiancai_audio/sounds/875915/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Game Loop Music | FoolBoyMedia | [Freesound 264295](https://freesound.org/people/FoolBoyMedia/sounds/264295/) | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+| Clock Main Loop Speed Up | Rollo145 | [Freesound 256479](https://freesound.org/people/Rollo145/sounds/256479/) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Clock Tick (Future) | Beetlemuse | [Freesound 539818](https://freesound.org/people/Beetlemuse/sounds/539818/) | Not verified (source page unavailable) |
+| Clock Tick (Past) | Beetlemuse | [Freesound 539828](https://freesound.org/people/Beetlemuse/sounds/539828/) | Not verified (source page unavailable) |
+| Error Sound | distillerystudio | [Freesound 327738](https://freesound.org/people/distillerystudio/sounds/327738/) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Hint Sound | packsmithy | [Freesound 873642](https://freesound.org/people/packsmithy/sounds/873642/) | Not verified (source page unavailable) |
+| Footsteps | darcyadam | [Freesound 651463](https://freesound.org/people/darcyadam/sounds/651463/) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Light Switch | ChrisTutorials | [Freesound 440499](https://freesound.org/people/ChrisTutorials/sounds/440499/) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Appear | Negraovictor | [Freesound 394357](https://freesound.org/people/Negraovictor/sounds/394357/) | Not verified (source page unavailable) |
+| Disappear | Qvantor | [Freesound 878252](https://freesound.org/people/Qvantor/sounds/878252/) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Ambience Morning | Alcappuccino | [Freesound 416205](https://freesound.org/people/Alcappuccino/sounds/416205/) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Ambience Night | raoul_slayer | [Freesound 101345](https://freesound.org/people/raoul_slayer/sounds/101345/) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |

@@ -6,6 +6,7 @@ export default {
     heading: 'Jogo feito por',
     names: ['Juan Savedra', 'Vitor Savedra'],
     jam: 'Um jogo para: Game Off 2026',
+    audioHeading: 'Música y sonidos',
     back: 'Volver al título',
   },
   gate: {
