@@ -160,24 +160,24 @@ export const SCREENS_COPY = {
     opening: {
       finish: 'Leave the cave',
       page1: {
-        text: 'For as long as the little shadow could remember, home was the back of a cave: dark, cool, and full of excellent rocks for doing absolutely nothing.',
+        text: 'For as long as the little shadow could remember, that cave had been its home. It was dark, cool, and full of little pebbles with just the right shape for doing absolutely nothing.',
         image: 'A cozy, dark cave where the little shadow and its family lounge on smooth rocks.',
       },
       page2: {
-        text: 'On the wall, an old drawing shows a shadow holding hands with a little sun. Legend says a shadow hugged by the sun never has to run from the light again. The part explaining how is covered in moss.',
+        text: 'On one of the walls, there was an old drawing showing a shadow holding hands with a little sun. The legend said that a shadow hugged by the sun would no longer need to run from the light.',
         image: 'An ancient cave drawing of a shadow and a small sun holding hands, half hidden under moss.',
       },
       page3: {
-        text: 'One day, a strange light blinked at the cave mouth. Outside: an enormous sky, a staircase of floating islands, and a castle far too tall to have been a sensible idea.',
+        text: "As it studied the wall, it saw a beam of light spreading at the back of the cave. After pulling away a few rocks, it found itself facing an enormous sky, a staircase of floating islands, and a castle that was far too big. It definitely wasn't an ordinary idea.",
         image: 'From the dark cave mouth, the shadow peeks at floating islands climbing toward a very tall castle.',
       },
       page4: {
-        text: 'At the very top, a little sun was waving. The shadow looked at the drawing, then at the castle, and waved back. The little sun was so happy it nearly fell off the wall.',
+        text: 'Looking up at the top, it noticed an unusual glow. It seemed to be calling the little shadow to go and investigate for itself.',
         image:
           "A tiny sun waves wildly from the castle's highest parapet, almost toppling over, as the shadow waves back.",
       },
       page5: {
-        text: 'Maybe the legend was true. The shadow set off toward the castle, from shade to shade, to find that hug and meet its new friend.',
+        text: 'Determined to venture out and find out whether the legend was true, it set off toward the castle, hoping it would no longer need to hide and would meet its new friend.',
         image:
           'The little shadow steps toward a shaded path leading out of the cave, looking up at the distant castle.',
       },

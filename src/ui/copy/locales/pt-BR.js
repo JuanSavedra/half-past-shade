@@ -151,24 +151,24 @@ export default {
     opening: {
       finish: 'Sair da caverna',
       page1: {
-        text: 'Desde que a pequena sombra se lembrava, o lar era o fundo de uma caverna: escuro, fresco e cheio de pedras excelentes para não fazer absolutamente nada.',
+        text: 'Até onde a pequena sombrinha podia se lembrar, sua casa era aquela caverna. Era escura, fresca e cheia de pequenas pedrinhas de formato excepcional para não fazer absolutamente nada.',
         image: 'Uma caverna escura e aconchegante onde a pequena sombra e sua família descansam sobre pedras lisas.',
       },
       page2: {
-        text: 'Na parede, um desenho antigo mostra uma sombra de mãos dadas com um pequeno sol. Diz a lenda que uma sombra abraçada pelo sol nunca mais precisa fugir da luz. A parte que explicava como está coberta de musgo.',
+        text: 'Em uma das paredes, havia um desenho antigo que mostrava uma sombra de mãos dadas com um pequeno sol. A lenda dizia que uma sombra abraçada pelo sol não precisaria mais fugir da luz.',
         image: 'Um antigo desenho na caverna de uma sombra e um pequeno sol de mãos dadas, meio escondido sob o musgo.',
       },
       page3: {
-        text: 'Um dia, uma luz estranha piscou na entrada da caverna. Lá fora: um céu enorme, uma escadaria de ilhas flutuantes e um castelo alto demais para ter sido uma ideia sensata.',
+        text: 'Enquanto observava a parede, viu um feixe de luz se expandindo ao fundo da caverna e, ao arrancar algumas pedras, se deparou com um céu enorme, uma escadaria de ilhas flutuantes e um castelo grande demais. Definitivamente não era uma ideia comum.',
         image: 'Da boca escura da caverna, a sombra espia ilhas flutuantes que sobem até um castelo altíssimo.',
       },
       page4: {
-        text: 'Lá no alto, um pequeno sol acenava. A sombra olhou para o desenho, depois para o castelo, e acenou de volta. O pequeno sol ficou tão contente que quase caiu da muralha.',
+        text: 'Ao observar o topo, notou um brilho incomum. Parecia que chamava a pequena sombra para ir investigar por conta própria.',
         image:
           'Um sol pequenino acena animado do parapeito mais alto do castelo, quase caindo, enquanto a sombra acena de volta.',
       },
       page5: {
-        text: 'Talvez a lenda fosse verdadeira. A sombra partiu rumo ao castelo, de sombra em sombra, para buscar aquele abraço e conhecer seu novo amigo.',
+        text: 'Decidida a se aventurar e confirmar se a lenda era verdadeira, ela partiu rumo ao castelo, na esperança de não precisar mais se esconder e conhecer seu novo amigo.',
         image:
           'A pequena sombra dá um passo em direção a um caminho sombreado que sai da caverna, olhando para o castelo distante.',
       },
