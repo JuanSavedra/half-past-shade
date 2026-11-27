@@ -175,23 +175,23 @@ export default {
     },
     chapterOne: {
       page1: {
-        text: 'A torre ficou para trás, mas o castelo continua subindo. E ainda parece desnecessariamente alto.',
+        text: 'A caverna ficou para trás, e quanto mais a sombrinha anda, mais parece ter chão pela frente nesse castelo antiquado.',
         image: 'A pequena sombra descansa em um patamar abaixo de uma torre ainda mais alta.',
       },
       page2: {
-        text: 'O céu muda, e a lua traz uma luz própria. A noite não é automaticamente segura.',
+        text: 'Após descansar em um cômodo que viu à sua frente, ao sair pela porta, ela se deparou com um ambiente novo. Agora, a luz da lua estava sob controle e o ambiente havia mudado.',
         image: 'A sombra se esconde atrás da alvenaria enquanto o luar alcança o chão.',
       },
       page3: {
-        text: 'Aqui em cima, os lampiões do castelo acendem e derramam poças de luz quente, bem onde uma sombra queria sentar.',
+        text: 'Os bancos que ela utilizava para se sentar agora haviam sido barrados por lampiões e outras fontes de luz.',
         image: 'Um lampião quente ilumina exatamente o lugar que a sombra escolheu para descansar.',
       },
       page4: {
-        text: 'De agora em diante, o caminho depende do céu e das luzes por perto.',
+        text: 'O caminho continua dependendo do céu, mas agora com obstáculos artificiais de luz pelo caminho.',
         image: 'A sombra estuda um caminho abrigado ao redor de um lampião aceso.',
       },
       page5: {
-        text: 'O próximo capítulo da subida começa. No topo, um amigo ainda está esperando.',
+        text: 'A nossa sombra ainda não havia desistido. Ela sabia que o prêmio maior estava por vir.',
         image: 'A sombra dá um pequeno aceno determinado para a próxima parte do castelo.',
       },
     },

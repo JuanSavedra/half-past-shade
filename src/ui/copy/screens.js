@@ -184,23 +184,23 @@ export const SCREENS_COPY = {
     },
     chapterOne: {
       page1: {
-        text: 'The keep is behind you, but the castle goes on climbing. It still looks unnecessarily tall.',
+        text: 'The cave is behind it now, and the farther the little shadow walks, the more ground there seems to be ahead in this old-fashioned castle.',
         image: 'The little shadow rests on a landing below an even taller tower.',
       },
       page2: {
-        text: 'The sky changes, and the moon brings a light of its own. Night is not automatically safe.',
+        text: 'After resting in a room it had spotted ahead, it stepped through the door and found itself in a new setting. Now, the moonlight was under control, and the surroundings had changed.',
         image: 'The shadow hides behind masonry as moonlight reaches the floor.',
       },
       page3: {
-        text: 'Up here, castle lamps switch on and spill warm pools of light, right where a shadow wanted to sit.',
+        text: 'The benches it used to sit on were now blocked off by lanterns and other sources of light.',
         image: 'A warm lamp lights the exact spot the shadow had picked to rest.',
       },
       page4: {
-        text: 'From now on, the way forward depends on the sky and on the lights nearby.',
+        text: 'The path still depends on the sky, but now there are artificial light obstacles along the way.',
         image: 'The shadow studies a sheltered way around a glowing lamp.',
       },
       page5: {
-        text: 'The next chapter of the climb begins. At the summit, a friend is still waiting.',
+        text: 'Our shadow still had not given up. It knew the greatest reward was yet to come.',
         image: 'The shadow gives a small, determined wave toward the next part of the castle.',
       },
     },

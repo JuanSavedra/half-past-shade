@@ -176,23 +176,23 @@ export default {
     },
     chapterOne: {
       page1: {
-        text: 'La torre quedó atrás, pero el castillo sigue subiendo. Y todavía parece innecesariamente alto.',
+        text: 'La cueva quedó atrás, y cuanto más camina la sombrita, más camino parece quedar por delante en este castillo anticuado.',
         image: 'La pequeña sombra descansa en un rellano bajo una torre aún más alta.',
       },
       page2: {
-        text: 'El cielo cambia y la luna trae una luz propia. La noche no es segura por sí sola.',
+        text: 'Tras descansar en una habitación que vio frente a ella, al salir por la puerta, se encontró con un entorno nuevo. Ahora, la luz de la luna estaba bajo control y el entorno había cambiado.',
         image: 'La sombra se esconde tras la mampostería mientras la luz de la luna llega al suelo.',
       },
       page3: {
-        text: 'Aquí arriba, los faroles del castillo se encienden y derraman charcos de luz cálida, justo donde una sombra quería sentarse.',
+        text: 'Los bancos que utilizaba para sentarse ahora estaban bloqueados por faroles y otras fuentes de luz.',
         image: 'Un farol cálido ilumina el lugar exacto que la sombra había elegido para descansar.',
       },
       page4: {
-        text: 'De ahora en adelante, el camino depende del cielo y de las luces cercanas.',
+        text: 'El camino sigue dependiendo del cielo, pero ahora con obstáculos artificiales de luz a lo largo del recorrido.',
         image: 'La sombra estudia un camino resguardado alrededor de un farol encendido.',
       },
       page5: {
-        text: 'Comienza el siguiente capítulo de la subida. En la cima, un amigo sigue esperando.',
+        text: 'Nuestra sombra aún no se había rendido. Sabía que la mayor recompensa estaba por llegar.',
         image: 'La sombra saluda con un pequeño gesto decidido hacia la siguiente parte del castillo.',
       },
     },
