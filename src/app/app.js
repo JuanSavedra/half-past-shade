@@ -518,6 +518,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
             'options',
             'storyPages',
             'reunion',
+            'summitDeparture',
             'immunityLap',
             'credits',
           ].includes(state.screen)
@@ -617,7 +618,8 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       // The ending presentation lives in the view: restart it where the flow is.
       const lapActive = activeWorld !== stage.world;
       const endingPages = lifecycle.state.screen === 'storyPages' && lifecycle.state.storySet === 'ending';
-      if (view.ending && (lapActive || lifecycle.state.screen === 'reunion' || endingPages)) {
+      const summitDeparture = lifecycle.state.screen === 'summitDeparture';
+      if (view.ending && (lapActive || lifecycle.state.screen === 'reunion' || endingPages || summitDeparture)) {
         view.ending.startReunion(session.player);
         if (lapActive) view.ending.startLap();
       }
@@ -630,8 +632,10 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
         instant: true,
         shadowStyle,
         exit: activeWorld.exit,
-        ending: !lapActive && (lifecycle.state.screen === 'reunion' || endingPages),
-        reunionProgress: endingPages ? 1 : Math.min(1, lifecycle.state.elapsed / FLOW.reunionSeconds),
+        ending: !lapActive && (lifecycle.state.screen === 'reunion' || endingPages || summitDeparture),
+        reunionProgress:
+          endingPages || summitDeparture ? 1 : Math.min(1, lifecycle.state.elapsed / FLOW.reunionSeconds),
+        summitProgress: summitDeparture ? Math.min(1, lifecycle.state.elapsed / FLOW.summitDepartureSeconds) : null,
       });
       nightSky.update(session.lighting, camera, daylight.skyColor);
     }
@@ -793,14 +797,18 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     );
     const presentationSeconds = frameRunning && lifecycle.stepping ? renderSeconds : 0;
     const endingPages = lifecycle.state.screen === 'storyPages' && lifecycle.state.storySet === 'ending';
+    const summitDeparture = lifecycle.state.screen === 'summitDeparture';
+    const summitProgress = summitDeparture
+      ? THREE.MathUtils.clamp(lifecycle.state.elapsed / FLOW.summitDepartureSeconds, 0, 1)
+      : null;
     const reunionProgress =
       lifecycle.state.screen === 'reunion'
         ? THREE.MathUtils.clamp(lifecycle.state.elapsed / FLOW.reunionSeconds, 0, 1)
-        : endingPages
+        : endingPages || summitDeparture
           ? 1
           : null;
     const returning =
-      reunionProgress === null || endingPages
+      reunionProgress === null || endingPages || summitDeparture
         ? null
         : Math.min(1, lifecycle.state.elapsed / SHADOW_PORTAL.spawnSeconds);
     const departure =
@@ -817,6 +825,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       instant: resetThisFrame,
       shadowStyle,
       reunionProgress,
+      summitProgress,
       departure,
       returning,
       ending: reunionProgress !== null,
@@ -827,6 +836,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     nightSky.update(lighting, camera, daylight.skyColor);
     creature.root.visible = alive;
     const lapActive = activeWorld !== stage.world;
+    const summitPose = summitDeparture ? stage.view.ending?.departurePose(state, summitProgress) : null;
     const meetingProgress =
       reunionProgress === null
         ? 0
@@ -837,9 +847,14 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
           );
     creature.setEndingPose({
       warmth: lapActive ? 1 : meetingProgress,
-      squash: reducedMotion ? 0 : Math.sin(meetingProgress * Math.PI) * ENDING.reunion.squash,
+      squash: reducedMotion ? 0 : (summitPose?.squash ?? Math.sin(meetingProgress * Math.PI) * ENDING.reunion.squash),
+      airborne: summitPose?.airborne ?? false,
     });
-    creature.update(state, elapsedSeconds, presentationSeconds);
+    creature.update(
+      summitPose?.player ?? state,
+      summitDeparture ? lifecycle.state.elapsed : elapsedSeconds,
+      summitDeparture && !reducedMotion && !document.hidden ? renderSeconds : presentationSeconds,
+    );
     applyPortalPose(creature.root, {
       player: state,
       spawning: phase === 'spawning',
@@ -849,6 +864,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       exit: activeWorld.exit,
       reducedMotion,
     });
+    if (summitPose) creature.root.position.y = summitPose.height;
     audio?.handle(
       mapFootsteps(
         previousDistance,
@@ -860,6 +876,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
           !hasEvent(frameEvents, EVENT.died),
       ),
     );
+    splashEffects.root.visible = !summitDeparture;
     splashEffects.update(state, presentationSeconds, alive);
     crumbleEffects.update(deathElapsed);
     hud.update({ session, hour, advancingTime, events: frameEvents, hints: stageHints.port.get().view, rewindPrompt });

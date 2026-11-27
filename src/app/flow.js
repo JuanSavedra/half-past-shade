@@ -28,12 +28,13 @@ export const SCREENS = Object.freeze([
   'storyPages',
   'transition',
   'reunion',
+  'summitDeparture',
   'immunityLap',
   'credits',
 ]);
 
 /** Screens whose timers keep running and that ignore `pause`. @type {readonly FlowScreen[]} */
-export const TIMED_SCREENS = Object.freeze(['transition', 'reunion', 'departing']);
+export const TIMED_SCREENS = Object.freeze(['transition', 'reunion', 'departing', 'summitDeparture']);
 
 /** Screens whose state advances with `tick`; every other screen returns the same state for it. @type {readonly FlowScreen[]} */
 export const TICKING_SCREENS = Object.freeze([...TIMED_SCREENS, 'immunityLap']);
@@ -256,6 +257,10 @@ function onCover(state, event, ctx) {
       return startImmunityLap(from, []);
     case 'reunion':
       return startReunion(from, /** @type {string} */ (from.stageId));
+    case 'summitDeparture':
+      return finish(from, { screen: 'summitDeparture', elapsed: 0 });
+    case 'credits':
+      return finish(from, { screen: 'credits' });
     default:
       return finish(from, { screen: 'title', cover: null });
   }
@@ -555,7 +560,7 @@ function startReunion(state, stageId) {
  * Illustrated pages turn one per confirmation; no timer or skip turns them. Only the last confirmation marks a set
  * seen; leaving earlier keeps its first viewing pending. Every way out closes the curtain over the page first. The
  * opening leads to the first stage's normal load, the Chapter 1 interlude never touches the ending flags, and the
- * ending pages lead to the immunity lap of the same completed session.
+ * ending pages lead to the pair's shared jump from the dedicated summit.
  * @type {ScreenHandler}
  */
 function onStoryPages(state, event, ctx) {
@@ -570,7 +575,7 @@ function onStoryPages(state, event, ctx) {
     if (state.stageId === null) return unhandled(state);
     return coverTo(
       state,
-      { kind: 'lap' },
+      { kind: 'summitDeparture' },
       hasProfile ? { profile: [{ type: 'markFinalPagesSeen' }], persist: true } : {},
     );
   }
@@ -654,6 +659,16 @@ function onReunion(state, event, ctx) {
 }
 
 /** @type {ScreenHandler} */
+function onSummitDeparture(state, event, ctx) {
+  if (event.type !== 'tick') return unhandled(state);
+  const elapsed = state.elapsed + tickSeconds(event.seconds);
+  if (elapsed >= (ctx.summitDepartureSeconds ?? FLOW.summitDepartureSeconds)) {
+    return coverTo({ ...state, elapsed }, { kind: 'credits' });
+  }
+  return elapsed === state.elapsed ? unhandled(state) : finish(state, { elapsed });
+}
+
+/** @type {ScreenHandler} */
 function onImmunityLap(state, event) {
   switch (event.type) {
     case 'hint':
@@ -705,6 +720,7 @@ const HANDLERS = {
   storyPages: onStoryPages,
   transition: onTransition,
   reunion: onReunion,
+  summitDeparture: onSummitDeparture,
   immunityLap: onImmunityLap,
   credits: onCredits,
 };

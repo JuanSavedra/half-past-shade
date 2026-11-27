@@ -252,6 +252,7 @@ export default {
     lapStatus: 'El sol ya no puede hacerte daño',
     lapGoal: 'Camina hasta el porche de la cima',
     reunionLive: 'El pequeño sol baja para encontrarse contigo.',
+    departureLive: 'La sombra y el sol saltan juntos de la torre. A continuación, los créditos.',
   },
   stages: {
     'leaving-the-cave': {

@@ -58,8 +58,32 @@ export function createEndingView(ending, { camera, reducedMotion = false }) {
     } else finalPose();
     sun.setPose({ squash, glow });
   }
+  function departurePose(player, progress) {
+    if (reducedMotion) return { player, height: 0, squash: 0, airborne: false };
+    const config = ENDING.departure;
+    const p = THREE.MathUtils.clamp(progress, 0, 1);
+    const run = smooth((p - config.readyEnd) / (config.runEnd - config.readyEnd));
+    const flight = THREE.MathUtils.clamp((p - config.takeoff) / (1 - config.takeoff), 0, 1);
+    const approach = (ENDING.summit.depth / 2 - config.edgeInset) * run;
+    const forward = approach + config.travel * flight;
+    const crouch = THREE.MathUtils.clamp((p - config.runEnd) / (config.takeoff - config.runEnd), 0, 1);
+    return {
+      player: {
+        ...player,
+        x: meeting.x,
+        y: meeting.z + forward,
+        heading: 0,
+        moving: p > config.readyEnd && p < config.runEnd,
+        distance: player.distance + approach,
+      },
+      height: 4 * config.lift * flight * (1 - flight) - config.drop * flight * flight,
+      squash: Math.sin(crouch * Math.PI) * config.crouch,
+      airborne: p > config.takeoff,
+    };
+  }
   return {
     root,
+    departurePose,
     get summitActive() {
       return summit.root.visible;
     },
@@ -85,10 +109,25 @@ export function createEndingView(ending, { camera, reducedMotion = false }) {
       lastPlayer = null;
       finalPose();
     },
-    update({ player, deltaSeconds, reunionProgress = null, instant = false, session, shadowStyle }) {
+    update({
+      player,
+      deltaSeconds,
+      reunionProgress = null,
+      summitProgress = null,
+      instant = false,
+      session,
+      shadowStyle,
+    }) {
       if (disposed) return;
       if (session) summit.update(session, shadowStyle);
       sun.root.quaternion.copy(camera.quaternion);
+      if (summitProgress !== null) {
+        const pose = departurePose(player, summitProgress);
+        sun.root.position.set(pose.player.x + offset.x, pose.height + offset.y, pose.player.y + offset.z);
+        sun.setTime(FLOW.reunionSeconds + summitProgress * FLOW.summitDepartureSeconds);
+        sun.setPose({ squash: pose.squash });
+        return;
+      }
       if (mode === 'reunion' && reunionProgress !== null) {
         reunionPose(reunionProgress);
         return;

@@ -28,6 +28,16 @@ export const ENDING = {
     squash: 0.16,
     glowPulse: 0.4,
   },
+  departure: {
+    readyEnd: 0.14,
+    runEnd: 0.46,
+    takeoff: 0.55,
+    edgeInset: 0.9,
+    travel: 7.5,
+    lift: 3,
+    drop: 10,
+    crouch: 0.22,
+  },
   offset: { x: -0.9, y: 0, z: 1 },
   lap: { followRate: 4, bobHeight: 0.15, bobHz: 0.6 },
   sun: {

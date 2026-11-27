@@ -461,7 +461,7 @@
 /**
  * App screen flow (src/app/flow.js). The reducer owns which screen is active; an impure controller runs its effects.
  * @typedef {'boot' | 'fatal' | 'title' | 'profiles' | 'profileCreate' | 'levelSelect' | 'playing' | 'paused'
- *   | 'options' | 'departing' | 'victory' | 'storyPages' | 'transition' | 'reunion' | 'immunityLap' | 'credits'} FlowScreen
+ *   | 'options' | 'departing' | 'victory' | 'storyPages' | 'transition' | 'reunion' | 'summitDeparture' | 'immunityLap' | 'credits'} FlowScreen
  * @typedef {'webgl' | 'contextLost' | 'stageLoad'} FatalReason
  * @typedef {'paused' | 'stageCleared' | 'locked' | 'profilesFull' | 'invalidName'} AnnounceKey
  */
@@ -493,8 +493,8 @@
  *   mounted and handles only `tick`; once the curtain covers the screen, the flow moves to the target.
  * @typedef {'opening' | 'chapterInterlude' | 'ending'} StorySet
  * @typedef {{ kind: 'pages', storySet: StorySet } | { kind: 'stage', stageId: string } | { kind: 'lap' } | { kind: 'reunion' }
- *   | { kind: 'title' }} CoverTarget Where a covered handoff goes: the first page of a set, a curtain-covered stage
- *   load, the dedicated reunion summit, the immunity lap of the same completed session, or the title.
+ *   | { kind: 'summitDeparture' } | { kind: 'credits' } | { kind: 'title' }} CoverTarget Where a covered handoff goes: the first page of a set, a curtain-covered stage
+ *   load, the dedicated reunion summit or shared jump, credits, the legacy immunity lap, or the title.
  * @typedef {{ elapsed: number, started: boolean, to: CoverTarget }} FlowCover `started` turns true on the first tick
  *   after the cover began; only later ticks add to `elapsed`.
  * @typedef {null | 'reunion' | 'pages'} EndingResume Where a pending first ending resumes; null when none is pending.
@@ -513,6 +513,7 @@
  * @property {(name: string) => boolean} isValidName True for the empty name (a default name is applied later).
  * @property {number} [coverSeconds] Curtain closing time before a covered handoff completes (default
  *   FLOW.curtainCloseSeconds; 0 with reduced motion, which still waits for one tick).
+ * @property {number} [summitDepartureSeconds] Shared jump duration; zero with reduced motion uses the curtain alone.
  * @property {boolean} [openingPending] The active profile has a new game whose opening story is not finished.
  * @property {(profileId: string) => boolean} [isOpeningPendingFor] The same question for a profile being selected.
  * @property {boolean} [interludePending] The active profile cleared the Chapter 1 finale but has not finished its pages.

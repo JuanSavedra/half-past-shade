@@ -5,4 +5,5 @@ export const ENDING_COPY = {
   lapStatus: "The sun can't hurt you now",
   lapGoal: 'Walk to the summit porch',
   reunionLive: 'The little sun comes down to meet you.',
+  departureLive: 'The shadow and the sun jump from the tower together. The credits follow.',
 };

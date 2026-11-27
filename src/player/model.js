@@ -91,17 +91,20 @@ export function createCreatureModel() {
   const originalColor = bodyMaterial.color.clone(),
     warmColor = new THREE.Color(ENDING.creatureWarmTint);
   let endingWarmth = 0,
-    endingSquash = 0;
+    endingSquash = 0,
+    endingAirborne = false;
 
   return {
     root,
     /** Applies on top of the next `update`, whatever the call order within a frame. */
-    setEndingPose({ warmth = 0, squash = 0 } = {}) {
+    setEndingPose({ warmth = 0, squash = 0, airborne = false } = {}) {
       if (warmth !== endingWarmth) {
         endingWarmth = warmth;
         bodyMaterial.color.copy(originalColor).lerp(warmColor, warmth);
       }
       endingSquash = squash;
+      endingAirborne = airborne;
+      contact.visible = !airborne;
     },
     reset(state) {
       walkAmount = 0;
@@ -115,8 +118,8 @@ export function createCreatureModel() {
       walkAmount = THREE.MathUtils.damp(walkAmount, Number(state.moving), 12, deltaSeconds);
       armAmount = THREE.MathUtils.damp(
         armAmount,
-        Number(state.moving),
-        state.moving ? VIEW.armRaiseRate : VIEW.armLowerRate,
+        Number(state.moving || endingAirborne),
+        state.moving || endingAirborne ? VIEW.armRaiseRate : VIEW.armLowerRate,
         deltaSeconds,
       );
       const stride = walkPhase(state.distance);

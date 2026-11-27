@@ -227,6 +227,7 @@ export function createStageLifecycle(deps) {
         finalStageId,
         coverSeconds: deps.closeSeconds,
         portalExitSeconds: deps.portalExitSeconds ?? 0,
+        summitDepartureSeconds: reducedMotion ? 0 : undefined,
         ...profileFlowContext(store.get(), order),
       }),
     });

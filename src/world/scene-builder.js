@@ -122,6 +122,7 @@ export function buildLevelView(
         deltaSeconds,
         instant,
         reunionProgress: frame.reunionProgress,
+        summitProgress: frame.summitProgress,
         session,
         shadowStyle: frame.shadowStyle,
       });

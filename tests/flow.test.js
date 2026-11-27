@@ -75,12 +75,8 @@ const toFinalVictory = (ctx = makeCtx()) =>
 const toReunion = (ctx = makeCtx()) => run(toFinalVictory(ctx), [{ type: 'confirm' }, ...COVERED], ctx).state;
 const toEndingPages = (ctx = makeCtx()) =>
   run(toReunion(ctx), [{ type: 'tick', seconds: FLOW.reunionSeconds }, ...COVERED], ctx).state;
-const toLap = (ctx = makeCtx()) =>
-  run(
-    toEndingPages(ctx),
-    [...Array.from({ length: FLOW.endingPages.pages }, () => ({ type: 'confirm' })), ...COVERED],
-    ctx,
-  ).state;
+// Legacy lap behavior stays isolated here while its implementation awaits the next cleanup item.
+const toLap = (ctx = makeCtx()) => ({ ...toEndingPages(ctx), screen: 'immunityLap', storySet: null });
 
 describe('shadow portal departure', () => {
   it('saves immediately, freezes simulation, rejects early input, then waits indefinitely at victory', () => {
@@ -446,13 +442,13 @@ describe('app flow: victory, transition, and progress', () => {
     const pages = run(reunion.state, [{ type: 'tick', seconds: FLOW.reunionSeconds }, ...COVERED], ctx);
     expect(pages.state).toMatchObject({ screen: 'storyPages', storySet: 'ending' });
     expect(pages.effects).toEqual([]);
-    const lap = run(
+    const departure = run(
       pages.state,
       [...Array.from({ length: FLOW.endingPages.pages }, () => ({ type: 'confirm' })), ...COVERED],
       ctx,
     );
-    expect(lap.state.screen).toBe('immunityLap');
-    expect(lap.effects).toEqual([{ type: 'beginImmunityLap', stageId: 'summit' }, ...SIM_EDGES]);
+    expect(departure.state.screen).toBe('summitDeparture');
+    expect(departure.effects).toEqual([]);
   });
 
   it('ignores a stage completed event for another stage', () => {
@@ -596,7 +592,7 @@ describe('app flow: timed screens and ending', () => {
     expect(reunion.effects).toEqual([{ type: 'playReunion', stageId: 'summit' }]);
   });
 
-  it('shows the ending pages after the reunion time and starts the immune lap only from the last page', () => {
+  it('shows the ending pages after the reunion and starts the shared jump only from the last page', () => {
     const ctx = makeCtx({ activeProfileId: null, profileCount: 0 });
     const almost = step(toReunion(ctx), { type: 'tick', seconds: FLOW.reunionSeconds - 0.01 }, ctx);
     expect(almost.state.screen).toBe('reunion');
@@ -615,13 +611,13 @@ describe('app flow: timed screens and ending', () => {
       state = turned.state;
     }
     const last = step(state, { type: 'confirm' }, ctx);
-    expect(last.state).toMatchObject({ screen: 'storyPages', cover: { to: { kind: 'lap' } } });
+    expect(last.state).toMatchObject({ screen: 'storyPages', cover: { to: { kind: 'summitDeparture' } } });
     expect(last.effects).toEqual([]);
     expect(isSimulationRunning(last.state)).toBe(false);
-    const lap = run(last.state, COVERED, ctx);
-    expect(lap.state).toMatchObject({ screen: 'immunityLap', stageId: 'summit', elapsed: 0, storySet: null });
-    expect(lap.effects).toEqual([{ type: 'beginImmunityLap', stageId: 'summit' }, ...SIM_EDGES]);
-    expect(isSimulationRunning(lap.state)).toBe(true);
+    const departure = run(last.state, COVERED, ctx);
+    expect(departure.state).toMatchObject({ screen: 'summitDeparture', stageId: 'summit', elapsed: 0, storySet: null });
+    expect(departure.effects).toEqual([]);
+    expect(isSimulationRunning(departure.state)).toBe(false);
   });
 
   it('ignores reunion skip until the reunion was seen once, and a skip still shows the pages', () => {
@@ -706,8 +702,8 @@ describe('app flow: general rules', () => {
   });
 
   it('simulation runs only while playing or in the immunity lap', () => {
-    expect(SCREENS).toHaveLength(16);
-    expect(TIMED_SCREENS).toEqual(['transition', 'reunion', 'departing']);
+    expect(SCREENS).toHaveLength(17);
+    expect(TIMED_SCREENS).toEqual(['transition', 'reunion', 'departing', 'summitDeparture']);
     for (const screen of SCREENS) {
       expect(isSimulationRunning({ ...createFlowState(), screen })).toBe(
         screen === 'playing' || screen === 'immunityLap',

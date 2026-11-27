@@ -61,7 +61,7 @@ const loaded = (stageId) => [
 ];
 
 describe('official ending: campaign mapping', () => {
-  it('lets the four illustrated ending pages go backward without saving or starting the immunity lap', () => {
+  it('lets the four illustrated ending pages go backward without saving or starting the shared jump', () => {
     expect(PAGES).toBe(4);
     const save = apply(cleared(), 'markReunionSeen');
     let state = {
@@ -84,11 +84,11 @@ describe('official ending: campaign mapping', () => {
     expect(getFlag(getActiveProfile(almost.save), PROFILE_FLAGS.finalPagesSeen)).toBe(false);
     const last = play(almost.state, almost.save, confirms(1));
     expect(types(last.effects)).toEqual(['markFinalPagesSeen', 'persistSave']);
-    expect(last.state.cover.to.kind).toBe('lap');
+    expect(last.state.cover.to.kind).toBe('summitDeparture');
     expect(reduce(last.state, { type: 'previousPage' }, context(last.save)).state).toBe(last.state);
-    const lap = play(last.state, last.save, COVERED);
-    expect(lap.state.screen).toBe('immunityLap');
-    expect(types(lap.effects)).toContain('beginImmunityLap');
+    const departure = play(last.state, last.save, COVERED);
+    expect(departure.state.screen).toBe('summitDeparture');
+    expect(types(departure.effects)).toEqual([]);
   });
 
   it('maps crown-keep as the only final stage, last in the campaign order, and the only one with ending data', () => {
@@ -134,7 +134,7 @@ describe('official ending: first viewing', () => {
     }
   });
 
-  it('saves before the victory card and reaches the lap only through the reunion and four confirmed pages', () => {
+  it('saves before the victory card and reaches the shared jump only through the reunion and four confirmed pages', () => {
     const done = play(playing(FINAL), fresh(), [{ type: 'stageCompleted', stageId: FINAL }]);
     expect(done.state.screen).toBe('victory');
     expect(types(done.effects).slice(0, 3)).toEqual(['recordCompletion', 'markCampaignComplete', 'persistSave']);
@@ -169,15 +169,39 @@ describe('official ending: first viewing', () => {
     expect(types(almost.effects)).toEqual([]);
     expect(getFlag(getActiveProfile(almost.save), PROFILE_FLAGS.finalPagesSeen)).toBe(false);
     const last = play(almost.state, almost.save, confirms(1));
-    // The curtain closes over the last page; the lap starts only once it covers the screen.
-    expect(last.state).toMatchObject({ screen: 'storyPages', cover: { to: { kind: 'lap' } } });
+    // The curtain closes over the last page; the jump starts only once it covers the screen.
+    expect(last.state).toMatchObject({ screen: 'storyPages', cover: { to: { kind: 'summitDeparture' } } });
     expect(isSimulationRunning(last.state)).toBe(false);
-    const lap = play(last.state, last.save, [...COVERED]);
-    lap.effects = [...last.effects, ...lap.effects];
-    expect(lap.state).toMatchObject({ screen: 'immunityLap', stageId: FINAL });
-    expect(types(lap.effects).slice(0, 3)).toEqual(['markFinalPagesSeen', 'persistSave', 'beginImmunityLap']);
-    expect(isSimulationRunning(lap.state)).toBe(true);
-    expect(endingResumeOf(getActiveProfile(lap.save))).toBeNull();
+    const departure = play(last.state, last.save, COVERED);
+    expect(departure.state).toMatchObject({ screen: 'summitDeparture', stageId: FINAL });
+    expect(types([...last.effects, ...departure.effects])).toEqual(['markFinalPagesSeen', 'persistSave']);
+    expect(isSimulationRunning(departure.state)).toBe(false);
+    expect(endingResumeOf(getActiveProfile(departure.save))).toBeNull();
+  });
+
+  it('freezes gameplay through the shared jump and covers the tower before credits, including reduced motion', () => {
+    const save = apply(cleared(), 'markReunionSeen', 'markFinalPagesSeen');
+    for (const seconds of [FLOW.summitDepartureSeconds, 0]) {
+      const ctx = {
+        ...context(save),
+        summitDepartureSeconds: seconds,
+        coverSeconds: seconds === 0 ? 0 : FLOW.curtainCloseSeconds,
+      };
+      const departure = { ...playing(FINAL), screen: 'summitDeparture', elapsed: 0 };
+      expect(isSimulationRunning(departure)).toBe(false);
+      for (const type of ['confirm', 'back', 'skip', 'restart', 'pause', 'hint', 'previousPage', 'stageCompleted']) {
+        expect(reduce(departure, { type, stageId: FINAL }, ctx)).toEqual({ state: departure, effects: [] });
+      }
+      const covering = reduce(departure, { type: 'tick', seconds }, ctx);
+      expect(covering.state).toMatchObject({ screen: 'summitDeparture', cover: { to: { kind: 'credits' } } });
+      expect(covering.effects).toEqual([]);
+      const drawn = reduce(covering.state, { type: 'tick', seconds: 1000 }, ctx);
+      expect(drawn.state.screen).toBe('summitDeparture');
+      const credits = reduce(drawn.state, { type: 'tick', seconds: ctx.coverSeconds }, ctx);
+      expect(credits.state).toMatchObject({ screen: 'credits', cover: null });
+      expect(credits.effects).toEqual([]);
+      expect(endingResumeOf(getActiveProfile(save))).toBeNull();
+    }
   });
 
   it('keeps the flags distinct: no other flag sets finalPagesSeen and it sets nothing else', () => {
@@ -200,16 +224,8 @@ describe('official ending: first viewing', () => {
       ...confirms(PAGES),
       ...COVERED,
     ]);
-    expect(run.state.screen).toBe('immunityLap');
-    expect(types(run.effects)).toEqual([
-      'clearInput',
-      'resetFrameTiming',
-      'announce',
-      'playReunion',
-      'beginImmunityLap',
-      'clearInput',
-      'resetFrameTiming',
-    ]);
+    expect(run.state.screen).toBe('summitDeparture');
+    expect(types(run.effects)).toEqual(['clearInput', 'resetFrameTiming', 'announce', 'playReunion']);
     expect(run.save).toBe(save);
   });
 
@@ -225,7 +241,7 @@ describe('official ending: first viewing', () => {
     const skipped = play(reunion.state, reunion.save, [{ type: 'skip' }, ...COVERED]);
     expect(skipped.state).toMatchObject({ screen: 'storyPages', storySet: 'ending', storyPage: 0 });
     expect(types(skipped.effects)).toEqual([]);
-    expect(play(skipped.state, skipped.save, [...confirms(PAGES), ...COVERED]).state.screen).toBe('immunityLap');
+    expect(play(skipped.state, skipped.save, [...confirms(PAGES), ...COVERED]).state.screen).toBe('summitDeparture');
   });
 });
 
