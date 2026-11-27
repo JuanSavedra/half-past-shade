@@ -79,21 +79,36 @@ export function mount(root, props, api) {
     ornament('profileBack'),
     copy.back,
   );
-  const body = h('div', { class: 'castle-map-body', id: 'castle-map-page' }, chart, detail);
+  const body = h(
+    'div',
+    { class: 'castle-map-body', id: 'castle-map-page' },
+    h('div', { class: 'castle-map-figure' }, chart),
+    detail,
+  );
   const panel = h(
     'div',
-    { class: 'panel castle-map', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'castle-map-title' },
+    { class: 'panel castle-map' },
     h(
       'div',
       { class: 'castle-map-heading' },
       profileHeading('castle-map-title', copy.title),
       h('p', {}, copy.subtitle),
-      profileStrip,
     ),
     body,
+    h('footer', { class: 'castle-map-actions' }, play, back),
   );
-  detail.append(h('footer', { class: 'castle-map-actions' }, play, back));
-  root.append(panel);
+  const layout = h(
+    'div',
+    {
+      class: 'castle-map-layout',
+      role: 'dialog',
+      'aria-modal': 'true',
+      'aria-labelledby': 'castle-map-title',
+    },
+    profileStrip,
+    panel,
+  );
+  root.append(layout);
 
   function stageCopy(id) {
     const text = resolveStageCopy(id, currentProps.copy);
@@ -135,7 +150,6 @@ export function mount(root, props, api) {
   }
   function focus(id) {
     buttons.get(id)?.focus({ preventScroll: true });
-    buttons.get(id)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function makeModel(next) {
     const profile = mapProfile(next);
@@ -156,13 +170,7 @@ export function mount(root, props, api) {
     if (moveFocus) focusTab(id);
   }
   function focusTab(id) {
-    const tab = tabs.get(id);
-    tab?.focus({ preventScroll: true });
-    if (!tab) return;
-    const bounds = tab.getBoundingClientRect();
-    const viewport = tabList.getBoundingClientRect();
-    if (bounds.left < viewport.left) tabList.scrollLeft += bounds.left - viewport.left;
-    else if (bounds.right > viewport.right) tabList.scrollLeft += bounds.right - viewport.right;
+    tabs.get(id)?.focus({ preventScroll: true });
   }
   function updateTabs(next) {
     const profiles = next.save.slots.flatMap((profile, slot) =>
@@ -349,7 +357,7 @@ export function mount(root, props, api) {
     unmount() {
       for (const dispose of tabDisposers) dispose();
       for (const dispose of disposers) dispose();
-      panel.remove();
+      layout.remove();
     },
   };
 }
