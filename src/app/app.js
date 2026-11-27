@@ -414,7 +414,15 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     stage.view.cameraRig.resize(...viewportSize());
     resetPresentation(session.player);
     daylight.update(session.lighting);
-    stage.view.update({ session, deltaSeconds: 0, instant: true, shadowStyle, exit: activeWorld.exit });
+    stage.view.update({
+      session,
+      deltaSeconds: 0,
+      instant: true,
+      shadowStyle,
+      exit: activeWorld.exit,
+      ending: options?.ending === true,
+      reunionProgress: options?.ending ? 0 : null,
+    });
     nightSky.update(session.lighting, camera, daylight.skyColor);
     precompile();
     hud.update({
@@ -537,6 +545,8 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
         }
         stage.view.ending.startReunion(session.player);
         splashEffects.reset();
+        clearInput();
+        resetFrameTiming();
         announcer.say(COPY.ending.reunionLive);
       },
       beginImmunityLap(stageId) {
@@ -606,12 +616,23 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       view.cameraRig.snap(session.player);
       // The ending presentation lives in the view: restart it where the flow is.
       const lapActive = activeWorld !== stage.world;
-      if (view.ending && (lapActive || lifecycle.state.screen === 'reunion')) {
+      const endingPages = lifecycle.state.screen === 'storyPages' && lifecycle.state.storySet === 'ending';
+      if (view.ending && (lapActive || lifecycle.state.screen === 'reunion' || endingPages)) {
         view.ending.startReunion(session.player);
         if (lapActive) view.ending.startLap();
       }
       daylight.update(session.lighting);
-      view.update({ session, deltaSeconds: 0, instant: true, shadowStyle, exit: activeWorld.exit });
+      // Restoring the context resets the renderer's clear color even when the cached lighting has not changed.
+      renderer.setClearColor(daylight.skyColor);
+      view.update({
+        session,
+        deltaSeconds: 0,
+        instant: true,
+        shadowStyle,
+        exit: activeWorld.exit,
+        ending: !lapActive && (lifecycle.state.screen === 'reunion' || endingPages),
+        reunionProgress: endingPages ? 1 : Math.min(1, lifecycle.state.elapsed / FLOW.reunionSeconds),
+      });
       nightSky.update(session.lighting, camera, daylight.skyColor);
     }
     resize();
@@ -771,12 +792,17 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       ),
     );
     const presentationSeconds = frameRunning && lifecycle.stepping ? renderSeconds : 0;
+    const endingPages = lifecycle.state.screen === 'storyPages' && lifecycle.state.storySet === 'ending';
     const reunionProgress =
       lifecycle.state.screen === 'reunion'
         ? THREE.MathUtils.clamp(lifecycle.state.elapsed / FLOW.reunionSeconds, 0, 1)
-        : null;
+        : endingPages
+          ? 1
+          : null;
     const returning =
-      reunionProgress === null ? null : Math.min(1, lifecycle.state.elapsed / SHADOW_PORTAL.spawnSeconds);
+      reunionProgress === null || endingPages
+        ? null
+        : Math.min(1, lifecycle.state.elapsed / SHADOW_PORTAL.spawnSeconds);
     const departure =
       phase === 'complete' && reunionProgress === null
         ? lifecycle.state.screen === 'departing'

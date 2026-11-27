@@ -29,6 +29,8 @@ export function buildLevelView(
   { scene, camera, reducedMotion, hud, hintsPort, requestHint, announce, getControls, onControlsChange },
 ) {
   const root = new THREE.Group();
+  const puzzle = new THREE.Group();
+  root.add(puzzle);
   let scenery, backdrop, shadowRenderer, cameraRig, mechanismViews, lampLight;
   let ending = null;
   let portals;
@@ -40,20 +42,20 @@ export function buildLevelView(
       lamps: stage.world.lamps ?? [],
       voids: stage.world.voids ?? [],
     });
-    root.add(scenery.root, backdrop.root, shadowRenderer.root);
+    puzzle.add(scenery.root, backdrop.root, shadowRenderer.root);
     portals = createShadowPortals(stage.world, { reducedMotion });
-    root.add(portals.root);
+    puzzle.add(portals.root);
     if (stage.world.ending) {
       ending = createEndingView(stage.world.ending, { camera, reducedMotion });
       root.add(ending.root);
     }
     lampLight = createLampLightView(stage.world.lamps ?? []);
-    if (lampLight) root.add(lampLight.root);
+    if (lampLight) puzzle.add(lampLight.root);
     // Views receive the prepared specs the simulation evaluates.
     const mechanismSpecs = stage.world.mechanisms?.specs ?? [];
     if (mechanismSpecs.length > 0) {
       mechanismViews = createMechanismViews(mechanismSpecs, { level: stage.level, reducedMotion });
-      root.add(mechanismViews.root);
+      puzzle.add(mechanismViews.root);
     }
     cameraRig = createCameraRig(camera, stage.level.camera, { bounds: stage.level.bounds, reducedMotion });
     const stageCopy = resolveStageCopy(stage.levelId);
@@ -80,14 +82,50 @@ export function buildLevelView(
   }
   scene.add(root);
   let disposed = false;
+  let summitActive = false;
+  let viewport = { width: 1, height: 1 };
+  const activeRig = () => (ending?.summitActive ? ending.cameraRig : cameraRig);
+  // The cinematic summit has its own fixed framing; the final puzzle keeps its follow rig intact.
+  const rig = {
+    get mode() {
+      return activeRig().mode;
+    },
+    get yaw() {
+      return activeRig().yaw;
+    },
+    resize(width, height) {
+      viewport = { width, height };
+      activeRig().resize(width, height);
+    },
+    snap(player) {
+      activeRig().snap(player);
+    },
+  };
 
   return {
     root,
     ending,
-    cameraRig,
+    cameraRig: rig,
     update(frame) {
       const { session, deltaSeconds, instant } = frame;
       const exit = frame.exit ?? stage.world.exit;
+      if (frame.ending && ending && !ending.summitActive) ending.startReunion(session.player);
+      if (summitActive !== Boolean(ending?.summitActive)) {
+        summitActive = Boolean(ending?.summitActive);
+        rig.resize(viewport.width, viewport.height);
+        rig.snap(session.player);
+      }
+      puzzle.visible = !summitActive;
+      activeRig().update(session.player, deltaSeconds);
+      ending?.update({
+        player: session.player,
+        deltaSeconds,
+        instant,
+        reunionProgress: frame.reunionProgress,
+        session,
+        shadowStyle: frame.shadowStyle,
+      });
+      if (summitActive) return;
       portals.update({
         session,
         exit,
@@ -97,13 +135,11 @@ export function buildLevelView(
         returning: frame.returning ?? null,
         ending: frame.ending ?? false,
       });
-      ending?.update({ player: session.player, deltaSeconds, instant, reunionProgress: frame.reunionProgress });
       shadowRenderer.setStyle(frame.shadowStyle);
       shadowRenderer.update(session.field, getActiveDirectional(session));
       lampLight?.update(session.lamps);
       backdrop.update(session.lighting);
       scenery.update(session.player, deltaSeconds, instant);
-      cameraRig.update(session.player, deltaSeconds);
       mechanismViews?.update(session, deltaSeconds, instant);
       for (const view of scenery.views) view.update?.(frame);
     },

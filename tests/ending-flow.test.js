@@ -110,7 +110,31 @@ describe('official ending: campaign mapping', () => {
 });
 
 describe('official ending: first viewing', () => {
-  it('saves before the victory card and reaches the lap only through the reunion and five confirmed pages', () => {
+  it('covers the confirmed final victory before starting the summit reunion, including reduced motion', () => {
+    const save = cleared();
+    const victory = { ...playing(FINAL), screen: 'victory' };
+    for (const coverSeconds of [0, FLOW.curtainCloseSeconds]) {
+      const ctx = { ...context(save), coverSeconds };
+      const covered = reduce(victory, { type: 'confirm' }, ctx);
+      expect(covered.state).toMatchObject({ screen: 'victory', cover: { to: { kind: 'reunion' } } });
+      expect(covered.effects).toEqual([]);
+      expect(isSimulationRunning(covered.state)).toBe(false);
+      for (const type of ['confirm', 'skip', 'restart', 'pause', 'back']) {
+        expect(reduce(covered.state, { type }, ctx).state).toBe(covered.state);
+      }
+      // Even an instant curtain must draw one closed frame before the set changes.
+      const drawn = reduce(covered.state, { type: 'tick', seconds: 1000 }, ctx);
+      expect(drawn.state.screen).toBe('victory');
+      expect(drawn.effects).toEqual([]);
+      const entered = reduce(drawn.state, { type: 'tick', seconds: coverSeconds }, ctx);
+      expect(entered.state).toMatchObject({ screen: 'reunion', elapsed: 0, cover: null });
+      expect(entered.effects).toEqual([{ type: 'playReunion', stageId: FINAL }]);
+      expect(reduce(entered.state, { type: 'confirm' }, ctx).effects).toEqual([]);
+      expect(endingResumeOf(getActiveProfile(save))).toBe('reunion');
+    }
+  });
+
+  it('saves before the victory card and reaches the lap only through the reunion and four confirmed pages', () => {
     const done = play(playing(FINAL), fresh(), [{ type: 'stageCompleted', stageId: FINAL }]);
     expect(done.state.screen).toBe('victory');
     expect(types(done.effects).slice(0, 3)).toEqual(['recordCompletion', 'markCampaignComplete', 'persistSave']);
@@ -122,7 +146,7 @@ describe('official ending: first viewing', () => {
     expect(getFlag(profile, PROFILE_FLAGS.finalPagesSeen)).toBe(false);
     expect(endingResumeOf(profile)).toBe('reunion');
 
-    const reunion = play(done.state, done.save, confirms(1));
+    const reunion = play(done.state, done.save, [...confirms(1), ...COVERED]);
     expect(reunion.state.screen).toBe('reunion');
     expect(types(reunion.effects)).toEqual(['playReunion']);
     const pages = play(reunion.state, reunion.save, [{ type: 'tick', seconds: FLOW.reunionSeconds }, ...COVERED]);
@@ -170,6 +194,7 @@ describe('official ending: first viewing', () => {
     const run = play(playing(FINAL), save, [
       { type: 'stageCompleted', stageId: FINAL },
       ...confirms(1),
+      ...COVERED,
       { type: 'tick', seconds: FLOW.reunionSeconds },
       ...COVERED,
       ...confirms(PAGES),
@@ -191,7 +216,11 @@ describe('official ending: first viewing', () => {
   it('runs the ending again on a replay, with the already watched reunion skippable into the pages', () => {
     const seen = apply(cleared(), 'markReunionSeen', 'markFinalPagesSeen');
     expect(endingResumeOf(getActiveProfile(seen))).toBeNull();
-    const reunion = play(playing(FINAL), seen, [{ type: 'stageCompleted', stageId: FINAL }, ...confirms(1)]);
+    const reunion = play(playing(FINAL), seen, [
+      { type: 'stageCompleted', stageId: FINAL },
+      ...confirms(1),
+      ...COVERED,
+    ]);
     expect(reunion.state.screen).toBe('reunion');
     const skipped = play(reunion.state, reunion.save, [{ type: 'skip' }, ...COVERED]);
     expect(skipped.state).toMatchObject({ screen: 'storyPages', storySet: 'ending', storyPage: 0 });

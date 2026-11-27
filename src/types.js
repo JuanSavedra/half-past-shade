@@ -492,9 +492,9 @@
  * @property {FlowCover | null} cover While set, the parchment curtain is closing over the current screen, which stays
  *   mounted and handles only `tick`; once the curtain covers the screen, the flow moves to the target.
  * @typedef {'opening' | 'chapterInterlude' | 'ending'} StorySet
- * @typedef {{ kind: 'pages', storySet: StorySet } | { kind: 'stage', stageId: string } | { kind: 'lap' }
+ * @typedef {{ kind: 'pages', storySet: StorySet } | { kind: 'stage', stageId: string } | { kind: 'lap' } | { kind: 'reunion' }
  *   | { kind: 'title' }} CoverTarget Where a covered handoff goes: the first page of a set, a curtain-covered stage
- *   load, the immunity lap of the same completed session, or the title.
+ *   load, the dedicated reunion summit, the immunity lap of the same completed session, or the title.
  * @typedef {{ elapsed: number, started: boolean, to: CoverTarget }} FlowCover `started` turns true on the first tick
  *   after the cover began; only later ticks add to `elapsed`.
  * @typedef {null | 'reunion' | 'pages'} EndingResume Where a pending first ending resumes; null when none is pending.

@@ -8,6 +8,8 @@ Built with **JavaScript ES modules, Three.js, Vite, and Vitest**, using **Node.j
 
 ## UI work in progress
 
+The summit reunion now uses a dedicated cinematic set: one tall castle tower with a single tree, a fixed camera, and the friendly sun. Confirming the final stage's saved victory closes the parchment curtain before replacing the puzzle scenery with this set; finishing the existing reunion animation opens the four final illustrated pages through the same curtain. The set lives in `src/world/ending-summit.js`, with dimensions and framing in `ENDING.summit`, reuses the procedural castle and tree models, and never enters the campaign registry, simulation, collision, saves, or stage numbering. Interrupted endings restore the same set for the reunion or final pages. The existing immunity lap still follows the final pages in the completed Crown Keep session.
+
 Stage completion now celebrates with a large, centered parchment panel, a gold sun and laurels, a soft entrance, and a finite shower of 72 confetti pieces. `src/ui/victory.css` owns the presentation. The completed stage stays frozen until Enter or explicit Continue-button activation (including controller confirmation); Space and clicks elsewhere do not advance. Progress is still saved immediately, before confirmation or loading. Victory has no timer or skip path. Reduced motion disables confetti and entrance motion, hidden tabs pause the particles, and unmount removes the particles and listeners.
 
 The gameplay HUD no longer shows the bottom controls bar, the top-right Pause button, or the stage-entry banner beneath the clock. The stage heading and circular clock remain visible, with a compact Hint button in the bottom-right corner. Esc/P, controller pause, automatic pause, and remapped controls retain their existing behavior; the canvas accessibility label still lists the active keyboard bindings. The centered stage card appears only behind the closed transition curtain, without becoming an in-game banner. Stage loading, completion, and save sequencing remain unchanged.
@@ -261,6 +263,7 @@ src/
   world/daylight.js        # Clock-driven lighting and fog
   world/night-sky.js       # Camera-relative cosmetic moon disc
   world/ending-view.js     # Reunion staging around the friendly sun
+  world/ending-summit.js   # Separate cinematic tower and single tree; fixed reunion framing, no puzzle state
   world/friendly-sun-model.js # Cosmetic friendly sun model
   shadow/geometry.js       # Pure hulls, projections, clipping, and containment
   shadow/query.js          # Multi-light field, isPointSafe, and shared ground polygons

@@ -254,6 +254,8 @@ function onCover(state, event, ctx) {
       return startTransition(from, cover.to.stageId);
     case 'lap':
       return startImmunityLap(from, []);
+    case 'reunion':
+      return startReunion(from, /** @type {string} */ (from.stageId));
     default:
       return finish(from, { screen: 'title', cover: null });
   }
@@ -535,8 +537,8 @@ function advanceFromVictory(state, ctx, patch = {}) {
 function onVictory(state, event, ctx) {
   if (event.type !== 'confirm') return unhandled(state);
   if (state.stageId === FLOW.chapterInterlude.stageId) return coverToPages(state, 'chapterInterlude');
-  // The final stage's confirmed victory starts the single animated reunion over the same frozen, completed scene.
-  if (state.stageId !== null && state.stageId === ctx.finalStageId) return startReunion(state, state.stageId);
+  // The dedicated summit replaces the completed puzzle only after the curtain covers its saved victory card.
+  if (state.stageId !== null && state.stageId === ctx.finalStageId) return coverTo(state, { kind: 'reunion' });
   return advanceFromVictory(state, ctx);
 }
 

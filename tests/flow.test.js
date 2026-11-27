@@ -72,7 +72,7 @@ const toVictory = (stageId = 'first', ctx = makeCtx()) =>
   step(toPlaying(stageId), { type: 'stageCompleted', stageId }, ctx).state;
 const toFinalVictory = (ctx = makeCtx()) =>
   step(toPlaying('summit'), { type: 'stageCompleted', stageId: 'summit' }, ctx).state;
-const toReunion = (ctx = makeCtx()) => step(toFinalVictory(ctx), { type: 'confirm' }, ctx).state;
+const toReunion = (ctx = makeCtx()) => run(toFinalVictory(ctx), [{ type: 'confirm' }, ...COVERED], ctx).state;
 const toEndingPages = (ctx = makeCtx()) =>
   run(toReunion(ctx), [{ type: 'tick', seconds: FLOW.reunionSeconds }, ...COVERED], ctx).state;
 const toLap = (ctx = makeCtx()) =>
@@ -114,7 +114,9 @@ describe('shadow portal departure', () => {
       expect(result.effects.some((e) => e.type === 'markCampaignComplete')).toBe(activeProfileId !== null);
       const victory = step(result.state, { type: 'tick', seconds: 1.1 }, ctx).state;
       expect(victory.screen).toBe('victory');
-      expect(step(victory, { type: 'confirm' }, ctx).effects).toEqual([{ type: 'playReunion', stageId: 'summit' }]);
+      expect(run(victory, [{ type: 'confirm' }, ...COVERED], ctx).effects).toEqual([
+        { type: 'playReunion', stageId: 'summit' },
+      ]);
     }
   });
 });
@@ -438,7 +440,7 @@ describe('app flow: victory, transition, and progress', () => {
     const final = step(toPlaying('summit'), { type: 'stageCompleted', stageId: 'summit' }, ctx);
     expect(final.state.screen).toBe('victory');
     expect(final.effects).toEqual([...SIM_EDGES, { type: 'announce', key: 'stageCleared' }]);
-    const reunion = step(final.state, { type: 'confirm' }, ctx);
+    const reunion = run(final.state, [{ type: 'confirm' }, ...COVERED], ctx);
     expect(reunion.state.screen).toBe('reunion');
     expect(reunion.effects).toEqual([{ type: 'playReunion', stageId: 'summit' }]);
     const pages = run(reunion.state, [{ type: 'tick', seconds: FLOW.reunionSeconds }, ...COVERED], ctx);
@@ -589,7 +591,7 @@ describe('app flow: timed screens and ending', () => {
     for (const event of [{ type: 'tick', seconds: 1e6 }, { type: 'skip' }, { type: 'back' }, { type: 'pause' }]) {
       expect(step(state, event).state).toBe(state);
     }
-    const reunion = step(state, { type: 'confirm' });
+    const reunion = run(state, [{ type: 'confirm' }, ...COVERED]);
     expect(reunion.state).toMatchObject({ screen: 'reunion', stageId: 'summit', elapsed: 0 });
     expect(reunion.effects).toEqual([{ type: 'playReunion', stageId: 'summit' }]);
   });

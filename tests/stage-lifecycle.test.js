@@ -385,6 +385,9 @@ describe('stage lifecycle: the final stage and the ending', () => {
     expect(lifecycle.state.screen).toBe('victory');
     expect(reunions).toEqual([]);
     lifecycle.dispatch({ type: 'confirm' });
+    expect(lifecycle.state).toMatchObject({ screen: 'victory', cover: { to: { kind: 'reunion' } } });
+    expect(reunions).toEqual([]);
+    until('reunion');
     expect(lifecycle.state.screen).toBe('reunion');
     expect(reunions).toEqual([FINAL]);
     expect(lifecycle.stepping).toBe(false);
@@ -418,6 +421,7 @@ describe('stage lifecycle: the final stage and the ending', () => {
     until('playing');
     frame({ completed: true });
     lifecycle.dispatch({ type: 'confirm' });
+    until('reunion');
     // Leaving during the reunion: it was never fully watched, so it plays again.
     lifecycle.prepare();
     lifecycle.dispatch({ type: 'activate' });

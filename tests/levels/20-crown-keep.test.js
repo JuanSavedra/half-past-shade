@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LAMP, VIEW } from '../../src/config.js';
+import { FLOW, LAMP, VIEW } from '../../src/config.js';
 import { createFlowState, reduce } from '../../src/app/flow.js';
 import { nextStageId } from '../../src/game/campaign.js';
 import { beginImmunityLap } from '../../src/game/ending.js';
@@ -1258,7 +1258,11 @@ describe('Stage 20: The Crown Keep', () => {
       expect(done.effects).toEqual(
         expect.arrayContaining([{ type: 'recordCompletion', stageId: ID }, { type: 'markCampaignComplete' }]),
       );
-      const reunion = reduce(done.state, { type: 'confirm' }, ctx);
+      const covering = reduce(done.state, { type: 'confirm' }, ctx);
+      expect(covering.state).toMatchObject({ screen: 'victory', cover: { to: { kind: 'reunion' } } });
+      expect(covering.effects).toEqual([]);
+      const drawn = reduce(covering.state, { type: 'tick', seconds: 0 }, ctx);
+      const reunion = reduce(drawn.state, { type: 'tick', seconds: FLOW.curtainCloseSeconds }, ctx);
       expect(reunion.state.screen).toBe('reunion');
       expect(reunion.effects).toEqual([{ type: 'playReunion', stageId: ID }]);
       for (const effects of [done.effects, reunion.effects]) {

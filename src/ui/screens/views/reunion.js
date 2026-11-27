@@ -5,7 +5,7 @@ import { resolveActions } from '../../../input/actions.js';
 import { ENDING, FLOW } from '../../../config.js';
 
 export const screens = ['reunion'];
-export const presentation = { hud: 'inert' };
+export const presentation = { hud: 'hidden' };
 
 export function mount(root, props, api) {
   const card = h(

@@ -1,6 +1,23 @@
 // @ts-check
 // Ending sequence.
 export const ENDING = {
+  summit: {
+    width: 12,
+    depth: 12,
+    height: 14,
+    masonryRows: 10,
+    masonryColumns: 6,
+    merlonsPerSide: 7,
+    tree: { id: 'summit-tree', x: 2.8, y: -2.5, height: 5.4, radius: 2.15, seed: 17 },
+    companion: { x: -2.4, y: -1.8, z: 1.6 },
+    meetingOffset: { x: -1.9, y: 0.7, z: 1.6 },
+    camera: {
+      focus: { x: 0, y: -2.2, z: -0.6 },
+      offset: { x: 15, y: 18, z: 27 },
+      verticalSpan: 24,
+      horizontalSpan: 22,
+    },
+  },
   reunion: {
     awakenEnd: 0.12,
     descentEnd: 0.55,

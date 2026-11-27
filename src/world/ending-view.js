@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import { ENDING, FLOW } from '../config.js';
 import { createFriendlySunModel } from './friendly-sun-model.js';
+import { createEndingSummit } from './ending-summit.js';
 
 /** @param {import('../types.js').EndingDef} ending */
 export function createEndingView(ending, { camera, reducedMotion = false }) {
   const root = new THREE.Group(),
-    sun = createFriendlySunModel();
-  root.add(sun.root);
+    sun = createFriendlySunModel(),
+    summit = createEndingSummit(camera);
+  root.add(summit.root, sun.root);
+  sun.root.visible = false;
   const waiting = new THREE.Vector3(ending.companion.x, ending.companion.z, ending.companion.y);
   const meeting = new THREE.Vector3(),
     target = new THREE.Vector3();
@@ -49,27 +52,42 @@ export function createEndingView(ending, { camera, reducedMotion = false }) {
       const t = smooth((p - config.descentEnd) / (config.meetingEnd - config.descentEnd));
       const angle = t * Math.PI * 2;
       sun.root.position.copy(meeting).add(offset);
-      sun.root.position.x = meeting.x + offset.x * Math.cos(angle);
-      sun.root.position.z = meeting.z + offset.x * Math.sin(angle);
+      sun.root.position.x = meeting.x + offset.x * Math.cos(angle) - offset.z * Math.sin(angle);
+      sun.root.position.z = meeting.z + offset.x * Math.sin(angle) + offset.z * Math.cos(angle);
       glow = Math.sin(t * Math.PI) * config.glowPulse;
     } else finalPose();
     sun.setPose({ squash, glow });
   }
   return {
     root,
+    get summitActive() {
+      return summit.root.visible;
+    },
+    get cameraRig() {
+      return summit.cameraRig;
+    },
     startReunion(player) {
       mode = 'reunion';
       meeting.set(player.x, 0, player.y);
+      summit.show(player);
+      const companion = ENDING.summit.companion;
+      const beside = ENDING.summit.meetingOffset;
+      offset.set(beside.x, beside.z, beside.y);
+      waiting.set(player.x + companion.x, companion.z, player.y + companion.y);
+      sun.root.visible = true;
       reunionPose(0);
     },
     startLap() {
       mode = 'lap';
+      summit.hide();
+      offset.set(ENDING.offset.x, ENDING.offset.z, ENDING.offset.y);
       elapsed = 0;
       lastPlayer = null;
       finalPose();
     },
-    update({ player, deltaSeconds, reunionProgress = null, instant = false }) {
+    update({ player, deltaSeconds, reunionProgress = null, instant = false, session, shadowStyle }) {
       if (disposed) return;
+      if (session) summit.update(session, shadowStyle);
       sun.root.quaternion.copy(camera.quaternion);
       if (mode === 'reunion' && reunionProgress !== null) {
         reunionPose(reunionProgress);
@@ -100,6 +118,7 @@ export function createEndingView(ending, { camera, reducedMotion = false }) {
     dispose() {
       if (disposed) return;
       disposed = true;
+      summit.dispose();
       sun.dispose();
       root.removeFromParent();
     },
