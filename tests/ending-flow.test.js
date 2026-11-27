@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FLOW, SIM } from '../src/config.js';
 import { createFlowState, isSimulationRunning, reduce } from '../src/app/flow.js';
 import { applySaveEffect, endingResumeOf, profileFlowContext, profileIdOf } from '../src/app/save-effects.js';
-import { beginImmunityLap, createEndingSession, endingResumeHour } from '../src/game/ending.js';
+import { createEndingSession, endingResumeHour } from '../src/game/ending.js';
 import { hourToClockStep } from '../src/time/clock.js';
 import { stepSession } from '../src/game/session.js';
 import { levelRegistry } from '../src/level/registry.js';
@@ -21,13 +21,7 @@ const NOW = '2026-11-24T12:00:00.000Z';
 const ORDER = levelRegistry.order;
 const FINAL = levelRegistry.plannedOrder.at(-1);
 const PAGES = FLOW.endingPages.pages;
-const ENDING_EFFECTS = [
-  'markCampaignComplete',
-  'markReunionSeen',
-  'markFinalPagesSeen',
-  'playReunion',
-  'beginImmunityLap',
-];
+const ENDING_EFFECTS = ['markCampaignComplete', 'markReunionSeen', 'markFinalPagesSeen', 'playReunion'];
 const STILL = { movement: { x: 0, y: 0, timeMode: false }, timeDirection: 0, restart: false, interact: false };
 
 const context = (save) => ({ order: ORDER, finalStageId: FINAL, ...profileFlowContext(save, ORDER) });
@@ -104,7 +98,7 @@ describe('official ending: campaign mapping', () => {
       const run = play(playing(stageId), fresh(), events);
       for (const type of ENDING_EFFECTS) expect(types(run.effects), stageId).not.toContain(type);
       expect(endingResumeOf(getActiveProfile(run.save)), stageId).toBeNull();
-      expect(run.state.screen, stageId).not.toMatch(/reunion|immunityLap|credits/);
+      expect(run.state.screen, stageId).not.toMatch(/reunion|summitDeparture|credits/);
     }
   });
 });
@@ -304,7 +298,7 @@ describe('official ending: interrupted first viewing', () => {
 });
 
 describe('official ending: resumed session', () => {
-  it('resumes at the reunion point in the daylight of a real completion, and the immune lap restart still works', () => {
+  it('resumes at the reunion point in the daylight of a real completion and keeps the session frozen', () => {
     const fixture = loadRegisteredLevel(FINAL);
     const { world, level } = fixture;
     const hour = endingResumeHour(level);
@@ -312,7 +306,7 @@ describe('official ending: resumed session', () => {
     const session = createEndingSession(world);
     expect(session.phase).toBe('complete');
     expect(session.rules.lethalLight).toBe(true);
-    expect({ x: session.player.x, y: session.player.y }).toEqual(level.ending.lapStart);
+    expect({ x: session.player.x, y: session.player.y }).toEqual(level.ending.reunion);
     // Not the night of the window start: the same clock, sky, lamps, and mechanisms the real solution ends with.
     expect(session.clock.step).toBe(hourToClockStep(hour, world.time));
     expect(session.clock.step).toBeGreaterThan(0);
@@ -329,14 +323,6 @@ describe('official ending: resumed session', () => {
       session,
       events: [],
     });
-    const lap = beginImmunityLap(session, world);
-    expect(lap.session.rules.lethalLight).toBe(false);
-    expect(lap.session.clock).toEqual(session.clock);
-    // R in the lap returns to lapStart at the window start and stays immune.
-    const restarted = stepSession(lap.session, { ...STILL, restart: true }, SIM.stepSeconds, lap.world).session;
-    expect({ x: restarted.player.x, y: restarted.player.y }).toEqual(level.ending.lapStart);
-    expect(restarted.clock.step).toBe(0);
-    expect(restarted.rules.lethalLight).toBe(false);
   });
 
   it('derives the resume hour from the last clock target of the solution, never from the save', () => {

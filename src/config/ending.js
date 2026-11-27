@@ -38,8 +38,6 @@ export const ENDING = {
     drop: 10,
     crouch: 0.22,
   },
-  offset: { x: -0.9, y: 0, z: 1 },
-  lap: { followRate: 4, bobHeight: 0.15, bobHz: 0.6 },
   sun: {
     radius: 0.45,
     rayCount: 8,

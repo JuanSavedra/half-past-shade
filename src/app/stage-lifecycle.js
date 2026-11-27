@@ -49,7 +49,6 @@ const SAVE_EFFECTS = new Set([
  * @property {() => void} [unloadStage]
  * @property {() => void} [flushSettings] Merge pending settings before committing the current save.
  * @property {(stageId: string) => void} [playReunion]
- * @property {(stageId: string) => boolean | void} [beginImmunityLap] False requests the compatibility immune load.
  * @property {(stageId: string) => void} [showHint]
  * @property {(result: SaveCommitResult) => void} [commitFailed] A write failed for a reason other than not-persistent.
  * @property {(error: unknown, stageId: string) => void} [loadFailed]
@@ -130,12 +129,6 @@ export function createStageLifecycle(deps) {
       case 'playReunion':
         ports.playReunion?.(effect.stageId);
         return;
-      case 'beginImmunityLap':
-        if (!ports.beginImmunityLap || ports.beginImmunityLap(effect.stageId) === false) {
-          ports.stageEntering?.(effect.stageId);
-          loader.request(effect.stageId, { immune: true });
-        }
-        return;
       case 'showHint':
         ports.showHint?.(effect.stageId);
         return;
@@ -171,11 +164,7 @@ export function createStageLifecycle(deps) {
       // The castle map cursor follows the campaign stage just entered; the next commit writes it.
       store.update((save, now) => setLastStage(save, event.stageId, now));
     }
-    // A stage started outside the transition screen (the immunity lap) opens the curtain as soon as it is drawn.
-    if (event.type === 'stageReady' && next.screen === 'immunityLap' && event.stageId === next.stageId) {
-      curtain.open({ instant: reducedMotion });
-    }
-    // A covered handoff (story pages in or out, the lap after the ending pages) closes the curtain without a stage
+    // A covered handoff (story pages, reunion, the shared jump, or credits) closes the curtain without a stage
     // card over the screen it leaves, and opens it on the new screen unless a stage load keeps it closed.
     if (prev.cover === null && next.cover !== null) curtain.close({ instant: reducedMotion, card: false });
     if (
@@ -208,7 +197,6 @@ export function createStageLifecycle(deps) {
     'restartStage',
     'unloadStage',
     'playReunion',
-    'beginImmunityLap',
     'showHint',
     'clearInput',
     'resetFrameTiming',
@@ -254,7 +242,7 @@ export function createStageLifecycle(deps) {
     get state() {
       return controller.getState();
     },
-    /** True while the loaded stage's session steps: playing, the immunity lap, or a held screen. */
+    /** True while the loaded stage's session steps: playing or a held screen. */
     get stepping() {
       return stepsStage();
     },

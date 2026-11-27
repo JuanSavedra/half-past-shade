@@ -26,7 +26,7 @@ describe('ending level data', () => {
   const withEnding = () => ({
     ...baseLevel(),
     exit: { x: 6, y: -6, w: 2, d: 2 },
-    ending: { companion: { x: 8, y: -6, z: 3 }, lapStart: { x: 6, y: -6 }, lapExit: { x: -6, y: -6, w: 2, d: 2 } },
+    ending: { reunion: { x: 6, y: -6 } },
   });
   it('accepts a valid ending block', () => expect(validateLevel(withEnding())).toEqual({ ok: true, errors: [] }));
   it('requires a stage rectangle exit', () => {
@@ -37,45 +37,35 @@ describe('ending level data', () => {
       'rectangle exit',
     );
   });
-  it.each(['ending', 'companion', 'lapStart', 'lapExit'])('rejects unknown keys in %s', (group) => {
+  it.each(['ending', 'reunion'])('rejects unknown keys in %s', (group) => {
     const level = withEnding();
     const target = group === 'ending' ? level.ending : level.ending[group];
     target.typo = true;
     expect(errorsOf(level).some((e) => e.path.endsWith('.typo') && e.message.includes('unknown key'))).toBe(true);
   });
-  it('rejects overlapping exits and a start inside the lap exit', () => {
-    const level = withEnding();
-    level.ending.lapExit = { ...level.exit };
-    expect(messageAt(level, 'ending.lapExit')).toContain('must not overlap exit');
-    expect(messageAt(level, 'ending.lapStart')).toContain('must be outside ending.lapExit');
-  });
   it.each([
     { x: 0, y: 4 },
     { x: 11, y: 0 },
-  ])('rejects a blocked or out-of-bounds lap start %j', (start) => {
+    { x: 9.9, y: 0 },
+  ])('rejects a blocked or out-of-bounds reunion point %j', (start) => {
     const level = withEnding();
-    level.ending.lapStart = start;
-    expect(paths(level)).toContain('ending.lapStart');
+    level.ending.reunion = start;
+    expect(paths(level)).toContain('ending.reunion');
   });
-  it.each([0, -1, Infinity, NaN])('rejects companion height %s', (z) => {
+  it.each([Infinity, NaN, '6'])('rejects non-finite or non-numeric reunion coordinates %s', (x) => {
     const level = withEnding();
-    level.ending.companion.z = z;
-    expect(paths(level)).toContain('ending.companion.z');
+    level.ending.reunion.x = x;
+    expect(paths(level)).toContain('ending.reunion.x');
   });
-  it.each(['companion', 'lapStart', 'lapExit'])('rejects missing %s data', (key) => {
+  it.each(['reunion'])('rejects missing %s data', (key) => {
     const level = withEnding();
     delete level.ending[key];
     expect(paths(level)).toContain(`ending.${key}`);
   });
-  it.each([
-    ['companion', { x: 20, y: 0, z: 3 }],
-    ['lapExit', { x: 0, y: 4, w: 2, d: 2 }],
-    ['lapExit', { x: 9.5, y: 0, w: 2, d: 2 }],
-    ['lapExit', { x: -6, y: -6, w: 0, d: 2 }],
-  ])('rejects invalid %s geometry %j', (key, value) => {
+  it.each(['lapStart', 'lapExit', 'companion'])('rejects retired ending data %s', (key) => {
     const level = withEnding();
-    level.ending[key] = value;
-    expect(validateLevel(level).ok).toBe(false);
+    level.ending[key] = { x: 0, y: 0 };
+    expect(messageAt(level, `ending.${key}`)).toContain('unknown key');
   });
 });
 

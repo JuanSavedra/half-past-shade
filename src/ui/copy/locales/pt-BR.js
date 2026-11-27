@@ -248,8 +248,6 @@ export default {
   ending: {
     reunionCard: 'O sol agora é seu amigo.',
     skipHint: 'Pressione {key} para pular',
-    lapStatus: 'O sol não pode mais te machucar',
-    lapGoal: 'Caminhe até a varanda do cume',
     reunionLive: 'O pequeno sol desce para encontrar você.',
     departureLive: 'A sombra e o sol pulam juntos da torre. A seguir, os créditos.',
   },

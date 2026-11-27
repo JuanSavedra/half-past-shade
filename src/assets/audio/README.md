@@ -61,8 +61,7 @@ distance covered; a blocked character makes no footsteps.
 The app compares distance before and after the current frame's fixed steps.
 Pause, hidden-tab suspension, loading, death, completion, and reset suppress
 new footsteps, with no later catch-up. Time advance/rewind does not change
-the gait or trigger footsteps while stationary. The playable immunity lap
-uses the same walking feedback. Existing animation, movement, collision,
+the gait or trigger footsteps while stationary. Existing animation, movement, collision,
 and deterministic clock rules are unchanged.
 
 ## Stage completion
@@ -98,7 +97,7 @@ SHA-256 `9f0c0fa1949c079ae9efc95aab7495bee0ca368c3dad45230f6a265a346ab70d`.
 The persistent `gameMusic` cue starts after both gesture unlock and decoding,
 in either order. Music loads independently of UI audio readiness. One native
 Web Audio looping source remains alive across title, menus, gameplay, pause,
-restarts, victory, stage loading, reunion, immunity lap, credits, and hidden
+restarts, victory, stage loading, reunion, shared summit jump, credits, and hidden
 tabs. SFX loop cleanup cannot stop this music voice. Hidden tabs mute/drop
 effects and release ducking while music keeps its playback position. Muting
 Music or Master also leaves the source running, so restoring volume resumes

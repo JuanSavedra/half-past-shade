@@ -5,7 +5,6 @@ export const FLOW = {
   transitionSeconds: 0.6, // minimum curtain time; playing also waits for the stage to be ready; >= curtainCloseSeconds
   reunionSeconds: 10, // non-interactive reunion beat after the final stage
   summitDepartureSeconds: 4.8, // the pair's shared jump after the final illustrated page
-  immunityLapSeconds: 90, // safety net only; the lap normally ends with the stage's completed event
   curtainCloseSeconds: 0.25, // the stage is swapped only once the curtain fully covers the screen
   curtainOpenSeconds: 0.3,
   stageCardFadeSeconds: 0.4,

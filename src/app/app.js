@@ -19,7 +19,7 @@ import { compileLevel } from '../level/compile.js';
 import { previousStageIds } from '../game/campaign.js';
 import * as progress from '../game/progress.js';
 import { createSession, stepSession } from '../game/session.js';
-import { beginImmunityLap, createEndingSession, createLapWorld } from '../game/ending.js';
+import { createEndingSession } from '../game/ending.js';
 import { stageRuleOverrides } from '../game/rules.js';
 import { EVENT, hasEvent } from '../game/events.js';
 import { createRewindPrompt, stepRewindPrompt, REWIND_CARD_FLAG } from '../game/rewind-prompt.js';
@@ -388,7 +388,6 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     if (import.meta.env.DEV && !start && pendingDevHour?.levelId === levelId) start = { rawHour: pendingDevHour.raw };
     const stage = sceneManager.load(levelId);
     activeWorld = stage.world;
-    hud.setEndingMode(null);
     // A resumed first ending starts from the final stage's completed session at its reunion point.
     session =
       options?.ending === true && stage.world.ending
@@ -446,7 +445,6 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
 
   function unloadLevel() {
     activeWorld = null;
-    hud.setEndingMode(null);
     sceneManager.unload();
     nightSky.clear();
     stageHints = null;
@@ -519,7 +517,6 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
             'storyPages',
             'reunion',
             'summitDeparture',
-            'immunityLap',
             'credits',
           ].includes(state.screen)
         )
@@ -549,17 +546,6 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
         clearInput();
         resetFrameTiming();
         announcer.say(COPY.ending.reunionLive);
-      },
-      beginImmunityLap(stageId) {
-        const stage = current();
-        if (stage?.levelId !== stageId || !stage.world.ending) {
-          if (import.meta.env.DEV) console.warn(`[flow] stage "${stageId}" has no ending; loading an immune session`);
-          return false;
-        }
-        ({ session, world: activeWorld } = beginImmunityLap(session, stage.world));
-        stage.view.ending.startLap();
-        hud.setEndingMode('lap');
-        return true;
       },
       commitFailed: (result) => console.warn('[save] completion not persisted', result.ok ? '' : result.reason),
       loadFailed(error, stageId) {
@@ -616,12 +602,10 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       view.cameraRig.resize(...viewportSize());
       view.cameraRig.snap(session.player);
       // The ending presentation lives in the view: restart it where the flow is.
-      const lapActive = activeWorld !== stage.world;
       const endingPages = lifecycle.state.screen === 'storyPages' && lifecycle.state.storySet === 'ending';
       const summitDeparture = lifecycle.state.screen === 'summitDeparture';
-      if (view.ending && (lapActive || lifecycle.state.screen === 'reunion' || endingPages || summitDeparture)) {
+      if (view.ending && (lifecycle.state.screen === 'reunion' || endingPages || summitDeparture)) {
         view.ending.startReunion(session.player);
-        if (lapActive) view.ending.startLap();
       }
       daylight.update(session.lighting);
       // Restoring the context resets the renderer's clear color even when the cached lighting has not changed.
@@ -632,7 +616,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
         instant: true,
         shadowStyle,
         exit: activeWorld.exit,
-        ending: !lapActive && (lifecycle.state.screen === 'reunion' || endingPages || summitDeparture),
+        ending: lifecycle.state.screen === 'reunion' || endingPages || summitDeparture,
         reunionProgress:
           endingPages || summitDeparture ? 1 : Math.min(1, lifecycle.state.elapsed / FLOW.reunionSeconds),
         summitProgress: summitDeparture ? Math.min(1, lifecycle.state.elapsed / FLOW.summitDepartureSeconds) : null,
@@ -835,7 +819,6 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
     });
     nightSky.update(lighting, camera, daylight.skyColor);
     creature.root.visible = alive;
-    const lapActive = activeWorld !== stage.world;
     const summitPose = summitDeparture ? stage.view.ending?.departurePose(state, summitProgress) : null;
     const meetingProgress =
       reunionProgress === null
@@ -846,7 +829,7 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
             1,
           );
     creature.setEndingPose({
-      warmth: lapActive ? 1 : meetingProgress,
+      warmth: meetingProgress,
       squash: reducedMotion ? 0 : (summitPose?.squash ?? Math.sin(meetingProgress * Math.PI) * ENDING.reunion.squash),
       airborne: summitPose?.airborne ?? false,
     });
@@ -935,7 +918,6 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       lifecycle.boot(id);
       return;
     }
-    const wasLap = activeWorld !== current().world;
     const carry =
       session.phase === 'alive'
         ? { hour: hourOf(), position: { x: session.player.x, y: session.player.y } }
@@ -963,18 +945,6 @@ export function createApp(canvas, { saveStore, settingsService, hasScreenView, a
       return;
     }
     const kept = !carry || positionKept ? '' : ', position reset to start';
-    if (wasLap) {
-      const stage = current();
-      if (!stage.world.ending) {
-        lifecycle.boot(id);
-        return;
-      }
-      activeWorld = createLapWorld(stage.world);
-      if (!positionKept) session = { ...session, player: createPlayer(activeWorld.start) };
-      stage.view.ending.startReunion(session.player);
-      stage.view.ending.startLap();
-      hud.setEndingMode('lap');
-    }
     console.info(`[level-hmr] ${id} reloaded at ${formatDevHour(hourOf())}${kept}`);
   }
 

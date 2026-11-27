@@ -163,9 +163,18 @@ describe('graphics recovery', () => {
 
 describe('graphics recovery and the screen flow', () => {
   it('asks the flow to pause only while the simulation is running', () => {
-    for (const screen of ['playing', 'immunityLap'])
-      expect(pauseEventForContextLoss({ ...createFlowState(), screen })).toEqual({ type: 'pause' });
-    for (const screen of ['paused', 'transition', 'victory', 'reunion', 'title', 'options', 'credits', 'fatal'])
+    expect(pauseEventForContextLoss({ ...createFlowState(), screen: 'playing' })).toEqual({ type: 'pause' });
+    for (const screen of [
+      'paused',
+      'transition',
+      'victory',
+      'reunion',
+      'summitDeparture',
+      'title',
+      'options',
+      'credits',
+      'fatal',
+    ])
       expect(pauseEventForContextLoss({ ...createFlowState(), screen })).toBe(null);
   });
 

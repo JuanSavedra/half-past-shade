@@ -360,17 +360,11 @@ describe('stage lifecycle: the final stage and the ending', () => {
   };
 
   it('saves the ending before victory, then plays the reunion, pages, and shared jump before credits', () => {
-    let starts = 0;
     const reunions = [];
     const { lifecycle, frame, until, kinds, savedProfile } = setup({
       hasView: () => true,
       ports: {
         playReunion: (stageId) => reunions.push(stageId),
-        beginImmunityLap: () => {
-          starts++;
-          expect(savedProfile().flags).toMatchObject({ reunionSeen: true, finalPagesSeen: true });
-          return true;
-        },
       },
     });
     lifecycle.boot(FINAL);
@@ -398,12 +392,11 @@ describe('stage lifecycle: the final stage and the ending', () => {
     confirmPages(lifecycle, frame, until);
     expect(lifecycle.state.screen).toBe('summitDeparture');
     expect(savedProfile().flags).toMatchObject({ reunionSeen: true, finalPagesSeen: true });
-    expect(starts).toBe(0);
+    expect(lifecycle.stepping).toBe(false);
     expect(reunions).toEqual([FINAL]);
     expect(kinds('load')).toHaveLength(1);
     expect(lifecycle.takeEdges()).toEqual(NO_EDGES);
     frame();
-    expect(starts).toBe(0);
     until('credits');
     expect(lifecycle.state.screen).toBe('credits');
     expect(lifecycle.stepping).toBe(false);
@@ -413,10 +406,9 @@ describe('stage lifecycle: the final stage and the ending', () => {
 
   it('resumes an interrupted first ending from the castle map without replaying the final stage', () => {
     const reunions = [];
-    let starts = 0;
     const { lifecycle, frame, until, kinds, log, savedProfile } = setup({
       hasView: () => true,
-      ports: { playReunion: (stageId) => reunions.push(stageId), beginImmunityLap: () => ++starts > 0 },
+      ports: { playReunion: (stageId) => reunions.push(stageId) },
     });
     lifecycle.boot(FINAL);
     until('playing');
@@ -448,7 +440,7 @@ describe('stage lifecycle: the final stage and the ending', () => {
     expect(reunions).toHaveLength(2);
     confirmPages(lifecycle, frame, until);
     expect(lifecycle.state.screen).toBe('summitDeparture');
-    expect(starts).toBe(0);
+    expect(lifecycle.stepping).toBe(false);
     expect(savedProfile().flags.finalPagesSeen).toBe(true);
     // Once the pages were confirmed, the castle map opens normally.
     lifecycle.prepare();

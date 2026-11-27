@@ -97,7 +97,7 @@ describe('Chapter 1 interlude', () => {
     const result = covered(turnPages(onScreen('storyPages'), ctx), { type: 'confirm' }, ctx);
     expect(result.first.state).toMatchObject({ screen: 'storyPages', cover: { to: { kind: 'title' } } });
     expect(result.state.screen).toBe('title');
-    for (const type of ['markCampaignComplete', 'markReunionSeen', 'playReunion', 'beginImmunityLap']) {
+    for (const type of ['markCampaignComplete', 'markReunionSeen', 'playReunion']) {
       expect(types(result)).not.toContain(type);
     }
   });

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { FLOW, LAMP, VIEW } from '../../src/config.js';
 import { createFlowState, reduce } from '../../src/app/flow.js';
 import { nextStageId } from '../../src/game/campaign.js';
-import { beginImmunityLap } from '../../src/game/ending.js';
 import { findInteractableLamp } from '../../src/game/lamps.js';
 import { stepSession } from '../../src/game/session.js';
 import { levelRegistry } from '../../src/level/registry.js';
@@ -92,7 +91,6 @@ const R5 = BATTLEMENT_WALK.at(-1);
 const EXIT = COURT_WALK.at(-1);
 // The covered meeting pad's back wall, away from its north doorway.
 const X_INSIDE = { x: EXIT.x, y: EXIT.y + 6.8 };
-const SUMMIT_PORCH = { minX: BATTLEMENT_WALK[2].x, maxX: R5.x + 1.5, minY: R5.y - 1.5, maxY: R5.y + 4.5 };
 const POST_1 = { x: 50.5, y: -1.8 };
 const POST_2 = { x: 146.5, y: -1.8 };
 // The dark galleries end just west of each gate, where its pushes land.
@@ -1221,13 +1219,7 @@ describe('Stage 20: The Crown Keep', () => {
       expect(levelRegistry.pending).toEqual([]);
       expect(nextStageId(levelRegistry.order, ID)).toBe(null);
       for (const id of levelRegistry.order) expect(Boolean(levelRegistry.getLevel(id).ending), id).toBe(id === ID);
-      const { ending, exit } = fixture().level;
-      // The cosmetic companion waits on the summit beside the covered meeting pad; the lap exit is local, in R5.
-      expect(Math.hypot(ending.companion.x - exit.x, ending.companion.y - exit.y)).toBeLessThan(12);
-      expect(ending.lapStart).toEqual({ x: EXIT.x, y: EXIT.y });
-      const porch = SUMMIT_PORCH;
-      expect(ending.lapExit.x > porch.minX && ending.lapExit.x < porch.maxX).toBe(true);
-      expect(ending.lapExit.y > porch.minY && ending.lapExit.y < porch.maxY).toBe(true);
+      expect(fixture().level.ending.reunion).toEqual({ x: EXIT.x, y: EXIT.y });
     });
 
     it('completes into the victory card and then the reunion: progress is saved with the campaign flag, and no Stage 21 loads', () => {
@@ -1270,37 +1262,5 @@ describe('Stage 20: The Crown Keep', () => {
       }
     });
 
-    it('runs the immune lap from the completed session, in its final mechanism state, to the local lap exit', () => {
-      const stage = fixture();
-      const completed = replaySolution(stage);
-      expect(completed.session.phase).toBe('complete');
-      const lap = beginImmunityLap(completed.session, stage.world);
-      // Same clock, lamps, and closed gates: only the light rule changes.
-      expect(lap.session.clock).toEqual(completed.session.clock);
-      expect(lap.session.lamps).toEqual(completed.session.lamps);
-      expect(lap.session.rules.lethalLight).toBe(false);
-      for (const gateId of [GATE_A, GATE_C]) {
-        expect(lap.session.mechanisms.colliders.some((part) => part.structureId === gateId)).toBe(true);
-      }
-      const lapFixture = { ...stage, world: lap.world };
-      const back = [...COURT_WALK.slice(0, -1).reverse().map(({ x, y }) => ({ walkTo: [x, y] })), { walkTo: [lap.world.exit.x, lap.world.exit.y] }];
-      const run = replaySolution(lapFixture, { solution: back, session: lap.session });
-      expect(run.completed).toBe(true);
-      expect(run.died).toBe(false);
-      expect(run.final.hour).toBeCloseTo(H_F, 9);
-      // A restart returns to the lap start at the window start, still immune; the same walk now crosses moonlight.
-      let session = lap.session;
-      for (const restart of [true, false]) {
-        session = stepSession(session, { ...idle, restart }, FIXED_STEP_SECONDS, lap.world).session;
-      }
-      expect({ x: session.player.x, y: session.player.y }).toEqual(stage.level.ending.lapStart);
-      expect(session.clock.step).toBe(0);
-      const again = replaySolution(lapFixture, { solution: back, session });
-      expect(again.completed).toBe(true);
-      expect(again.died).toBe(false);
-      const lethal = replaySolution(lapFixture, { solution: back, session: { ...session, rules: { lethalLight: true }, ruleOverrides: null },
-      });
-      expect(lethal.died).toBe(true);
-    });
   });
 });

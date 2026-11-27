@@ -88,20 +88,9 @@
     }
   ],
   "ending": {
-    "companion": {
-      "x": 217,
-      "y": 7,
-      "z": 3
-    },
-    "lapStart": {
+    "reunion": {
       "x": 225.15,
       "y": 7
-    },
-    "lapExit": {
-      "x": 216.5,
-      "y": -21.0,
-      "w": 3,
-      "d": 3
     }
   },
   "solution": [

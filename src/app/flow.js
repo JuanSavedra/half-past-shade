@@ -29,7 +29,6 @@ export const SCREENS = Object.freeze([
   'transition',
   'reunion',
   'summitDeparture',
-  'immunityLap',
   'credits',
 ]);
 
@@ -37,13 +36,10 @@ export const SCREENS = Object.freeze([
 export const TIMED_SCREENS = Object.freeze(['transition', 'reunion', 'departing', 'summitDeparture']);
 
 /** Screens whose state advances with `tick`; every other screen returns the same state for it. @type {readonly FlowScreen[]} */
-export const TICKING_SCREENS = Object.freeze([...TIMED_SCREENS, 'immunityLap']);
+export const TICKING_SCREENS = TIMED_SCREENS;
 
 /** Entering these screens clears returnTo, resumeTo, and confirm. @type {readonly FlowScreen[]} */
 const CLEARING_SCREENS = Object.freeze(['transition', 'title', 'credits']);
-
-/** Screens reachable from the pause menu that keep the paused lap's elapsed time. @type {readonly FlowScreen[]} */
-const PAUSE_NEIGHBORS = Object.freeze(['immunityLap', 'options']);
 
 /** @returns {FlowState} */
 export function createFlowState() {
@@ -76,10 +72,10 @@ export function storyPageCount(storySet) {
 
 /**
  * @param {FlowState} state
- * @returns {boolean} True only while playing or in the immunity lap: the loop steps the session only then.
+ * @returns {boolean} True only while playing: every cinematic keeps the completed session frozen.
  */
 export function isSimulationRunning(state) {
-  return state.screen === 'playing' || state.screen === 'immunityLap';
+  return state.screen === 'playing';
 }
 
 /**
@@ -142,7 +138,7 @@ function finish(prev, patch, plan = {}) {
   /** @type {FlowEffect[]} */
   const stageEffects = [];
   if (next.screen !== prev.screen) {
-    if (!('elapsed' in patch) && !keepsElapsed(prev.screen, next.screen)) next.elapsed = 0;
+    if (!('elapsed' in patch)) next.elapsed = 0;
     if (CLEARING_SCREENS.includes(next.screen)) {
       next.returnTo = null;
       next.resumeTo = null;
@@ -163,16 +159,6 @@ function finish(prev, patch, plan = {}) {
   }
   if (plan.announce) effects.push({ type: 'announce', key: plan.announce });
   return { state: next, effects };
-}
-
-/**
- * The paused immunity lap keeps its elapsed time through the pause menu and its submenus.
- * @param {FlowScreen} from
- * @param {FlowScreen} to
- * @returns {boolean}
- */
-function keepsElapsed(from, to) {
-  return (from === 'paused' && PAUSE_NEIGHBORS.includes(to)) || (to === 'paused' && PAUSE_NEIGHBORS.includes(from));
 }
 
 /**
@@ -253,8 +239,6 @@ function onCover(state, event, ctx) {
       return finish(from, { screen: 'storyPages', storySet: cover.to.storySet, storyPage: 0, cover: null });
     case 'stage':
       return startTransition(from, cover.to.stageId);
-    case 'lap':
-      return startImmunityLap(from, []);
     case 'reunion':
       return startReunion(from, /** @type {string} */ (from.stageId));
     case 'summitDeparture':
@@ -504,7 +488,7 @@ function onPaused(state, event) {
     case 'pause':
       return finish(state, { screen: resumeTo });
     case 'restart':
-      // Same path as R; a restart from the immunity lap keeps immunity because session resets keep rule overrides.
+      // Same path as R: request a reset on the next simulation step.
       return finish(state, { screen: resumeTo }, { stage: [{ type: 'restartStage' }] });
     case 'options':
       return finish(state, { screen: 'options', returnTo: 'paused' });
@@ -627,24 +611,10 @@ function toEndingPages(state) {
   return finish(state, { screen: 'storyPages', storySet: 'ending', storyPage: 0 });
 }
 
-/**
- * @param {FlowState} state
- * @param {FlowEffect[]} profile
- * @returns {FlowResult} Resumes the completed scene in place without light death.
- */
-function startImmunityLap(state, profile) {
-  const stageId = /** @type {string} */ (state.stageId);
-  return finish(
-    state,
-    { screen: 'immunityLap', elapsed: 0, storyPage: 0 },
-    { profile, persist: profile.length > 0, stage: [{ type: 'beginImmunityLap', stageId }] },
-  );
-}
-
 /** @type {ScreenHandler} */
 function onReunion(state, event, ctx) {
   if (state.stageId === null) return unhandled(state);
-  // Skipping an already watched reunion still leads to the ending pages, never straight to the lap.
+  // Skipping an already watched reunion still leads to the ending pages.
   if (event.type === 'skip') return ctx.canSkipReunion === true ? coverToPages(state, 'ending') : unhandled(state);
   if (event.type !== 'tick') return unhandled(state);
   const elapsed = state.elapsed + tickSeconds(event.seconds);
@@ -669,37 +639,6 @@ function onSummitDeparture(state, event, ctx) {
 }
 
 /** @type {ScreenHandler} */
-function onImmunityLap(state, event) {
-  switch (event.type) {
-    case 'hint':
-      if (state.stageId === null) return unhandled(state);
-      return finish(
-        state,
-        { screen: 'paused', resumeTo: 'immunityLap' },
-        {
-          stage: [{ type: 'showHint', stageId: state.stageId }],
-          announce: 'paused',
-        },
-      );
-    case 'pause':
-      return finish(state, { screen: 'paused', resumeTo: 'immunityLap' }, { announce: 'paused' });
-    case 'tick': {
-      const elapsed = state.elapsed + tickSeconds(event.seconds);
-      if (elapsed >= FLOW.immunityLapSeconds) return finish(state, { screen: 'credits' });
-      return elapsed === state.elapsed ? unhandled(state) : finish(state, { elapsed });
-    }
-    case 'stageCompleted':
-      if (event.stageId !== state.stageId) return unhandled(state);
-      return finish(state, { screen: 'credits' });
-    case 'stageFailed':
-      if (event.stageId !== state.stageId) return unhandled(state);
-      return finish(state, { screen: 'fatal', fatalReason: 'stageLoad' });
-    default:
-      return unhandled(state);
-  }
-}
-
-/** @type {ScreenHandler} */
 function onCredits(state, event) {
   if (event.type !== 'confirm' && event.type !== 'back') return unhandled(state);
   return finish(state, { screen: 'title' });
@@ -721,6 +660,5 @@ const HANDLERS = {
   transition: onTransition,
   reunion: onReunion,
   summitDeparture: onSummitDeparture,
-  immunityLap: onImmunityLap,
   credits: onCredits,
 };

@@ -46,7 +46,7 @@ export function buildLevelView(
     portals = createShadowPortals(stage.world, { reducedMotion });
     puzzle.add(portals.root);
     if (stage.world.ending) {
-      ending = createEndingView(stage.world.ending, { camera, reducedMotion });
+      ending = createEndingView({ camera, reducedMotion });
       root.add(ending.root);
     }
     lampLight = createLampLightView(stage.world.lamps ?? []);

@@ -6,7 +6,7 @@ const stop = { type: 'stopLoop', cue: 'sizzle' };
 const view = (screen, returnTo = null) => ({
   screen,
   returnTo,
-  running: screen === 'playing' || screen === 'immunityLap',
+  running: screen === 'playing',
 });
 
 describe('session audio commands', () => {
@@ -106,7 +106,7 @@ describe('audio suspension and flow cleanup', () => {
       'reunion',
       'credits',
       'playing',
-      'immunityLap',
+      'summitDeparture',
     ])
       expect(audioMode(view(screen), false)).toBe('running');
   });

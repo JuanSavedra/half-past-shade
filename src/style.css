@@ -265,9 +265,6 @@ h1 {
 .heading.has-number.is-settled .heading-pennant {
   height: calc(100% + 14px);
 }
-.hud[data-ending-mode='lap'] .heading.has-number.is-settled .heading-pennant {
-  height: 58px;
-}
 .heading .chapter {
   margin: 0 0 2px;
   color: #8a5a45;
@@ -285,7 +282,7 @@ h1 {
   hyphens: auto;
   overflow-wrap: break-word;
 }
-/* The area note folds into the plaque on the first move or time change; the lap keeps it open for the lap goal. */
+/* The area note folds into the plaque on the first move or time change. */
 .heading-note {
   display: grid;
   grid-template-rows: 1fr;
@@ -305,10 +302,6 @@ h1 {
   grid-template-rows: 0fr;
   opacity: 0;
 }
-.hud[data-ending-mode='lap'] .heading.is-settled .heading-note {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
 .heading-note-body {
   min-height: 0;
   overflow: hidden;
@@ -323,12 +316,6 @@ h1 {
   text-wrap: pretty;
   hyphens: auto;
   overflow-wrap: break-word;
-}
-.heading .description.ending-goal {
-  margin-top: 3px;
-  padding-top: 0;
-  border-top: 0;
-  color: #783747;
 }
 @media (prefers-reduced-motion: reduce) {
   .heading-note,

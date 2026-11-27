@@ -1,7 +1,6 @@
 import { COPY } from './copy.js';
 import { createClockDisplay } from './clock.js';
 import { HUD_WIDGETS } from './hud-widgets.js';
-import { h } from './screens/dom.js';
 import { formatBinding } from '../input/binding-labels.js';
 import { resolveStageCopy } from './stage-copy.js';
 import { levelRegistry } from '../level/registry.js';
@@ -11,7 +10,7 @@ export function createHud(canvas) {
   hud.className = 'hud';
   // A compact parchment plaque cut from the clock dial's material: the campaign number on a hanging wine pennant,
   // the chapter, and the stage name. The area note folds into the plaque on the player's first move or time change
-  // (never on a timer) and stays open during the immunity lap, where it carries the lap goal.
+  // (never on a timer).
   hud.innerHTML = `
     <header class="heading">
       <span class="heading-pennant" aria-hidden="true" data-stage-number></span>
@@ -26,9 +25,6 @@ export function createHud(canvas) {
   const subtitle = field('stage-subtitle');
   const area = field('stage-area');
   const chapter = field('stage-chapter');
-  const endingGoal = h('p', { class: 'description ending-goal', hidden: true }, COPY.ending.lapGoal);
-  hud.querySelector('.heading-note-body').append(endingGoal);
-  let endingMode = null;
   /** Start position of the loaded stage; the note settles once the creature leaves it or time moves. */
   let origin = null;
   function setSettled(settled) {
@@ -51,21 +47,14 @@ export function createHud(canvas) {
 
   return {
     refreshCopy() {
-      endingGoal.textContent = COPY.ending.lapGoal;
       if (!activeContext) return;
       activeStage = resolveStageCopy(activeContext.levelId);
       subtitle.textContent = activeStage.name;
       chapter.textContent = activeStage.chapter;
-      this.setEndingMode(endingMode);
+      area.textContent = activeStage.area;
       if (activeBindings) this.setBindings(activeBindings);
       clockDisplay.refreshCopy(activeContext.dial.time);
       for (const widget of widgets) widget.refreshCopy?.();
-    },
-    setEndingMode(mode) {
-      endingMode = mode;
-      hud.dataset.endingMode = mode ?? '';
-      endingGoal.hidden = mode !== 'lap';
-      area.textContent = mode === 'lap' ? COPY.ending.lapStatus : (activeStage?.area ?? '');
     },
     setBindings(bindings) {
       activeBindings = bindings;
@@ -101,7 +90,6 @@ export function createHud(canvas) {
       area.textContent = stageCopy.area;
       chapter.textContent = stageCopy.chapter;
       activeStage = stageCopy;
-      this.setEndingMode(endingMode);
       if (activeBindings) this.setBindings(activeBindings);
       for (const widget of HUD_WIDGETS) {
         const instance = widget.mount(hud, ctx);

@@ -36,7 +36,7 @@ export function createScreenHost({
   return {
     render(state) {
       const module = registry.get(state.screen);
-      // Viewless screens (playing, the immunity lap) change state every frame through timers: nothing to render.
+      // A viewless gameplay screen has no menu to render again.
       if (!mounted && !module && lastScreen === state.screen) return;
       const props = {
         state,

@@ -36,7 +36,7 @@ export function createCurtain(parent = document.body) {
   return {
     /**
      * @param {{ instant?: boolean, card?: boolean }} [options] Covers the screen and shows the card large in the
-     *   center; `card: false` covers a handoff without a stage (story pages, the immunity lap) with the card hidden.
+     *   center; `card: false` covers cinematic handoffs with the card hidden.
      */
     close({ instant = false, card: withCard = true } = {}) {
       setInstant(instant);

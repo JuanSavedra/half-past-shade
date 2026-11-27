@@ -42,7 +42,7 @@ const mechanismSystem = (world) => world.mechanisms ?? NO_MECHANISMS;
 const solidColliders = (world, frame) => (world.mechanisms ? frame.solidColliders : world.colliders);
 
 /**
- * Fresh session at the window start. Runtime rule overrides (for example the post-reunion immunity) only change
+ * Fresh session at the window start. Runtime rule overrides (for example development light immunity) only change
  * session.rules; they never change the start, clock, lights, lamps, or mechanisms. `startHour` (a resumed ending only)
  * places the clock at the nearest step of that hour inside the window; the state there is the same deterministic
  * function of the step that advancing would reach, with an empty lamp log. Resets always return to the window start.

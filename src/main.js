@@ -146,7 +146,7 @@ function mountGame() {
       (['options', 'levelSelect'].includes(state.screen) && state.returnTo === 'title');
     background?.setVisible(backgroundVisible);
     app.setSceneHidden(Boolean(background) && backgroundVisible);
-    // Timer-only changes (reunion, the immunity lap) arrive every frame and leave the audio view as is.
+    // Timer-only cinematic changes arrive every frame and leave the audio view as is.
     if (
       audioView?.screen !== state.screen ||
       audioView.returnTo !== state.returnTo ||

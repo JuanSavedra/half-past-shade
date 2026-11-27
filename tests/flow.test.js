@@ -73,10 +73,6 @@ const toVictory = (stageId = 'first', ctx = makeCtx()) =>
 const toFinalVictory = (ctx = makeCtx()) =>
   step(toPlaying('summit'), { type: 'stageCompleted', stageId: 'summit' }, ctx).state;
 const toReunion = (ctx = makeCtx()) => run(toFinalVictory(ctx), [{ type: 'confirm' }, ...COVERED], ctx).state;
-const toEndingPages = (ctx = makeCtx()) =>
-  run(toReunion(ctx), [{ type: 'tick', seconds: FLOW.reunionSeconds }, ...COVERED], ctx).state;
-// Legacy lap behavior stays isolated here while its implementation awaits the next cleanup item.
-const toLap = (ctx = makeCtx()) => ({ ...toEndingPages(ctx), screen: 'immunityLap', storySet: null });
 
 describe('shadow portal departure', () => {
   it('saves immediately, freezes simulation, rejects early input, then waits indefinitely at victory', () => {
@@ -312,18 +308,16 @@ describe('app flow: castle map, play, and pause', () => {
     expect(step(map(), { type: 'back' }).state.screen).toBe('title');
   });
 
-  it('ignores castle map requests while paused during play or the immunity lap', () => {
-    for (const state of [paused(), step(toLap(), { type: 'pause' }).state]) {
+  it('ignores castle map requests while paused', () => {
+    for (const state of [paused()]) {
       expect(step(state, { type: 'levels' })).toEqual({ state, effects: [] });
       expect(step(state, { type: 'levels' }).state).toBe(state);
     }
   });
 
-  it('pauses only from playing and the immunity lap', () => {
+  it('pauses only from playing', () => {
     const fromPlaying = step(toPlaying(), { type: 'pause' });
     expect(fromPlaying.state).toMatchObject({ screen: 'paused', resumeTo: 'playing' });
-    const fromLap = step(toLap(), { type: 'pause' });
-    expect(fromLap.state).toMatchObject({ screen: 'paused', resumeTo: 'immunityLap' });
     for (const state of [toTitle(), map(), step(toTitle(), { type: 'credits' }).state]) {
       expect(step(state, { type: 'pause' }).state).toBe(state);
     }
@@ -352,9 +346,6 @@ describe('app flow: castle map, play, and pause', () => {
     const { state, effects } = step(paused(), { type: 'restart' });
     expect(state).toMatchObject({ screen: 'playing', stageId: 'first' });
     expect(effects).toEqual([{ type: 'restartStage' }, ...SIM_EDGES]);
-    const lap = step(step(toLap(), { type: 'pause' }).state, { type: 'restart' });
-    expect(lap.state.screen).toBe('immunityLap');
-    expect(lap.effects).toEqual([{ type: 'restartStage' }, ...SIM_EDGES]);
   });
 
   it('opens options from pause and returns to pause', () => {
@@ -374,14 +365,6 @@ describe('app flow: castle map, play, and pause', () => {
       { type: 'announce', key: 'paused' },
     ]);
     expect(step(result.state, { type: 'hint' })).toEqual({ state: result.state, effects: [] });
-  });
-
-  it('keeps the immunity lap timer when opening hints and resuming', () => {
-    const lap = { ...toLap(), elapsed: 12 };
-    const opened = step(lap, { type: 'hint' });
-    expect(opened.state).toMatchObject({ screen: 'paused', resumeTo: 'immunityLap', elapsed: 12 });
-    expect(opened.effects[0]).toEqual({ type: 'showHint', stageId: 'summit' });
-    expect(step(opened.state, { type: 'resume' }).state).toMatchObject({ screen: 'immunityLap', elapsed: 12 });
   });
 
   it('quits from pause to the title and unloads the stage', () => {
@@ -513,15 +496,11 @@ describe('app flow: victory, transition, and progress', () => {
     }
   });
 
-  it('goes to fatal when the transition or immunity lap stage fails to load', () => {
+  it('goes to fatal when a transition stage fails to load', () => {
     const transition = step(toVictory(), { type: 'confirm' }).state;
     const failed = step(transition, { type: 'stageFailed', stageId: 'second' });
     expect(failed.state).toMatchObject({ screen: 'fatal', fatalReason: 'stageLoad' });
     expect(failed.effects).toEqual([]);
-    const lapFailed = step(toLap(), { type: 'stageFailed', stageId: 'summit' });
-    expect(lapFailed.state).toMatchObject({ screen: 'fatal', fatalReason: 'stageLoad' });
-    expect(lapFailed.effects).toEqual(SIM_EDGES);
-    expect(isSimulationRunning(lapFailed.state)).toBe(false);
   });
 });
 
@@ -555,13 +534,13 @@ describe('app flow: timed screens and ending', () => {
     // The lifecycle dispatches tick only where screenTicks is true, so every other screen must not depend on it.
     for (const screen of SCREENS.filter((candidate) => !screenTicks(candidate))) {
       for (const stageId of [null, 'first-shade']) {
-        const state = { ...createFlowState(), screen, stageId, resumeTo: screen === 'paused' ? 'immunityLap' : null };
+        const state = { ...createFlowState(), screen, stageId, resumeTo: screen === 'paused' ? 'playing' : null };
         const result = step(state, { type: 'tick', seconds: 100 });
         expect(result.state).toBe(state);
         expect(result.effects).toEqual([]);
       }
     }
-    for (const screen of ['transition', 'reunion', 'immunityLap']) expect(screenTicks(screen)).toBe(true);
+    for (const screen of ['transition', 'reunion', 'summitDeparture']) expect(screenTicks(screen)).toBe(true);
   });
 
   it('treats a negative or invalid tick as zero seconds', () => {
@@ -638,32 +617,8 @@ describe('app flow: timed screens and ending', () => {
     expect(skipped.effects).not.toContainEqual({ type: 'markReunionSeen' });
   });
 
-  it('keeps the immunity lap timer frozen while paused', () => {
-    const lap = step(toLap(), { type: 'tick', seconds: 30 }).state;
-    const paused = step(lap, { type: 'pause' }).state;
-    expect(paused.elapsed).toBe(30);
-    expect(step(paused, { type: 'tick', seconds: 100 }).state).toBe(paused);
-    const visited = run(paused, [{ type: 'options' }, { type: 'back' }]).state;
-    expect(visited).toMatchObject({ screen: 'paused', resumeTo: 'immunityLap', elapsed: 30 });
-    const resumed = step(visited, { type: 'resume' }).state;
-    expect(resumed).toMatchObject({ screen: 'immunityLap', elapsed: 30 });
-    const end = step(resumed, { type: 'tick', seconds: FLOW.immunityLapSeconds - 30 });
-    expect(end.state.screen).toBe('credits');
-  });
-
-  it('ends the immunity lap on completion or timeout and shows credits', () => {
-    const completed = step(toLap(), { type: 'stageCompleted', stageId: 'summit' });
-    expect(completed.state).toMatchObject({ screen: 'credits', stageId: 'summit', elapsed: 0 });
-    expect(completed.effects).toEqual(SIM_EDGES);
-    const timedOut = step(toLap(), { type: 'tick', seconds: FLOW.immunityLapSeconds });
-    expect(timedOut.state.screen).toBe('credits');
-    expect(timedOut.effects).toEqual(SIM_EDGES);
-    const other = toLap();
-    expect(step(other, { type: 'stageCompleted', stageId: 'first' }).state).toBe(other);
-  });
-
   it('returns from credits to the title and unloads the stage after the ending', () => {
-    const credits = step(toLap(), { type: 'stageCompleted', stageId: 'summit' }).state;
+    const credits = { ...createFlowState(), screen: 'credits', stageId: 'summit', stageReady: true };
     for (const type of ['confirm', 'back']) {
       const { state, effects } = step(credits, { type });
       expect(state).toMatchObject({ screen: 'title', stageId: null });
@@ -675,7 +630,7 @@ describe('app flow: timed screens and ending', () => {
 describe('app flow: general rules', () => {
   it('never mutates the input state', () => {
     // step() deep-freezes every input, so any mutation throws in strict mode; also compare snapshots.
-    const states = [createFlowState(), toTitle(), toPlaying(), toVictory(), toReunion(), toLap()];
+    const states = [createFlowState(), toTitle(), toPlaying(), toVictory(), toReunion()];
     const events = [
       { type: 'tick', seconds: 100 },
       { type: 'pause' },
@@ -692,7 +647,7 @@ describe('app flow: general rules', () => {
   });
 
   it('returns the same state and no effects for unknown events', () => {
-    for (const state of [createFlowState(), toTitle(), toPlaying(), toVictory(), toLap()]) {
+    for (const state of [createFlowState(), toTitle(), toPlaying(), toVictory()]) {
       for (const event of [{ type: 'unknown' }, { type: 'chooseStage' }, { type: 'selectProfile' }, null]) {
         const result = step(state, event);
         expect(result.state).toBe(state);
@@ -701,19 +656,17 @@ describe('app flow: general rules', () => {
     }
   });
 
-  it('simulation runs only while playing or in the immunity lap', () => {
-    expect(SCREENS).toHaveLength(17);
+  it('simulation runs only while playing', () => {
+    expect(SCREENS).toHaveLength(16);
     expect(TIMED_SCREENS).toEqual(['transition', 'reunion', 'departing', 'summitDeparture']);
     for (const screen of SCREENS) {
-      expect(isSimulationRunning({ ...createFlowState(), screen })).toBe(
-        screen === 'playing' || screen === 'immunityLap',
-      );
+      expect(isSimulationRunning({ ...createFlowState(), screen })).toBe(screen === 'playing');
     }
   });
 
   it('fatal event from any screen stops the flow', () => {
     const transition = step(toVictory(), { type: 'confirm' }).state;
-    for (const state of [createFlowState(), toTitle(), toPlaying(), toVictory(), transition, toReunion(), toLap()]) {
+    for (const state of [createFlowState(), toTitle(), toPlaying(), toVictory(), transition, toReunion()]) {
       const { state: fatal, effects } = step(state, { type: 'fatal', reason: 'contextLost' });
       expect(fatal).toMatchObject({ screen: 'fatal', fatalReason: 'contextLost', stageId: state.stageId });
       expect(effects).toEqual([]);

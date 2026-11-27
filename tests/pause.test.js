@@ -91,7 +91,7 @@ describe('pause and frame planning', () => {
   it('pauseRequestFor only requests a pause while the simulation is running', () => {
     for (const screen of SCREENS)
       expect(pauseRequestFor({ ...createFlowState(), screen })).toEqual(
-        ['playing', 'immunityLap'].includes(screen) ? { type: 'pause' } : null,
+        screen === 'playing' ? { type: 'pause' } : null,
       );
   });
 

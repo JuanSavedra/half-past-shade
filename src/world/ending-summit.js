@@ -73,9 +73,6 @@ export function createEndingSummit(camera) {
         focus: { x: player.x + framing.focus.x, y: framing.focus.y, z: player.y + framing.focus.z },
       });
     },
-    hide() {
-      root.visible = false;
-    },
     update(session, style) {
       if (!root.visible) return;
       // Only celestial lighting belongs to this separate set. Final-puzzle lamps stay in their own world.

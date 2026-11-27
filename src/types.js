@@ -199,8 +199,7 @@
  * @typedef {{ kind: 'flag', x: number, y: number, radius: number }} FlagExit
  * @typedef {Rect & { kind?: 'rect' }} RectExit
  * @typedef {FlagExit | RectExit} LevelExit
- * @typedef {Point3} CompanionDef
- * @typedef {{companion: CompanionDef, lapStart: Point2, lapExit: Rect}} EndingDef
+ * @typedef {{reunion: Point2}} EndingDef Frozen resume position for the dedicated cinematic set.
  */
 
 /**
@@ -237,7 +236,7 @@
  * @typedef {{ lethalLight?: boolean }} RuleOverrides
  * Stage load options; immune: true loads the stage with { lethalLight: false } as its runtime override.
  * @typedef {{ immune?: boolean, ending?: boolean }} StageLoadOptions ending: build the final stage's completed session at
- *   its reunion point (ending.lapStart) at the window start, for a resumed first ending.
+ *   its reunion point (ending.reunion) at the solution's last clock target, for a resumed first ending.
  * @typedef {{ id: string, x: number, y: number, h: number, radius: number, initiallyOn: boolean }} Lamp
  * @typedef {{ id: string, type: string, [key: string]: unknown }} MechanismData
  * @typedef {{ id: string, type: string, x: number, y: number, rotationDegrees?: number, collision?: 'none', appearance?: 'cave' | 'vault' | 'masonry' | 'trim', cutaway?: boolean, [key: string]: any }} Structure
@@ -461,7 +460,7 @@
 /**
  * App screen flow (src/app/flow.js). The reducer owns which screen is active; an impure controller runs its effects.
  * @typedef {'boot' | 'fatal' | 'title' | 'profiles' | 'profileCreate' | 'levelSelect' | 'playing' | 'paused'
- *   | 'options' | 'departing' | 'victory' | 'storyPages' | 'transition' | 'reunion' | 'summitDeparture' | 'immunityLap' | 'credits'} FlowScreen
+ *   | 'options' | 'departing' | 'victory' | 'storyPages' | 'transition' | 'reunion' | 'summitDeparture' | 'credits'} FlowScreen
  * @typedef {'webgl' | 'contextLost' | 'stageLoad'} FatalReason
  * @typedef {'paused' | 'stageCleared' | 'locked' | 'profilesFull' | 'invalidName'} AnnounceKey
  */
@@ -477,10 +476,10 @@
  * @typedef {object} FlowState
  * @property {FlowScreen} screen
  * @property {null | 'title' | 'paused'} returnTo Options back target; levelSelect always returns to title.
- * @property {null | 'playing' | 'immunityLap'} resumeTo Screen that paused resumes into.
+ * @property {null | 'playing'} resumeTo Screen that paused resumes into.
  * @property {string | null} stageId Stage loaded, loading, or just completed.
  * @property {boolean} stageReady True once the runtime confirmed stageId is built.
- * @property {number} elapsed Seconds in the current timed screen or immunity lap (kept through its pause menus).
+ * @property {number} elapsed Seconds in the current timed screen.
  * @property {null | { kind: 'deleteProfile', profileId: string }} confirm Pending confirmation dialog.
  * @property {SlotIndex | null} profileSlot Empty slot chosen for profile creation; null uses the first empty slot.
  * @property {FlowBoot} boot
@@ -492,9 +491,9 @@
  * @property {FlowCover | null} cover While set, the parchment curtain is closing over the current screen, which stays
  *   mounted and handles only `tick`; once the curtain covers the screen, the flow moves to the target.
  * @typedef {'opening' | 'chapterInterlude' | 'ending'} StorySet
- * @typedef {{ kind: 'pages', storySet: StorySet } | { kind: 'stage', stageId: string } | { kind: 'lap' } | { kind: 'reunion' }
+ * @typedef {{ kind: 'pages', storySet: StorySet } | { kind: 'stage', stageId: string } | { kind: 'reunion' }
  *   | { kind: 'summitDeparture' } | { kind: 'credits' } | { kind: 'title' }} CoverTarget Where a covered handoff goes: the first page of a set, a curtain-covered stage
- *   load, the dedicated reunion summit or shared jump, credits, the legacy immunity lap, or the title.
+ *   load, the dedicated reunion summit or shared jump, credits, or the title.
  * @typedef {{ elapsed: number, started: boolean, to: CoverTarget }} FlowCover `started` turns true on the first tick
  *   after the cover began; only later ticks add to `elapsed`.
  * @typedef {null | 'reunion' | 'pages'} EndingResume Where a pending first ending resumes; null when none is pending.
@@ -564,7 +563,6 @@
  * @typedef {{ type: 'persistSave' }} PersistSaveEffect
  * @typedef {{ type: 'showHint', stageId: string }} ShowHintEffect
  * @typedef {{ type: 'playReunion', stageId: string }} PlayReunionEffect
- * @typedef {{ type: 'beginImmunityLap', stageId: string }} BeginImmunityLapEffect
  * @typedef {{ type: 'clearInput' }} ClearInputEffect Held keys and the time latch.
  * @typedef {{ type: 'resetFrameTiming' }} ResetFrameTimingEffect Fixed-step accumulator and previous frame time.
  * @typedef {{ type: 'announce', key: AnnounceKey }} AnnounceEffect Screen-reader message; its text lives in ui/copy.
@@ -572,7 +570,7 @@
  *   | MarkCampaignCompleteEffect | MarkReunionSeenEffect | MarkChapterInterludeSeenEffect | MarkFinalPagesSeenEffect | MarkOpeningSeenEffect
  *   | CreateProfileEffect | SelectProfileEffect
  *   | DeleteProfileEffect | PersistSaveEffect | ShowHintEffect | PlayReunionEffect | ClearInputEffect
- *   | ResetFrameTimingEffect | AnnounceEffect | BeginImmunityLapEffect} FlowEffect
+ *   | ResetFrameTimingEffect | AnnounceEffect} FlowEffect
  * @typedef {{ state: FlowState, effects: FlowEffect[] }} FlowResult
  */
 

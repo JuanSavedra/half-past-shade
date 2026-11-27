@@ -67,11 +67,11 @@ describe('continuous background music lifecycle', () => {
       'paused',
       'victory',
       'reunion',
-      'immunityLap',
+      'summitDeparture',
       'credits',
       'title',
     ]) {
-      const next = { screen, returnTo: null, running: screen === 'playing' || screen === 'immunityLap' };
+      const next = { screen, returnTo: null, running: screen === 'playing' };
       engine.handle(mapFlowChange(previous, next));
       engine.setMode('running');
       previous = next;
