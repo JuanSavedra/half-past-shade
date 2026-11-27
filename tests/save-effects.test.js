@@ -39,7 +39,9 @@ describe('flow context from the save', () => {
   it('derives the active profile, counts, unlocks, and reunion skipping', () => {
     const empty = profileFlowContext(createDefaultSave(T0), ORDER);
     expect(empty).toMatchObject({ activeProfileId: null, profileCount: 0, maxProfiles: 3, canSkipReunion: false });
-    expect(empty.isUnlocked('first-shade')).toBe(true);
+    expect(empty.isUnlocked('first-shade')).toBe(false);
+    expect(empty.profileIds).toEqual([]);
+    expect(empty.isUnlockedFor('slot-0', 'first-shade')).toBe(false);
     expect(empty.isUnlocked('forest-entrance')).toBe(false);
     let save = createProfile(createDefaultSave(T0), 1, 'Ana', T0);
     save = recordStageComplete(save, 'first-shade', T0);

@@ -482,6 +482,7 @@
  * @property {number} elapsed Seconds in the current timed screen.
  * @property {null | { kind: 'deleteProfile', profileId: string }} confirm Pending confirmation dialog.
  * @property {SlotIndex | null} profileSlot Empty slot chosen for profile creation; null uses the first empty slot.
+ * @property {string | null} mapProfileId Profile previewed in the castle map; browsing never activates a save.
  * @property {FlowBoot} boot
  * @property {FatalReason | null} fatalReason
  * @property {number} storyPage Current page while on storyPages.
@@ -508,6 +509,8 @@
  * @property {string | null} activeProfileId
  * @property {number} profileCount
  * @property {number} maxProfiles
+ * @property {readonly string[]} [profileIds] Occupied save slots in slot order.
+ * @property {(profileId: string, stageId: string) => boolean} [isUnlockedFor] Unlocks belonging to one saved profile.
  * @property {number} [portalExitSeconds] Frozen departure before victory; zero for hosts without portal animation.
  * @property {(name: string) => boolean} isValidName True for the empty name (a default name is applied later).
  * @property {number} [coverSeconds] Curtain closing time before a covered handoff completes (default
@@ -532,6 +535,7 @@
  * @typedef {{ type: 'back' | 'confirm' | 'previousPage' | 'resume' | 'restart' | 'quit' | 'hint' | 'pause' | 'skip' }} CommandEvent
  * @typedef {{ type: 'newProfile', slotIndex?: SlotIndex }} NewProfileEvent
  * @typedef {{ type: 'selectProfile', profileId: string }} SelectProfileEvent
+ * @typedef {{ type: 'viewMapProfile', profileId: string }} ViewMapProfileEvent
  * @typedef {{ type: 'deleteProfile', profileId: string }} DeleteProfileEvent
  * @typedef {{ type: 'confirmYes' | 'confirmNo' }} ConfirmAnswerEvent
  * @typedef {{ type: 'submitName', name: string }} SubmitNameEvent
@@ -541,7 +545,7 @@
  * @typedef {{ type: 'stageCompleted', stageId: string }} StageCompletedEvent From the session's completed event.
  * @typedef {{ type: 'fatal', reason: FatalReason }} FatalEvent
  * @typedef {BootedEvent | ActivateEvent | TickEvent | MenuEvent | CommandEvent | NewProfileEvent
- *   | SelectProfileEvent | DeleteProfileEvent | ConfirmAnswerEvent | SubmitNameEvent | ChooseStageEvent
+ *   | SelectProfileEvent | ViewMapProfileEvent | DeleteProfileEvent | ConfirmAnswerEvent | SubmitNameEvent | ChooseStageEvent
  *   | StageReadyEvent | StageFailedEvent | StageCompletedEvent | FatalEvent} FlowEvent
  */
 

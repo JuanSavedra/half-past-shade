@@ -93,12 +93,20 @@ export function profileFlowContext(save, order) {
       return slot === null ? null : endingResumeOf(save.slots[slot]);
     },
     activeProfileId: save.activeSlot === null ? null : profileIdOf(save.activeSlot),
+    profileIds: save.slots.flatMap((candidate, slot) =>
+      candidate === null ? [] : [profileIdOf(/** @type {SlotIndex} */ (slot))],
+    ),
     profileCount: countProfiles(save),
     maxProfiles: SLOT_COUNT,
     isValidName: isValidProfileName,
     isProfileSlotEmpty: (slot) => isSlotIndex(slot) && save.slots[slot] === null,
     canSkipReunion: getFlag(profile, PROFILE_FLAGS.reunionSeen),
-    isUnlocked: (stageId) => isStageUnlocked(profile, order, stageId),
+    isUnlocked: (stageId) => profile !== null && isStageUnlocked(profile, order, stageId),
+    isUnlockedFor(profileId, stageId) {
+      const slot = slotOfProfileId(profileId);
+      const candidate = slot === null ? null : save.slots[slot];
+      return candidate !== null && isStageUnlocked(candidate, order, stageId);
+    },
   };
 }
 

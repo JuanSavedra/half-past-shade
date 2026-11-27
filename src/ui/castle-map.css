@@ -23,6 +23,9 @@
 .castle-map-heading .profile-heading {
   margin: -55px 0 12px;
 }
+.castle-map-heading {
+  min-width: 0;
+}
 .castle-map-heading .profile-heading > .screen-ornament:first-child {
   max-width: none;
   width: 52px;
@@ -41,6 +44,67 @@
   font-size: 18px;
   color: #845b46;
 }
+.castle-map-profile-strip {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 68px;
+  margin-top: 12px;
+}
+.castle-map-profile-tabs {
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  gap: 10px;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.castle-map-profile-tabs[hidden],
+.castle-map-empty[hidden] {
+  display: none;
+}
+.castle-map .castle-map-profile-tab {
+  display: grid;
+  flex: 1 0 140px;
+  min-width: 0;
+  max-width: 320px;
+  gap: 2px;
+  padding: 8px 18px;
+  border: 2px solid #c19870;
+  border-radius: 15px;
+  background: #fff0d2;
+  color: #744d39;
+  text-align: left;
+}
+.castle-map-profile-slot {
+  font-size: 12px;
+  line-height: 1.2;
+}
+.castle-map-profile-name {
+  overflow: hidden;
+  font-size: 20px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.castle-map .castle-map-profile-tab[aria-selected='true'] {
+  border-color: #793e50;
+  background: #f2d5b0;
+  color: #632e40;
+}
+.castle-map .castle-map-profile-tab:is(:hover:where(html[data-ui-pointer='mouse'] *), [data-ui-focus]) {
+  outline: none;
+  box-shadow: inset 0 0 0 2px #b8824c;
+}
+.castle-map-empty {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px dashed #bf936b;
+  border-radius: 14px;
+  color: #79533e;
+  font-size: 16px;
+  line-height: 1.4;
+}
 .castle-map .castle-map-body {
   min-height: 0;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
@@ -52,7 +116,7 @@
   margin: 16px 0 0;
 }
 .castle-map .castle-map-chart {
-  width: min(100%, clamp(280px, calc((100dvh - 330px) * 2 / 3), 440px));
+  width: min(100%, clamp(280px, calc((100dvh - 395px) * 2 / 3), 440px));
   aspect-ratio: 2 / 3;
   container-type: inline-size;
 }
@@ -269,5 +333,55 @@
   }
   .castle-map-description {
     font-size: 18px;
+  }
+}
+@media (max-height: 600px) {
+  #ui-root .screen[data-screen='levelSelect'] {
+    padding: 60px 14px 16px;
+  }
+  .panel.castle-map {
+    height: max(260px, calc(100dvh - 76px));
+    padding: 16px clamp(16px, 3vw, 30px);
+  }
+  .castle-map-heading .profile-heading {
+    margin: -38px 0 3px;
+  }
+  .castle-map-heading .profile-heading > .screen-ornament:first-child,
+  .castle-map-heading .profile-heading > .screen-ornament:first-child svg {
+    width: 32px;
+    height: 32px;
+  }
+  .castle-map-heading .profile-heading h2 {
+    margin: 0;
+    font-size: 30px;
+    line-height: 1.1;
+  }
+  .castle-map-heading > p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  .castle-map-profile-strip {
+    min-height: 48px;
+    margin-top: 6px;
+  }
+  .castle-map-profile-tabs {
+    padding: 2px;
+  }
+  .castle-map .castle-map-profile-tab {
+    padding: 6px 12px;
+  }
+  .castle-map-profile-slot {
+    font-size: 10px;
+  }
+  .castle-map-profile-name {
+    font-size: 16px;
+  }
+  .castle-map-empty {
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+  .castle-map .castle-map-body {
+    margin-top: 6px;
   }
 }

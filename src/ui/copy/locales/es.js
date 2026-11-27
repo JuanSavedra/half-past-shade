@@ -121,6 +121,8 @@ export default {
     percent: '{value}%',
   },
   levelSelect: {
+    profilesLabel: 'Partidas guardadas',
+    emptyState: 'No hay partidas guardadas. Elige Jugar en la pantalla de título para empezar tu ascenso.',
     play: 'Jugar',
     playAria: 'Jugar {name}',
     progress: 'Niveles completados',

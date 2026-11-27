@@ -159,7 +159,10 @@ describe('opening story: interrupted first viewing', () => {
     expect(title.state.screen).toBe('title');
     expect(types([...left.effects, ...title.effects])).not.toContain('markOpeningSeen');
     expect(isOpeningPending(getActiveProfile(title.save))).toBe(true);
-    const fromMap = play(title.state, title.save, [{ type: 'levels' }, ...COVERED]);
+    const browsing = play(title.state, title.save, [{ type: 'levels' }]);
+    expect(browsing.state.screen).toBe('levelSelect');
+    expect(browsing.effects).toEqual([]);
+    const fromMap = play(browsing.state, browsing.save, [{ type: 'chooseStage', stageId: 'cave' }, ...COVERED]);
     expect(fromMap.state).toMatchObject({ screen: 'storyPages', storySet: 'opening', storyPage: 0 });
     expect(types(fromMap.effects)).toEqual([]);
     const selected = play(screen('profiles'), title.save, [
@@ -198,8 +201,8 @@ describe('opening story: when it never appears', () => {
   });
 
   it('never opens for replays of the first stage, R, death, development previews, or a profile-less game', () => {
-    const save = createProfile(createDefaultSave(NOW), 0, 'Ana', NOW);
-    // Replaying the first stage from the castle map loads it directly, even with the opening still pending.
+    const save = setLastStage(createProfile(createDefaultSave(NOW), 0, 'Ana', NOW), 'cave', NOW);
+    // A profile that already entered gameplay replays the first stage directly from the map.
     const replay = play(screen('levelSelect'), save, [{ type: 'chooseStage', stageId: 'cave' }], {
       isUnlocked: () => true,
     });

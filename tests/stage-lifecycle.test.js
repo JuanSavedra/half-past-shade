@@ -421,6 +421,8 @@ describe('stage lifecycle: the final stage and the ending', () => {
     expect(lifecycle.state.screen).toBe('title');
     log.length = 0;
     lifecycle.dispatch({ type: 'levels' });
+    expect(lifecycle.state.screen).toBe('levelSelect');
+    lifecycle.dispatch({ type: 'chooseStage', stageId: FINAL });
     expect(lifecycle.state).toMatchObject({ screen: 'transition', stageId: FINAL, afterLoad: 'reunion' });
     until('reunion');
     expect(kinds('load')).toEqual([['load', FINAL, { immune: false, ending: true }]]);
@@ -435,6 +437,8 @@ describe('stage lifecycle: the final stage and the ending', () => {
     expect(savedProfile().flags.finalPagesSeen).toBeUndefined();
     log.length = 0;
     lifecycle.dispatch({ type: 'levels' });
+    expect(lifecycle.state.screen).toBe('levelSelect');
+    lifecycle.dispatch({ type: 'chooseStage', stageId: FINAL });
     until('storyPages');
     expect(kinds('load')).toEqual([['load', FINAL, { immune: false, ending: true }]]);
     expect(reunions).toHaveLength(2);

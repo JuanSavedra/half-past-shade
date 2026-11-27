@@ -117,7 +117,9 @@ describe('Chapter 1 interlude', () => {
     const left = covered(onScreen('storyPages', { storyPage: 3 }), { type: 'back' }, ctx);
     expect(left.state.screen).toBe('title');
     expect(types(left)).not.toContain('markChapterInterludeSeen');
-    const fromMap = covered(left.state, { type: 'levels' }, ctx);
+    const browsing = reduce(left.state, { type: 'levels' }, ctx);
+    expect(browsing.state.screen).toBe('levelSelect');
+    const fromMap = covered(browsing.state, { type: 'chooseStage', stageId: FLOW.chapterInterlude.stageId }, ctx);
     expect(fromMap.state).toMatchObject({ screen: 'storyPages', storyPage: 0 });
     const profiles = { ...left.state, screen: 'profiles' };
     const selected = covered(profiles, { type: 'selectProfile', profileId: profileIdOf(0) }, ctx);

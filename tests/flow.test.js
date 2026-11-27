@@ -189,14 +189,19 @@ describe('app flow: boot and title', () => {
     expect(step(toTitle(empty), { type: 'play' }, empty).state.screen).toBe('profileCreate');
   });
 
-  it('opens the castle map from the title only with an active profile', () => {
+  it('always opens the castle map from the title, including without saves or an active profile', () => {
     const opened = step(toTitle(), { type: 'levels' });
     expect(opened.state.screen).toBe('levelSelect');
     expect(opened.state.returnTo).toBe('title');
     const noActive = makeCtx({ activeProfileId: null, profileCount: 2 });
-    expect(step(toTitle(noActive), { type: 'levels' }, noActive).state.screen).toBe('profiles');
+    expect(step(toTitle(noActive), { type: 'levels' }, noActive).state.screen).toBe('levelSelect');
     const none = makeCtx({ activeProfileId: null, profileCount: 0 });
-    expect(step(toTitle(none), { type: 'levels' }, none).state.screen).toBe('profileCreate');
+    const empty = step(toTitle(none), { type: 'levels' }, none);
+    expect(empty.state).toMatchObject({ screen: 'levelSelect', mapProfileId: null });
+    expect(empty.effects).toEqual([]);
+    expect(step(empty.state, { type: 'chooseStage', stageId: 'first' }, none).effects).toEqual([
+      { type: 'announce', key: 'locked' },
+    ]);
   });
 
   it('opens options and credits from the title with the title as return target', () => {

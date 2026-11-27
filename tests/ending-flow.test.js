@@ -243,7 +243,10 @@ describe('official ending: interrupted first viewing', () => {
   const title = { ...createFlowState(), screen: 'title' };
 
   it('resumes the reunion from the castle map when it was never fully watched, without replaying the stage', () => {
-    const run = play(title, cleared(), [{ type: 'levels' }]);
+    const browsing = play(title, cleared(), [{ type: 'levels' }]);
+    expect(browsing.state.screen).toBe('levelSelect');
+    expect(browsing.effects).toEqual([]);
+    const run = play(browsing.state, browsing.save, [{ type: 'chooseStage', stageId: FINAL }]);
     expect(run.state).toMatchObject({ screen: 'transition', stageId: FINAL, afterLoad: 'reunion' });
     expect(run.effects).toEqual([{ type: 'startStage', stageId: FINAL, immune: false, ending: true }]);
     const reunion = play(run.state, run.save, loaded(FINAL));
@@ -255,7 +258,7 @@ describe('official ending: interrupted first viewing', () => {
 
   it('resumes the pages from page one after a watched reunion, through profile selection too', () => {
     const save = apply(cleared(), 'markReunionSeen');
-    const fromMap = play(title, save, [{ type: 'levels' }, ...loaded(FINAL)]);
+    const fromMap = play(title, save, [{ type: 'levels' }, { type: 'chooseStage', stageId: FINAL }, ...loaded(FINAL)]);
     expect(fromMap.state).toMatchObject({ screen: 'storyPages', storySet: 'ending', storyPage: 0, stageId: FINAL });
     expect(types(fromMap.effects)).toEqual(['startStage']);
     const left = play(fromMap.state, fromMap.save, [...confirms(3), { type: 'back' }, ...COVERED]);

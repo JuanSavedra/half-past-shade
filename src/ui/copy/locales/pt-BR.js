@@ -121,6 +121,8 @@ export default {
     percent: '{value}%',
   },
   levelSelect: {
+    profilesLabel: 'Jornadas salvas',
+    emptyState: 'Nenhuma jornada salva. Escolha Jogar na tela inicial para começar sua subida.',
     play: 'Jogar',
     playAria: 'Jogar {name}',
     progress: 'Fases concluídas',

@@ -56,6 +56,7 @@ export function createFlowState() {
     cover: null,
     confirm: null,
     profileSlot: null,
+    mapProfileId: null,
     boot: { ready: false, activated: false, directStageId: null },
     fatalReason: null,
   };
@@ -132,6 +133,7 @@ function finish(prev, patch, plan = {}) {
   /** @type {FlowState} */
   const next = { ...prev, boot: { ...prev.boot }, ...patch };
   if (next.screen !== 'profileCreate') next.profileSlot = null;
+  if (next.screen !== 'levelSelect') next.mapProfileId = null;
   if (next.screen !== 'storyPages') next.storySet = null;
   if (next.screen !== 'transition') next.afterLoad = null;
   if (next.screen !== prev.screen && !('cover' in patch)) next.cover = null;
@@ -347,6 +349,16 @@ function profileEntry(ctx) {
   return ctx.profileCount > 0 ? 'profiles' : 'profileCreate';
 }
 
+/** @param {FlowContext} ctx @returns {readonly string[]} */
+function mapProfiles(ctx) {
+  return ctx.profileIds ?? (ctx.activeProfileId === null ? [] : [ctx.activeProfileId]);
+}
+
+/** @param {FlowState} state @param {FlowContext} ctx @param {EffectPlan} [plan] @param {string | null} [profileId] */
+function openCastleMap(state, ctx, plan = {}, profileId = ctx.activeProfileId ?? mapProfiles(ctx)[0] ?? null) {
+  return finish(state, { screen: 'levelSelect', returnTo: 'title', mapProfileId: profileId }, plan);
+}
+
 /** @type {ScreenHandler} */
 function onTitle(state, event, ctx) {
   switch (event.type) {
@@ -355,11 +367,7 @@ function onTitle(state, event, ctx) {
     case 'profiles':
       return finish(state, { screen: 'profiles' });
     case 'levels':
-      if (ctx.activeProfileId === null) return finish(state, { screen: profileEntry(ctx) });
-      if (ctx.endingResume && canResumeEnding(ctx)) return resumeEnding(state, ctx, ctx.endingResume);
-      if (ctx.interludePending === true) return coverToPages(state, 'chapterInterlude');
-      if (ctx.openingPending === true) return coverToPages(state, 'opening');
-      return finish(state, { screen: 'levelSelect', returnTo: 'title' });
+      return openCastleMap(state, ctx);
     case 'options':
       return finish(state, { screen: 'options', returnTo: 'title' });
     case 'credits':
@@ -388,6 +396,7 @@ function onProfiles(state, event, ctx) {
   switch (event.type) {
     case 'selectProfile': {
       if (!isId(event.profileId)) return unhandled(state);
+      if (ctx.profileIds && !ctx.profileIds.includes(event.profileId)) return unhandled(state);
       /** @type {EffectPlan} */
       const plan = { profile: [{ type: 'selectProfile', profileId: event.profileId }], persist: true };
       // An interrupted first ending resumes before the map, without replaying the final stage.
@@ -397,7 +406,7 @@ function onProfiles(state, event, ctx) {
       // page one.
       if (ctx.isInterludePendingFor?.(event.profileId) === true) return coverToPages(state, 'chapterInterlude', plan);
       if (ctx.isOpeningPendingFor?.(event.profileId) === true) return coverToPages(state, 'opening', plan);
-      return finish(state, { screen: 'levelSelect', returnTo: 'title' }, plan);
+      return openCastleMap(state, ctx, plan, event.profileId);
     }
     case 'newProfile':
       if (ctx.profileCount >= ctx.maxProfiles) return announceOnly(state, 'profilesFull');
@@ -438,9 +447,28 @@ function onProfileCreate(state, event, ctx) {
 /** @type {ScreenHandler} */
 function onLevelSelect(state, event, ctx) {
   if (event.type === 'back') return finish(state, { screen: 'title' });
+  if (event.type === 'viewMapProfile') {
+    if (!mapProfiles(ctx).includes(event.profileId) || state.mapProfileId === event.profileId) return unhandled(state);
+    return finish(state, { mapProfileId: event.profileId });
+  }
   if (event.type !== 'chooseStage' || !isId(event.stageId)) return unhandled(state);
-  if (!ctx.isUnlocked(event.stageId)) return announceOnly(state, 'locked');
-  return startTransition(state, event.stageId);
+  const profileId = state.mapProfileId ?? ctx.activeProfileId ?? mapProfiles(ctx)[0] ?? null;
+  if (profileId === null || !mapProfiles(ctx).includes(profileId)) return announceOnly(state, 'locked');
+  const unlocked =
+    ctx.isUnlockedFor?.(profileId, event.stageId) ??
+    (profileId === ctx.activeProfileId && ctx.isUnlocked(event.stageId));
+  if (!ctx.order.includes(event.stageId) || !unlocked) return announceOnly(state, 'locked');
+  /** @type {EffectPlan} */
+  const plan =
+    profileId === ctx.activeProfileId ? {} : { profile: [{ type: 'selectProfile', profileId }], persist: true };
+  const active = profileId === ctx.activeProfileId;
+  const ending = ctx.endingResumeFor?.(profileId) ?? (active ? ctx.endingResume : null);
+  if (ending && canResumeEnding(ctx)) return resumeEnding(state, ctx, ending, plan);
+  if ((ctx.isInterludePendingFor?.(profileId) ?? (active && ctx.interludePending)) === true)
+    return coverToPages(state, 'chapterInterlude', plan);
+  if ((ctx.isOpeningPendingFor?.(profileId) ?? (active && ctx.openingPending)) === true)
+    return coverToPages(state, 'opening', plan);
+  return startTransition(state, event.stageId, plan);
 }
 
 /** @type {ScreenHandler} */
@@ -518,7 +546,7 @@ function advanceFromVictory(state, ctx, patch = {}) {
   const from = { ...state, ...patch };
   const next = from.stageId === null ? null : nextStageId(ctx.order, from.stageId);
   if (next !== null) return startTransition(from, next);
-  if (ctx.activeProfileId !== null) return finish(from, { screen: 'levelSelect', returnTo: 'title' });
+  if (ctx.activeProfileId !== null) return openCastleMap(from, ctx);
   return finish(from, { screen: 'title' });
 }
 

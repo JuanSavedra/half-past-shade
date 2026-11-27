@@ -125,6 +125,8 @@ export const SCREENS_COPY = {
     percent: '{value}%',
   },
   levelSelect: {
+    profilesLabel: 'Saved journeys',
+    emptyState: 'No saved journeys yet. Choose Play on the title screen to start your climb.',
     play: 'Play',
     playAria: 'Play {name}',
     progress: 'Stages cleared',
