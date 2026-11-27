@@ -7,6 +7,9 @@ export default {
     names: ['Juan Savedra', 'Vitor Savedra'],
     jam: 'Um jogo para: Game Off 2026',
     audioHeading: 'Música y sonidos',
+    musicHeading: 'Música',
+    effectsHeading: 'Efectos de sonido',
+    ambienceHeading: 'Ambientes',
     back: 'Volver al título',
   },
   gate: {

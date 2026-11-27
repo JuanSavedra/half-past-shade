@@ -5,6 +5,9 @@ export const SCREENS_COPY = {
     names: ['Juan Savedra', 'Vitor Savedra'],
     jam: 'Um jogo para: Game Off 2026',
     audioHeading: 'Music and sound',
+    musicHeading: 'Music',
+    effectsHeading: 'Sound effects',
+    ambienceHeading: 'Ambience',
     back: 'Back to title',
   },
   gate: {

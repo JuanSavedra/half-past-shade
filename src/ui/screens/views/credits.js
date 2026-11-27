@@ -12,45 +12,15 @@ export function mount(root, props, api) {
     ornament('profileBack'),
     h('span', {}, copy.back),
   );
-  const panel = h(
-    'div',
-    {
-      class: 'panel credits-panel',
-      role: 'dialog',
-      'aria-modal': 'true',
-      'aria-labelledby': 'credits-heading',
-    },
-    h(
-      'div',
-      { class: 'credits-content', lang: 'pt-BR' },
-      h(
-        'header',
-        { class: 'credits-heading' },
-        ornament('creditsSun'),
-        h(
-          'div',
-          { class: 'credits-heading-title' },
-          ornament('creditsLaurel'),
-          h('h1', { id: 'credits-heading' }, copy.heading),
-          ornament('creditsLaurel'),
-        ),
-      ),
-      h(
-        'div',
-        { class: 'credits-names' },
-        copy.names.map((name) => h('p', {}, name)),
-      ),
-      ornament('flourish'),
-      h('p', { class: 'credits-jam' }, copy.jam),
-    ),
+  const audioGroup = (category, heading) =>
     h(
       'section',
-      { class: 'credits-audio', 'aria-labelledby': 'credits-audio-heading' },
-      h('h2', { id: 'credits-audio-heading' }, copy.audioHeading),
+      { class: 'credits-audio-group', 'aria-labelledby': `credits-${category}-heading` },
+      h('h3', { id: `credits-${category}-heading` }, heading),
       h(
         'ul',
         {},
-        AUDIO_CREDITS.map((sound) =>
+        AUDIO_CREDITS.filter((sound) => sound.category === category).map((sound) =>
           h(
             'li',
             {},
@@ -64,13 +34,58 @@ export function mount(root, props, api) {
                 lang: 'en-US',
                 'aria-label': `${sound.name} — ${sound.author} · Freesound`,
               },
-              sound.author,
-              h('span', { class: 'credits-audio-source' }, ' · Freesound ↗'),
+              h('span', { class: 'credits-audio-author' }, sound.author),
+              h('span', { class: 'credits-audio-source' }, 'Freesound ↗'),
             ),
           ),
         ),
       ),
+    );
+  const content = h(
+    'div',
+    { class: 'credits-content' },
+    h(
+      'div',
+      { class: 'credits-names' },
+      copy.names.map((name) => h('p', {}, name)),
     ),
+    ornament('flourish'),
+    h(
+      'section',
+      { class: 'credits-audio', 'aria-labelledby': 'credits-audio-heading' },
+      h('h2', { id: 'credits-audio-heading' }, copy.audioHeading),
+      audioGroup('music', copy.musicHeading),
+      audioGroup('effects', copy.effectsHeading),
+      audioGroup('ambience', copy.ambienceHeading),
+    ),
+    h(
+      'footer',
+      { class: 'credits-dedication', lang: 'pt-BR' },
+      ornament('flourish'),
+      h('p', { class: 'credits-jam' }, copy.jam),
+    ),
+  );
+  const panel = h(
+    'div',
+    {
+      class: 'panel credits-panel',
+      role: 'dialog',
+      'aria-modal': 'true',
+      'aria-labelledby': 'credits-heading',
+    },
+    h(
+      'header',
+      { class: 'credits-heading', lang: 'pt-BR' },
+      ornament('creditsSun'),
+      h(
+        'div',
+        { class: 'credits-heading-title' },
+        ornament('creditsLaurel'),
+        h('h1', { id: 'credits-heading' }, copy.heading),
+        ornament('creditsLaurel'),
+      ),
+    ),
+    content,
     back,
   );
   root.append(panel);
@@ -96,7 +111,7 @@ export function mount(root, props, api) {
         const active = document.activeElement;
         if (active instanceof HTMLAnchorElement && panel.contains(active)) active.click();
         else api.dispatch({ type: 'confirm' });
-      } else if (nav.vertical) root.scrollBy({ top: nav.vertical * 64 });
+      } else if (nav.vertical) content.scrollBy({ top: nav.vertical * 64 });
       return true;
     },
     unmount() {

@@ -295,7 +295,9 @@ continuous music source are preserved.
 
 The user supplied these thirteen source mappings on November 27, 2026. They
 appear in both title and ending credits through `src/ui/credits-audio.js`.
-Sound labels remain in English; the section heading follows the UI language.
+Sound labels remain in English; the section heading and Music, Sound effects,
+and Ambience subtitles follow the UI language. The centered groups appear
+before the final Game Off dedication inside the panel's manual scroll region.
 `Clock Tick (Past)` corrects the supplied label `Clock Tick (Paste)` without
 renaming the preserved source file. Adding the Hint Sound attribution does
 not register or change any playback cue.
