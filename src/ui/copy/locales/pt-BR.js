@@ -198,20 +198,20 @@ export default {
     ending: {
       finish: 'Caminhar ao sol',
       page1: {
-        text: 'Você chegou ao topo, e seu amigo está bem ali, acenando. O castelo atrás de vocês ainda parece desnecessariamente alto.',
+        text: 'Você finalmente chegou ao topo, e a lenda era real! O sol está à sua espera para formar uma bela dupla.',
         image:
           'A pequena sombra alcança o sol amigo, todo contente, no cume, com o castelo alto se erguendo atrás deles.',
       },
       page2: {
-        text: 'Um abraço em pleno sol, e a sombra continua inteira. Cada pedacinho, todos contados. Um passo na luz do sol vira outro, e depois uma caminhada perfeitamente comum.',
+        text: 'Um toque do sol e a sombra já se torna capaz de andar sobre qualquer superfície iluminada.',
         image: 'A sombra testa a luz do sol com um pé e depois passeia com uma calma exagerada.',
       },
       page3: {
-        text: 'A antiga lenda estava certa. E o sol também encontrou um amigo.',
+        text: 'Você não foi o único vencedor. Afinal, o sol também encontrou um outro amigo após anos e anos sozinho.',
         image: 'Um eco simples do desenho da caverna, agora com os dois novos amigos lado a lado.',
       },
       page4: {
-        text: 'A próxima caminhada deles não precisa mais de telhado.',
+        text: 'A próxima caminhada deles não precisa mais de telhados. Qual será o próximo destino desses dois novos amigos?',
         image:
           'A dupla encara um pequeno caminho ensolarado enquanto um abrigo portátil fica esquecido ali perto, só por garantia.',
       },

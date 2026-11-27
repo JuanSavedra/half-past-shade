@@ -207,20 +207,20 @@ export const SCREENS_COPY = {
     ending: {
       finish: 'Walk in the sun',
       page1: {
-        text: 'You made it to the top, and your friend is right there, waving. The castle behind you still looks unnecessarily tall.',
+        text: 'You finally reached the top, and the legend was true! The sun is waiting to form a wonderful duo with you.',
         image:
           'The little shadow reaches the delighted friendly sun on the summit, with the tall castle rising behind them.',
       },
       page2: {
-        text: 'A hug in full sunshine, and the shadow is still all there. Every last little piece, accounted for. One step into the sunlight becomes another, and then a perfectly ordinary walk.',
+        text: 'One touch from the sun and the shadow can already walk on any lit surface.',
         image: 'The shadow tests the sunlight with one foot, then strolls along with exaggerated calm.',
       },
       page3: {
-        text: 'The old legend was right. And the sun found a friend too.',
+        text: "You weren't the only winner. After all, the sun also found another friend after years and years alone.",
         image: 'A simple echo of the cave drawing, now showing the two new friends side by side.',
       },
       page4: {
-        text: "Their next walk doesn't need a roof anymore.",
+        text: "Their next walk doesn't need roofs anymore. Where will these two new friends head next?",
         image: 'The pair faces a small sunny path while a portable shelter sits unused nearby, just in case.',
       },
     },
