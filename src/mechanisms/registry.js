@@ -1,6 +1,6 @@
 // @ts-check
 // Clock-driven mechanism types. Every other file in this folder (subfolders excluded) default-exports
-// one MechanismType whose `type` equals its file name; see README.md for the contract.
+// one MechanismType whose `type` equals its file name; see docs/level-authoring.md for the contract.
 
 /** @import { CollectedMark, KitPiece, Level, LevelIssue, MechanismData, MechanismOutput, MechanismRegistry, MechanismType, TimeWindow } from '../types.js' */
 

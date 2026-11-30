@@ -1,6 +1,6 @@
 // @ts-check
 // Single import point for tunable constants. Add new constants to the
-// matching domain file in src/config/ (see README.md) and import them from here.
+// matching domain file in src/config/ (see docs/architecture.md) and import them from here.
 export * from './config/world.js';
 export * from './config/player.js';
 export * from './config/time.js';

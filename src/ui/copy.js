@@ -1,5 +1,5 @@
 // Single import point for player-facing text and the active device language.
-// Namespaces live in src/ui/copy/ (see README.md);
+// Namespaces live in src/ui/copy/ (see docs/architecture.md);
 // per-stage names and hints live in src/ui/copy/stages/<stageId>.js.
 import { HUD_COPY } from './copy/hud.js';
 import { SCREENS_COPY } from './copy/screens.js';

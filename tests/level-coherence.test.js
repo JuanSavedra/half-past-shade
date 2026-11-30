@@ -155,7 +155,7 @@ function handHours(spec, window, polygons) {
 
 /**
  * Floating blocks held from the side instead of resting on masonry. The Court of Two Hours' stone hood is
- * cantilevered from the tall buttress beside it (see the documented buttress exception in README.md).
+ * cantilevered from the tall buttress beside it (see the documented buttress exception in docs/stages.md).
  */
 const SIDE_HELD_BLOCKS = new Set(['court-of-two-hours/buttress-hood']);
 

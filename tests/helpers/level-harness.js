@@ -69,7 +69,7 @@ import { CLOCK_STEPS_PER_HOUR, clockHour, getClockMaxStep, hourToClockStep } fro
  */
 
 /**
- * One solution operation; see the README section "Level tests".
+ * One solution operation; see "Level tests" in docs/testing.md.
  * @typedef {{ advanceTo?: number, rewindTo?: number, walkTo?: [number, number], interact?: string, wait?: number, expectPush?: true }} SolutionStep
  */
 

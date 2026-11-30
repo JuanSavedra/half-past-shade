@@ -8,6 +8,6 @@ To remove this testing aid:
 
 1. Delete `src/debug/temporary/` and its companion `tests/debug/temporary/` directory.
 2. In `src/app/app.js`, remove the `attachLightImmunityShortcut` import, the `removeLightImmunityShortcut` variable, the development-only installation block in `start`, and the cleanup call in `dispose`.
-3. Remove the temporary shortcut's control-table row, explanatory paragraph, and file-tree entry from the root `README.md`.
+3. Remove the temporary shortcut's control-table row and explanatory paragraph from `docs/gameplay.md` and its file-tree entry from `docs/architecture.md`.
 
 The shared simulation and `src/game/rules.js` need no changes.

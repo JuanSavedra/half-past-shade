@@ -1,7 +1,7 @@
 // Simulation benchmarks: `npm run bench`. Not part of `npm test` or CI (timings vary by machine).
 // Worlds are built through the production path (registry, validateLevel, compileLevel, createWorld), plus a
 // night stress fixture that is not registered anywhere: four lit lamps, the moon, and one mechanism of each type.
-// Benchmarks never assert on time; the per-step table printed at the end feeds the README's performance budget.
+// Benchmarks never assert on time; the per-step table printed at the end feeds the performance budget in docs/performance.md.
 // Vitest runs these through Vite's module runner, whose export getters make every cross-module call slower than
 // in the bundled game: read the absolute numbers as an upper bound and compare runs on the same machine.
 import { afterAll, test } from 'vitest';
