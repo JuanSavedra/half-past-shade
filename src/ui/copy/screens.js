@@ -1,9 +1,9 @@
 export const SCREENS_COPY = {
   // Portuguese credits wording explicitly requested by the user.
   credits: {
-    heading: 'Jogo feito por',
+    heading: 'A game by',
     names: ['Juan Savedra', 'Vitor Savedra'],
-    jam: 'Um jogo para: Game Off 2026',
+    jam: 'For: Game Off 2026',
     audioHeading: 'Music and sound',
     musicHeading: 'Music',
     effectsHeading: 'Sound effects',
