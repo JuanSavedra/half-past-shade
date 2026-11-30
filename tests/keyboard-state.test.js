@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { resolveActions } from '../src/input/actions.js';
 import { createKeyboardState } from '../src/input/keyboard-state.js';
 
 describe('raw keyboard state', () => {
@@ -38,5 +39,41 @@ describe('raw keyboard state', () => {
       gamepad: null,
     });
     expect(keyboard.snapshot().focusLost).toBe(false);
+  });
+
+  it('releases both Shift keys when one keyup is lost while both were held', () => {
+    const keyboard = createKeyboardState();
+    keyboard.press('ShiftLeft');
+    keyboard.press('ShiftRight');
+    // The browser drops the ShiftLeft keyup and reports only ShiftRight, with Shift no longer down.
+    keyboard.release('ShiftRight');
+    keyboard.syncModifiers((modifier) => modifier !== 'Shift');
+    const snapshot = keyboard.snapshot();
+    expect(snapshot.keys.down.size).toBe(0);
+    expect(resolveActions(snapshot).timeDirection).toBe(0);
+  });
+  it('does not stall time after both Shift keys are released together', () => {
+    const keyboard = createKeyboardState();
+    let memory;
+    const step = () => {
+      const intent = resolveActions(keyboard.snapshot(), undefined, undefined, memory);
+      memory = intent.memory;
+      return intent.timeDirection;
+    };
+    keyboard.press('ShiftLeft');
+    step();
+    keyboard.press('ShiftRight');
+    step();
+    keyboard.release('ShiftRight');
+    keyboard.syncModifiers(() => false);
+    for (let frame = 0; frame < 3; frame++) expect(step()).toBe(0);
+  });
+  it('keeps held modifier codes while the event still reports that modifier down', () => {
+    const keyboard = createKeyboardState();
+    keyboard.press('ShiftLeft');
+    keyboard.press('ControlLeft');
+    keyboard.press('KeyW');
+    keyboard.syncModifiers((modifier) => modifier === 'Shift');
+    expect([...keyboard.snapshot().keys.down].sort()).toEqual(['KeyW', 'ShiftLeft']);
   });
 });

@@ -12,7 +12,14 @@ export function createKeyboard(bindings) {
 
   const editable = (target) => target?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName);
 
+  // Both Shift keys held together can lose one keyup (the browser reports only the last release), which left a time
+  // key stuck down. Every key event re-reads the modifier state and releases a modifier the browser reports as up.
+  const syncModifiers = (event) => {
+    if (typeof event.getModifierState === 'function') state.syncModifiers((name) => event.getModifierState(name));
+  };
+
   function keydown(event) {
+    syncModifiers(event);
     if (editable(event.target)) return;
     if (!gameCodes.has(event.code)) return;
     event.preventDefault();
@@ -22,6 +29,7 @@ export function createKeyboard(bindings) {
   function keyup(event) {
     // Always release: focus may have moved into an editable field while the key was held.
     state.release(event.code);
+    syncModifiers(event);
   }
 
   function visibilitychange() {
